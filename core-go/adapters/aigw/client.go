@@ -143,9 +143,12 @@ func (c *Client) evaluateDeterministic(
 	bestScore := -1.0
 
 	for _, cand := range candidates {
+		if cand.PublishedAt != nil && !match.UTCDate.IsZero() && cand.PublishedAt.Before(match.UTCDate.Add(30*time.Minute)) {
+			continue
+		}
 		tLower := strings.ToLower(cand.Title)
 		tNorm := normalizeText(cand.Title)
-		if strings.Contains(tLower, "#shorts") || strings.Contains(tLower, "/shorts") {
+		if strings.Contains(tLower, "#shorts") || strings.Contains(tLower, "/shorts") || isPreMatchOrNonHighlight(tLower) {
 			continue
 		}
 
@@ -160,10 +163,12 @@ func (c *Client) evaluateDeterministic(
 			strings.Contains(tNorm, "sintesi") ||
 			strings.Contains(tNorm, "samenvatting") ||
 			strings.Contains(tNorm, "goals") ||
+			strings.Contains(tNorm, "goles") ||
 			strings.Contains(tNorm, "tore") ||
 			strings.Contains(tNorm, "buts") ||
-			cand.Source == "RSS" ||
-			(cand.DurationSeconds >= 90 && cand.Tier > 0)
+			strings.Contains(tNorm, "ozet") ||
+			strings.Contains(tNorm, "recap") ||
+			strings.Contains(tNorm, "extended")
 
 		if !hasHighlights {
 			continue
@@ -211,4 +216,20 @@ func (c *Client) evaluateDeterministic(
 		Reason:    "Candidates failed official highlight validation criteria",
 		Evaluator: "DETERMINISTIC_FALLBACK",
 	}
+}
+
+func isPreMatchOrNonHighlight(tLower string) bool {
+	blocked := []string{
+		"final touches", "before hosting", "before facing", "ahead of",
+		"training", "entrenamiento", "rondo", "inside training", "behind the scenes",
+		"build-up", "build up", "preview", "pre-match", "prematch",
+		"press conference", "rueda de prensa", "convocatoria", "squad list",
+		"warm up", "warmup", "arrival", "llegada", "podcast", "watchalong", "fan react",
+	}
+	for _, term := range blocked {
+		if strings.Contains(tLower, term) {
+			return true
+		}
+	}
+	return false
 }

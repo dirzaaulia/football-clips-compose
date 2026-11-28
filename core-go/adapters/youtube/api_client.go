@@ -101,7 +101,7 @@ func (c *Client) DiscoverCandidates(
 		wg.Wait()
 	}
 
-	if hasExactTwoTeamMatch(discovered, match) {
+	if c.hasVerifiedTwoTeamHighlight(discovered, match) {
 		return discovered, nil
 	}
 
@@ -139,6 +139,20 @@ func (c *Client) DiscoverCandidates(
 	return discovered, nil
 }
 
+func (c *Client) hasVerifiedTwoTeamHighlight(videos []domain.VideoCandidate, match domain.Match) bool {
+	homeNorm := normalizeText(match.HomeTeamName)
+	awayNorm := normalizeText(match.AwayTeamName)
+	for _, v := range videos {
+		tNorm := normalizeText(v.Title)
+		hasHome := strings.Contains(tNorm, homeNorm) || matchTeamTokens(tNorm, homeNorm)
+		hasAway := strings.Contains(tNorm, awayNorm) || matchTeamTokens(tNorm, awayNorm)
+		if hasHome && hasAway && (c.taxonomy == nil || c.taxonomy.HasPositiveHighlight(v.Title)) {
+			return true
+		}
+	}
+	return false
+}
+
 func hasExactTwoTeamMatch(videos []domain.VideoCandidate, match domain.Match) bool {
 	homeNorm := normalizeText(match.HomeTeamName)
 	awayNorm := normalizeText(match.AwayTeamName)
@@ -159,6 +173,9 @@ func (c *Client) filterCandidates(videos []domain.VideoCandidate, match domain.M
 
 	var filtered []domain.VideoCandidate
 	for _, v := range videos {
+		if v.PublishedAt != nil && !match.UTCDate.IsZero() && v.PublishedAt.Before(match.UTCDate.Add(30*time.Minute)) {
+			continue
+		}
 		tNorm := normalizeText(v.Title)
 		hasHome := strings.Contains(tNorm, homeNorm) || matchTeamTokens(tNorm, homeNorm)
 		hasAway := strings.Contains(tNorm, awayNorm) || matchTeamTokens(tNorm, awayNorm)

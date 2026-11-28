@@ -240,6 +240,14 @@ func (r *TaxonomyRegistry) loadDefaultFallback() {
 				"comms cam", "tactical analysis", "espn fc", "talksport",
 			},
 		},
+		{
+			Category:       "PRE_MATCH_TRAINING",
+			RejectionLabel: "Pre-Match / Training",
+			Terms: []string{
+				"final touches", "before hosting", "before facing", "ahead of", "training",
+				"entrenamiento", "rondo", "convocatoria", "squad list", "warm up", "warmup", "preview", "build-up",
+			},
+		},
 	}
 	r.lastUpdated = time.Now().UTC()
 }
