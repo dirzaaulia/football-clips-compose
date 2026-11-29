@@ -16,14 +16,15 @@ import (
 
 // Client implements ports.HighlightDiscovery with RSS-first zero-quota tiered fallback.
 type Client struct {
-	apiKey         string
-	rssClient      *RSSClient
-	taxonomy       *TaxonomyRegistry
-	httpClient     *http.Client
-	quotaMu        sync.Mutex
-	quotaUsedToday int
-	dailyLimit     int
-	targetQuota    int
+	apiKey          string
+	rssClient       *RSSClient
+	taxonomy        *TaxonomyRegistry
+	httpClient      *http.Client
+	quotaMu         sync.Mutex
+	quotaUsedToday  int
+	dailyLimit      int
+	targetQuota     int
+	ignoreAgeGuard  bool
 }
 
 var _ ports.HighlightDiscovery = (*Client)(nil)
@@ -54,6 +55,18 @@ func (c *Client) SetTaxonomy(t *TaxonomyRegistry) {
 	if t != nil {
 		c.taxonomy = t
 	}
+}
+
+// SetIgnoreAgeGuard allows historical backfill tools to run API search for matches older than 14 days.
+func (c *Client) SetIgnoreAgeGuard(ignore bool) {
+	c.ignoreAgeGuard = ignore
+}
+
+// GetQuotaUsed returns total YouTube API quota units consumed by this client instance.
+func (c *Client) GetQuotaUsed() int {
+	c.quotaMu.Lock()
+	defer c.quotaMu.Unlock()
+	return c.quotaUsedToday
 }
 
 // GetRemainingQuota returns available quota units for today.
@@ -88,8 +101,8 @@ func (c *Client) DiscoverCandidates(
 		return discovered, nil
 	}
 
-	// Quota Guard: Up to 14 days (336h) across all competitions when quota permits
-	if time.Since(match.UTCDate).Hours() > 336.0 {
+	// Quota Guard: Up to 14 days (336h) across all competitions unless explicitly bypassed for backfill
+	if !c.ignoreAgeGuard && time.Since(match.UTCDate).Hours() > 336.0 {
 		return discovered, nil
 	}
 

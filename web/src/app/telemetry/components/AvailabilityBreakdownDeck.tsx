@@ -19,16 +19,22 @@ function formatRegionNote(v: VideoRegionCoverage): string {
     const more = v.allowedCountries.length > 6 ? ` +${v.allowedCountries.length - 6}` : '';
     return `Allowed: ${sample}${more}`;
   }
-  return v.percentage >= 100 ? 'Unrestricted Worldwide' : `${v.allowedCount}/249 countries`;
+  return v.percentage >= 100 ? '0 blocked' : `${v.allowedCount}/249 countries`;
 }
 
-function SourceRow({ video }: { video: VideoRegionCoverage }) {
+function SourceCard({ video }: { video: VideoRegionCoverage }) {
   const isPrimary = video.role === 'PRIMARY';
   const isGood = video.percentage >= 95;
 
   return (
-    <div className="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono">
-      <div className="flex items-center gap-2 min-w-0 flex-wrap">
+    <div
+      className={`p-3 rounded-lg border space-y-1.5 text-xs font-mono ${
+        isPrimary
+          ? 'bg-slate-900/80 border-slate-800'
+          : 'bg-cyan-950/20 border-cyan-500/30'
+      }`}
+    >
+      <div className="flex items-center justify-between gap-2">
         <span
           className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
             isPrimary
@@ -38,41 +44,37 @@ function SourceRow({ video }: { video: VideoRegionCoverage }) {
         >
           {video.role}
         </span>
-        <a
-          href={`https://youtu.be/${video.videoId}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-slate-200 hover:text-indigo-300 font-semibold transition"
-        >
-          <span>{video.videoId}</span>
-          <ExternalLink className="w-3 h-3 text-slate-500" />
-        </a>
-        {video.channelHandle && (
-          <span className="text-slate-400 truncate max-w-[160px]">{video.channelHandle}</span>
-        )}
-        {video.source && (
-          <span className="px-1.5 py-0.2 rounded text-[10px] bg-slate-800 text-slate-300 border border-slate-700">
-            {video.source}
+        {!isPrimary && (video.newlyUnlockedCount ?? 0) > 0 ? (
+          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            +{video.newlyUnlockedCount} unlocked
+          </span>
+        ) : (
+          <span
+            className={`font-bold text-[11px] ${
+              isGood ? 'text-emerald-300' : 'text-amber-300'
+            }`}
+          >
+            {video.percentage}% ({video.allowedCount}/249)
           </span>
         )}
       </div>
 
-      <div className="flex items-center gap-2 shrink-0 flex-wrap">
-        <span className="text-[10px] text-slate-400">{formatRegionNote(video)}</span>
-        <span
-          className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
-            isGood
-              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-              : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-          }`}
+      <div className="font-sans font-semibold text-slate-100 truncate">
+        {video.channelHandle || 'Official Channel'}
+      </div>
+
+      <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+        <a
+          href={`https://youtu.be/${video.videoId}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 hover:text-indigo-300 transition truncate"
         >
-          {video.percentage}% ({video.allowedCount}/249)
-        </span>
-        {!isPrimary && (video.newlyUnlockedCount ?? 0) > 0 && (
-          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-            +{video.newlyUnlockedCount} unlocked
-          </span>
-        )}
+          <span>{video.videoId}</span>
+          <ExternalLink className="w-3 h-3 shrink-0 text-slate-500" />
+          {video.source && <span className="text-slate-500">· {video.source}</span>}
+        </a>
+        <span className="truncate text-right">{formatRegionNote(video)}</span>
       </div>
     </div>
   );
@@ -81,18 +83,25 @@ function SourceRow({ video }: { video: VideoRegionCoverage }) {
 export function AvailabilityBreakdownDeck({ availability }: AvailabilityBreakdownDeckProps) {
   const totalCountries = availability.totalCountriesCount ?? 249;
   const totalAllowed = availability.totalAllowedCount ?? Math.round((availability.percentage / 100) * totalCountries);
-  const hasBackup = availability.videoBreakdowns.some((v) => v.role === 'BACKUP');
-  const needsBackup = !hasBackup && totalAllowed < totalCountries;
+  const primary = availability.videoBreakdowns.find((v) => v.role === 'PRIMARY') || availability.videoBreakdowns[0];
+  const backup = availability.videoBreakdowns.find((v) => v.role === 'BACKUP');
+  const needsBackup = !backup && totalAllowed < totalCountries;
   const isFull = availability.percentage >= 99;
 
+  const primaryWidth = primary ? Math.min(100, (primary.allowedCount / totalCountries) * 100) : 0;
+  const backupDeltaWidth = backup
+    ? Math.max(0, Math.min(100 - primaryWidth, ((totalAllowed - (primary?.allowedCount ?? 0)) / totalCountries) * 100))
+    : 0;
+  const blockedWidth = Math.max(0, 100 - primaryWidth - backupDeltaWidth);
+
   return (
-    <div className="space-y-2.5 p-3 rounded-xl bg-slate-950/80 border border-slate-800/90">
+    <div className="space-y-3 p-3.5 rounded-xl bg-slate-950/80 border border-slate-800/90">
       {/* Total Cumulative Summary Header */}
       <div className="flex items-center justify-between gap-2 flex-wrap text-xs font-mono">
-        <div className="flex items-center gap-1.5 text-slate-200 font-bold">
+        <div className="flex items-center gap-2 text-slate-200 font-bold">
           <Globe className="w-3.5 h-3.5 text-emerald-400" />
-          <span>Total Availability</span>
-          {hasBackup && (
+          <span>TOTAL CUMULATIVE AVAILABILITY</span>
+          {backup && (
             <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
               <Layers className="w-2.5 h-2.5" />
               <span>Primary + Backup</span>
@@ -116,38 +125,50 @@ export function AvailabilityBreakdownDeck({ availability }: AvailabilityBreakdow
         </div>
       </div>
 
-      {/* Progress Bar */}
-      <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
-        <div
-          className={`h-full rounded-full transition-all ${isFull ? 'bg-emerald-400' : 'bg-amber-400'}`}
-          style={{ width: `${Math.min(100, Math.max(0, availability.percentage))}%` }}
-        />
+      {/* 3-Segment Progress Bar: Primary (Emerald) + Backup Delta (Cyan) + Blocked (Rose) */}
+      <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden flex">
+        <div className="h-full bg-emerald-400 transition-all" style={{ width: `${primaryWidth}%` }} />
+        {backupDeltaWidth > 0 && (
+          <div className="h-full bg-cyan-400 transition-all" style={{ width: `${Math.max(1.5, backupDeltaWidth)}%` }} />
+        )}
+        {blockedWidth > 0 && (
+          <div className="h-full bg-rose-500/75 transition-all" style={{ width: `${Math.max(1.5, blockedWidth)}%` }} />
+        )}
       </div>
 
-      {/* Per-Video Source Breakdown (Primary & Backup) */}
-      <div className="space-y-1.5 pt-0.5">
-        {availability.videoBreakdowns.map((video) => (
-          <SourceRow key={`${video.role}-${video.videoId}`} video={video} />
-        ))}
+      {/* Side-by-Side Primary & Backup Source Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        {primary && <SourceCard video={primary} />}
 
-        {needsBackup && (
-          <div className="p-2 rounded-lg bg-amber-950/20 border border-amber-800/30 flex items-center justify-between gap-2 text-[11px] font-mono text-amber-300">
-            <div className="flex items-center gap-1.5">
-              <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500/15 border border-amber-500/30">
+        {backup ? (
+          <SourceCard video={backup} />
+        ) : needsBackup ? (
+          <div className="p-3 rounded-lg bg-amber-950/15 border border-amber-500/30 border-dashed space-y-1.5 text-xs font-mono">
+            <div className="flex items-center justify-between gap-2">
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
                 BACKUP
               </span>
-              <span>
-                {availability.isExhausted
-                  ? 'No complementary regional backup found (sweeps exhausted)'
-                  : 'Searching for complementary regional backup for blocked countries'}
-              </span>
+              {availability.nextCheckEta && !availability.isExhausted && (
+                <span className="inline-flex items-center gap-1 text-sky-400 text-[11px]">
+                  <Clock className="w-3 h-3" />
+                  <span>{availability.nextCheckEta}</span>
+                </span>
+              )}
             </div>
-            {availability.nextCheckEta && !availability.isExhausted && (
-              <span className="inline-flex items-center gap-1 text-sky-400 shrink-0">
-                <Clock className="w-3 h-3" />
-                <span>{availability.nextCheckEta}</span>
-              </span>
-            )}
+            <div className="font-sans font-medium text-slate-200">
+              {availability.isExhausted
+                ? 'No complementary regional backup found'
+                : 'Searching regional backup for blocked markets'}
+            </div>
+            <div className="text-[11px] text-slate-400 truncate">
+              {primary?.blockedCountries?.length
+                ? `Target: ${primary.blockedCountries.slice(0, 8).join(', ')}`
+                : `Missing: ${availability.missingTargetMarkets.slice(0, 6).join(', ') || 'Restricted regions'}`}
+            </div>
+          </div>
+        ) : (
+          <div className="p-3 rounded-lg bg-slate-900/40 border border-slate-800/80 border-dashed flex items-center justify-center text-[11px] font-mono text-slate-500">
+            No backup required — Primary is 100% Worldwide
           </div>
         )}
       </div>

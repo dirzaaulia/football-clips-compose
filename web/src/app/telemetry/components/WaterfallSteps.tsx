@@ -142,6 +142,7 @@ export function WaterfallSteps({
               <AvailabilityBreakdownDeck availability={waterfall.cumulativeAvailability} />
               <RegionalTargetMarketsDeck
                 coveredMarkets={waterfall.cumulativeAvailability.coveredTargetMarkets || []}
+                availability={waterfall.cumulativeAvailability}
               />
             </div>
           )}
