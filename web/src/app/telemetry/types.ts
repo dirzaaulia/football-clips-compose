@@ -77,15 +77,21 @@ export interface VideoRegionCoverage {
   videoId: string;
   role: 'PRIMARY' | 'BACKUP';
   channelHandle?: string;
+  source?: string;
   allowedCount: number;
   blockedCount: number;
   percentage: number;
   targetMarketsCovered: string[];
+  allowedCountries?: string[];
+  blockedCountries?: string[];
+  newlyUnlockedCount?: number;
 }
 
 export interface CumulativeAvailability {
   text: string;
   percentage: number;
+  totalAllowedCount?: number;
+  totalCountriesCount?: number;
   targetMarketsStatus: 'ALL_COVERED' | 'PARTIAL' | 'EXHAUSTED';
   coveredTargetMarkets: string[];
   missingTargetMarkets: string[];
@@ -227,6 +233,8 @@ export interface NotificationItem {
   away_team: string;
   club_ids: number[];
   channel_id: string;
+  ok?: boolean;
+  error?: string;
   audience?: {
     total_devices?: number;
     distinct_users?: number;
@@ -245,7 +253,7 @@ export interface AudiencePayload {
   updated_at: string;
   total_registered_users: number;
   total_registered_devices: number;
-  clubs?: Record<string, { club_id: number; total_devices: number; distinct_users: number; platform_breakdown?: { android?: number; web?: number } }>;
+  clubs?: Record<string, { club_id: number; total_devices: number; distinct_users: number; last_followed?: string; platform_breakdown?: { android?: number; web?: number } }>;
   devices?: Record<string, AudienceDevice>;
 }
 

@@ -7,6 +7,7 @@ import { CandidateCard } from './CandidateCard';
 import { CandidatePreviewGrid } from './CandidatePreviewGrid';
 import { WaterfallRunPills } from './WaterfallRunPills';
 import { RegionalTargetMarketsDeck } from './RegionalTargetMarketsDeck';
+import { AvailabilityBreakdownDeck } from './AvailabilityBreakdownDeck';
 
 interface WaterfallStepsProps {
   cycle: MatchCycleRun;
@@ -137,7 +138,8 @@ export function WaterfallSteps({
           </div>
 
           {isLinked && waterfall?.cumulativeAvailability && (
-            <div className="pt-2">
+            <div className="pt-2 space-y-3">
+              <AvailabilityBreakdownDeck availability={waterfall.cumulativeAvailability} />
               <RegionalTargetMarketsDeck
                 coveredMarkets={waterfall.cumulativeAvailability.coveredTargetMarkets || []}
               />

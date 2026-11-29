@@ -132,61 +132,72 @@ func (c *Client) evaluateWithAI(
 	return det, nil
 }
 
+// IsValidHighlightCandidate checks whether a candidate satisfies all deterministic highlight gates.
+func IsValidHighlightCandidate(match domain.Match, cand domain.VideoCandidate) bool {
+	if cand.PublishedAt != nil && !match.UTCDate.IsZero() && cand.PublishedAt.Before(match.UTCDate.Add(30*time.Minute)) {
+		return false
+	}
+	if cand.DurationSeconds > 0 && (cand.DurationSeconds < 45 || cand.DurationSeconds > 2400) {
+		return false
+	}
+	tLower := strings.ToLower(cand.Title)
+	tNorm := normalizeText(cand.Title)
+	if strings.Contains(tLower, "#shorts") || strings.Contains(tLower, "/shorts") || isPreMatchOrNonHighlight(tLower) {
+		return false
+	}
+	if !matchesTeam(tLower, strings.ToLower(match.HomeTeamName)) || !matchesTeam(tLower, strings.ToLower(match.AwayTeamName)) {
+		return false
+	}
+	return hasHighlightSignal(tNorm)
+}
+
+func hasHighlightSignal(tNorm string) bool {
+	keywords := []string{
+		"highlight", "resumen", "resume", "resumo", "cuplikan", "sintesi",
+		"samenvatting", "hoogtepunten", "zusammenfassung", "spielbericht",
+		"temps forts", "goals", "goles", "tore", "buts", "ozet", "recap", "extended",
+	}
+	for _, kw := range keywords {
+		if strings.Contains(tNorm, kw) {
+			return true
+		}
+	}
+	return false
+}
+
 func (c *Client) evaluateDeterministic(
 	match domain.Match,
 	candidates []domain.VideoCandidate,
 ) *domain.CandidateEvaluation {
-	homeLower := strings.ToLower(match.HomeTeamName)
-	awayLower := strings.ToLower(match.AwayTeamName)
-
 	var bestCand *domain.VideoCandidate
 	bestScore := -1.0
 
 	for _, cand := range candidates {
-		if cand.PublishedAt != nil && !match.UTCDate.IsZero() && cand.PublishedAt.Before(match.UTCDate.Add(30*time.Minute)) {
+		if !IsValidHighlightCandidate(match, cand) {
 			continue
 		}
 		tLower := strings.ToLower(cand.Title)
-		tNorm := normalizeText(cand.Title)
-		if strings.Contains(tLower, "#shorts") || strings.Contains(tLower, "/shorts") || isPreMatchOrNonHighlight(tLower) {
-			continue
+		candReg := &domain.RegionInfo{
+			Allowed:         cand.AllowedCountries,
+			Blocked:         cand.BlockedCountries,
+			WatchabilityPct: cand.WatchabilityPct,
 		}
-
-		if !matchesTeam(tLower, homeLower) || !matchesTeam(tLower, awayLower) {
-			continue
-		}
-
-		hasHighlights := strings.Contains(tNorm, "highlight") ||
-			strings.Contains(tNorm, "resumen") ||
-			strings.Contains(tNorm, "resume") ||
-			strings.Contains(tNorm, "cuplikan") ||
-			strings.Contains(tNorm, "sintesi") ||
-			strings.Contains(tNorm, "samenvatting") ||
-			strings.Contains(tNorm, "goals") ||
-			strings.Contains(tNorm, "goles") ||
-			strings.Contains(tNorm, "tore") ||
-			strings.Contains(tNorm, "buts") ||
-			strings.Contains(tNorm, "ozet") ||
-			strings.Contains(tNorm, "recap") ||
-			strings.Contains(tNorm, "extended")
-
-		if !hasHighlights {
-			continue
-		}
-
 		score := cand.WatchabilityPct
-		if cand.Tier == 1 {
-			score += 50.0
-		} else if cand.Tier == 2 {
-			score += 20.0
+		if domain.IsTargetMarketCatered(candReg) {
+			score += 15.0
 		}
 		if cand.IsEmbeddable {
+			score += 25.0
+		}
+		if cand.Tier == 1 {
+			score += 20.0
+		} else if cand.Tier == 2 {
 			score += 10.0
 		}
 		if cand.DurationSeconds >= 90 && cand.DurationSeconds <= 900 {
-			score += 15.0
+			score += 10.0
 		} else if cand.DurationSeconds > 900 {
-			score -= 20.0
+			score -= 15.0
 		}
 		if strings.Contains(tLower, "best") || strings.Contains(tLower, "build-up") || strings.Contains(tLower, "preview") {
 			score -= 50.0
@@ -225,6 +236,8 @@ func isPreMatchOrNonHighlight(tLower string) bool {
 		"build-up", "build up", "preview", "pre-match", "prematch",
 		"press conference", "rueda de prensa", "convocatoria", "squad list",
 		"warm up", "warmup", "arrival", "llegada", "podcast", "watchalong", "fan react",
+		"efootball", "simulation", "simulated", "gameplay", "game play",
+		"ea sports fc", "fc 24", "fc 25", "fc 26", "fc 27", "fifa", "pes",
 	}
 	for _, term := range blocked {
 		if strings.Contains(tLower, term) {

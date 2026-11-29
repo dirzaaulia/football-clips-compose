@@ -156,7 +156,7 @@ export function resolveWorldwideAvailability(regionInfo: any): { text: string; p
     }
   }
 
-  if (info.terminal || info.status === 'UNAVAILABLE') {
+  if (info.status === 'UNAVAILABLE') {
     return { text: 'Unavailable in region', percentage: 0 };
   }
 
@@ -169,6 +169,12 @@ export function resolveWorldwideAvailability(regionInfo: any): { text: string; p
   if (Array.isArray(info.blocked) && info.blocked.length > 0) {
     const count = Math.max(0, 249 - info.blocked.length);
     const pct = Math.round((count / 249) * 100);
+    return { text: `${count}/249 countries (${pct}% Worldwide)`, percentage: pct };
+  }
+
+  if (typeof info.watchability_pct === 'number' && info.watchability_pct > 0 && info.watchability_pct < 100) {
+    const pct = Math.min(100, Math.round(info.watchability_pct));
+    const count = Math.round((info.watchability_pct / 100) * 249);
     return { text: `${count}/249 countries (${pct}% Worldwide)`, percentage: pct };
   }
 

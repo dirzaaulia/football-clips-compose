@@ -18,8 +18,10 @@ const MATCH_COLS = [
   'home_score',
   'away_score',
   'highlight_video_id',
+  'backup_highlight_video_id',
   'last_youtube_check',
   'youtube_region_info',
+  'backup_youtube_region_info',
   'highlight_videos',
 ].join(', ');
 

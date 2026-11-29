@@ -75,33 +75,11 @@ func (c *Client) DiscoverCandidates(
 	match domain.Match,
 	channelIDs []string,
 ) ([]domain.VideoCandidate, error) {
-	var discovered []domain.VideoCandidate
-
-	// 1. Zero-Quota RSS Discovery across official club & broadcaster channels
-	if len(channelIDs) > 0 {
-		var wg sync.WaitGroup
-		var mu sync.Mutex
-
-		for _, cid := range channelIDs {
-			wg.Add(1)
-			go func(channelID string) {
-				defer wg.Done()
-				vids, err := c.rssClient.FetchRecentVideos(ctx, channelID)
-				if err != nil || len(vids) == 0 {
-					return
-				}
-				matched := c.filterCandidates(vids, match)
-				if len(matched) > 0 {
-					mu.Lock()
-					discovered = append(discovered, matched...)
-					mu.Unlock()
-				}
-			}(cid)
-		}
-		wg.Wait()
+	discovered := c.fetchRSSCandidates(ctx, match, channelIDs)
+	if len(discovered) > 0 && c.apiKey != "" {
+		discovered, _ = c.EnrichCandidateDetails(ctx, discovered)
 	}
-
-	if c.hasVerifiedTwoTeamHighlight(discovered, match) {
+	if hasQualityRSSHighlight(discovered, match, c.taxonomy) {
 		return discovered, nil
 	}
 
@@ -115,42 +93,69 @@ func (c *Client) DiscoverCandidates(
 		return discovered, nil
 	}
 
-	query := fmt.Sprintf("%s vs %s highlights", normalizeText(match.HomeTeamName), normalizeText(match.AwayTeamName))
+	homeQ := cleanQueryTeamName(match.HomeTeamName)
+	awayQ := cleanQueryTeamName(match.AwayTeamName)
+	query := fmt.Sprintf("%s vs %s highlights", homeQ, awayQ)
 
 	apiCandidates, err := c.searchAPI(ctx, query)
 	if err == nil {
-		matched := c.filterCandidates(apiCandidates, match)
-		discovered = append(discovered, matched...)
+		discovered = append(discovered, c.filterCandidates(apiCandidates, match)...)
 	}
 
-	// Fallback to localized query (Spanish resumen / French resume) if English yields no 2-team match
+	// Fallback to localized query if English yields no 2-team match
 	if !hasExactTwoTeamMatch(discovered, match) && c.GetRemainingQuota() >= 100 {
-		localKeyword := "resumen"
-		if match.CompetitionID == "FL1" {
-			localKeyword = "resume"
-		}
-		localQuery := fmt.Sprintf("%s vs %s %s", normalizeText(match.HomeTeamName), normalizeText(match.AwayTeamName), localKeyword)
+		localKeyword := localizedHighlightKeyword(match.CompetitionID)
+		localQuery := fmt.Sprintf("%s vs %s %s", homeQ, awayQ, localKeyword)
 		if localCandidates, err := c.searchAPI(ctx, localQuery); err == nil {
-			matched := c.filterCandidates(localCandidates, match)
-			discovered = append(discovered, matched...)
+			discovered = append(discovered, c.filterCandidates(localCandidates, match)...)
 		}
 	}
 
 	return discovered, nil
 }
 
-func (c *Client) hasVerifiedTwoTeamHighlight(videos []domain.VideoCandidate, match domain.Match) bool {
-	homeNorm := normalizeText(match.HomeTeamName)
-	awayNorm := normalizeText(match.AwayTeamName)
-	for _, v := range videos {
-		tNorm := normalizeText(v.Title)
-		hasHome := strings.Contains(tNorm, homeNorm) || matchTeamTokens(tNorm, homeNorm)
-		hasAway := strings.Contains(tNorm, awayNorm) || matchTeamTokens(tNorm, awayNorm)
-		if hasHome && hasAway && (c.taxonomy == nil || c.taxonomy.HasPositiveHighlight(v.Title)) {
-			return true
-		}
+// DiscoverRSSOnly performs zero-quota RSS discovery across official channels without API search fallback.
+func (c *Client) DiscoverRSSOnly(
+	ctx context.Context,
+	match domain.Match,
+	channelIDs []string,
+) ([]domain.VideoCandidate, error) {
+	discovered := c.fetchRSSCandidates(ctx, match, channelIDs)
+	if len(discovered) > 0 && c.apiKey != "" {
+		discovered, _ = c.EnrichCandidateDetails(ctx, discovered)
 	}
-	return false
+	return discovered, nil
+}
+
+func (c *Client) fetchRSSCandidates(
+	ctx context.Context,
+	match domain.Match,
+	channelIDs []string,
+) []domain.VideoCandidate {
+	var discovered []domain.VideoCandidate
+	if len(channelIDs) == 0 {
+		return discovered
+	}
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	for _, cid := range channelIDs {
+		wg.Add(1)
+		go func(channelID string) {
+			defer wg.Done()
+			vids, err := c.rssClient.FetchRecentVideos(ctx, channelID)
+			if err != nil || len(vids) == 0 {
+				return
+			}
+			matched := c.filterCandidates(vids, match)
+			if len(matched) > 0 {
+				mu.Lock()
+				discovered = append(discovered, matched...)
+				mu.Unlock()
+			}
+		}(cid)
+	}
+	wg.Wait()
+	return discovered
 }
 
 func hasExactTwoTeamMatch(videos []domain.VideoCandidate, match domain.Match) bool {
@@ -158,9 +163,7 @@ func hasExactTwoTeamMatch(videos []domain.VideoCandidate, match domain.Match) bo
 	awayNorm := normalizeText(match.AwayTeamName)
 	for _, v := range videos {
 		tNorm := normalizeText(v.Title)
-		hasHome := strings.Contains(tNorm, homeNorm) || matchTeamTokens(tNorm, homeNorm)
-		hasAway := strings.Contains(tNorm, awayNorm) || matchTeamTokens(tNorm, awayNorm)
-		if hasHome && hasAway {
+		if teamMatchesTitle(tNorm, homeNorm) && teamMatchesTitle(tNorm, awayNorm) {
 			return true
 		}
 	}
@@ -177,8 +180,8 @@ func (c *Client) filterCandidates(videos []domain.VideoCandidate, match domain.M
 			continue
 		}
 		tNorm := normalizeText(v.Title)
-		hasHome := strings.Contains(tNorm, homeNorm) || matchTeamTokens(tNorm, homeNorm)
-		hasAway := strings.Contains(tNorm, awayNorm) || matchTeamTokens(tNorm, awayNorm)
+		hasHome := teamMatchesTitle(tNorm, homeNorm)
+		hasAway := teamMatchesTitle(tNorm, awayNorm)
 
 		if !hasHome && !hasAway {
 			continue

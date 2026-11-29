@@ -83,7 +83,7 @@ func (c *Client) enrichBatch(ctx context.Context, batch []domain.VideoCandidate)
 	var ids []string
 	idMap := make(map[string]int, len(batch))
 	for i, cand := range batch {
-		if cand.VideoID != "" {
+		if cand.VideoID != "" && !cand.DetailsEnriched {
 			ids = append(ids, cand.VideoID)
 			idMap[cand.VideoID] = i
 		}
@@ -139,7 +139,10 @@ func applyBatchDetails(
 			Allowed: it.ContentDetails.RegionRestriction.Allowed,
 			Blocked: it.ContentDetails.RegionRestriction.Blocked,
 		}
+		cand.AllowedCountries = it.ContentDetails.RegionRestriction.Allowed
+		cand.BlockedCountries = it.ContentDetails.RegionRestriction.Blocked
 		cand.WatchabilityPct = domain.CalculateWorldwideWatchability(reg)
+		cand.DetailsEnriched = true
 	}
 }
 

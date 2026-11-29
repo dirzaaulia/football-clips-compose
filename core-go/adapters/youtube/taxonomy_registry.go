@@ -65,6 +65,9 @@ func (r *TaxonomyRegistry) LoadFromDB(ctx context.Context, repo ports.TaxonomyRe
 	var regexRules []compiledRegexRule
 
 	for _, e := range entries {
+		if e.Category == "CLUB_AFFIXES" {
+			continue
+		}
 		if e.Category == "HIGHLIGHT_POSITIVE" {
 			for _, t := range e.Terms {
 				tLow := strings.ToLower(strings.TrimSpace(t))
@@ -211,10 +214,19 @@ func (r *TaxonomyRegistry) Evaluate(title string) domain.TaxonomyVerdict {
 
 func (r *TaxonomyRegistry) loadDefaultFallback() {
 	r.positiveTerms = []string{
-		"highlights", "highlight", "resumen", "sintesi", "samenvatting",
-		"goals", "goles", "buts", "tore", "cuplikan", "özet", "στιγμιότυπα",
+		"highlights", "highlight", "resumen", "resume", "résumé", "resumo",
+		"sintesi", "samenvatting", "hoogtepunten", "zusammenfassung", "spielbericht",
+		"temps forts", "goals", "goles", "buts", "tore", "cuplikan", "özet", "ozet", "στιγμιότυπα",
 	}
 	r.negativeRules = []negativeCategoryRule{
+		{
+			Category:       "GAMING_SIM",
+			RejectionLabel: "Gaming/Simulation",
+			Terms: []string{
+				"efootball", "simulation", "simulated", "gameplay", "game play",
+				"ea sports fc", "fc 24", "fc 25", "fc 26", "fc 27", "fifa", "pes",
+			},
+		},
 		{
 			Category:       "PRESS_CONFERENCE",
 			RejectionLabel: "Press Conference",

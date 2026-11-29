@@ -59,6 +59,149 @@ func CalculateWorldwideWatchability(reg *RegionInfo) float64 {
 	return 100.0
 }
 
+// IsCountryAllowed reports whether a given ISO-2 country code can watch the video.
+func IsCountryAllowed(reg *RegionInfo, country string) bool {
+	if reg == nil || country == "" {
+		return true
+	}
+	code := strings.ToUpper(strings.TrimSpace(country))
+	if len(reg.Allowed) > 0 {
+		for _, a := range reg.Allowed {
+			if strings.ToUpper(a) == code {
+				return true
+			}
+		}
+		return false
+	}
+	for _, b := range reg.Blocked {
+		if strings.ToUpper(b) == code {
+			return false
+		}
+	}
+	return true
+}
+
+// HasBlockedCountries returns true if the video has any geo restrictions.
+func HasBlockedCountries(reg *RegionInfo) bool {
+	if reg == nil {
+		return false
+	}
+	if len(reg.Blocked) > 0 {
+		return true
+	}
+	if len(reg.Allowed) > 0 && len(reg.Allowed) < 249 {
+		return true
+	}
+	return reg.WatchabilityPct > 0 && reg.WatchabilityPct < 99.9
+}
+
+// CombinedWatchabilityPct computes exact union watchability percentage across Primary U Backup.
+func CombinedWatchabilityPct(primary, backup *RegionInfo) float64 {
+	const total = 249.0
+	if primary == nil {
+		return 0.0
+	}
+	if !HasBlockedCountries(primary) {
+		return 100.0
+	}
+	if backup == nil {
+		return CalculateWorldwideWatchability(primary)
+	}
+	if !HasBlockedCountries(backup) {
+		return 100.0
+	}
+	if len(primary.Blocked) > 0 {
+		remaining := 0
+		for _, c := range primary.Blocked {
+			if !IsCountryAllowed(backup, c) {
+				remaining++
+			}
+		}
+		avail := total - float64(remaining)
+		if avail < 0 {
+			avail = 0
+		}
+		return avail / total * 100.0
+	}
+	if len(primary.Allowed) > 0 && len(backup.Allowed) > 0 {
+		union := make(map[string]struct{}, len(primary.Allowed)+len(backup.Allowed))
+		for _, c := range primary.Allowed {
+			union[strings.ToUpper(c)] = struct{}{}
+		}
+		for _, c := range backup.Allowed {
+			union[strings.ToUpper(c)] = struct{}{}
+		}
+		if float64(len(union)) >= total {
+			return 100.0
+		}
+		return float64(len(union)) / total * 100.0
+	}
+	if len(primary.Allowed) > 0 && len(backup.Blocked) > 0 {
+		return CombinedWatchabilityPct(backup, primary)
+	}
+	p := CalculateWorldwideWatchability(primary)
+	b := CalculateWorldwideWatchability(backup)
+	if b > p {
+		return b
+	}
+	return p
+}
+
+// CountNewlyCoveredCountries returns how many countries blocked by primary are unlocked by candidate.
+func CountNewlyCoveredCountries(primary, candidate *RegionInfo) int {
+	if primary == nil || candidate == nil || !HasBlockedCountries(primary) {
+		return 0
+	}
+	if !HasBlockedCountries(candidate) {
+		if len(primary.Blocked) > 0 {
+			return len(primary.Blocked)
+		}
+		if len(primary.Allowed) > 0 && len(primary.Allowed) < 249 {
+			return 249 - len(primary.Allowed)
+		}
+		return int((100.0 - CalculateWorldwideWatchability(primary)) / 100.0 * 249.0)
+	}
+	if len(primary.Blocked) > 0 {
+		unlocked := 0
+		for _, c := range primary.Blocked {
+			if IsCountryAllowed(candidate, c) {
+				unlocked++
+			}
+		}
+		return unlocked
+	}
+	if len(primary.Allowed) > 0 && len(candidate.Allowed) > 0 {
+		pSet := make(map[string]struct{}, len(primary.Allowed))
+		for _, c := range primary.Allowed {
+			pSet[strings.ToUpper(c)] = struct{}{}
+		}
+		unlocked := 0
+		for _, c := range candidate.Allowed {
+			if _, ok := pSet[strings.ToUpper(c)]; !ok {
+				unlocked++
+			}
+		}
+		return unlocked
+	}
+	if len(primary.Allowed) > 0 && len(candidate.Blocked) > 0 {
+		bSet := make(map[string]struct{}, len(candidate.Blocked))
+		for _, c := range candidate.Blocked {
+			bSet[strings.ToUpper(c)] = struct{}{}
+		}
+		candAvail := 249 - len(bSet)
+		overlap := 0
+		for _, c := range primary.Allowed {
+			if _, blocked := bSet[strings.ToUpper(c)]; !blocked {
+				overlap++
+			}
+		}
+		if candAvail > overlap {
+			return candAvail - overlap
+		}
+	}
+	return 0
+}
+
 // CheckMatchTargetMarketCutoff determines if match should be permanently marked terminal.
 func CheckMatchTargetMarketCutoff(m Match, now time.Time, sweepCount int) (bool, string) {
 	if m.RegionInfo != nil && m.RegionInfo.Terminal {

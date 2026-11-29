@@ -31,6 +31,9 @@ type VideoCandidate struct {
 	LikeCount         int64                `json:"like_count,omitempty"`
 	Tier              int                  `json:"tier"`
 	WatchabilityPct   float64              `json:"watchability_pct"`
+	AllowedCountries  []string             `json:"allowed_countries,omitempty"`
+	BlockedCountries  []string             `json:"blocked_countries,omitempty"`
+	DetailsEnriched   bool                 `json:"-"`
 	AIRank            *int                 `json:"ai_rank,omitempty"`
 	AIReason          *string              `json:"ai_reason,omitempty"`
 	Evaluation        *CandidateEvaluation `json:"evaluation,omitempty"`
@@ -58,7 +61,12 @@ type MatchWaterfallTrace struct {
 
 // IsOptimalHighlight returns true if a highlight satisfies maximum authority and global watchability.
 func IsOptimalHighlight(cand VideoCandidate) bool {
-	return cand.Tier == 1 && cand.WatchabilityPct >= 99.0 && cand.DurationSeconds >= 180
+	reg := &RegionInfo{
+		Allowed:         cand.AllowedCountries,
+		Blocked:         cand.BlockedCountries,
+		WatchabilityPct: cand.WatchabilityPct,
+	}
+	return cand.Tier == 1 && cand.IsEmbeddable && cand.DurationSeconds >= 180 && !HasBlockedCountries(reg)
 }
 
 // IsBetterHighlight evaluates if a new candidate is objectively superior to current linked highlight.
@@ -92,10 +100,14 @@ func IsBetterHighlight(newCand VideoCandidate, current Match) (bool, string) {
 }
 
 func isTierUpgrade(newCand VideoCandidate, current Match, newWW, currWW float64) bool {
-	if newCand.Tier <= 0 || current.RegionInfo == nil || current.RegionInfo.Tier <= 0 {
+	if newCand.Tier <= 0 || current.RegionInfo == nil {
 		return false
 	}
-	return newCand.Tier < current.RegionInfo.Tier && newWW >= currWW-5.0
+	currTier := current.RegionInfo.Tier
+	if currTier <= 0 {
+		return newCand.Tier == 1 && newWW >= currWW-1.0 && newWW >= 95.0
+	}
+	return newCand.Tier < currTier && newWW >= currWW-5.0
 }
 
 func isDurationUpgrade(newCand VideoCandidate, current Match) bool {

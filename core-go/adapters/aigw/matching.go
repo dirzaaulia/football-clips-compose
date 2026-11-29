@@ -48,6 +48,16 @@ var knownTeamAliases = map[string][]string{
 	"brest":                   {"brest", "stade brestois"},
 	"strasbourg":              {"strasbourg", "rc strasbourg"},
 	"fc cincinnati":           {"cincinnati", "fc cincinnati"},
+	"fc cologne":              {"koln", "koeln", "cologne"},
+	"1. fc koln":              {"koln", "koeln", "cologne"},
+	"sv elversberg":           {"elversberg"},
+	"zulte-waregem":           {"zulte waregem", "zulte", "waregem", "essevee"},
+	"waasland-beveren":        {"beveren", "sk beveren", "waasland beveren"},
+	"royal charleroi sc":      {"charleroi", "sporting charleroi"},
+	"lommel sk":               {"lommel"},
+	"cercle brugge ksv":       {"cercle brugge", "cercle"},
+	"club brugge":             {"club brugge"},
+	"club brugge kv":          {"club brugge"},
 }
 
 func normalizeText(s string) string {
@@ -101,9 +111,13 @@ func matchesTeam(title, team string) bool {
 				return true
 			}
 		}
+		return false
 	}
 
-	for _, w := range strings.Fields(tmNorm) {
+	tokens := strings.FieldsFunc(tmNorm, func(r rune) bool {
+		return r == ' ' || r == '-' || r == '/' || r == '.'
+	})
+	for _, w := range tokens {
 		cleanW := strings.TrimFunc(w, func(r rune) bool {
 			return !unicode.IsLetter(r) && !unicode.IsNumber(r)
 		})

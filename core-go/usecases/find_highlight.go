@@ -73,7 +73,12 @@ func (uc *FindHighlightUseCase) Execute(ctx context.Context, match domain.Match)
 	channels, _ := uc.matchRepo.GetMatchChannels(ctx, match)
 	trace.ChannelsSearched = channels
 
-	candidates, err := uc.discovery.DiscoverCandidates(ctx, match, channels)
+	var channelTiers map[string]int
+	if tp, ok := uc.matchRepo.(tieredChannelProvider); ok {
+		channelTiers, _ = tp.GetMatchChannelTiers(ctx, match)
+	}
+
+	candidates, err := uc.discoverWithMode(ctx, match, channels, channelTiers, start)
 	if err != nil {
 		trace.Outcome = "ERROR"
 		trace.DurationMs = time.Since(start).Milliseconds()
@@ -82,6 +87,7 @@ func (uc *FindHighlightUseCase) Execute(ctx context.Context, match domain.Match)
 
 	if len(candidates) > 0 {
 		candidates, _ = uc.discovery.EnrichCandidateDetails(ctx, candidates)
+		applyChannelTiers(candidates, channelTiers)
 	}
 
 	trace.Candidates = candidates
@@ -103,7 +109,7 @@ func (uc *FindHighlightUseCase) Execute(ctx context.Context, match domain.Match)
 		}
 	}
 
-	return uc.handleEvaluation(ctx, match, eval, winningCand, trace, start)
+	return uc.handleEvaluation(ctx, match, eval, winningCand, candidates, trace, start)
 }
 
 func (uc *FindHighlightUseCase) handleEvaluation(
@@ -111,6 +117,7 @@ func (uc *FindHighlightUseCase) handleEvaluation(
 	match domain.Match,
 	eval *domain.CandidateEvaluation,
 	cand domain.VideoCandidate,
+	allCandidates []domain.VideoCandidate,
 	trace *domain.MatchWaterfallTrace,
 	start time.Time,
 ) (*domain.MatchWaterfallTrace, error) {
@@ -120,6 +127,8 @@ func (uc *FindHighlightUseCase) handleEvaluation(
 			trace.Outcome = "RETAINED_SUPERIOR"
 			trace.DurationMs = time.Since(start).Milliseconds()
 			uc.logger.Info("[UPGRADE_REJECTED]", slog.Int64("match_id", match.ID), slog.String("reason", reason))
+			updatedBackup := uc.tryLinkComplementaryBackup(ctx, match, *match.HighlightVideoID, match.RegionInfo, allCandidates)
+			match.BackupRegionInfo = updatedBackup
 			return uc.retainCurrentHighlight(ctx, match, trace, start)
 		}
 	}
@@ -137,16 +146,28 @@ func (uc *FindHighlightUseCase) handleEvaluation(
 	}
 
 	videoMeta := map[string]any{
-		"video_id":       eval.VideoID,
-		"title":          cand.Title,
-		"channel":        cand.ChannelHandle,
-		"channel_handle": cand.ChannelHandle,
-		"source":         cand.Source,
-		"is_worldwide":   cand.WatchabilityPct >= 99.0,
+		"video_id":            eval.VideoID,
+		"title":               cand.Title,
+		"channel":             cand.ChannelHandle,
+		"channel_handle":      cand.ChannelHandle,
+		"source":              cand.Source,
+		"role":                "PRIMARY",
+		"is_worldwide":        !domain.HasBlockedCountries(reg),
+		"youtube_region_info": reg,
 	}
 
 	if err := uc.matchRepo.UpdateMatchHighlight(ctx, match.ID, eval.VideoID, reg, videoMeta); err != nil {
 		return trace, fmt.Errorf("link match highlight: %w", err)
+	}
+
+	if domain.HasBlockedCountries(reg) {
+		updatedBackup := uc.tryLinkComplementaryBackup(ctx, match, eval.VideoID, reg, allCandidates)
+		if updatedBackup != nil && domain.CombinedWatchabilityPct(reg, updatedBackup) >= 99.9 && cand.Tier == 1 {
+			reg.Terminal = true
+			reg.Status = "OPTIMAL_LINKED"
+			reg.Reason = "Combined Primary + Backup covers 100% of regions"
+			_ = uc.matchRepo.UpdateMatchCheck(ctx, match.ID, reg)
+		}
 	}
 
 	uc.dispatchNotification(ctx, match, eval.VideoID, cand.Title)
@@ -187,6 +208,8 @@ func buildLinkedRegionInfo(match domain.Match, cand domain.VideoCandidate, start
 	reg := &domain.RegionInfo{
 		SweepCount:      sweepCount,
 		WatchabilityPct: cand.WatchabilityPct,
+		Allowed:         cand.AllowedCountries,
+		Blocked:         cand.BlockedCountries,
 		Tier:            cand.Tier,
 		DurationSeconds: cand.DurationSeconds,
 	}
