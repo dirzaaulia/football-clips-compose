@@ -38,6 +38,9 @@ func (r *Repository) GetPendingHighlightReports(ctx context.Context, limit int) 
 		}
 		reports = append(reports, rep)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate pending highlight reports: %w", err)
+	}
 	return reports, nil
 }
 
@@ -85,6 +88,9 @@ func (r *Repository) GetExcludedVideoIDsForMatch(ctx context.Context, matchID in
 		if id != "" {
 			ids = append(ids, id)
 		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate excluded video ids: %w", err)
 	}
 	return ids, nil
 }

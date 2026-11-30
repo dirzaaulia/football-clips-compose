@@ -151,7 +151,7 @@ private fun PitchCategoryFilters(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         contentPadding = PaddingValues(bottom = 2.dp),
     ) {
-        items(categories) { cat ->
+        items(categories, key = { it }) { cat ->
             val isSelected = cat == selectedCategory
             Surface(
                 shape = RoundedCornerShape(6.dp),
@@ -208,7 +208,7 @@ private fun PitchEventChips(
         contentPadding = PaddingValues(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        items(plays.takeLast(12).reversed()) { play ->
+        items(plays.takeLast(12).reversed(), key = { "${it.id}_${it.clock}" }) { play ->
             val isSelected = play.id == selectedPlay?.id
             Surface(
                 shape = RoundedCornerShape(6.dp),

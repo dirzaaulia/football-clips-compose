@@ -26,31 +26,6 @@ interface ShortCandidate {
   publishedAt: string;
 }
 
-const FALLBACK_SHORTS: ShortCandidate[] = [
-  {
-    id: 's1',
-    videoId: 'haaland_bicycle',
-    title: 'Erling Haaland stunning bicycle kick in training! 🚲',
-    channel: 'Manchester City',
-    category: 'GOALS_SKILLS',
-    verdict: 'ACCEPTED',
-    confidence: 96,
-    reason: 'Authentic high-skill on-pitch football action.',
-    publishedAt: '12m ago',
-  },
-  {
-    id: 's2',
-    videoId: 'arsenal_promo',
-    title: 'Shop the new limited edition kit now at Arsenal Direct!',
-    channel: 'Arsenal',
-    category: 'COMMERCIAL_SPAM',
-    verdict: 'REJECTED',
-    confidence: 92,
-    reason: 'Merchandise promo commercial without live match gameplay.',
-    publishedAt: '45m ago',
-  },
-];
-
 interface ShortsPipelineViewProps {
   dbShorts?: DbFootballShort[];
   events?: TelemetryEvent[];
@@ -64,7 +39,7 @@ export function ShortsPipelineView({ dbShorts = [], events = [] }: ShortsPipelin
       if (ev.subsystem !== 'SHORTS_PIPELINE' && ev.code !== 'SHORT_ACCEPTED' && ev.code !== 'SHORT_REJECTED') {
         continue;
       }
-      const attrs = (ev.attributes || {}) as Record<string, any>;
+      const attrs = (ev.attributes || {}) as Record<string, unknown>;
       const vid = String(attrs.video_id || '');
       if (!vid) continue;
       const isAcc = ev.code === 'SHORT_ACCEPTED' || (ev.event_text || '').includes('ACCEPTED');
@@ -96,8 +71,7 @@ export function ShortsPipelineView({ dbShorts = [], events = [] }: ShortsPipelin
       });
     }
 
-    const list = Array.from(merged.values());
-    return list.length > 0 ? list : FALLBACK_SHORTS;
+    return Array.from(merged.values());
   }, [dbShorts, events]);
 
   const acceptedCount = items.filter((s) => s.verdict === 'ACCEPTED').length;

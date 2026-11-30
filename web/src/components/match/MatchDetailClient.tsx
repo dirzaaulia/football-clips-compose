@@ -19,7 +19,9 @@ import MatchActionToolbar from '@/components/match/MatchActionToolbar';
 import MatchTitleRaceCard from '@/components/match/MatchTitleRaceCard';
 import MatchProUpsellCard from '@/components/match/MatchProUpsellCard';
 import MatchCentreSkeleton from '@/components/match/MatchCentreSkeleton';
+import WidgetErrorBoundary from '@/components/common/WidgetErrorBoundary';
 import { generateMatchJsonLd } from '@/components/match/matchJsonLd';
+import { SITE_URL } from '@/lib/site-config';
 import { trackMatchView, trackMatchClick, trackVideoPlay, trackScreenView } from '@/lib/analytics';
 
 interface MatchDetailClientProps {
@@ -58,23 +60,32 @@ export default function MatchDetailClient({
   const { isSpoilerFree } = useSpoilerFree();
   const [isScoreRevealed, setIsScoreRevealed] = useState(!isSpoilerFree);
 
+  const matchId = match?.id;
+  const matchHomeName = match?.home_team_name;
+  const matchAwayName = match?.away_team_name;
+  const matchCompetitionName = match?.competition_name;
+  const matchHighlightVideoId = match?.highlight_video_id;
+
   useEffect(() => {
-    setHasHydrated(true);
-    setIsScoreRevealed(!isSpoilerFree);
-    if (match?.id) {
-      const h = match.home_team_name || 'Home';
-      const a = match.away_team_name || 'Away';
-      trackScreenView('Match Detail', match.competition_name);
-      trackMatchView(String(match.id), h, a);
-      trackMatchClick(String(match.id), `${h} vs ${a}`, match.competition_name);
-      if (match.highlight_video_id) trackVideoPlay(match.highlight_video_id, `${h} vs ${a}`);
+    const hydrationTimer = setTimeout(() => {
+      setHasHydrated(true);
+      setIsScoreRevealed(!isSpoilerFree);
+    }, 0);
+    if (matchId) {
+      const h = matchHomeName || 'Home';
+      const a = matchAwayName || 'Away';
+      trackScreenView('Match Detail', matchCompetitionName);
+      trackMatchView(String(matchId), h, a);
+      trackMatchClick(String(matchId), `${h} vs ${a}`, matchCompetitionName);
+      if (matchHighlightVideoId) trackVideoPlay(matchHighlightVideoId, `${h} vs ${a}`);
     }
-  }, [isSpoilerFree, match?.id]);
+    return () => clearTimeout(hydrationTimer);
+  }, [isSpoilerFree, matchId, matchHomeName, matchAwayName, matchCompetitionName, matchHighlightVideoId]);
 
   const homeName = match?.home_team_name || match?.home_team || 'Home';
   const awayName = match?.away_team_name || match?.away_team || 'Away';
   const compName = match?.competition_name || 'Official League';
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://fc.dirzaaulia.com';
+  const siteUrl = SITE_URL;
   const matchUrl = match?.id ? `${siteUrl}/match/${match.id}` : siteUrl;
 
   const jsonLd = useMemo(() => {
@@ -141,16 +152,18 @@ export default function MatchDetailClient({
         <div className="lg:col-span-8 space-y-6">
           {match.highlight_video_id && (
             <div className="space-y-4">
-              <MatchDetailVideoPlayer
-                videoId={match.highlight_video_id}
-                playbackMode={match.playback_mode}
-                homeName={homeName}
-                awayName={awayName}
-                competitionName={compName}
-                isSpoilerFree={isSpoilerFree}
-                isScoreRevealed={isScoreRevealed}
-                onRevealScore={() => setIsScoreRevealed(true)}
-              />
+              <WidgetErrorBoundary title="Video player unavailable">
+                <MatchDetailVideoPlayer
+                  videoId={match.highlight_video_id}
+                  playbackMode={match.playback_mode}
+                  homeName={homeName}
+                  awayName={awayName}
+                  competitionName={compName}
+                  isSpoilerFree={isSpoilerFree}
+                  isScoreRevealed={isScoreRevealed}
+                  onRevealScore={() => setIsScoreRevealed(true)}
+                />
+              </WidgetErrorBoundary>
               <MatchActionToolbar
                 title={`${homeName} vs ${awayName}`}
                 subtitle={`${compName} • ${formattedDate}`}
@@ -175,13 +188,15 @@ export default function MatchDetailClient({
             <MatchDetailSpoilerCard onRevealScore={() => setIsScoreRevealed(true)} />
           ) : (
             <>
-              <MatchTacticalBoxscore
-                match={match}
-                espnSummary={espnSummary}
-                recapAnalysis={recapAnalysis}
-                isScoreRevealed={isScoreRevealed}
-                onRevealScore={() => setIsScoreRevealed(true)}
-              />
+              <WidgetErrorBoundary title="Tactical boxscore unavailable">
+                <MatchTacticalBoxscore
+                  match={match}
+                  espnSummary={espnSummary}
+                  recapAnalysis={recapAnalysis}
+                  isScoreRevealed={isScoreRevealed}
+                  onRevealScore={() => setIsScoreRevealed(true)}
+                />
+              </WidgetErrorBoundary>
               <MatchDayGearSection
                 homeName={homeName}
                 homeCrest={match.home_team_crest}

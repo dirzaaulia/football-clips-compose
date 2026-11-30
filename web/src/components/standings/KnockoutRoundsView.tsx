@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
 import { MatchRecord } from '@/lib/database';
 import { Play, Trophy, Calendar } from 'lucide-react';
 import { useVideoPlayer } from '@/hooks/useVideoPlayer';

@@ -71,10 +71,7 @@ kotlin {
             implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)
             implementation(libs.navigation.compose)
-            implementation(libs.supabase.postgrest)
-            implementation(libs.supabase.auth)
-            implementation(libs.supabase.compose.auth)
-            implementation(libs.supabase.compose.auth.ui)
+            implementation(libs.kotlinx.collections.immutable)
         }
 
         commonTest.dependencies {
@@ -94,7 +91,6 @@ kotlin {
 
         androidMain.dependencies {
             implementation(libs.compose.components.uiToolingPreview)
-            implementation(libs.compose.ui.tooling)
             implementation(libs.compose.ui.tooling.preview)
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.core.splashscreen)
@@ -102,11 +98,15 @@ kotlin {
             implementation(libs.admob.nextgen)
             implementation(libs.android.youtube.player)
             implementation(libs.androidx.datastore.preferences)
+            implementation(libs.androidx.credentials)
+            implementation(libs.androidx.credentials.play.services)
+            implementation(libs.googleid)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.koin.android)
             implementation(libs.kotlinx.coroutines.android)
             implementation(libs.revenuecat.sdk)
             implementation(project.dependencies.platform(libs.firebase.bom))
+            implementation(libs.firebase.crashlytics)
             implementation(libs.firebase.messaging)
             compileOnly(libs.chucker.library)
         }

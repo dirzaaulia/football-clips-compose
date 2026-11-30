@@ -13,6 +13,7 @@ import HomeInteractiveFeed from '@/components/feed/HomeInteractiveFeed';
 import HomeEditorialHero from '@/components/feed/HomeEditorialHero';
 import HomeStandingsSnapshotRail from '@/components/feed/HomeStandingsSnapshotRail';
 import { AnalyticalMissionSection, OfficialAppPromoSection } from '@/components/feed/HomePromoSections';
+import { SITE_URL } from '@/lib/site-config';
 import { ChevronRight } from 'lucide-react';
 
 export const revalidate = 60;
@@ -22,13 +23,13 @@ export const metadata: Metadata = {
   description:
     'Watch verified official football match highlights, decisive goals, tactical debriefs, and use interactive H2H comparators for Premier League, Champions League, La Liga, and Serie A.',
   alternates: {
-    canonical: 'https://dirzaaulia.com/',
+    canonical: `${SITE_URL}/`,
   },
   openGraph: {
     title: 'Football Highlights & Tactical Analysis',
     description:
       'Official highlights, live scores, interactive tactical comparator, and tactical debriefs.',
-    url: 'https://dirzaaulia.com',
+    url: SITE_URL,
     type: 'website',
   },
 };
@@ -125,9 +126,9 @@ export default async function HomePage() {
       getStandingsByCompetition('uefa.champions'),
     ]);
 
-    const intlHighlights = (intlHighlightsRes.data as MatchRecord[]) || [];
-    const generalMatches = (matchesRes.data as MatchRecord[]) || [];
-    const generalRecent = (recentHighlightsRes.data as MatchRecord[]) || [];
+    const intlHighlights = (intlHighlightsRes.data as unknown as MatchRecord[]) || [];
+    const generalMatches = (matchesRes.data as unknown as MatchRecord[]) || [];
+    const generalRecent = (recentHighlightsRes.data as unknown as MatchRecord[]) || [];
 
     initialMatches = [...new Map([...intlHighlights, ...generalMatches].map((m) => [m.id, m])).values()];
     recentHighlights = [...new Map([...intlHighlights, ...generalRecent].map((m) => [m.id, m])).values()];
@@ -148,10 +149,10 @@ export default async function HomePage() {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'Football Highlights & Clips',
-    url: 'https://dirzaaulia.com',
+    url: SITE_URL,
     potentialAction: {
       '@type': 'SearchAction',
-      target: 'https://dirzaaulia.com/?q={search_term_string}',
+      target: `${SITE_URL}/?q={search_term_string}`,
       'query-input': 'required name=search_term_string',
     },
   };

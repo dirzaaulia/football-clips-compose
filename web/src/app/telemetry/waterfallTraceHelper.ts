@@ -28,7 +28,7 @@ export interface WaterfallTraceRow {
     duration_ms?: number;
     quota_used?: number;
     global_watchability_pct?: number;
-    ai_evaluations?: any;
+    ai_evaluations?: Record<string, unknown>;
     started_at?: string;
   };
 }
@@ -50,7 +50,8 @@ export function mapTraceToCycleRun(
     if (candidateChNames[cid]) return candidateChNames[cid];
     if (channelLookup?.broadcasters) {
       for (const b of Object.values(channelLookup.broadcasters)) {
-        if (b.handle && (b.handle === cid || (b as any).channel_id === cid)) {
+        const bChanId = (b as { channel_id?: string }).channel_id;
+        if (b.handle && (b.handle === cid || bChanId === cid)) {
           return b.name ? `${b.name} (${b.handle})` : b.handle.startsWith('@') ? b.handle : `@${b.handle}`;
         }
       }

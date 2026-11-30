@@ -1,4 +1,4 @@
-import { database } from '@/lib/database';
+import { adminReadTable } from '@/lib/api-gateway';
 import { AudienceDevice, AudiencePayload, NotificationItem, NotificationsPayload } from './types';
 
 interface DispatchRow {
@@ -95,16 +95,23 @@ function newItem(r: DispatchRow): NotificationItem {
 }
 
 export async function fetchFcmLiveData(): Promise<FcmLiveData> {
-  const [dispatch, follows, delivery] = await Promise.all([
-    database.from('fcm_dispatch_log').select('*').order('created_at', { ascending: false }).limit(600),
-    database.from('device_club_follows').select('*').limit(10000),
-    database.from('fcm_delivery_daily').select('day, accepted, delivered_pct, delayed_pct, dropped_pct').order('day', { ascending: false }).limit(7),
-  ]);
-  const followRows = (follows.data || []) as FollowRow[];
-  const items = groupDispatches((dispatch.data || []) as DispatchRow[], followRows);
-  return {
-    notifications: { updated_at: new Date().toISOString(), count: items.length, notifications: items },
-    audience: buildAudience(followRows),
-    delivery: (delivery.data || []) as FcmDeliveryDay[],
-  };
+  try {
+    const [dispatchRows, followRows, deliveryRows] = await Promise.all([
+      adminReadTable<DispatchRow>('fcm_dispatch_log', 600),
+      adminReadTable<FollowRow>('device_club_follows', 1000),
+      adminReadTable<FcmDeliveryDay>('fcm_delivery_daily', 7),
+    ]);
+    const items = groupDispatches(dispatchRows, followRows);
+    return {
+      notifications: { updated_at: new Date().toISOString(), count: items.length, notifications: items },
+      audience: buildAudience(followRows),
+      delivery: deliveryRows,
+    };
+  } catch {
+    return {
+      notifications: { updated_at: new Date().toISOString(), count: 0, notifications: [] },
+      audience: { updated_at: new Date().toISOString(), total_registered_users: 0, total_registered_devices: 0, devices: {}, clubs: {} },
+      delivery: [],
+    };
+  }
 }

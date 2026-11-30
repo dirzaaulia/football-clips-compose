@@ -2,8 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { Sparkles, BookOpen, Clock, ChevronRight, User, ShieldCheck } from 'lucide-react';
+import { Clock, ChevronRight } from 'lucide-react';
 import { EditorialArticle } from '@/lib/editorial-repository';
 
 interface HomeEditorialFeedTabProps {

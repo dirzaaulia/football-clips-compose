@@ -64,13 +64,12 @@ export default function StandingsPage() {
   const hasBrackets = isCup || isHybrid;
   const hasTable = !isCup;
 
-  useEffect(() => {
-    if (isCup && activeView === 'TABLE') {
-      setActiveView('BRACKETS');
-    } else if (!hasBrackets && activeView === 'BRACKETS') {
-      setActiveView('TABLE');
-    }
-  }, [isCup, hasBrackets, activeView]);
+  const effectiveView: StandingsViewTab =
+    isCup && activeView === 'TABLE'
+      ? 'BRACKETS'
+      : !hasBrackets && activeView === 'BRACKETS'
+      ? 'TABLE'
+      : activeView;
 
   const availableTabs = useMemo(() => {
     const tabs: { id: StandingsViewTab; label: string }[] = [];
@@ -148,7 +147,7 @@ export default function StandingsPage() {
         {/* Dynamic Segmented View Switcher */}
         <div className="flex flex-wrap items-center gap-1.5 bg-[#1B1B1F] p-1 rounded-xl border border-white/10 self-start lg:self-auto">
           {availableTabs.map((tab) => {
-            const active = activeView === tab.id;
+            const active = effectiveView === tab.id;
             return (
               <button
                 key={tab.id}
@@ -194,20 +193,20 @@ export default function StandingsPage() {
         </div>
 
         {/* Dynamic Competition Zone Legend Strip (Shown only for league table view) */}
-        {activeView === 'TABLE' && hasTable && (
+        {effectiveView === 'TABLE' && hasTable && (
           <StandingsLegend competitionCode={selectedCompCode} />
         )}
       </div>
 
       {/* Main Content Area by Active View */}
-      {activeView === 'PLAYER_STATS' ? (
+      {effectiveView === 'PLAYER_STATS' ? (
         <StandingsPlayerStatsTab stats={playerStats} isLoading={isStatsLoading} />
-      ) : activeView === 'CLUB_STATS' ? (
+      ) : effectiveView === 'CLUB_STATS' ? (
         <StandingsClubAnalyticsTab
           standings={standings}
           competitionCode={selectedCompCode}
         />
-      ) : activeView === 'BRACKETS' ? (
+      ) : effectiveView === 'BRACKETS' ? (
         <KnockoutBracketView
           matches={knockoutMatches}
           competitionName={selectedComp?.name || 'Tournament'}

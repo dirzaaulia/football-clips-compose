@@ -1,10 +1,12 @@
 import { initializeApp, getApps } from 'firebase/app';
 import { getMessaging, getToken, onMessage, Messaging } from 'firebase/messaging';
+import { deleteClubFollow, postClubFollow } from '@/lib/api-gateway';
+import { getWebDeviceId } from '@/lib/telemetry/device-sync';
 
 const firebaseConfig = {
   projectId: 'highlightdata',
   messagingSenderId: '768846387082',
-  appId: '1:768846387082:web:71d9d9361a0b3c66099b22'
+  appId: '1:768846387082:web:71d9d9361a0b3c66099b22',
 };
 
 function getFirebaseMessaging(): Messaging | null {
@@ -45,14 +47,10 @@ export async function requestWebNotificationPermission(): Promise<{
     }
 
     const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
-    const token = await getToken(messaging, {
-      serviceWorkerRegistration: registration
-    });
-
-    if (token && typeof window !== 'undefined') {
+    const token = await getToken(messaging, { serviceWorkerRegistration: registration });
+    if (token) {
       localStorage.setItem('fc_fcm_web_token', token);
     }
-
     return { granted: true, token, status: 'granted' };
   } catch (err) {
     console.warn('[FCM Web] Failed to acquire token:', err);
@@ -65,43 +63,47 @@ export function getStoredWebPushToken(): string | null {
   return localStorage.getItem('fc_fcm_web_token');
 }
 
-const WORKER_SUBSCRIPTION_URL = 'https://fc-worker-519310318914.us-central1.run.app/notifications/subscribe';
-
 export async function syncWebPushSubscription(
   token: string,
   clubIds: (string | number)[],
-  action: 'subscribe' | 'unsubscribe' = 'subscribe'
+  action: 'subscribe' | 'unsubscribe' = 'subscribe',
 ): Promise<boolean> {
   if (!token || clubIds.length === 0) return false;
+  const deviceId = getWebDeviceId();
+  const numericClubIds = clubIds
+    .map((id) => Number(id))
+    .filter((id) => Number.isInteger(id) && id > 0);
+  if (numericClubIds.length === 0) return false;
+
   try {
-    const res = await fetch(WORKER_SUBSCRIPTION_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        token,
-        club_ids: clubIds,
-        action,
-        platform: 'web',
-        device_name: typeof navigator !== 'undefined' ? `${navigator.userAgent.slice(0, 50)}` : 'Web Browser'
-      })
-    });
-    return res.ok;
+    await Promise.all(
+      numericClubIds.map((clubId) =>
+        action === 'unsubscribe'
+          ? deleteClubFollow(deviceId, clubId)
+          : postClubFollow({
+              device_id: deviceId,
+              club_id: clubId,
+              platform: 'web',
+              app_version: '3.0.1',
+            }),
+      ),
+    );
+    return true;
   } catch (err) {
-    console.warn('[FCM Web] Failed to sync subscription with worker:', err);
+    console.warn('[FCM Web] Failed to sync subscription with gateway:', err);
     return false;
   }
 }
 
-export function setupForegroundMessageListener(onNotification: (payload: { title: string; body: string; url?: string }) => void) {
+export function setupForegroundMessageListener(
+  onNotification: (payload: { title: string; body: string; url?: string }) => void,
+) {
   const messaging = getFirebaseMessaging();
   if (!messaging) return () => {};
-
   return onMessage(messaging, (payload) => {
-    const title = payload.notification?.title || payload.data?.title || 'Football Highlights & Clips Alert';
-    const body = payload.notification?.body || payload.data?.body || '';
-    const url = payload.data?.url || '/';
+    const title = payload.notification?.title || 'FootballClips Match Alert';
+    const body = payload.notification?.body || '';
+    const url = payload.fcmOptions?.link || payload.data?.url;
     onNotification({ title, body, url });
   });
 }

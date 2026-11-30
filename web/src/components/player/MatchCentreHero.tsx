@@ -17,6 +17,15 @@ interface MatchCentreHeroProps {
   onRefresh?: () => void;
 }
 
+function GoalBallGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 text-[#DFFF00] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <circle cx="8" cy="8" r="6.5" />
+      <polygon points="8,4.8 10.6,6.7 9.6,9.8 6.4,9.8 5.4,6.7" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 export default function MatchCentreHero({
   match,
   homeName,
@@ -174,7 +183,7 @@ export default function MatchCentreHero({
               .filter((e) => e.side === 'home' && (e.type?.toLowerCase().includes('goal') || e.text?.toLowerCase().includes('goal')))
               .map((g, idx) => (
                 <div key={g.id || idx} className="flex items-center gap-1.5 text-white/90 font-medium text-[11px]">
-                  <span className="text-[#DFFF00] text-xs">⚽</span>
+                  <GoalBallGlyph />
                   <span className="font-bold truncate">{g.player || g.text}</span>
                   <span className="text-white/50 font-mono text-[10px] shrink-0">{g.clock}</span>
                 </div>
@@ -188,7 +197,7 @@ export default function MatchCentreHero({
                 <div key={g.id || idx} className="flex items-center sm:justify-end gap-1.5 text-white/90 font-medium text-[11px]">
                   <span className="text-white/50 font-mono text-[10px] shrink-0">{g.clock}</span>
                   <span className="font-bold truncate">{g.player || g.text}</span>
-                  <span className="text-[#DFFF00] text-xs">⚽</span>
+                  <GoalBallGlyph />
                 </div>
               ))}
           </div>

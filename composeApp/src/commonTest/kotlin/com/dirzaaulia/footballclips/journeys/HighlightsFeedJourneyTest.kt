@@ -23,12 +23,12 @@ class HighlightsFeedJourneyTest {
         // Normal mode (isSpoilerFree = false): reveals exact goal count
         val rankedNormal = calculateExcitementRank(uiItem, isSpoilerFree = false)
         assertEquals(130, rankedNormal.score) // 65 (Clash of Titans) + 50 (5 goals) + 15 (1-goal margin)
-        assertEquals("🔥 Goal Fest • 5 Goals", rankedNormal.tag)
+        assertEquals("Goal Fest • 5 Goals", rankedNormal.tag)
 
         // Spoiler-Free mode (isSpoilerFree = true): masks goal count so result isn't spoiled
         val rankedSpoilerFree = calculateExcitementRank(uiItem, isSpoilerFree = true)
         assertEquals(130, rankedSpoilerFree.score)
-        assertEquals("🔥 Goal Fest", rankedSpoilerFree.tag)
+        assertEquals("Goal Fest", rankedSpoilerFree.tag)
         assertFalse(rankedSpoilerFree.tag.contains("5 Goals"))
     }
 

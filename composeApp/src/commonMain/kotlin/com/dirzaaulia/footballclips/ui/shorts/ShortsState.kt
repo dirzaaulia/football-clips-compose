@@ -1,6 +1,7 @@
 package com.dirzaaulia.footballclips.ui.shorts
 
 import com.dirzaaulia.footballclips.domain.model.FootballShort
+import kotlinx.collections.immutable.ImmutableList
 
 sealed interface ShortsFeedItem {
     val stableId: String
@@ -19,9 +20,11 @@ sealed interface ShortsFeedItem {
 
 sealed interface ShortsUiState {
     data object Loading : ShortsUiState
+
     data class Error(val message: String) : ShortsUiState
+
     data class Success(
-        val items: List<ShortsFeedItem>,
+        val items: ImmutableList<ShortsFeedItem>,
         val currentVideoIndex: Int = 0,
         val isPlaying: Boolean = true,
         val selectedCategory: String? = null,
@@ -31,17 +34,26 @@ sealed interface ShortsUiState {
 
 sealed interface ShortsUiAction {
     data class OnPageChanged(val pageIndex: Int) : ShortsUiAction
+
     data object TogglePlayPause : ShortsUiAction
+
     data object ToggleMute : ShortsUiAction
+
     data object OnAutoMuted : ShortsUiAction
+
     data class LikeShort(val videoId: String) : ShortsUiAction
+
     data class SelectCategory(val category: String?) : ShortsUiAction
+
     data object Retry : ShortsUiAction
+
     data object LoadMore : ShortsUiAction
+
     data class OnAdFailed(val adIndex: Int) : ShortsUiAction
 }
 
 sealed interface ShortsUiEffect {
     data class ShowToast(val message: String) : ShortsUiEffect
+
     data class OpenExternalYouTube(val url: String) : ShortsUiEffect
 }

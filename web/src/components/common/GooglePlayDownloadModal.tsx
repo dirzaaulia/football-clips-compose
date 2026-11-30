@@ -119,12 +119,13 @@ export default function GooglePlayDownloadModal({
 
           {/* Desktop QR Code */}
           <div className="flex flex-col items-center gap-1 shrink-0 p-2 bg-[#0A0E14] rounded-xl border border-white/10">
-            <img
+            <Image
               src={QR_API_URL}
               alt="Scan to download on Google Play"
               width={96}
               height={96}
               className="rounded-lg"
+              unoptimized
             />
             <span className="text-[9px] font-bold text-slate-400 flex items-center gap-1">
               <QrCode className="w-2.5 h-2.5" />

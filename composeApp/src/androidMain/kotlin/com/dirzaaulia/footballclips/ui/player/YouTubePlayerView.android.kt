@@ -1,15 +1,9 @@
 package com.dirzaaulia.footballclips.ui.player
 
 import android.content.pm.ActivityInfo
-import android.util.Log
 import android.view.View
-import android.view.ViewGroup
-import android.webkit.WebView
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -19,24 +13,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.dirzaaulia.footballclips.domain.model.RegionRestriction
 import com.dirzaaulia.footballclips.ui.home.findActivity
-import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer as PierYouTubePlayer
-import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
-import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.FullscreenListener
-import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
-import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView as PierYouTubePlayerView
 import kotlinx.coroutines.delay
-
-private const val TAG = "YouTubePlayerView"
 
 @Composable
 actual fun YouTubePlayerView(
@@ -139,110 +122,31 @@ actual fun YouTubePlayerView(
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
-                    PierYouTubePlayerView(ctx).apply {
-                        layoutParams = ViewGroup.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                        )
-                        enableAutomaticInitialization = false
-                        if (isShort) setCustomPlayerUi(View(ctx))
-                        findChildWebView(this)?.apply {
-                            settings.apply {
-                                mediaPlaybackRequiresUserGesture = false
-                                userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
-                            }
-                            if (isShort) setOnTouchListener { _, _ -> true }
-                        }
-                        lifecycleOwner.lifecycle.addObserver(this)
-                        addFullscreenListener(object : FullscreenListener {
-                            override fun onEnterFullscreen(fullscreenView: View, exitFullscreen: () -> Unit) {
-                                customFullscreenView = fullscreenView
-                            }
-
-                            override fun onExitFullscreen() {
-                                customFullscreenView = null
-                            }
-                        })
-                        val options = IFramePlayerOptions.Builder(ctx)
-                            .controls(if (isShort) 0 else 1)
-                            .rel(0)
-                            .ivLoadPolicy(3)
-                            .fullscreen(if (isShort) 0 else 1)
-                            .origin("https://dirzaaulia.com")
-                            .build()
-                        initialize(
-                            object : AbstractYouTubePlayerListener() {
-                                override fun onReady(youTubePlayer: PierYouTubePlayer) {
-                                    findChildWebView(this@apply)?.apply {
-                                        settings.mediaPlaybackRequiresUserGesture = false
-                                        if (isShort) setOnTouchListener { _, _ -> true }
-                                    }
-                                    activePlayer = youTubePlayer
-                                    if (isShort && !currentShouldAutoPlay) {
-                                        youTubePlayer.mute()
-                                        youTubePlayer.loadVideo(currentVideoId, 0f)
-                                    } else if (currentIsPlaying && currentShouldAutoPlay) {
-                                        if (currentIsMuted) youTubePlayer.mute() else youTubePlayer.unMute()
-                                        youTubePlayer.loadVideo(currentVideoId, 0f)
-                                    } else {
-                                        if (currentIsMuted) youTubePlayer.mute() else youTubePlayer.unMute()
-                                        youTubePlayer.cueVideo(currentVideoId, 0f)
-                                    }
-                                    isLoading = false
-                                }
-
-                                override fun onStateChange(
-                                    youTubePlayer: PierYouTubePlayer,
-                                    state: PlayerConstants.PlayerState,
-                                ) {
-                                    Log.d(TAG, "onStateChange($currentVideoId): $state")
-                                    when (state) {
-                                        PlayerConstants.PlayerState.PLAYING -> {
-                                            isLoading = false
-                                            if (isShort && !currentShouldAutoPlay) {
-                                                youTubePlayer.pause()
-                                                youTubePlayer.seekTo(0f)
-                                            } else {
-                                                hasStartedPlaying = true
-                                                onPlaybackStarted()
-                                            }
-                                        }
-                                        PlayerConstants.PlayerState.BUFFERING -> {}
-                                        PlayerConstants.PlayerState.PAUSED -> isLoading = false
-                                        PlayerConstants.PlayerState.ENDED -> {
-                                            if (isShort && currentShouldAutoPlay) {
-                                                youTubePlayer.seekTo(0f)
-                                                youTubePlayer.play()
-                                            }
-                                        }
-                                        else -> {}
-                                    }
-                                }
-
-                                override fun onError(
-                                    youTubePlayer: PierYouTubePlayer,
-                                    error: PlayerConstants.PlayerError,
-                                ) {
-                                    Log.e(TAG, "onError($currentVideoId): $error")
-                                    isLoading = false
-                                    onPlaybackStarted()
-                                    val isEmbedErr = error == PlayerConstants.PlayerError.VIDEO_NOT_PLAYABLE_IN_EMBEDDED_PLAYER ||
-                                        error == PlayerConstants.PlayerError.VIDEO_NOT_FOUND
-                                    if (isEmbedErr && backupVideoId != null && !hasSwitchedToBackup && backupVideoId != currentVideoId && isBackupAllowed) {
-                                        hasSwitchedToBackup = true
-                                        currentVideoId = backupVideoId
-                                        isLoading = true
-                                        youTubePlayer.loadVideo(backupVideoId, 0f)
-                                    } else if (isEmbedErr) {
-                                        errorState = PlayerErrorState.NOT_EMBEDDABLE
-                                    } else {
-                                        errorState = PlayerErrorState.USER_SIDE_ERROR
-                                    }
-                                }
+                    createConfiguredYouTubeView(
+                        ctx = ctx,
+                        isShort = isShort,
+                        lifecycleOwner = lifecycleOwner,
+                        onFullscreenChange = { customFullscreenView = it },
+                        listener = createYouTubeListener(
+                            currentVideoId = { currentVideoId },
+                            currentShouldAutoPlay = { currentShouldAutoPlay },
+                            currentIsPlaying = { currentIsPlaying },
+                            currentIsMuted = { currentIsMuted },
+                            backupVideoId = backupVideoId,
+                            hasSwitchedToBackup = { hasSwitchedToBackup },
+                            isBackupAllowed = isBackupAllowed,
+                            isShort = isShort,
+                            onReadyPlayer = { activePlayer = it; isLoading = false },
+                            onLoadingChange = { isLoading = it },
+                            onStartedPlaying = { hasStartedPlaying = true; onPlaybackStarted() },
+                            onSwitchBackup = { next ->
+                                hasSwitchedToBackup = true
+                                currentVideoId = next
+                                isLoading = true
                             },
-                            options,
-                        )
-                    }
+                            onErrorState = { errorState = it; isLoading = false; onPlaybackStarted() },
+                        ),
+                    )
                 },
                 onRelease = { view ->
                     lifecycleOwner.lifecycle.removeObserver(view)
@@ -269,37 +173,7 @@ actual fun YouTubePlayerView(
             onDismiss = onDismiss,
         )
 
-        if (hasSwitchedToBackup && errorState == PlayerErrorState.NONE) {
-            PlayerBackupPill()
-        }
-
+        if (hasSwitchedToBackup && errorState == PlayerErrorState.NONE) PlayerBackupPill()
         customFullscreenView?.let { FullscreenPlayerOverlay(customView = it) }
-    }
-}
-
-private fun findChildWebView(view: View): WebView? {
-    if (view is WebView) return view
-    if (view is ViewGroup) {
-        for (i in 0 until view.childCount) {
-            findChildWebView(view.getChildAt(i))?.let { return it }
-        }
-    }
-    return null
-}
-
-private fun resolvePlayerModifier(modifier: Modifier, fullscreenView: View?): Modifier {
-    return if (fullscreenView != null) {
-        modifier.background(Color.Black)
-    } else {
-        modifier
-            .background(Color.Black)
-            .border(
-                width = 1.dp,
-                brush = Brush.verticalGradient(
-                    listOf(Color(0xFF7098F8).copy(alpha = 0.35f), Color(0xFF1E293B).copy(alpha = 0.2f)),
-                ),
-                shape = RoundedCornerShape(16.dp),
-            )
-            .clip(RoundedCornerShape(16.dp))
     }
 }

@@ -82,9 +82,14 @@ export default function LiveScoreTicker() {
   }, []);
 
   useEffect(() => {
-    fetchTickerData();
+    const initTimer = setTimeout(() => {
+      void fetchTickerData();
+    }, 0);
     const timer = setInterval(fetchTickerData, 30_000);
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(timer);
+    };
   }, [fetchTickerData]);
 
   const filteredMatches = useMemo(() => {

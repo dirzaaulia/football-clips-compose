@@ -2,11 +2,8 @@ package youtube
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/url"
-	"strings"
 	"sync"
 	"time"
 
@@ -16,15 +13,16 @@ import (
 
 // Client implements ports.HighlightDiscovery with RSS-first zero-quota tiered fallback.
 type Client struct {
-	apiKey          string
-	rssClient       *RSSClient
-	taxonomy        *TaxonomyRegistry
-	httpClient      *http.Client
-	quotaMu         sync.Mutex
-	quotaUsedToday  int
-	dailyLimit      int
-	targetQuota     int
-	ignoreAgeGuard  bool
+	apiKey         string
+	rssClient      *RSSClient
+	taxonomy       *TaxonomyRegistry
+	httpClient     *http.Client
+	quotaMu        sync.Mutex
+	quotaUsedToday int
+	quotaDateUTC   string
+	dailyLimit     int
+	targetQuota    int
+	ignoreAgeGuard bool
 }
 
 var _ ports.HighlightDiscovery = (*Client)(nil)
@@ -41,12 +39,13 @@ func NewClient(apiKey string, rss *RSSClient, taxonomy ...*TaxonomyRegistry) *Cl
 		tax = NewTaxonomyRegistry(nil)
 	}
 	return &Client{
-		apiKey:      apiKey,
-		rssClient:   rss,
-		taxonomy:    tax,
-		httpClient:  &http.Client{Timeout: 15 * time.Second},
-		dailyLimit:  60000,
-		targetQuota: 54000,
+		apiKey:       apiKey,
+		rssClient:    rss,
+		taxonomy:     tax,
+		httpClient:   &http.Client{Timeout: 15 * time.Second},
+		quotaDateUTC: time.Now().UTC().Format("2006-01-02"),
+		dailyLimit:   60000,
+		targetQuota:  54000,
 	}
 }
 
@@ -57,28 +56,39 @@ func (c *Client) SetTaxonomy(t *TaxonomyRegistry) {
 	}
 }
 
-// SetIgnoreAgeGuard allows historical backfill tools to run API search for matches older than 14 days.
+// SetIgnoreAgeGuard allows historical backfill tools to run API search for older matches.
 func (c *Client) SetIgnoreAgeGuard(ignore bool) {
 	c.ignoreAgeGuard = ignore
 }
 
-// GetQuotaUsed returns total YouTube API quota units consumed by this client instance.
+func (c *Client) ensureCurrentQuotaDayLocked() {
+	today := time.Now().UTC().Format("2006-01-02")
+	if c.quotaDateUTC != today {
+		c.quotaDateUTC = today
+		c.quotaUsedToday = 0
+	}
+}
+
+// GetQuotaUsed returns YouTube API quota units consumed on the current UTC day.
 func (c *Client) GetQuotaUsed() int {
 	c.quotaMu.Lock()
 	defer c.quotaMu.Unlock()
+	c.ensureCurrentQuotaDayLocked()
 	return c.quotaUsedToday
 }
 
-// GetRemainingQuota returns available quota units for today.
+// GetRemainingQuota returns available quota units for the current UTC day.
 func (c *Client) GetRemainingQuota() int {
 	c.quotaMu.Lock()
 	defer c.quotaMu.Unlock()
+	c.ensureCurrentQuotaDayLocked()
 	return c.dailyLimit - c.quotaUsedToday
 }
 
 func (c *Client) recordQuota(units int) {
 	c.quotaMu.Lock()
 	defer c.quotaMu.Unlock()
+	c.ensureCurrentQuotaDayLocked()
 	c.quotaUsedToday += units
 }
 
@@ -95,39 +105,13 @@ func (c *Client) DiscoverCandidates(
 	if hasQualityRSSHighlight(discovered, match, c.taxonomy) {
 		return discovered, nil
 	}
-
-	// 2. Targeted API Search Fallback (Costs 100 quota units)
-	if c.apiKey == "" || c.GetRemainingQuota() < 100 {
+	if !c.canRunAPISearch(match) {
 		return discovered, nil
 	}
-
-	// Quota Guard: Up to 14 days (336h) across all competitions unless explicitly bypassed for backfill
-	if !c.ignoreAgeGuard && time.Since(match.UTCDate).Hours() > 336.0 {
-		return discovered, nil
-	}
-
-	homeQ := cleanQueryTeamName(match.HomeTeamName)
-	awayQ := cleanQueryTeamName(match.AwayTeamName)
-	query := fmt.Sprintf("%s vs %s highlights", homeQ, awayQ)
-
-	apiCandidates, err := c.searchAPI(ctx, query)
-	if err == nil {
-		discovered = append(discovered, c.filterCandidates(apiCandidates, match)...)
-	}
-
-	// Fallback to localized query if English yields no 2-team match
-	if !hasExactTwoTeamMatch(discovered, match) && c.GetRemainingQuota() >= 100 {
-		localKeyword := localizedHighlightKeyword(match.CompetitionID)
-		localQuery := fmt.Sprintf("%s vs %s %s", homeQ, awayQ, localKeyword)
-		if localCandidates, err := c.searchAPI(ctx, localQuery); err == nil {
-			discovered = append(discovered, c.filterCandidates(localCandidates, match)...)
-		}
-	}
-
-	return discovered, nil
+	return c.runFallbackAPISearches(ctx, match, discovered), nil
 }
 
-// DiscoverRSSOnly performs zero-quota RSS discovery across official channels without API search fallback.
+// DiscoverRSSOnly performs zero-quota RSS discovery across official channels.
 func (c *Client) DiscoverRSSOnly(
 	ctx context.Context,
 	match domain.Match,
@@ -140,27 +124,60 @@ func (c *Client) DiscoverRSSOnly(
 	return discovered, nil
 }
 
+func (c *Client) canRunAPISearch(match domain.Match) bool {
+	if c.apiKey == "" || c.GetRemainingQuota() < 100 {
+		return false
+	}
+	return c.ignoreAgeGuard || time.Since(match.UTCDate).Hours() <= 336.0
+}
+
+func (c *Client) runFallbackAPISearches(
+	ctx context.Context,
+	match domain.Match,
+	discovered []domain.VideoCandidate,
+) []domain.VideoCandidate {
+	homeQ := cleanQueryTeamName(match.HomeTeamName)
+	awayQ := cleanQueryTeamName(match.AwayTeamName)
+	query := fmt.Sprintf("%s vs %s highlights", homeQ, awayQ)
+
+	if apiCandidates, err := c.searchAPI(ctx, query); err == nil {
+		discovered = append(discovered, c.filterCandidates(apiCandidates, match)...)
+	}
+	if !hasExactTwoTeamMatch(discovered, match) && c.GetRemainingQuota() >= 100 {
+		localKeyword := localizedHighlightKeyword(match.CompetitionID)
+		localQuery := fmt.Sprintf("%s vs %s %s", homeQ, awayQ, localKeyword)
+		if localCandidates, err := c.searchAPI(ctx, localQuery); err == nil {
+			discovered = append(discovered, c.filterCandidates(localCandidates, match)...)
+		}
+	}
+	return discovered
+}
+
 func (c *Client) fetchRSSCandidates(
 	ctx context.Context,
 	match domain.Match,
 	channelIDs []string,
 ) []domain.VideoCandidate {
-	var discovered []domain.VideoCandidate
 	if len(channelIDs) == 0 {
-		return discovered
+		return nil
 	}
+	var discovered []domain.VideoCandidate
 	var wg sync.WaitGroup
 	var mu sync.Mutex
+	sem := make(chan struct{}, 6)
+
 	for _, cid := range channelIDs {
 		wg.Add(1)
 		go func(channelID string) {
 			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+
 			vids, err := c.rssClient.FetchRecentVideos(ctx, channelID)
 			if err != nil || len(vids) == 0 {
 				return
 			}
-			matched := c.filterCandidates(vids, match)
-			if len(matched) > 0 {
+			if matched := c.filterCandidates(vids, match); len(matched) > 0 {
 				mu.Lock()
 				discovered = append(discovered, matched...)
 				mu.Unlock()
@@ -169,18 +186,6 @@ func (c *Client) fetchRSSCandidates(
 	}
 	wg.Wait()
 	return discovered
-}
-
-func hasExactTwoTeamMatch(videos []domain.VideoCandidate, match domain.Match) bool {
-	homeNorm := normalizeText(match.HomeTeamName)
-	awayNorm := normalizeText(match.AwayTeamName)
-	for _, v := range videos {
-		tNorm := normalizeText(v.Title)
-		if teamMatchesTitle(tNorm, homeNorm) && teamMatchesTitle(tNorm, awayNorm) {
-			return true
-		}
-	}
-	return false
 }
 
 func (c *Client) filterCandidates(videos []domain.VideoCandidate, match domain.Match) []domain.VideoCandidate {
@@ -193,88 +198,13 @@ func (c *Client) filterCandidates(videos []domain.VideoCandidate, match domain.M
 			continue
 		}
 		tNorm := normalizeText(v.Title)
-		hasHome := teamMatchesTitle(tNorm, homeNorm)
-		hasAway := teamMatchesTitle(tNorm, awayNorm)
-
-		if !hasHome && !hasAway {
+		if !teamMatchesTitle(tNorm, homeNorm) && !teamMatchesTitle(tNorm, awayNorm) {
 			continue
 		}
-
-		if c.taxonomy != nil {
-			verdict := c.taxonomy.Evaluate(v.Title)
-			if verdict.IsNegative {
-				continue
-			}
+		if c.taxonomy != nil && c.taxonomy.Evaluate(v.Title).IsNegative {
+			continue
 		}
-
 		filtered = append(filtered, v)
 	}
 	return filtered
-}
-
-func (c *Client) searchAPI(ctx context.Context, query string) ([]domain.VideoCandidate, error) {
-	endpoint := fmt.Sprintf(
-		"https://www.googleapis.com/youtube/v3/search?part=snippet&q=%s&type=video&maxResults=5&key=%s",
-		url.QueryEscape(query),
-		c.apiKey,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
-	if err != nil {
-		return nil, fmt.Errorf("create youtube search req: %w", err)
-	}
-
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("execute youtube search: %w", err)
-	}
-	defer resp.Body.Close()
-
-	c.recordQuota(100)
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("youtube search failed with status %d", resp.StatusCode)
-	}
-
-	var payload struct {
-		Items []struct {
-			ID struct {
-				VideoID string `json:"videoId"`
-			} `json:"id"`
-			Snippet struct {
-				Title        string `json:"title"`
-				ChannelTitle string `json:"channelTitle"`
-				ChannelID    string `json:"channelId"`
-				PublishedAt  string `json:"publishedAt"`
-			} `json:"snippet"`
-		} `json:"items"`
-	}
-
-	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
-		return nil, fmt.Errorf("decode youtube search: %w", err)
-	}
-
-	var candidates []domain.VideoCandidate
-	for _, it := range payload.Items {
-		vid := it.ID.VideoID
-		if vid == "" {
-			continue
-		}
-		channelTitle := it.Snippet.ChannelTitle
-		channelID := it.Snippet.ChannelID
-		pubTime, _ := time.Parse(time.RFC3339, it.Snippet.PublishedAt)
-
-		candidates = append(candidates, domain.VideoCandidate{
-			VideoID:         vid,
-			Title:           strings.TrimSpace(it.Snippet.Title),
-			ChannelTitle:    &channelTitle,
-			ChannelHandle:   it.Snippet.ChannelTitle,
-			ChannelID:       &channelID,
-			PublishedAt:     &pubTime,
-			IsEmbeddable:    true,
-			WatchabilityPct: 100.0,
-			Source:          "API",
-		})
-	}
-	return candidates, nil
 }

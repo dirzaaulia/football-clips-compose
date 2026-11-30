@@ -98,7 +98,11 @@ export function WaterfallRunPills({
           <button
             type="button"
             onClick={onToggleRawJson}
-            className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 border border-slate-700 transition"
+            className={`p-1 rounded border transition ${
+              showRawJson
+                ? 'bg-indigo-600/30 text-indigo-300 border-indigo-500/50'
+                : 'bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 border-slate-700'
+            }`}
             title="Inspect raw JSON"
           >
             <Code className="w-3.5 h-3.5" />

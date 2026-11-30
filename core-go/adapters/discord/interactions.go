@@ -11,9 +11,9 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
-	"github.com/dirzaaulia/footballclips/core-go/adapters/edge"
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 	"github.com/dirzaaulia/footballclips/core-go/ports"
 )
@@ -34,26 +34,35 @@ type interactionData struct {
 	CustomID string `json:"custom_id"`
 }
 
+type interactionResponse struct {
+	Type int                     `json:"type"`
+	Data *interactionMessageData `json:"data,omitempty"`
+}
+
+type interactionMessageData struct {
+	Content string `json:"content"`
+}
+
 // InteractionsHandler processes Discord Ed25519-signed interaction callbacks.
 type InteractionsHandler struct {
 	pubKey   ed25519.PublicKey
 	client   *Client
 	repo     ports.HighlightReportRepository
 	resyncer HighlightResyncer
-	purge    *edge.PurgeClient
+	purge    ports.CachePurger
 	logger   *slog.Logger
+	wg       sync.WaitGroup
 }
 
 // NewInteractionsHandler constructs an HTTP handler for Discord button interactions.
-// Returns nil if publicKeyHex is empty or invalid.
 func NewInteractionsHandler(
 	publicKeyHex string,
 	client *Client,
 	repo ports.HighlightReportRepository,
 	resyncer HighlightResyncer,
-	purge *edge.PurgeClient,
+	purge ports.CachePurger,
 	logger *slog.Logger,
-) http.Handler {
+) *InteractionsHandler {
 	keyBytes, err := hex.DecodeString(strings.TrimSpace(publicKeyHex))
 	if err != nil || len(keyBytes) != ed25519.PublicKeySize {
 		return nil
@@ -68,6 +77,13 @@ func NewInteractionsHandler(
 		resyncer: resyncer,
 		purge:    purge,
 		logger:   logger,
+	}
+}
+
+// Wait blocks until all in-flight async Discord resync tasks finish.
+func (h *InteractionsHandler) Wait() {
+	if h != nil {
+		h.wg.Wait()
 	}
 }
 
@@ -93,14 +109,14 @@ func (h *InteractionsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if req.Type == 1 {
-		writeJSON(w, map[string]int{"type": 1})
+		writeJSON(w, interactionResponse{Type: 1})
 		return
 	}
 	if req.Type == 3 {
 		h.handleComponent(w, r.Context(), req)
 		return
 	}
-	writeJSON(w, map[string]any{"type": 4, "data": map[string]string{"content": "Unsupported interaction type."}})
+	writeMessageResponse(w, "Unsupported interaction type.")
 }
 
 func (h *InteractionsHandler) handleComponent(w http.ResponseWriter, ctx context.Context, req interactionRequest) {
@@ -147,9 +163,12 @@ func (h *InteractionsHandler) handleResync(w http.ResponseWriter, req interactio
 		return
 	}
 
-	// Acknowledge immediately with DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE (type 5).
-	writeJSON(w, map[string]int{"type": 5})
-	go h.executeAsyncResync(req.ApplicationID, req.Token, reportID, matchID, badVideoID)
+	writeJSON(w, interactionResponse{Type: 5})
+	h.wg.Add(1)
+	go func() {
+		defer h.wg.Done()
+		h.executeAsyncResync(req.ApplicationID, req.Token, reportID, matchID, badVideoID)
+	}()
 }
 
 func (h *InteractionsHandler) executeAsyncResync(appID, token string, reportID, matchID int64, badVideoID string) {
@@ -169,7 +188,6 @@ func (h *InteractionsHandler) runResyncAndSummarize(ctx context.Context, reportI
 	if err != nil || match == nil {
 		return fmt.Sprintf("Resync failed for report #%d: match %d not found.", reportID, matchID)
 	}
-
 	excluded, _ := h.repo.GetExcludedVideoIDsForMatch(ctx, matchID)
 	excluded = appendUnique(excluded, badVideoID)
 
@@ -198,6 +216,14 @@ func verifyDiscordSignature(pubKey ed25519.PublicKey, timestamp, sigHex string, 
 	if timestamp == "" || sigHex == "" {
 		return false
 	}
+	if tsSec, err := strconv.ParseInt(timestamp, 10, 64); err != nil {
+		return false
+	} else {
+		age := time.Since(time.Unix(tsSec, 0))
+		if age > 5*time.Minute || age < -5*time.Minute {
+			return false
+		}
+	}
 	sig, err := hex.DecodeString(sigHex)
 	if err != nil || len(sig) != ed25519.SignatureSize {
 		return false
@@ -219,9 +245,9 @@ func appendUnique(items []string, val string) []string {
 }
 
 func writeMessageResponse(w http.ResponseWriter, content string) {
-	writeJSON(w, map[string]any{
-		"type": 4,
-		"data": map[string]string{"content": content},
+	writeJSON(w, interactionResponse{
+		Type: 4,
+		Data: &interactionMessageData{Content: content},
 	})
 }
 

@@ -16,7 +16,8 @@ export default function PlayStoreInstallBanner() {
         return () => clearTimeout(timer);
       }
     } catch {
-      setIsVisible(true);
+      const timer = setTimeout(() => setIsVisible(true), 1500);
+      return () => clearTimeout(timer);
     }
   }, []);
 

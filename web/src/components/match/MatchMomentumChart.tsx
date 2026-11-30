@@ -1,7 +1,13 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import * as echarts from 'echarts/core';
+import {
+  use as registerEChartsComponents,
+  init as initEChart,
+  getInstanceByDom,
+  type ECharts,
+  type EChartsCoreOption,
+} from 'echarts/core';
 import { LineChart } from 'echarts/charts';
 import {
   GridComponent,
@@ -13,7 +19,7 @@ import {
 import { CanvasRenderer } from 'echarts/renderers';
 import { MatchEvent } from '@/lib/database';
 
-echarts.use([
+registerEChartsComponents([
   LineChart,
   GridComponent,
   TooltipComponent,
@@ -60,11 +66,11 @@ export default function MatchMomentumChart({
     const container = chartRef.current;
     if (!container) return;
 
-    let chartInstance: echarts.ECharts | null = null;
+    let chartInstance: ECharts | null = null;
     try {
       chartInstance =
-        echarts.getInstanceByDom(container) ||
-        echarts.init(container, undefined, { renderer: 'canvas' });
+        getInstanceByDom(container) ||
+        initEChart(container, undefined, { renderer: 'canvas' });
     } catch {
       return;
     }
@@ -94,13 +100,14 @@ export default function MatchMomentumChart({
       return Math.round(Math.max(-85, Math.min(85, val)));
     });
 
-    const option: echarts.EChartsCoreOption = {
+    const option: EChartsCoreOption = {
       backgroundColor: 'transparent',
       tooltip: {
         trigger: 'axis',
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        formatter: (params: any) => {
-          const item = Array.isArray(params) ? params[0] : params;
+        formatter: (params: unknown) => {
+          const item = (Array.isArray(params) ? params[0] : params) as
+            | { value?: number | string; name?: string }
+            | undefined;
           if (!item) return '';
           const val = Number(item.value || 0);
           const dominantTeam = val >= 0 ? homeTeam : awayTeam;

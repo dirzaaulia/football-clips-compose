@@ -3,20 +3,25 @@ package com.dirzaaulia.footballclips.data.telemetry
 import android.content.Context
 import android.os.Build
 import com.dirzaaulia.footballclips.data.constants.DatabaseConstants
-import com.dirzaaulia.footballclips.util.getBuildConfigString
-import com.dirzaaulia.footballclips.util.getBuildConfigLong
+import com.dirzaaulia.footballclips.util.AppBuildConfigHolder
 import com.dirzaaulia.footballclips.util.isProductionBuild
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import io.ktor.client.HttpClient
-import io.ktor.client.request.header
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
 
@@ -30,81 +35,118 @@ data class AppCrashPayload(
     @SerialName("error_message") val errorMessage: String,
     @SerialName("stack_trace") val stackTrace: String,
     @SerialName("device_model") val deviceModel: String,
-    @SerialName("os_version") val osVersion: String
+    @SerialName("os_version") val osVersion: String,
 )
 
 object AppCrashReporter {
-    private val scope = CoroutineScope(Dispatchers.IO)
+    private const val CRASH_FILE_NAME = "pending_crash_report.json"
+
+    private val json = Json { ignoreUnknownKeys = true }
+    private var scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var httpClient: HttpClient? = null
-    private var defaultUncaughtHandler: Thread.UncaughtExceptionHandler? = null
-    private var isInstalled = false
+    private var crashFile: File? = null
+    private var previousHandler: Thread.UncaughtExceptionHandler? = null
+    private var installed = false
+
+    internal var isProductionProvider: () -> Boolean = { isProductionBuild }
+    internal var apiBaseUrlProvider: () -> String = { DatabaseConstants.API_GATEWAY_URL }
+    internal var crashlyticsRecorder: (Throwable) -> Unit = { throwable ->
+        runCatching { FirebaseCrashlytics.getInstance().recordException(throwable) }
+    }
 
     fun install(context: Context, client: HttpClient? = null) {
-        if (isInstalled) return
-        isInstalled = true
-        httpClient = client ?: HttpClient()
-        defaultUncaughtHandler = Thread.getDefaultUncaughtExceptionHandler()
+        val appContext = context.applicationContext
+        crashFile = File(appContext.filesDir, CRASH_FILE_NAME)
+        httpClient = client ?: createFallbackClient()
 
-        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            try {
-                reportError(
-                    errorType = throwable.javaClass.simpleName,
-                    errorMessage = throwable.message ?: "Uncaught Exception",
-                    throwable = throwable,
-                    isFatal = true
-                )
-            } catch (_: Throwable) {
-            } finally {
-                defaultUncaughtHandler?.uncaughtException(thread, throwable)
+        if (!installed) {
+            installed = true
+            previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+            Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+                handleUncaught(throwable)
+                previousHandler?.uncaughtException(thread, throwable)
             }
         }
+        scope.launch { flushPendingCrash() }
     }
 
     fun recordException(throwable: Throwable, customMessage: String? = null) {
-        reportError(
-            errorType = throwable.javaClass.simpleName,
-            errorMessage = customMessage ?: throwable.message ?: "Non-Fatal Exception",
-            throwable = throwable,
-            isFatal = false
+        crashlyticsRecorder(throwable)
+        if (!isProductionProvider()) return
+        val payload = buildPayload(throwable, customMessage)
+        scope.launch { postCrashPayload(payload) }
+    }
+
+    internal suspend fun flushPendingCrash() {
+        val file = crashFile ?: return
+        if (!file.exists()) return
+        val payload = runCatching {
+            json.decodeFromString(AppCrashPayload.serializer(), file.readText())
+        }.getOrNull()
+        if (payload == null) {
+            runCatching { file.delete() }
+            return
+        }
+        if (!isProductionProvider()) return
+        if (postCrashPayload(payload)) {
+            runCatching { file.delete() }
+        }
+    }
+
+    internal fun resetForTests(newScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)) {
+        scope = newScope
+        httpClient = null
+        crashFile = null
+        isProductionProvider = { isProductionBuild }
+        apiBaseUrlProvider = { DatabaseConstants.API_GATEWAY_URL }
+        crashlyticsRecorder = { throwable ->
+            runCatching { FirebaseCrashlytics.getInstance().recordException(throwable) }
+        }
+    }
+
+    internal fun handleUncaught(throwable: Throwable) {
+        crashlyticsRecorder(throwable)
+        val file = crashFile ?: return
+        val payload = buildPayload(throwable, null)
+        runCatching {
+            file.writeText(json.encodeToString(AppCrashPayload.serializer(), payload))
+        }
+    }
+
+    private fun buildPayload(throwable: Throwable, customMessage: String?): AppCrashPayload {
+        val sw = StringWriter()
+        throwable.printStackTrace(PrintWriter(sw))
+        val cfg = AppBuildConfigHolder.current
+        val msg = listOfNotNull(customMessage, throwable.message).joinToString(": ").ifEmpty { "Unknown error" }
+        return AppCrashPayload(
+            appVersion = cfg.versionName,
+            versionCode = cfg.versionCode,
+            errorType = throwable::class.java.simpleName.ifEmpty { "Exception" },
+            errorMessage = msg.take(500),
+            stackTrace = sw.toString().take(4000),
+            deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}",
+            osVersion = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
         )
     }
 
-    private fun reportError(
-        errorType: String,
-        errorMessage: String,
-        throwable: Throwable,
-        isFatal: Boolean
-    ) {
-        if (!isProductionBuild) return
-        val sw = StringWriter()
-        val pw = PrintWriter(sw)
-        throwable.printStackTrace(pw)
-        val stackTrace = sw.toString().take(4000)
-
-        val appVer = getBuildConfigString("VERSION_NAME", "3.0.1")
-        val verCode = getBuildConfigLong("VERSION_CODE", 89832569L)
-        val deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}"
-        val osVersion = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
-
-        val payload = AppCrashPayload(
-            appVersion = appVer,
-            versionCode = verCode,
-            errorType = if (isFatal) "FATAL: $errorType" else "NON_FATAL: $errorType",
-            errorMessage = errorMessage.take(1000),
-            stackTrace = stackTrace,
-            deviceModel = deviceModel,
-            osVersion = osVersion
-        )
-
-        scope.launch {
-            try {
-                httpClient?.post("${DatabaseConstants.DATABASE_URL}/rest/v1/app_crashes") {
-                    contentType(ContentType.Application.Json)
-                    header("Prefer", "return=minimal")
-                    setBody(payload)
-                }
-            } catch (_: Throwable) {
+    private suspend fun postCrashPayload(payload: AppCrashPayload): Boolean {
+        return try {
+            val client = httpClient ?: return false
+            val response = client.post("${apiBaseUrlProvider().trimEnd('/')}/v1/crashes") {
+                contentType(ContentType.Application.Json)
+                setBody(payload)
             }
+            response.status.value in 200..299
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun createFallbackClient(): HttpClient = HttpClient {
+        install(ContentNegotiation) {
+            json(json)
         }
     }
 }

@@ -1,0 +1,64 @@
+package daemon
+
+import (
+	"log/slog"
+	"strings"
+	"sync/atomic"
+
+	"github.com/dirzaaulia/footballclips/core-go/adapters/discord"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/edge"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/fcm"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/httpapi"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/postgres"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/youtube"
+	"github.com/dirzaaulia/footballclips/core-go/usecases"
+)
+
+// BuildInfo carries `-ldflags` build metadata stamped by CI.
+type BuildInfo struct {
+	Version   string
+	Commit    string
+	BuildDate string
+}
+
+// ParseLogLevel resolves LOG_LEVEL env var into slog.Level.
+func ParseLogLevel(raw string) slog.Level {
+	switch strings.ToUpper(strings.TrimSpace(raw)) {
+	case "DEBUG":
+		return slog.LevelDebug
+	case "WARN", "WARNING":
+		return slog.LevelWarn
+	case "ERROR":
+		return slog.LevelError
+	default:
+		return slog.LevelInfo
+	}
+}
+
+type cycleDeps struct {
+	repo      *postgres.Repository
+	ytClient  *youtube.Client
+	purge     *edge.PurgeClient
+	discord   *discord.Client
+	syncUC    *usecases.SyncScoresUseCase
+	hlUC      *usecases.FindHighlightUseCase
+	standings *usecases.SyncStandingsUseCase
+	shortsUC  *usecases.IngestShortsUseCase
+	editorial *usecases.GenerateEditorialArticleUseCase
+	fcmData   *fcm.DataClient
+	logger    *slog.Logger
+	lastSync  atomic.Int64
+	cycleRuns atomic.Int64
+	cycleErrs atomic.Int64
+}
+
+func (d *cycleDeps) metricsSnapshot() httpapi.CycleHealthSnapshot {
+	last := d.lastSync.Load()
+	return httpapi.CycleHealthSnapshot{
+		LastSyncUnix:    last,
+		LastSyncOK:      last > 0,
+		CycleRuns:       d.cycleRuns.Load(),
+		CycleErrors:     d.cycleErrs.Load(),
+		YouTubeQuotaDay: d.ytClient.GetQuotaUsed(),
+	}
+}

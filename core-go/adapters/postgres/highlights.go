@@ -75,18 +75,21 @@ func (r *Repository) GetPendingHighlights(ctx context.Context, limit int) ([]dom
 		}
 		matches = append(matches, m)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate pending highlights: %w", err)
+	}
 	return matches, nil
 }
 
 // UpdateMatchHighlight updates the linked YouTube highlight video ID for a match.
-func (r *Repository) UpdateMatchHighlight(ctx context.Context, matchID int64, videoID string, reg *domain.RegionInfo, videoMeta ...map[string]any) error {
+func (r *Repository) UpdateMatchHighlight(ctx context.Context, matchID int64, videoID string, reg *domain.RegionInfo, videoMeta ...domain.VideoMetadata) error {
 	var regJSON []byte
 	if reg != nil {
 		regJSON, _ = json.Marshal(reg)
 	}
 	var vidsJSON []byte
-	if len(videoMeta) > 0 && videoMeta[0] != nil {
-		vidsJSON, _ = json.Marshal([]map[string]any{videoMeta[0]})
+	if len(videoMeta) > 0 && videoMeta[0].VideoID != "" {
+		vidsJSON, _ = json.Marshal([]domain.VideoMetadata{videoMeta[0]})
 	}
 	query := `
 		UPDATE matches
@@ -109,13 +112,13 @@ func (r *Repository) UpdateMatchBackupHighlight(
 	matchID int64,
 	backupVideoID string,
 	backupReg *domain.RegionInfo,
-	backupMeta map[string]any,
+	backupMeta domain.VideoMetadata,
 ) error {
 	var regJSON, metaJSON []byte
 	if backupReg != nil {
 		regJSON, _ = json.Marshal(backupReg)
 	}
-	if backupMeta != nil {
+	if backupMeta.VideoID != "" {
 		metaJSON, _ = json.Marshal(backupMeta)
 	}
 	query := `

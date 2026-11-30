@@ -3,12 +3,13 @@ package com.dirzaaulia.footballclips.ui.shorts
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
-import com.dirzaaulia.footballclips.data.analytics.trackShortsSwipe
 import com.dirzaaulia.footballclips.data.billing.BillingManager
 import com.dirzaaulia.footballclips.data.local.PreferenceManager
 import com.dirzaaulia.footballclips.data.model.NetworkResult
 import com.dirzaaulia.footballclips.data.repository.ShortsRepository
 import com.dirzaaulia.footballclips.domain.model.FootballShort
+import com.dirzaaulia.footballclips.domain.usecase.LoadShortsFeedUseCase
+import com.dirzaaulia.footballclips.domain.usecase.ResolvePremiumStateUseCase
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,26 +25,32 @@ class ShortsViewModel(
     private val repository: ShortsRepository,
     private val billingManager: BillingManager,
     private val preferenceManager: PreferenceManager? = null,
-    private val appAnalytics: AppAnalytics? = null,
+    internal val appAnalytics: AppAnalytics? = null,
+    internal val loadShortsFeed: LoadShortsFeedUseCase = LoadShortsFeedUseCase(repository),
+    private val resolvePremiumState: ResolvePremiumStateUseCase = ResolvePremiumStateUseCase(),
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<ShortsUiState>(ShortsUiState.Loading)
+    internal val _uiState = MutableStateFlow<ShortsUiState>(ShortsUiState.Loading)
     val uiState: StateFlow<ShortsUiState> = _uiState.asStateFlow()
 
     private val _effects = Channel<ShortsUiEffect>(Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
 
-    private var currentOffset = 0
-    private var isLoadingMore = false
-    private var hasMoreData = true
-    private val cachedShorts = mutableListOf<FootballShort>()
+    internal var currentOffset = 0
+    internal var isLoadingMore = false
+    internal var hasMoreData = true
+    internal val cachedShorts = mutableListOf<FootballShort>()
 
     val isAdsRemoved: StateFlow<Boolean> = if (preferenceManager != null) {
         combine(
-            billingManager.isPremium, preferenceManager.isAdsRemoved,
-            preferenceManager.isDebugPremium, preferenceManager.isForceNonPremium,
-        ) { p, removed, dp, fnp -> if (fnp) false else p || removed || dp }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+            billingManager.isPremium,
+            preferenceManager.isAdsRemoved,
+            preferenceManager.isDebugPremium,
+            preferenceManager.isForceNonPremium,
+        ) { premium, removed, debugPremium, forceFree ->
+            val effectivePremium = resolvePremiumState(premium, null, null, debugPremium, forceFree)
+            resolvePremiumState.isAdsRemoved(removed, effectivePremium, forceFree)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     } else {
         billingManager.isPremium.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     }
@@ -64,14 +71,14 @@ class ShortsViewModel(
     fun onAction(action: ShortsUiAction) {
         when (action) {
             is ShortsUiAction.OnPageChanged -> updatePageIndex(action.pageIndex)
-            is ShortsUiAction.TogglePlayPause -> togglePlayPause()
-            is ShortsUiAction.ToggleMute -> toggleMute()
-            is ShortsUiAction.OnAutoMuted -> (_uiState.value as? ShortsUiState.Success)?.let { _uiState.value = it.copy(isMuted = true) }
-            is ShortsUiAction.LikeShort -> handleLike(action.videoId)
+            is ShortsUiAction.TogglePlayPause -> updateSuccess { it.copy(isPlaying = !it.isPlaying) }
+            is ShortsUiAction.ToggleMute -> updateSuccess { it.copy(isMuted = !it.isMuted) }
+            is ShortsUiAction.OnAutoMuted -> updateSuccess { it.copy(isMuted = true) }
+            is ShortsUiAction.LikeShort -> handleLike()
             is ShortsUiAction.SelectCategory -> loadShorts(action.category)
             is ShortsUiAction.Retry -> loadShorts()
             is ShortsUiAction.LoadMore -> loadMoreShorts()
-            is ShortsUiAction.OnAdFailed -> handleAdFailed(action.adIndex)
+            is ShortsUiAction.OnAdFailed -> updateSuccess { it.copy(items = filterOutFailedAd(it.items, action.adIndex)) }
         }
     }
 
@@ -80,7 +87,7 @@ class ShortsViewModel(
         currentOffset = 0
         hasMoreData = true
         cachedShorts.clear()
-        when (val res = repository.getShorts(category, 20, 0)) {
+        when (val res = loadShortsFeed(category = category, limit = 20, offset = 0)) {
             is NetworkResult.Success -> {
                 cachedShorts.addAll(res.data)
                 currentOffset = res.data.size
@@ -93,63 +100,12 @@ class ShortsViewModel(
         }
     }
 
-    private fun loadMoreShorts() {
-        val current = _uiState.value as? ShortsUiState.Success ?: return
-        if (isLoadingMore) return
-        isLoadingMore = true
-        viewModelScope.launch {
-            try {
-                if (hasMoreData) {
-                    when (val res = repository.getShorts(current.selectedCategory, 20, currentOffset)) {
-                        is NetworkResult.Success -> handleMoreSuccess(current, res.data)
-                        else -> triggerLoopFallback(current)
-                    }
-                } else triggerLoopFallback(current)
-            } finally {
-                isLoadingMore = false
-            }
-        }
-    }
-
-    private fun handleMoreSuccess(current: ShortsUiState.Success, data: List<FootballShort>) {
-        if (data.isNotEmpty()) {
-            cachedShorts.addAll(data)
-            currentOffset += data.size
-            hasMoreData = data.size >= 20
-            val items = appendShortsFeedItems(current.items, data, isAdsRemoved.value)
-            _uiState.value = current.copy(items = items)
-        } else {
-            hasMoreData = false
-            triggerLoopFallback(current)
-        }
-    }
-
-    private fun triggerLoopFallback(current: ShortsUiState.Success) {
-        _uiState.value = current.copy(items = createLoopFallbackBatch(cachedShorts, current.items, isAdsRemoved.value))
-    }
-
-    private fun handleAdFailed(adIndex: Int) = (_uiState.value as? ShortsUiState.Success)?.let {
-        _uiState.value = it.copy(items = filterOutFailedAd(it.items, adIndex))
-    }
-
-    private fun updatePageIndex(index: Int) = (_uiState.value as? ShortsUiState.Success)?.let {
-        val item = it.items.getOrNull(index) as? ShortsFeedItem.Video
-        if (item != null && index != it.currentVideoIndex) {
-            appAnalytics?.trackShortsSwipe(item.short.youtubeVideoId, item.short.title, if (index > it.currentVideoIndex) "next" else "prev")
-        }
-        _uiState.value = it.copy(currentVideoIndex = index, isPlaying = true)
-    }
-
-    private fun togglePlayPause() = (_uiState.value as? ShortsUiState.Success)?.let {
-        _uiState.value = it.copy(isPlaying = !it.isPlaying)
-    }
-
-    private fun toggleMute() = (_uiState.value as? ShortsUiState.Success)?.let {
-        _uiState.value = it.copy(isMuted = !it.isMuted)
-    }
-
-    private fun handleLike(videoId: String) = viewModelScope.launch {
+    private fun handleLike() = viewModelScope.launch {
         _effects.send(ShortsUiEffect.ShowToast("Added to liked shorts!"))
+    }
+
+    internal inline fun updateSuccess(transform: (ShortsUiState.Success) -> ShortsUiState.Success) {
+        (_uiState.value as? ShortsUiState.Success)?.let { _uiState.value = transform(it) }
     }
 
     fun openYouTubeOutlink(videoId: String) = viewModelScope.launch {

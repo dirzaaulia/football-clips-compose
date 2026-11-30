@@ -75,6 +75,9 @@ func loadAuditMatches(ctx context.Context, pool *pgxpool.Pool, seasonFilter stri
 		}
 		result = append(result, r)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate audit matches: %w", err)
+	}
 	return result, nil
 }
 
@@ -113,10 +116,10 @@ func saveBackfillPrimary(
 	matchID int64,
 	videoID string,
 	reg *domain.RegionInfo,
-	meta map[string]any,
+	meta domain.VideoMetadata,
 ) error {
 	regJSON, _ := json.Marshal(reg)
-	vidsJSON, _ := json.Marshal([]map[string]any{meta})
+	vidsJSON, _ := json.Marshal([]domain.VideoMetadata{meta})
 	query := `
 		UPDATE matches
 		SET highlight_video_id = $2,
@@ -135,7 +138,7 @@ func saveBackfillBackup(
 	matchID int64,
 	backupVideoID string,
 	backupReg *domain.RegionInfo,
-	backupMeta map[string]any,
+	backupMeta domain.VideoMetadata,
 ) error {
 	regJSON, _ := json.Marshal(backupReg)
 	metaJSON, _ := json.Marshal(backupMeta)

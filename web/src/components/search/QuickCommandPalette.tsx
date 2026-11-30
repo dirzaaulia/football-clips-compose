@@ -37,18 +37,20 @@ export default function QuickCommandPalette() {
 
   // Focus input when opened
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
+    if (!isOpen) return;
+    const timer = setTimeout(() => {
+      inputRef.current?.focus();
       setSelectedIndex(0);
-    }
+    }, 50);
+    return () => clearTimeout(timer);
   }, [isOpen]);
+
+  const isSearchActive = Boolean(query.trim()) && query.length >= 2;
+  const activeResults = isSearchActive ? results : [];
 
   // Debounced live search via PostgREST
   useEffect(() => {
-    if (!query.trim() || query.length < 2) {
-      setResults([]);
-      return;
-    }
+    if (!isSearchActive) return;
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
@@ -68,19 +70,19 @@ export default function QuickCommandPalette() {
     }, 200);
 
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [query, isSearchActive]);
 
   // Keyboard navigation inside palette
   function handleInputKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setSelectedIndex((prev) => (prev < results.length - 1 ? prev + 1 : prev));
+      setSelectedIndex((prev) => (prev < activeResults.length - 1 ? prev + 1 : prev));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setSelectedIndex((prev) => (prev > 0 ? prev - 1 : 0));
-    } else if (e.key === 'Enter' && results[selectedIndex]) {
+    } else if (e.key === 'Enter' && activeResults[selectedIndex]) {
       e.preventDefault();
-      router.push(`/match/${results[selectedIndex].id}`);
+      router.push(`/match/${activeResults[selectedIndex].id}`);
       setIsOpen(false);
     }
   }
@@ -120,7 +122,7 @@ export default function QuickCommandPalette() {
             </div>
           )}
 
-          {!loading && results.length === 0 && query.length >= 2 && (
+          {!loading && activeResults.length === 0 && query.length >= 2 && (
             <div className="py-6 text-center text-xs text-gray-500">
               No matches found matching &quot;{query}&quot;
             </div>
@@ -132,7 +134,7 @@ export default function QuickCommandPalette() {
             </div>
           )}
 
-          {results.map((match, idx) => (
+          {activeResults.map((match, idx) => (
             <div
               key={match.id}
               onClick={() => {

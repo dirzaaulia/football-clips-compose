@@ -2,11 +2,12 @@ package com.dirzaaulia.footballclips.data.telemetry
 
 import io.ktor.client.HttpClient
 import io.ktor.client.request.delete
-import io.ktor.client.request.header
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -18,24 +19,37 @@ data class ClubFollowRow(
     @SerialName("app_version") val appVersion: String? = null,
 )
 
-/**
- * Mirrors this device's followed clubs into `device_club_follows` (PostgreSQL via PostgREST).
- * Unfollowed clubs are removed first, then the current set is upserted.
- */
 internal suspend fun syncClubFollows(
     client: HttpClient,
-    endpoint: String,
+    apiBaseUrl: String,
     deviceId: String,
-    clubs: List<Int>,
     appVersion: String,
+    clubs: List<Int>,
+    removedClubId: Int? = null,
 ) {
-    val keep = clubs.distinct()
-    val staleFilter = if (keep.isEmpty()) "" else "&club_id=not.in.(${keep.joinToString(",")})"
-    client.delete("$endpoint?device_id=eq.$deviceId$staleFilter")
-    if (keep.isEmpty()) return
-    client.post(endpoint) {
-        contentType(ContentType.Application.Json)
-        header("Prefer", "resolution=merge-duplicates")
-        setBody(keep.map { ClubFollowRow(deviceId, it, appVersion = appVersion) })
+    val endpoint = "${apiBaseUrl.trimEnd('/')}/v1/follows"
+    try {
+        if (removedClubId != null && removedClubId > 0) {
+            client.delete(endpoint) {
+                parameter("device_id", deviceId)
+                parameter("club_id", removedClubId)
+            }
+        }
+        for (clubId in clubs.distinct().filter { it > 0 }) {
+            client.post(endpoint) {
+                contentType(ContentType.Application.Json)
+                setBody(
+                    ClubFollowRow(
+                        deviceId = deviceId,
+                        clubId = clubId,
+                        platform = "android",
+                        appVersion = appVersion,
+                    ),
+                )
+            }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
     }
 }

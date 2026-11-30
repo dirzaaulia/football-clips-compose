@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { ArrowLeft, ExternalLink, ShieldCheck, Loader2, RefreshCw } from 'lucide-react';
+import { ArrowLeft, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react';
 import { PADDLE_PAYWALL_URL } from '@/lib/revenuecat';
 
 interface PaywallInlineCheckoutProps {
@@ -82,9 +82,19 @@ export default function PaywallInlineCheckout({
       {/* Inline Frame Container: weight 1f / flex-1 */}
       <div className="relative w-full flex-1 min-h-[460px] bg-[#101418] rounded-2xl border border-[#334155]/60 overflow-hidden shadow-2xl">
         {isLoading && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#101418] space-y-3">
-            <Loader2 className="w-8 h-8 text-[#D4AF37] animate-spin" />
-            <p className="text-xs text-[#94A3B8] font-medium">Loading secure payment portal...</p>
+          <div className="absolute inset-0 z-10 flex flex-col justify-between p-6 bg-[#101418] animate-pulse">
+            <div className="space-y-3">
+              <div className="h-5 w-48 bg-white/10 rounded" />
+              <div className="h-3 w-64 bg-white/5 rounded" />
+            </div>
+            <div className="space-y-2.5">
+              <div className="h-10 w-full bg-white/10 rounded-xl" />
+              <div className="h-10 w-full bg-white/10 rounded-xl" />
+              <div className="h-12 w-full bg-[#D4AF37]/20 rounded-xl" />
+            </div>
+            <p className="text-xs text-[#94A3B8] font-medium text-center">
+              Loading secure payment portal...
+            </p>
           </div>
         )}
 

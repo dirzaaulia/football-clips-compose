@@ -97,10 +97,10 @@ export default function H2HComparator({
       const matchedAway = matchByName(mappedB, initialAway);
 
       if (matchedHome) setTeamAId(matchedHome.id);
-      else if (!mappedA.some((t) => t.id === teamAId)) setTeamAId(mappedA[0]?.id || '');
+      else setTeamAId((prev) => (mappedA.some((t) => t.id === prev) ? prev : mappedA[0]?.id || ''));
 
       if (matchedAway) setTeamBId(matchedAway.id);
-      else if (!mappedB.some((t) => t.id === teamBId)) setTeamBId(mappedB[1]?.id || mappedB[0]?.id || '');
+      else setTeamBId((prev) => (mappedB.some((t) => t.id === prev) ? prev : mappedB[1]?.id || mappedB[0]?.id || ''));
 
       setIsLoading(false);
     }

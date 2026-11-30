@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"sync"
@@ -19,6 +20,7 @@ type Client struct {
 	gatewayURL          string
 	authToken           string
 	httpClient          *http.Client
+	articleClient       *http.Client
 	cbMu                sync.RWMutex
 	consecutiveFailures int
 	circuitOpenUntil    time.Time
@@ -26,15 +28,23 @@ type Client struct {
 
 var _ ports.AIGateway = (*Client)(nil)
 
+type aiSelectionJSON struct {
+	SelectedIndex int    `json:"selected_index"`
+	VideoID       string `json:"video_id"`
+	Score         int    `json:"score"`
+	Reason        string `json:"reason"`
+}
+
 // NewClient instantiates the AI Gateway client.
 func NewClient(gatewayURL, authToken string) *Client {
 	if gatewayURL == "" {
 		gatewayURL = "http://jarvis-gateway:8080"
 	}
 	return &Client{
-		gatewayURL: gatewayURL,
-		authToken:  authToken,
-		httpClient: &http.Client{Timeout: 20 * time.Second},
+		gatewayURL:    strings.TrimRight(gatewayURL, "/"),
+		authToken:     authToken,
+		httpClient:    &http.Client{Timeout: 20 * time.Second},
+		articleClient: &http.Client{Timeout: 180 * time.Second},
 	}
 }
 
@@ -70,7 +80,6 @@ func (c *Client) EvaluateCandidates(
 	if len(candidates) == 0 {
 		return nil, fmt.Errorf("no candidates provided for evaluation")
 	}
-
 	if c.IsCircuitOpen() {
 		return c.evaluateDeterministic(match, candidates), nil
 	}
@@ -90,22 +99,30 @@ func (c *Client) evaluateWithAI(
 	match domain.Match,
 	candidates []domain.VideoCandidate,
 ) (*domain.CandidateEvaluation, error) {
-	prompt := fmt.Sprintf(
-		"Match: %s vs %s (%s). Select best official highlight video index from candidates.",
-		match.HomeTeamName, match.AwayTeamName, match.CompetitionName,
-	)
-
-	reqBody, _ := json.Marshal(map[string]any{
-		"model": "auto",
-		"messages": []map[string]string{
-			{"role": "user", "content": prompt},
+	prompt := buildCandidatePrompt(match, candidates)
+	reqBody, err := json.Marshal(chatCompletionReq{
+		Model: "auto",
+		Messages: []chatMessage{
+			{Role: "system", Content: "Select the single best official match highlight video. Return strict JSON only."},
+			{Role: "user", Content: prompt},
 		},
 	})
+	if err != nil {
+		return nil, err
+	}
 
+	raw, err := c.postCompletion(ctx, reqBody)
+	if err != nil {
+		return nil, err
+	}
+	return resolveAISelection(match, candidates, raw)
+}
+
+func (c *Client) postCompletion(ctx context.Context, reqBody []byte) (string, error) {
 	url := fmt.Sprintf("%s/v1/chat/completions", c.gatewayURL)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(reqBody))
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	if c.authToken != "" {
@@ -114,22 +131,73 @@ func (c *Client) evaluateWithAI(
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	defer resp.Body.Close()
-
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("ai gateway returned status %d", resp.StatusCode)
+		return "", fmt.Errorf("ai gateway returned status %d", resp.StatusCode)
 	}
 
-	// Validate candidate safety with deterministic rules
-	det := c.evaluateDeterministic(match, candidates)
-	if det.Verdict == "ACCEPTED" {
-		det.Evaluator = "ORACLE_GATEWAY"
-		det.Score = 95
-		return det, nil
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 512<<10))
+	if err != nil {
+		return "", fmt.Errorf("read ai gateway body: %w", err)
 	}
-	return det, nil
+	var out chatCompletionResp
+	if err := json.Unmarshal(body, &out); err != nil || len(out.Choices) == 0 {
+		return "", fmt.Errorf("invalid ai gateway completion response")
+	}
+	return out.Choices[0].Message.Content, nil
+}
+
+func buildCandidatePrompt(match domain.Match, candidates []domain.VideoCandidate) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Match: %s vs %s (%s).\nCandidates:\n", match.HomeTeamName, match.AwayTeamName, match.CompetitionName)
+	for i, cand := range candidates {
+		fmt.Fprintf(&b, "%d. id=%s title=%q channel=%q tier=%d duration=%ds embed=%t ww=%.1f%%\n",
+			i, cand.VideoID, cand.Title, cand.ChannelHandle, cand.Tier, cand.DurationSeconds, cand.IsEmbeddable, cand.WatchabilityPct)
+	}
+	b.WriteString(`Return JSON: {"selected_index": 0, "video_id": "...", "score": 90, "reason": "..."}`)
+	return b.String()
+}
+
+func resolveAISelection(match domain.Match, candidates []domain.VideoCandidate, raw string) (*domain.CandidateEvaluation, error) {
+	var sel aiSelectionJSON
+	if err := json.Unmarshal([]byte(stripMarkdownJSONFence(raw)), &sel); err != nil {
+		return nil, fmt.Errorf("parse ai selection json: %w", err)
+	}
+
+	chosen, ok := findChosenCandidate(candidates, sel)
+	if !ok || !IsValidHighlightCandidate(match, chosen) {
+		return nil, fmt.Errorf("ai selection failed safety validation")
+	}
+
+	score := sel.Score
+	if score < 70 || score > 100 {
+		score = 90
+	}
+	reason := strings.TrimSpace(sel.Reason)
+	if reason == "" {
+		reason = "Selected and verified via AI Gateway"
+	}
+	return &domain.CandidateEvaluation{
+		VideoID:   chosen.VideoID,
+		Verdict:   "ACCEPTED",
+		Score:     score,
+		Reason:    reason,
+		Evaluator: "ORACLE_GATEWAY",
+	}, nil
+}
+
+func findChosenCandidate(candidates []domain.VideoCandidate, sel aiSelectionJSON) (domain.VideoCandidate, bool) {
+	for _, c := range candidates {
+		if sel.VideoID != "" && c.VideoID == sel.VideoID {
+			return c, true
+		}
+	}
+	if sel.SelectedIndex >= 0 && sel.SelectedIndex < len(candidates) {
+		return candidates[sel.SelectedIndex], true
+	}
+	return domain.VideoCandidate{}, false
 }
 
 // IsValidHighlightCandidate checks whether a candidate satisfies all deterministic highlight gates.
@@ -176,33 +244,7 @@ func (c *Client) evaluateDeterministic(
 		if !IsValidHighlightCandidate(match, cand) {
 			continue
 		}
-		tLower := strings.ToLower(cand.Title)
-		candReg := &domain.RegionInfo{
-			Allowed:         cand.AllowedCountries,
-			Blocked:         cand.BlockedCountries,
-			WatchabilityPct: cand.WatchabilityPct,
-		}
-		score := cand.WatchabilityPct
-		if domain.IsTargetMarketCatered(candReg) {
-			score += 15.0
-		}
-		if cand.IsEmbeddable {
-			score += 25.0
-		}
-		if cand.Tier == 1 {
-			score += 20.0
-		} else if cand.Tier == 2 {
-			score += 10.0
-		}
-		if cand.DurationSeconds >= 90 && cand.DurationSeconds <= 900 {
-			score += 10.0
-		} else if cand.DurationSeconds > 900 {
-			score -= 15.0
-		}
-		if strings.Contains(tLower, "best") || strings.Contains(tLower, "build-up") || strings.Contains(tLower, "preview") {
-			score -= 50.0
-		}
-
+		score := scoreDeterministicCandidate(cand)
 		if score > bestScore {
 			bestScore = score
 			candCopy := cand
@@ -227,22 +269,4 @@ func (c *Client) evaluateDeterministic(
 		Reason:    "Candidates failed official highlight validation criteria",
 		Evaluator: "DETERMINISTIC_FALLBACK",
 	}
-}
-
-func isPreMatchOrNonHighlight(tLower string) bool {
-	blocked := []string{
-		"final touches", "before hosting", "before facing", "ahead of",
-		"training", "entrenamiento", "rondo", "inside training", "behind the scenes",
-		"build-up", "build up", "preview", "pre-match", "prematch",
-		"press conference", "rueda de prensa", "convocatoria", "squad list",
-		"warm up", "warmup", "arrival", "llegada", "podcast", "watchalong", "fan react",
-		"efootball", "simulation", "simulated", "gameplay", "game play",
-		"ea sports fc", "fc 24", "fc 25", "fc 26", "fc 27", "fifa", "pes",
-	}
-	for _, term := range blocked {
-		if strings.Contains(tLower, term) {
-			return true
-		}
-	}
-	return false
 }

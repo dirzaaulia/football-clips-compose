@@ -1,23 +1,15 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import {
-  Search,
-  ShoppingBag,
-  Star,
-  X,
-  ShieldCheck,
-  Truck,
-  Award,
-  Sparkles,
-} from 'lucide-react';
+import { Search, X, ShieldCheck, Truck, Award } from 'lucide-react';
 import { useMyClubs } from '@/hooks/useMyClubs';
 import { useSupportedClubs } from '@/hooks/useSupportedClubs';
 import { useCompetitions } from '@/hooks/useCompetitions';
 import { useUserRegion } from '@/hooks/useUserRegion';
 import CustomDropdown from '@/components/common/CustomDropdown';
 import ClubStoreCard, { StoreKitCategory } from '@/components/store/ClubStoreCard';
-import { resolveAmazonMarketplace, AMAZON_AFFILIATE_DISCLOSURE } from '@/lib/affiliate/amazon';
+import { StoreFollowedSection, StoreTrustFooter } from '@/components/store/StoreSections';
+import { resolveAmazonMarketplace } from '@/lib/affiliate/amazon';
 
 const CATEGORIES: Array<{ id: StoreKitCategory; label: string }> = [
   { id: 'ALL', label: 'All Kits' },
@@ -53,16 +45,13 @@ export default function StorePage() {
       const s = search.toLowerCase().trim();
       const short = club.short_name || club.shortName || '';
       const matchesSearch =
-        !s ||
-        club.name.toLowerCase().includes(s) ||
-        (short && short.toLowerCase().includes(s));
+        !s || club.name.toLowerCase().includes(s) || (short && short.toLowerCase().includes(s));
       return matchesLeague && matchesSearch;
     });
   }, [allClubs, selectedLeague, search]);
 
   return (
     <div className="w-full select-none">
-      {/* Stitch Top Trust & Licensing Banner Bar */}
       <div className="border-b border-white/5 bg-[#0D0E11] px-4 sm:px-6 lg:px-8 py-2">
         <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-4 text-[11px] font-tech uppercase tracking-wider text-white/60">
           <div className="flex items-center gap-1.5 text-[#DFFF00] font-bold">
@@ -82,7 +71,6 @@ export default function StorePage() {
         </div>
       </div>
 
-      {/* Stitch Hero Section with Quick Club Direct Filter Card */}
       <section className="relative overflow-hidden border-b border-white/10 bg-gradient-to-br from-[#202024] via-[#131317] to-[#1B1B1F]">
         <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#DFFF00]/10 blur-3xl pointer-events-none" />
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10 relative z-10 flex flex-col lg:flex-row items-center justify-between gap-8">
@@ -92,8 +80,7 @@ export default function StorePage() {
               <span>Official 2026/27 Matchday Collection Live</span>
             </div>
             <h1 className="font-scoreboard text-4xl sm:text-6xl text-white uppercase tracking-wide leading-none">
-              OFFICIAL CLUB STORE &amp;{' '}
-              <span className="text-[#DFFF00]">AUTHENTIC KITS</span>
+              OFFICIAL CLUB STORE &amp; <span className="text-[#DFFF00]">AUTHENTIC KITS</span>
             </h1>
             <p className="text-white/65 text-xs sm:text-sm font-tech max-w-xl leading-relaxed">
               Shop authentic player-issue match jerseys, heritage retro kits, and official training gear with regional fulfillment via{' '}
@@ -101,15 +88,12 @@ export default function StorePage() {
             </p>
           </div>
 
-          {/* Quick Club Direct Filter Card */}
           <div className="w-full lg:w-[420px] bg-[#131317]/90 border border-white/15 rounded-xl p-5 backdrop-blur-md shadow-2xl space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-tech text-xs uppercase tracking-wider text-white/65 font-bold">
                 Find Club Gear Fast
               </span>
-              <span className="text-xs text-[#DFFF00] font-tech font-bold">
-                {allClubs.length}+ Clubs
-              </span>
+              <span className="text-xs text-[#DFFF00] font-tech font-bold">{allClubs.length}+ Clubs</span>
             </div>
 
             <div className="relative flex items-center">
@@ -155,7 +139,6 @@ export default function StorePage() {
         </div>
       </section>
 
-      {/* Sticky Category Filter Bar */}
       <div className="sticky top-12 z-30 bg-[#121316]/90 backdrop-blur-md border-b border-white/10 px-4 sm:px-6 lg:px-8 py-3">
         <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
@@ -195,100 +178,28 @@ export default function StorePage() {
         </div>
       </div>
 
-      {/* Main Store Grid Container */}
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Followed Clubs Shelf */}
-        {followedClubs.length > 0 && !search && selectedLeague === 'ALL' && (
-          <section className="space-y-4 bg-[#1B1B1F] border border-white/10 rounded-xl p-5 shadow-lg">
-            <div className="flex items-center justify-between pb-2 border-b border-white/5">
-              <div className="flex items-center gap-2">
-                <Star className="w-4 h-4 text-[#DFFF00] fill-[#DFFF00]" />
-                <h2 className="font-scoreboard text-xl text-white uppercase tracking-wider">
-                  My Followed Clubs Official Locker
-                </h2>
-              </div>
-              <span className="font-tech text-xs font-bold text-[#DFFF00]">
-                {followedClubs.length} Clubs
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {followedClubs.map((club) => (
-                <ClubStoreCard
-                  key={club.id}
-                  club={club}
-                  country={country}
-                  category={selectedCategory}
-                  isFavorite
-                />
-              ))}
-            </div>
-          </section>
+        {!search && selectedLeague === 'ALL' && (
+          <StoreFollowedSection
+            followedClubs={followedClubs}
+            country={country}
+            selectedCategory={selectedCategory}
+          />
         )}
 
-        {/* All Clubs Product Grid */}
         {filteredClubs.length === 0 ? (
           <div className="text-center py-16 bg-[#1B1B1F] rounded-xl border border-white/10">
-            <p className="font-tech text-white/50 text-sm">
-              No club merchandise found matching your filter.
-            </p>
+            <p className="font-tech text-white/50 text-sm">No club merchandise found matching your filter.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {filteredClubs.map((club) => (
-              <ClubStoreCard
-                key={club.id}
-                club={club}
-                country={country}
-                category={selectedCategory}
-              />
+              <ClubStoreCard key={club.id} club={club} country={country} category={selectedCategory} />
             ))}
           </div>
         )}
 
-        {/* Stitch Bottom 3-Card Official Verification & Licensing Section */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 border-t border-white/10">
-          <div className="p-5 rounded-xl bg-[#1B1B1F] border border-white/5 flex items-start gap-4">
-            <div className="w-10 h-10 rounded-lg bg-[#DFFF00]/15 border border-[#DFFF00]/30 flex items-center justify-center shrink-0 text-[#DFFF00]">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="font-scoreboard text-lg text-white tracking-wide">
-                100% Certified Authentic Drops
-              </h3>
-              <p className="text-xs text-white/60 font-tech mt-1 leading-relaxed">
-                Every jersey links directly to official brand storefronts and verified club merchandise on Amazon.
-              </p>
-            </div>
-          </div>
-
-          <div className="p-5 rounded-xl bg-[#1B1B1F] border border-white/5 flex items-start gap-4">
-            <div className="w-10 h-10 rounded-lg bg-[#DFFF00]/15 border border-[#DFFF00]/30 flex items-center justify-center shrink-0 text-[#DFFF00]">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="font-scoreboard text-lg text-white tracking-wide">
-                Federation Sleeve Badges &amp; Prints
-              </h3>
-              <p className="text-xs text-white/60 font-tech mt-1 leading-relaxed">
-                Available in stadium replica and player-issue authentic cuts with official name and number printing.
-              </p>
-            </div>
-          </div>
-
-          <div className="p-5 rounded-xl bg-[#1B1B1F] border border-white/5 flex items-start gap-4">
-            <div className="w-10 h-10 rounded-lg bg-[#DFFF00]/15 border border-[#DFFF00]/30 flex items-center justify-center shrink-0 text-[#DFFF00]">
-              <ShoppingBag className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="font-scoreboard text-lg text-white tracking-wide">
-                Global Amazon Buyer Protection
-              </h3>
-              <p className="text-xs text-white/60 font-tech mt-1 leading-relaxed">
-                {AMAZON_AFFILIATE_DISCLOSURE}
-              </p>
-            </div>
-          </div>
-        </div>
+        <StoreTrustFooter />
       </div>
     </div>
   );

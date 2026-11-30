@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Play, Globe, Lock, ShieldCheck, Film } from 'lucide-react';
+import { Globe, Film } from 'lucide-react';
 import { CandidateDetail } from '../types';
 
 interface CandidatePreviewGridProps {
@@ -38,7 +38,7 @@ export function CandidatePreviewGrid({
                 <div className="flex items-center gap-1.5">
                   {c.source && (
                     <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-slate-800 text-cyan-300 border border-slate-700">
-                      {c.source === 'RSS' ? '📡 RSS' : c.source === 'API' ? '🔑 API' : c.source === 'WEBSUB' ? '⚡ WebSub' : c.source}
+                      {c.source === 'RSS' ? 'RSS' : c.source === 'API' ? 'YouTube API' : c.source === 'WEBSUB' ? 'WebSub' : c.source}
                     </span>
                   )}
                   <span

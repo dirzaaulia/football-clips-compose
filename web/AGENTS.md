@@ -8,9 +8,9 @@
 - **Strict Size Limits**:
   - Max file size: **250 lines** (hard ceiling **300 lines**). Decompose files approaching the limit into sub-components (`*Nav.tsx`, `*Controls.tsx`, `*Card.tsx`).
   - Max function/component length: **40 lines**.
-- **Data Integrity & Zero Dummy Data**:
-  - Only real data from Supabase, Cloudflare Worker middleware, Gemini 3.8 Flash, and verified sports RSS feeds (BBC, Sky).
-  - Strict ban on placeholder mockups, lorem ipsum, and synthetic scores.
+## Data Integrity & Zero Dummy Data
+- Only real data from PostgreSQL 16 / PostgREST (`edge.fc.dirzaaulia.com`), Go API Gateway (`api.fc.dirzaaulia.com`), Cloudflare Worker middleware, and verified sports RSS feeds (BBC, The Guardian).
+- Strict ban on placeholder mockups, lorem ipsum, raw emojis, circular spinners (`animate-spin`), and synthetic scores.
 - **State & Concurrency**:
   - `useSyncExternalStore` must return cached singleton snapshots (`getServerSnapshot`) to avoid infinite re-render loops.
   - Defer client state initialization inside `setTimeout(..., 0)` or `startTransition` to adhere to `react-hooks/set-state-in-effect`.

@@ -22,7 +22,7 @@ type backupHighlightUpdater interface {
 		matchID int64,
 		backupVideoID string,
 		backupReg *domain.RegionInfo,
-		backupMeta map[string]any,
+		backupMeta domain.VideoMetadata,
 	) error
 }
 
@@ -81,6 +81,23 @@ func (uc *FindHighlightUseCase) tryLinkComplementaryBackup(
 		return match.BackupRegionInfo
 	}
 
+	complementary := collectComplementaryCandidates(match, primaryID, primaryReg, candidates)
+	if len(complementary) == 0 {
+		return match.BackupRegionInfo
+	}
+	bestBackup := uc.selectBestBackup(ctx, match, complementary)
+	if bestBackup == nil {
+		return match.BackupRegionInfo
+	}
+	return uc.persistBackupHighlight(ctx, updater, match, primaryID, primaryReg, *bestBackup)
+}
+
+func collectComplementaryCandidates(
+	match domain.Match,
+	primaryID string,
+	primaryReg *domain.RegionInfo,
+	candidates []domain.VideoCandidate,
+) []domain.VideoCandidate {
 	currCombined := domain.CombinedWatchabilityPct(primaryReg, match.BackupRegionInfo)
 	var complementary []domain.VideoCandidate
 	for _, c := range candidates {
@@ -99,43 +116,40 @@ func (uc *FindHighlightUseCase) tryLinkComplementaryBackup(
 		}
 		complementary = append(complementary, c)
 	}
-	if len(complementary) == 0 {
-		return match.BackupRegionInfo
-	}
+	return complementary
+}
 
+func (uc *FindHighlightUseCase) selectBestBackup(
+	ctx context.Context,
+	match domain.Match,
+	complementary []domain.VideoCandidate,
+) *domain.VideoCandidate {
 	eval, err := uc.aiGateway.EvaluateCandidates(ctx, match, complementary)
 	if err != nil || eval == nil || eval.Verdict != "ACCEPTED" {
-		return match.BackupRegionInfo
+		return nil
 	}
-
-	var bestBackup *domain.VideoCandidate
 	for i := range complementary {
 		if complementary[i].VideoID == eval.VideoID {
-			bestBackup = &complementary[i]
-			break
+			return &complementary[i]
 		}
 	}
-	if bestBackup == nil {
-		return match.BackupRegionInfo
-	}
+	return nil
+}
 
-	backupReg := buildCandidateRegion(*bestBackup)
-	backupMeta := map[string]any{
-		"video_id":            bestBackup.VideoID,
-		"title":               bestBackup.Title,
-		"channel":             bestBackup.ChannelHandle,
-		"channel_handle":      bestBackup.ChannelHandle,
-		"source":              bestBackup.Source,
-		"role":                "BACKUP",
-		"is_worldwide":        !domain.HasBlockedCountries(backupReg),
-		"youtube_region_info": backupReg,
-	}
-
+func (uc *FindHighlightUseCase) persistBackupHighlight(
+	ctx context.Context,
+	updater backupHighlightUpdater,
+	match domain.Match,
+	primaryID string,
+	primaryReg *domain.RegionInfo,
+	bestBackup domain.VideoCandidate,
+) *domain.RegionInfo {
+	backupReg := buildCandidateRegion(bestBackup)
+	backupMeta := buildVideoMetadata(bestBackup.VideoID, bestBackup, "BACKUP", backupReg)
 	if err := updater.UpdateMatchBackupHighlight(ctx, match.ID, bestBackup.VideoID, backupReg, backupMeta); err != nil {
 		uc.logger.Warn("[BACKUP_LINK_FAILED]", slog.Int64("match_id", match.ID), slog.String("err", err.Error()))
 		return match.BackupRegionInfo
 	}
-
 	uc.logger.Info("[BACKUP_LINKED]",
 		slog.Int64("match_id", match.ID),
 		slog.String("primary_id", primaryID),

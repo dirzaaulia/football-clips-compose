@@ -26,9 +26,15 @@ func (r *Repository) GetExistingShortVideoIDs(ctx context.Context, limit int) (m
 	existing := make(map[string]bool)
 	for rows.Next() {
 		var vid string
-		if err := rows.Scan(&vid); err == nil && vid != "" {
+		if err := rows.Scan(&vid); err != nil {
+			return nil, fmt.Errorf("scan short video id: %w", err)
+		}
+		if vid != "" {
 			existing[vid] = true
 		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate existing shorts: %w", err)
 	}
 	return existing, nil
 }
@@ -107,9 +113,15 @@ func (r *Repository) GetActiveClubChannels(ctx context.Context, limit int) ([]st
 			Name      string
 			ChannelID string
 		}
-		if err := rows.Scan(&item.ClubID, &item.Name, &item.ChannelID); err == nil && item.ChannelID != "" {
+		if err := rows.Scan(&item.ClubID, &item.Name, &item.ChannelID); err != nil {
+			return nil, fmt.Errorf("scan club channel: %w", err)
+		}
+		if item.ChannelID != "" {
 			channels = append(channels, item)
 		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate club channels: %w", err)
 	}
 	return channels, nil
 }
@@ -142,10 +154,16 @@ func (r *Repository) GetBroadcasterAndLeagueChannels(ctx context.Context) ([]str
 			Name      string
 			ChannelID string
 		}
-		if err := rows.Scan(&item.Name, &item.ChannelID); err == nil && item.ChannelID != "" && !seen[item.ChannelID] {
+		if err := rows.Scan(&item.Name, &item.ChannelID); err != nil {
+			return nil, fmt.Errorf("scan competition channel: %w", err)
+		}
+		if item.ChannelID != "" && !seen[item.ChannelID] {
 			channels = append(channels, item)
 			seen[item.ChannelID] = true
 		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate competition channels: %w", err)
 	}
 
 	curatedBroadcasters := []struct {

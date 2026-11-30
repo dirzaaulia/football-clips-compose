@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"strings"
 	"sync"
 	"time"
@@ -17,12 +16,13 @@ type rssFetcher interface {
 	FetchRecentVideos(ctx context.Context, channelID string) ([]domain.VideoCandidate, error)
 }
 
+// IngestShortsUseCase discovers, verifies, and stores vertical football shorts.
 type IngestShortsUseCase struct {
 	rssClient        rssFetcher
 	enricher         detailsEnricher
 	shortsRepo       ports.ShortsRepository
+	probe            ports.ShortsProbe
 	logger           *slog.Logger
-	httpClient       *http.Client
 	embedPageChecker func(ctx context.Context, videoID string) bool
 	shortFormChecker func(ctx context.Context, videoID, title string) bool
 }
@@ -33,19 +33,17 @@ type channelTarget struct {
 	ChannelID string
 }
 
+// NewIngestShortsUseCase constructs the vertical shorts ingestion interactor.
 func NewIngestShortsUseCase(rss rssFetcher, repo ports.ShortsRepository, logger *slog.Logger) *IngestShortsUseCase {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	client := &http.Client{
-		Timeout: 3 * time.Second,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
-	uc := &IngestShortsUseCase{rssClient: rss, shortsRepo: repo, logger: logger, httpClient: client}
-	uc.embedPageChecker = uc.isEmbedPagePlayable
-	uc.shortFormChecker = uc.isShortFormVideo
+	return &IngestShortsUseCase{rssClient: rss, shortsRepo: repo, logger: logger}
+}
+
+// WithProbe injects an outbound Shorts HTTP probe adapter.
+func (uc *IngestShortsUseCase) WithProbe(probe ports.ShortsProbe) *IngestShortsUseCase {
+	uc.probe = probe
 	return uc
 }
 
@@ -61,18 +59,18 @@ func (uc *IngestShortsUseCase) WithEmbedPageChecker(fn func(ctx context.Context,
 	return uc
 }
 
-// WithShortFormChecker overrides the HEAD /shorts/ verification probe (used in tests).
+// WithShortFormChecker overrides the short-form verification probe (used in tests).
 func (uc *IngestShortsUseCase) WithShortFormChecker(fn func(ctx context.Context, videoID, title string) bool) *IngestShortsUseCase {
 	uc.shortFormChecker = fn
 	return uc
 }
 
+// Execute discovers and persists new embeddable shorts and prunes stale inventory.
 func (uc *IngestShortsUseCase) Execute(ctx context.Context, channelLimit int) (int, error) {
 	existingIDs, err := uc.shortsRepo.GetExistingShortVideoIDs(ctx, 3000)
 	if err != nil {
 		return 0, fmt.Errorf("fetch existing shorts IDs: %w", err)
 	}
-
 	targets, checkedClubIDs, err := uc.resolveChannelTargets(ctx, channelLimit)
 	if err != nil {
 		return 0, err
@@ -80,11 +78,9 @@ func (uc *IngestShortsUseCase) Execute(ctx context.Context, channelLimit int) (i
 
 	pending := uc.scanChannelsConcurrently(ctx, targets, existingIDs)
 	discovered := uc.filterEmbeddableShorts(ctx, pending, time.Now().UTC())
-
 	if len(checkedClubIDs) > 0 {
 		_ = uc.shortsRepo.MarkChannelsChecked(ctx, checkedClubIDs)
 	}
-
 	if len(discovered) > 0 {
 		if err := uc.shortsRepo.UpsertShorts(ctx, discovered); err != nil {
 			return 0, fmt.Errorf("upsert shorts: %w", err)
@@ -113,21 +109,15 @@ func (uc *IngestShortsUseCase) resolveChannelTargets(
 	var checkedClubIDs []int64
 	for _, ch := range clubChannels {
 		cid := ch.ClubID
-		targets = append(targets, channelTarget{
-			ClubID:    &cid,
-			Name:      ch.Name,
-			ChannelID: ch.ChannelID,
-		})
+		targets = append(targets, channelTarget{ClubID: &cid, Name: ch.Name, ChannelID: ch.ChannelID})
 		checkedClubIDs = append(checkedClubIDs, ch.ClubID)
 	}
 
-	broadcasters, err := uc.shortsRepo.GetBroadcasterAndLeagueChannels(ctx)
-	if err == nil {
+	if broadcasters, err := uc.shortsRepo.GetBroadcasterAndLeagueChannels(ctx); err == nil {
 		for _, b := range broadcasters {
 			targets = append(targets, channelTarget{ClubID: nil, Name: b.Name, ChannelID: b.ChannelID})
 		}
 	}
-
 	return targets, checkedClubIDs, nil
 }
 
@@ -146,7 +136,6 @@ func (uc *IngestShortsUseCase) scanChannelsConcurrently(
 	var mu sync.Mutex
 	var pending []pendingShort
 	var wg sync.WaitGroup
-
 	for i := 0; i < workerCount; i++ {
 		wg.Add(1)
 		go func() {
@@ -183,10 +172,9 @@ func (uc *IngestShortsUseCase) processSingleTarget(
 		mu.Lock()
 		already := existingIDs[v.VideoID]
 		mu.Unlock()
-		if already || isCommercialSpam(v.Title) || !uc.shortFormChecker(subCtx, v.VideoID, v.Title) {
+		if already || isCommercialSpam(v.Title) || !uc.checkShortForm(subCtx, v.VideoID, v.Title) {
 			continue
 		}
-
 		pub := now
 		if v.PublishedAt != nil {
 			pub = *v.PublishedAt
@@ -196,37 +184,24 @@ func (uc *IngestShortsUseCase) processSingleTarget(
 		mu.Lock()
 		if !existingIDs[v.VideoID] {
 			existingIDs[v.VideoID] = true
-			*pending = append(*pending, pendingShort{
-				candidate: v,
-				target:    target,
-				hype:      hype,
-				pub:       pub,
-			})
+			*pending = append(*pending, pendingShort{candidate: v, target: target, hype: hype, pub: pub})
 		}
 		mu.Unlock()
 	}
 }
 
-func (uc *IngestShortsUseCase) isShortFormVideo(ctx context.Context, videoID, title string) bool {
-	tLow := strings.ToLower(title)
-	fillers := []string{
-		"highlights", "resumen", "full match", "press conference", "interview",
-		"extended", "samenvatting", "episode", "documentary", "podcast", "vlog",
+func (uc *IngestShortsUseCase) checkShortForm(ctx context.Context, videoID, title string) bool {
+	if uc.shortFormChecker != nil {
+		return uc.shortFormChecker(ctx, videoID, title)
 	}
-	for _, m := range fillers {
+	if uc.probe != nil {
+		return uc.probe.IsShortForm(ctx, videoID, title)
+	}
+	tLow := strings.ToLower(title)
+	for _, m := range []string{"highlights", "resumen", "full match", "press conference", "interview"} {
 		if strings.Contains(tLow, m) {
 			return false
 		}
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodHead, "https://www.youtube.com/shorts/"+videoID, nil)
-	if err != nil {
-		return false
-	}
-	req.Header.Set("User-Agent", "Mozilla/5.0")
-	resp, err := uc.httpClient.Do(req)
-	if err != nil {
-		return false
-	}
-	_ = resp.Body.Close()
-	return resp.StatusCode == http.StatusOK
+	return true
 }

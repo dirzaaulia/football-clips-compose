@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { Play, Sparkles, Trophy, Flame, EyeOff } from 'lucide-react';
-import Link from 'next/link';
 import { MatchRecord } from '@/lib/database';
 import { useSpoilerFree } from '@/hooks/useSpoilerFree';
 import AdSenseBanner from '../ads/AdSenseBanner';
@@ -25,7 +24,7 @@ function TrendingItemCard({
   isSpoilerFree: boolean;
   onPlay: (match: MatchRecord) => void;
 }) {
-  const [isRevealed, setIsRevealed] = useState(false);
+  const [isRevealed] = useState(false);
   const isHidden = isSpoilerFree && !isRevealed;
 
   const miniThumb = match.highlight_video_id
@@ -100,7 +99,7 @@ export default function HeroCarousel({
   isLoading = false,
 }: HeroCarouselProps) {
   const { isSpoilerFree } = useSpoilerFree();
-  const [isRevealed, setIsRevealed] = useState(false);
+  const [isRevealed] = useState(false);
 
   if (isLoading || !featuredMatch) {
     if (isLoading) return <HeroCarouselSkeleton />;

@@ -18,8 +18,8 @@ func (m *mockScoreProvider) FetchScoreboard(ctx context.Context, compCodes []str
 	return m.matches, nil
 }
 
-func (m *mockScoreProvider) FetchMatchSummary(ctx context.Context, eventID int64, competitionCode string) (map[string]any, error) {
-	return map[string]any{}, nil
+func (m *mockScoreProvider) FetchMatchSummary(ctx context.Context, eventID int64, competitionCode string) (*domain.MatchSummary, error) {
+	return &domain.MatchSummary{EventID: eventID, CompetitionCode: competitionCode}, nil
 }
 
 type mockMatchRepo struct {
@@ -44,7 +44,7 @@ func (m *mockMatchRepo) GetPendingHighlights(ctx context.Context, limit int) ([]
 	return nil, nil
 }
 
-func (m *mockMatchRepo) UpdateMatchHighlight(ctx context.Context, matchID int64, videoID string, reg *domain.RegionInfo, videoMeta ...map[string]any) error {
+func (m *mockMatchRepo) UpdateMatchHighlight(ctx context.Context, matchID int64, videoID string, reg *domain.RegionInfo, videoMeta ...domain.VideoMetadata) error {
 	return nil
 }
 

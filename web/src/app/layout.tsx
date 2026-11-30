@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { Bebas_Neue, Space_Grotesk, Inter } from 'next/font/google';
 import AppShell from '@/components/layout/AppShell';
+import { SITE_URL } from '@/lib/site-config';
 import './globals.css';
 
 const bebasNeue = Bebas_Neue({
@@ -38,14 +39,14 @@ export const metadata: Metadata = {
     'Serie A',
     'Bundesliga',
   ],
-  metadataBase: new URL('https://dirzaaulia.com'),
+  metadataBase: new URL(SITE_URL),
   alternates: {
-    canonical: 'https://dirzaaulia.com/',
+    canonical: `${SITE_URL}/`,
   },
   openGraph: {
     title: 'Football Highlights & Clips - Official Highlights & Tactical Analysis',
     description: 'Watch verified official European football match highlights, live scores, and tactical recaps.',
-    url: 'https://dirzaaulia.com',
+    url: SITE_URL,
     siteName: 'Football Highlights & Clips',
     type: 'website',
   },

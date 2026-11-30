@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { adminRenewWebSub } from '@/lib/api-gateway';
 import { PipelineInfo, TelemetryEvent } from '../types';
 import { WebSubPushCard, UnifiedWebSubPush } from './WebSubPushCard';
 
@@ -101,8 +102,8 @@ export function WebSubPipelineView({ pipelineInfo, events }: WebSubPipelineViewP
     setIsRenewing(true);
     setRenewMessage(null);
     try {
-      const res = await fetch('https://fc-worker-519310318914.us-central1.run.app/websub/renew', { method: 'POST' });
-      setRenewMessage(res.ok ? 'WebSub renewal dispatched successfully for 168 channels!' : 'Renewal request returned non-200 status.');
+      await adminRenewWebSub();
+      setRenewMessage('WebSub renewal dispatched via Go API Gateway for active channels.');
     } catch (e) {
       setRenewMessage(`Renewal failed: ${e instanceof Error ? e.message : 'Network error'}`);
     } finally {
@@ -133,7 +134,7 @@ export function WebSubPipelineView({ pipelineInfo, events }: WebSubPipelineViewP
             disabled={isRenewing}
             className="inline-flex items-center gap-2 px-3.5 py-2 bg-cyan-600/20 text-cyan-400 hover:bg-cyan-600/30 border border-cyan-500/30 rounded-xl text-xs font-semibold font-mono transition shrink-0 disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRenewing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isRenewing ? 'animate-pulse' : ''}`} />
             <span>{isRenewing ? 'Renewing...' : 'Renew All 168 Channel Leases'}</span>
           </button>
         </div>

@@ -44,6 +44,9 @@ func (r *Repository) GetTaxonomyEntries(ctx context.Context) ([]domain.TaxonomyE
 		}
 		entries = append(entries, e)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate highlight_taxonomy: %w", err)
+	}
 	return entries, nil
 }
 

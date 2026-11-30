@@ -10,8 +10,6 @@ export function useUserRegion(): { country: string | null; isLoading: boolean } 
 
   useEffect(() => {
     if (cachedCountry) {
-      setCountry(cachedCountry);
-      setIsLoading(false);
       return;
     }
 
@@ -70,10 +68,13 @@ export function useUserRegion(): { country: string | null; isLoading: boolean } 
       }
     }
 
-    detectCountry();
+    const timer = setTimeout(() => {
+      void detectCountry();
+    }, 0);
 
     return () => {
       isMounted = false;
+      clearTimeout(timer);
     };
   }, []);
 

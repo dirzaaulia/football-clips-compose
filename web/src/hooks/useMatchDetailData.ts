@@ -21,11 +21,13 @@ export function useMatchDetailData(
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const refetch = () => setRefreshTrigger((t) => t + 1);
 
+  const initialMatchId = initialMatch?.id ? String(initialMatch.id) : null;
+
   useEffect(() => {
     let isCancelled = false;
 
     async function syncMatchData() {
-      const targetId = activeUrlId || (match ? String(match.id) : null);
+      const targetId = activeUrlId || initialMatchId;
       if (!targetId) return;
 
       setIsLoading(true);
@@ -126,20 +128,24 @@ export function useMatchDetailData(
     return () => {
       isCancelled = true;
     };
-  }, [activeUrlId, refreshTrigger]);
+  }, [activeUrlId, initialMatchId, refreshTrigger]);
+
+  const matchId = match?.id;
+  const matchStatus = match?.status;
+  const matchCompId = match?.competition_id;
 
   useEffect(() => {
-    if (!match) return;
-    const isLive = ['IN_PLAY', 'PAUSED', 'LIVE'].includes(match.status);
+    if (!matchId || !matchStatus) return;
+    const isLive = ['IN_PLAY', 'PAUSED', 'LIVE'].includes(matchStatus);
     if (!isLive) return;
 
     let isCancelled = false;
     async function pollLiveUpdate() {
-      if (!match) return;
+      if (!matchId) return;
       try {
         const [freshMatch, espnData] = await Promise.all([
-          getMatchById(String(match.id)).catch(() => null),
-          fetchEspnMatchSummary(match.id, match.competition_id, true).catch(() => null),
+          getMatchById(String(matchId)).catch(() => null),
+          fetchEspnMatchSummary(matchId, matchCompId, true).catch(() => null),
         ]);
         if (isCancelled || (!freshMatch && !espnData)) return;
         if (espnData) setEspnSummary(espnData);
@@ -171,7 +177,7 @@ export function useMatchDetailData(
       isCancelled = true;
       clearInterval(interval);
     };
-  }, [match?.id, match?.status, match?.competition_id]);
+  }, [matchId, matchStatus, matchCompId]);
 
   return { match, espnSummary, recapAnalysis, related, isLoading, refetch };
 }

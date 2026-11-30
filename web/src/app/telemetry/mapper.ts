@@ -88,9 +88,9 @@ export function buildMatchWaterfalls(
     let awayScore = dm?.away_score ?? null;
 
     for (const ev of rawEvList) {
-      const attrs = ev.attributes as Record<string, any> | undefined;
+      const attrs = ev.attributes as Record<string, unknown> | undefined;
       if (attrs) {
-        if (!title && attrs.match_title) title = attrs.match_title;
+        if (!title && attrs.match_title) title = String(attrs.match_title);
         if (!title && attrs.home_team && attrs.away_team) title = `${attrs.home_team} vs ${attrs.away_team}`;
         if (!compId && attrs.competition_id) compId = String(attrs.competition_id);
         if (!compName && attrs.competition_name) compName = String(attrs.competition_name);
@@ -139,7 +139,9 @@ export function buildMatchWaterfalls(
     }
     if (!ingestionSource && isLinked) {
       const v = latest.step3Verdicts.find((c) => c.candidateId === outcomeId);
-      if (v?.source === 'RSS' || v?.source === 'WEBSUB' || v?.source === 'API') ingestionSource = v.source as any;
+      if (v?.source === 'RSS' || v?.source === 'WEBSUB' || v?.source === 'API') {
+        ingestionSource = v.source as MatchWaterfall['ingestionSource'];
+      }
     }
     if (!ingestionSource && isLinked) ingestionSource = 'RSS';
 

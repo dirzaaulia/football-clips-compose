@@ -3,6 +3,8 @@ package com.dirzaaulia.footballclips.ui.score
 import androidx.lifecycle.viewModelScope
 import com.dirzaaulia.footballclips.data.model.NetworkResult
 import com.dirzaaulia.footballclips.domain.model.toMatch
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 
 fun StandingsViewModel.getStandings(
@@ -32,8 +34,8 @@ fun StandingsViewModel.getStandings(
         when {
             isCup -> when (matchRes) {
                 is NetworkResult.Success -> _standingsState.value = StandingsState.Success(
-                    standings = emptyList(),
-                    knockoutMatches = matches,
+                    standings = persistentListOf(),
+                    knockoutMatches = matches.toImmutableList(),
                 )
                 is NetworkResult.Error -> _standingsState.value = StandingsState.Error("Error ${matchRes.code}: ${matchRes.message}")
                 is NetworkResult.Exception -> _standingsState.value = StandingsState.Error(matchRes.e.message ?: "Failed to load cup matches")
@@ -45,15 +47,15 @@ fun StandingsViewModel.getStandings(
                     _standingsState.value = StandingsState.Error("Error ${standingsRes.code}: ${standingsRes.message}")
                 } else {
                     _standingsState.value = StandingsState.Success(
-                        standings = standings,
-                        knockoutMatches = matches,
+                        standings = standings.toImmutableList(),
+                        knockoutMatches = matches.toImmutableList(),
                     )
                 }
             }
             else -> when (val res = oracleVmRepository.getStandings(compId, season)) {
                 is NetworkResult.Success -> _standingsState.value = StandingsState.Success(
-                    standings = deduplicateStandings(res.data),
-                    knockoutMatches = emptyList(),
+                    standings = deduplicateStandings(res.data).toImmutableList(),
+                    knockoutMatches = persistentListOf(),
                 )
                 is NetworkResult.Error -> _standingsState.value = StandingsState.Error("Error ${res.code}: ${res.message}")
                 is NetworkResult.Exception -> _standingsState.value = StandingsState.Error(res.e.message ?: "Failed to load standings")

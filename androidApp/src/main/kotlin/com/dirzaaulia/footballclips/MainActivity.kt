@@ -18,18 +18,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.dirzaaulia.footballclips.ui.adaptive.App
 import com.dirzaaulia.footballclips.update.InAppUpdateManager
-import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.handleDeeplinks
-import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
 
-    private val supabase: SupabaseClient by inject()
     private lateinit var inAppUpdateManager: InAppUpdateManager
     private val updateResultLauncher = registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
-        // Handle result code if needed (RESULT_OK, RESULT_CANCELED)
+        if (::inAppUpdateManager.isInitialized) {
+            inAppUpdateManager.onActivityResult(result.resultCode)
+        }
     }
 
     private var deepLinkMatchId by mutableStateOf<String?>(null)
@@ -79,10 +77,12 @@ class MainActivity : ComponentActivity() {
                     showUpdateDownloadedDialog()
                 }
             },
+            onMandatoryUpdateCancelled = {
+                finishAffinity()
+            },
         )
 
         // Handle Deep Link if activity is created via URL
-        supabase.handleDeeplinks(intent)
         deepLinkMatchId = extractMatchId(intent)
 
         // Prominent, cinematic zoom-and-fade exit animation for splash screen
@@ -116,7 +116,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Handle Deep Link if activity receives new intent
-        supabase.handleDeeplinks(intent)
         val matchId = extractMatchId(intent)
         if (matchId != null) {
             deepLinkMatchId = matchId

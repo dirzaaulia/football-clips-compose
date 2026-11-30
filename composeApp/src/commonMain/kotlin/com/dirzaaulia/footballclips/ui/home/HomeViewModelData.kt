@@ -1,5 +1,6 @@
 package com.dirzaaulia.footballclips.ui.home
 
+import androidx.lifecycle.viewModelScope
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import com.dirzaaulia.footballclips.data.model.NetworkResult
 import com.dirzaaulia.footballclips.data.model.remote.BigLeague
@@ -7,7 +8,10 @@ import com.dirzaaulia.footballclips.data.model.uniqueId
 import com.dirzaaulia.footballclips.data.repository.OracleVmRepository
 import com.dirzaaulia.footballclips.domain.model.Match
 import com.dirzaaulia.footballclips.domain.model.toMatch
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 internal suspend fun fetchOracleMatches(
     oracleVmRepository: OracleVmRepository,
@@ -132,11 +136,26 @@ internal fun buildHomeUiItems(
     return Pair(filteredItems, filteredItems.size)
 }
 
+internal fun HomeViewModel.initializeHomeFeed() {
+    observeBillingErrors()
+    observeAdsRemoved()
+    observeProfileForBilling()
+    viewModelScope.launch {
+        oracleVmRepository.refreshCompetitions()
+        oracleVmRepository.refreshClubs()
+        fetchLiveMatches()
+    }
+    startLiveTicker()
+    viewModelScope.launch {
+        preferenceManager.selectedSeason.collect { refreshData() }
+    }
+}
+
 internal fun buildListWithAds(
     items: List<HighlightUiItem>,
     isAdsRemoved: Boolean,
-): List<HighlightUiItem> {
-    if (items.isEmpty() || isAdsRemoved) return items
+): ImmutableList<HighlightUiItem> {
+    if (items.isEmpty() || isAdsRemoved) return items.toImmutableList()
     val result = mutableListOf<HighlightUiItem>()
     for (i in items.indices) {
         result.add(items[i])
@@ -144,7 +163,7 @@ internal fun buildListWithAds(
             result.add(HighlightUiItem.BannerAd("home-ad-${i / 5}"))
         }
     }
-    return result
+    return result.toImmutableList()
 }
 
 internal fun extractAllFilters(

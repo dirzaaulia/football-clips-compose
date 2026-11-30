@@ -33,6 +33,7 @@ import com.dirzaaulia.footballclips.ui.info.InfoScreen
 import com.dirzaaulia.footballclips.ui.score.StandingsScreen
 import com.dirzaaulia.footballclips.ui.score.StandingsState
 import com.dirzaaulia.footballclips.ui.score.components.ModernHighlightCard
+import kotlinx.collections.immutable.toImmutableList
 import com.dirzaaulia.footballclips.ui.score.components.StandardMatchCard
 import com.dirzaaulia.footballclips.ui.theme.FootballClipsTheme
 
@@ -171,7 +172,7 @@ fun HighlightsTabPreviewContent(deviceLabel: String) {
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                items(previewMockMatches) { match ->
+                items(previewMockMatches, key = { it.id }) { match ->
                     ModernHighlightCard(
                         match = match,
                         onWatchHighlightClick = {},
@@ -192,7 +193,7 @@ fun FixturesTabPreviewContent(deviceLabel: String) {
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            items(previewMockMatches) { match ->
+            items(previewMockMatches, key = { it.id }) { match ->
                 StandardMatchCard(
                     match = match,
                     isSpoilerFree = false,
@@ -209,8 +210,8 @@ fun StandingsTabPreviewContent(deviceLabel: String) {
     MatrixScreenContainer(title = "Standings", deviceLabel = deviceLabel) {
         StandingsScreen(
             state = StandingsState.Success(
-                standings = previewMockStandings,
-                knockoutMatches = previewMockMatches,
+                standings = previewMockStandings.toImmutableList(),
+                knockoutMatches = previewMockMatches.toImmutableList(),
             ),
             isAdsRemoved = true,
             selectedCompetitionId = "PL",

@@ -60,15 +60,14 @@ export function TelemetryHeader({
 
   useEffect(() => {
     if (autoRefreshInterval === 0) return;
-    setCountdown(autoRefreshInterval);
+    let remaining = autoRefreshInterval;
     const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          onRefresh();
-          return autoRefreshInterval;
-        }
-        return prev - 1;
-      });
+      remaining -= 1;
+      if (remaining <= 0) {
+        onRefresh();
+        remaining = autoRefreshInterval;
+      }
+      setCountdown(remaining);
     }, 1000);
     return () => clearInterval(timer);
   }, [autoRefreshInterval, onRefresh]);
@@ -152,7 +151,7 @@ export function TelemetryHeader({
           disabled={isRefreshing}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition disabled:opacity-50"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-pulse' : ''}`} />
           <span>Refresh</span>
         </button>
       </div>

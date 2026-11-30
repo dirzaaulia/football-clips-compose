@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ShieldCheck, Video, Database, Smartphone } from 'lucide-react';
+import { ShieldCheck, Video, Database } from 'lucide-react';
 import GooglePlayBadge from '@/components/common/GooglePlayBadge';
 
 export default function Footer() {

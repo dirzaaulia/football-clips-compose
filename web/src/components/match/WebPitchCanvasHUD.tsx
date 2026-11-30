@@ -4,7 +4,7 @@ import React, { useMemo } from 'react';
 import { WebPitchPlay } from './WebPitchRadar';
 import { calculateShotXg } from './WebPitchXgHelper';
 import { calculateShotDistanceMeters } from './WebPitchShotMapOverlay';
-import { Target, Activity } from 'lucide-react';
+import { Activity } from 'lucide-react';
 
 interface WebPitchCanvasHUDProps {
   plays: WebPitchPlay[];

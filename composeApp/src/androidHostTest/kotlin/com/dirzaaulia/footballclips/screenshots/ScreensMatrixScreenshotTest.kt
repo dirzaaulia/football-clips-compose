@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.dirzaaulia.footballclips.data.model.uniqueId
 import com.dirzaaulia.footballclips.matrix.CanonicalWindowProfile
 import com.dirzaaulia.footballclips.matrix.REPRESENTATIVE_SCREENSHOT_MATRIX
+import kotlinx.collections.immutable.toImmutableList
 import com.dirzaaulia.footballclips.matrix.UiTestFixtureFactory
 import com.dirzaaulia.footballclips.ui.adaptive.AppWindowWidthClass
 import com.dirzaaulia.footballclips.ui.adaptive.LocalWindowSizeProfile
@@ -143,7 +144,7 @@ class ScreensMatrixScreenshotTest {
 
     @Test
     fun standingsShortsAndSettingsScreens_acrossMatrix() {
-        val standings = StandingsState.Success(standings = UiTestFixtureFactory.sampleStandings())
+        val standings = StandingsState.Success(standings = UiTestFixtureFactory.sampleStandings().toImmutableList())
         val comps = UiTestFixtureFactory.sampleCompetitions()
         val short = UiTestFixtureFactory.sampleShort()
         val cases = buildList {

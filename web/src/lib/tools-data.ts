@@ -1,19 +1,27 @@
 import { database, StandingRecord } from '@/lib/database';
 
+export {
+  TOP_BROADCASTER_REGIONS,
+  BROADCAST_DIRECTORIES,
+  type BroadcasterDirectoryEntry,
+} from './tools-broadcasters';
+
 export interface SupportedCompetition {
   code: string;
   name: string;
-  category: 'European Competitions' | 'Domestic Leagues' | 'Domestic Cups' | 'South American Competitions' | 'International Tournaments';
+  category:
+    | 'European Competitions'
+    | 'Domestic Leagues'
+    | 'Domestic Cups'
+    | 'South American Competitions'
+    | 'International Tournaments';
   emblemUrl?: string;
 }
 
 export const ALL_SUPPORTED_COMPETITIONS: SupportedCompetition[] = [
-  // European Competitions
   { code: 'CL', name: 'UEFA Champions League', category: 'European Competitions' },
   { code: 'EL', name: 'UEFA Europa League', category: 'European Competitions' },
   { code: 'ECL', name: 'UEFA Conference League', category: 'European Competitions' },
-
-  // Big 5 & Major Global Leagues
   { code: 'PL', name: 'Premier League', category: 'Domestic Leagues' },
   { code: 'PD', name: 'La Liga', category: 'Domestic Leagues' },
   { code: 'SA', name: 'Serie A', category: 'Domestic Leagues' },
@@ -26,20 +34,14 @@ export const ALL_SUPPORTED_COMPETITIONS: SupportedCompetition[] = [
   { code: 'IDN', name: 'Liga Indonesia', category: 'Domestic Leagues' },
   { code: 'BRA', name: 'Brasileirão Série A', category: 'Domestic Leagues' },
   { code: 'ARG', name: 'Argentine Liga Profesional', category: 'Domestic Leagues' },
-
-  // Domestic Cups
   { code: 'FAC', name: 'FA Cup', category: 'Domestic Cups' },
   { code: 'EFL', name: 'EFL Carabao Cup', category: 'Domestic Cups' },
   { code: 'CDR', name: 'Copa del Rey', category: 'Domestic Cups' },
   { code: 'DFB', name: 'DFB-Pokal', category: 'Domestic Cups' },
   { code: 'CIT', name: 'Coppa Italia', category: 'Domestic Cups' },
-
-  // South American Competitions
   { code: 'LIB', name: 'CONMEBOL Libertadores', category: 'South American Competitions' },
   { code: 'SUD', name: 'CONMEBOL Sudamericana', category: 'South American Competitions' },
   { code: 'REC', name: 'CONMEBOL Recopa', category: 'South American Competitions' },
-
-  // International Tournaments
   { code: 'UNL', name: 'UEFA Nations League', category: 'International Tournaments' },
   { code: 'WCQ_CONMEBOL', name: 'FIFA World Cup Qualifiers (CONMEBOL)', category: 'International Tournaments' },
   { code: 'WCQ_AFC', name: 'FIFA World Cup Qualifiers (AFC)', category: 'International Tournaments' },
@@ -56,7 +58,12 @@ export interface ClubTacticalProfile {
   shortName: string;
   league: string;
   emblem: string;
-  archetype: 'High Press & Direct Vertical' | 'Positional Possession' | 'Mid-Block Counter' | 'Low-Block Compact' | 'Asymmetric Wing Overload';
+  archetype:
+    | 'High Press & Direct Vertical'
+    | 'Positional Possession'
+    | 'Mid-Block Counter'
+    | 'Low-Block Compact'
+    | 'Asymmetric Wing Overload';
   goalsPerMatch: number;
   concededPerMatch: number;
   cleanSheetPct: number;
@@ -75,7 +82,6 @@ export function standingToTacticalProfile(s: StandingRecord, leagueName: string)
 
   let archetype: ClubTacticalProfile['archetype'] = 'Positional Possession';
   let press: ClubTacticalProfile['pressIntensity'] = 'High';
-
   if (gpm >= 2.2 && cpm <= 0.9) {
     archetype = 'High Press & Direct Vertical';
     press = 'Very High';
@@ -91,14 +97,11 @@ export function standingToTacticalProfile(s: StandingRecord, leagueName: string)
   }
 
   const rawForm = (s.form || 'WDLWW').toUpperCase();
-  const recentForm: ('W' | 'D' | 'L')[] = rawForm
+  const recentForm = rawForm
     .split('')
-    .filter((c) => c === 'W' || c === 'D' || c === 'L')
-    .slice(-5) as ('W' | 'D' | 'L')[];
-
-  if (recentForm.length === 0) {
-    recentForm.push('W', 'D', 'W', 'W', 'D');
-  }
+    .filter((c): c is 'W' | 'D' | 'L' => c === 'W' || c === 'D' || c === 'L')
+    .slice(-5);
+  if (recentForm.length === 0) recentForm.push('W', 'D', 'W', 'W', 'D');
 
   const cleanSheetPct = Math.min(85, Math.max(15, Math.round(((games * 2.2 - ga) / (games * 2.2)) * 100)));
 
@@ -123,16 +126,15 @@ export async function fetchLiveStandings(compCode: string, season = 2026): Promi
   try {
     const { data, error } = await database
       .from('standings')
-      .select('*')
+      .select<StandingRecord[]>('*')
       .ilike('competition_code', compCode)
       .eq('season', season)
       .order('position', { ascending: true });
-
     if (error || !data) {
       console.warn(`[ToolsData] Standings fallback for ${compCode}:`, error);
       return [];
     }
-    return data as StandingRecord[];
+    return data;
   } catch (err) {
     console.error(`[ToolsData] Exception fetching standings for ${compCode}:`, err);
     return [];
@@ -151,7 +153,7 @@ export const FALLBACK_TACTICAL_PROFILES: ClubTacticalProfile[] = [
     concededPerMatch: 0.74,
     cleanSheetPct: 52,
     possessionAvg: 61,
-    xGPerMatch: 2.10,
+    xGPerMatch: 2.1,
     pressIntensity: 'Very High',
     recentForm: ['W', 'W', 'D', 'W', 'W'],
   },
@@ -181,7 +183,7 @@ export const FALLBACK_TACTICAL_PROFILES: ClubTacticalProfile[] = [
     concededPerMatch: 0.81,
     cleanSheetPct: 48,
     possessionAvg: 59,
-    xGPerMatch: 2.20,
+    xGPerMatch: 2.2,
     pressIntensity: 'Moderate',
     recentForm: ['W', 'W', 'W', 'L', 'W'],
   },
@@ -203,83 +205,3 @@ export const FALLBACK_TACTICAL_PROFILES: ClubTacticalProfile[] = [
 ];
 
 export const CLUBS_PROFILES = FALLBACK_TACTICAL_PROFILES;
-
-export interface BroadcasterDirectoryEntry {
-  countryCode: string;
-  countryName: string;
-  flag: string;
-  competitions: {
-    competitionName: string;
-    competitionCode: string;
-    broadcasterName: string;
-    platformType: 'Streaming & TV' | 'OTT Streaming' | 'Free-to-Air' | 'Linear Cable';
-    officialWebsite: string;
-    commentaryLanguages: string[];
-  }[];
-}
-
-export const TOP_BROADCASTER_REGIONS: BroadcasterDirectoryEntry[] = [
-  {
-    countryCode: 'US',
-    countryName: 'United States',
-    flag: '🇺🇸',
-    competitions: [
-      { competitionName: 'UEFA Champions & Europa League', competitionCode: 'CL', broadcasterName: 'CBS Sports / Paramount+', platformType: 'Streaming & TV', officialWebsite: 'https://www.paramountplus.com', commentaryLanguages: ['English', 'Spanish'] },
-      { competitionName: 'Premier League', competitionCode: 'PL', broadcasterName: 'NBC Sports & Peacock', platformType: 'Streaming & TV', officialWebsite: 'https://www.peacocktv.com', commentaryLanguages: ['English', 'Spanish'] },
-      { competitionName: 'La Liga, Bundesliga & FA Cup', competitionCode: 'PD', broadcasterName: 'ESPN+ / ABC', platformType: 'OTT Streaming', officialWebsite: 'https://plus.espn.com', commentaryLanguages: ['English', 'Spanish'] },
-      { competitionName: 'Serie A & Coppa Italia', competitionCode: 'SA', broadcasterName: 'CBS Sports / Paramount+', platformType: 'OTT Streaming', officialWebsite: 'https://www.paramountplus.com', commentaryLanguages: ['English', 'Italian'] },
-      { competitionName: 'Major League Soccer', competitionCode: 'MLS', broadcasterName: 'Apple TV (MLS Season Pass)', platformType: 'OTT Streaming', officialWebsite: 'https://tv.apple.com', commentaryLanguages: ['English', 'Spanish', 'French'] },
-      { competitionName: 'CONMEBOL Libertadores & Sudamericana', competitionCode: 'LIB', broadcasterName: 'beIN Sports USA', platformType: 'Streaming & TV', officialWebsite: 'https://www.beinsports.com/us', commentaryLanguages: ['English', 'Spanish'] },
-    ],
-  },
-  {
-    countryCode: 'GB',
-    countryName: 'United Kingdom',
-    flag: '🇬🇧',
-    competitions: [
-      { competitionName: 'UEFA Champions & Europa League', competitionCode: 'CL', broadcasterName: 'TNT Sports & discovery+', platformType: 'Streaming & TV', officialWebsite: 'https://www.discoveryplus.com/gb', commentaryLanguages: ['English'] },
-      { competitionName: 'Premier League & EFL Carabao Cup', competitionCode: 'PL', broadcasterName: 'Sky Sports & TNT Sports', platformType: 'Streaming & TV', officialWebsite: 'https://www.skysports.com', commentaryLanguages: ['English'] },
-      { competitionName: 'La Liga', competitionCode: 'PD', broadcasterName: 'Premier Sports & ITV', platformType: 'Streaming & TV', officialWebsite: 'https://www.premiersports.com', commentaryLanguages: ['English'] },
-      { competitionName: 'Emirates FA Cup', competitionCode: 'FAC', broadcasterName: 'BBC & ITV Sport', platformType: 'Free-to-Air', officialWebsite: 'https://www.bbc.co.uk/sport', commentaryLanguages: ['English'] },
-      { competitionName: 'Serie A & Ligue 1', competitionCode: 'SA', broadcasterName: 'TNT Sports', platformType: 'Streaming & TV', officialWebsite: 'https://www.tntsports.co.uk', commentaryLanguages: ['English'] },
-    ],
-  },
-  {
-    countryCode: 'ID',
-    countryName: 'Indonesia',
-    flag: '🇮🇩',
-    competitions: [
-      { competitionName: 'UEFA Champions & Europa League', competitionCode: 'CL', broadcasterName: 'beIN Sports & Vidio', platformType: 'Streaming & TV', officialWebsite: 'https://www.vidio.com', commentaryLanguages: ['Indonesian', 'English'] },
-      { competitionName: 'Premier League', competitionCode: 'PL', broadcasterName: 'Vidio & SCTV', platformType: 'Streaming & TV', officialWebsite: 'https://www.vidio.com', commentaryLanguages: ['Indonesian', 'English'] },
-      { competitionName: 'La Liga & FA Cup', competitionCode: 'PD', broadcasterName: 'beIN Sports', platformType: 'OTT Streaming', officialWebsite: 'https://connect-id.beinsports.com', commentaryLanguages: ['Indonesian', 'English'] },
-      { competitionName: 'Serie A', competitionCode: 'SA', broadcasterName: 'Vidio', platformType: 'OTT Streaming', officialWebsite: 'https://www.vidio.com', commentaryLanguages: ['Indonesian', 'English'] },
-      { competitionName: 'BRI Super League (Liga 1)', competitionCode: 'IDN', broadcasterName: 'Indosiar & Vidio', platformType: 'Streaming & TV', officialWebsite: 'https://www.vidio.com', commentaryLanguages: ['Indonesian'] },
-      { competitionName: 'Saudi Pro League', competitionCode: 'SPL', broadcasterName: 'SPOTV & Vision+', platformType: 'OTT Streaming', officialWebsite: 'https://www.visionplus.id', commentaryLanguages: ['Indonesian', 'English'] },
-    ],
-  },
-  {
-    countryCode: 'ES',
-    countryName: 'Spain',
-    flag: '🇪🇸',
-    competitions: [
-      { competitionName: 'La Liga', competitionCode: 'PD', broadcasterName: 'Movistar+ & DAZN', platformType: 'Streaming & TV', officialWebsite: 'https://www.dazn.com', commentaryLanguages: ['Spanish'] },
-      { competitionName: 'UEFA Champions League', competitionCode: 'CL', broadcasterName: 'Movistar Liga de Campeones', platformType: 'Linear Cable', officialWebsite: 'https://www.movistar.es', commentaryLanguages: ['Spanish'] },
-      { competitionName: 'Copa del Rey', competitionCode: 'CDR', broadcasterName: 'RTVE & Movistar+', platformType: 'Free-to-Air', officialWebsite: 'https://www.rtve.es', commentaryLanguages: ['Spanish'] },
-      { competitionName: 'Premier League', competitionCode: 'PL', broadcasterName: 'DAZN Spain', platformType: 'OTT Streaming', officialWebsite: 'https://www.dazn.com', commentaryLanguages: ['Spanish'] },
-    ],
-  },
-  {
-    countryCode: 'DE',
-    countryName: 'Germany',
-    flag: '🇩🇪',
-    competitions: [
-      { competitionName: 'Bundesliga', competitionCode: 'BL1', broadcasterName: 'Sky Sport & DAZN', platformType: 'Streaming & TV', officialWebsite: 'https://www.dazn.com', commentaryLanguages: ['German'] },
-      { competitionName: 'UEFA Champions League', competitionCode: 'CL', broadcasterName: 'DAZN & Prime Video', platformType: 'OTT Streaming', officialWebsite: 'https://www.dazn.com', commentaryLanguages: ['German'] },
-      { competitionName: 'DFB-Pokal', competitionCode: 'DFB', broadcasterName: 'ARD, ZDF & Sky Sport', platformType: 'Free-to-Air', officialWebsite: 'https://www.sportschau.de', commentaryLanguages: ['German'] },
-      { competitionName: 'Premier League', competitionCode: 'PL', broadcasterName: 'Sky Sport Deutschland', platformType: 'Streaming & TV', officialWebsite: 'https://sport.sky.de', commentaryLanguages: ['German'] },
-    ],
-  },
-];
-
-export const BROADCAST_DIRECTORIES = TOP_BROADCASTER_REGIONS;
-

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo } from 'react';
 import { Flame, ChevronLeft, ChevronRight } from 'lucide-react';
 import { MatchRecord } from '@/lib/database';
 import { useSpoilerFree } from '@/hooks/useSpoilerFree';
@@ -32,7 +32,7 @@ export default function ExcitementCarousel({
     ranked.sort((a, b) => b.score - a.score);
     // Take the top 8 exciting matches
     return ranked.slice(0, 8);
-  }, [matches]);
+  }, [matches, isSpoilerFree]);
 
   const scrollBy = (offset: number) => {
     if (scrollRef.current) {

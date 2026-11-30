@@ -12,18 +12,24 @@ import coil3.svg.SvgDecoder
 import com.dirzaaulia.footballclips.di.appModules
 import com.dirzaaulia.footballclips.data.admob.AdMobInitializer
 import com.dirzaaulia.footballclips.data.telemetry.AppCrashReporter
+import com.dirzaaulia.footballclips.util.AppBuildConfig
+import com.dirzaaulia.footballclips.util.AppBuildConfigHolder
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.revenuecat.purchases.LogLevel
 import com.revenuecat.purchases.Purchases
 import com.revenuecat.purchases.PurchasesConfiguration
 import java.lang.ref.WeakReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 
 class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Configuration.Provider {
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
@@ -49,7 +55,33 @@ class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Co
     override fun onCreate() {
         super.onCreate()
 
-        // Install real-time Crashlytics telemetry stream to PostgreSQL 16
+        AppBuildConfigHolder.initialize(
+            AppBuildConfig(
+                isDebug = BuildConfig.DEBUG,
+                releaseTrack = BuildConfig.RELEASE_TRACK,
+                versionName = BuildConfig.VERSION_NAME,
+                versionCode = BuildConfig.VERSION_CODE.toLong(),
+                databaseUrl = BuildConfig.DATABASE_URL,
+                apiGatewayUrl = BuildConfig.API_GATEWAY_URL,
+                googleWebClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID,
+                revenueCatApiKey = BuildConfig.REVENUECAT_API_KEY,
+                admobAppId = BuildConfig.ADMOB_APP_ID,
+                admobBannerId = BuildConfig.ADMOB_BANNER_ID,
+                admobNativeId = BuildConfig.ADMOB_NATIVE_ID,
+                admobInterstitialId = BuildConfig.ADMOB_INTERSTITIAL_ID,
+                admobAppOpenId = BuildConfig.ADMOB_APP_OPEN_ID,
+            ),
+        )
+
+        runCatching {
+            FirebaseCrashlytics.getInstance().apply {
+                setCustomKey("release_track", BuildConfig.RELEASE_TRACK)
+                setCustomKey("version_name", BuildConfig.VERSION_NAME)
+                setCustomKey("version_code", BuildConfig.VERSION_CODE)
+            }
+        }
+
+        // Install real-time Crashlytics telemetry stream to Go API Gateway
         try {
             AppCrashReporter.install(this)
         } catch (t: Throwable) {
@@ -142,7 +174,7 @@ class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Co
             val koin = org.koin.core.context.GlobalContext.get()
             val prefs = koin.getOrNull<com.dirzaaulia.footballclips.data.local.PreferenceManager>()
             val billing = koin.getOrNull<com.dirzaaulia.footballclips.data.billing.BillingManager>()
-            CoroutineScope(Dispatchers.Main).launch {
+            appScope.launch {
                 val forceFree = prefs?.isForceNonPremium?.firstOrNull() == true
                 val removed = if (forceFree) false else (billing?.isPremium?.value == true || prefs?.isAdsRemoved?.firstOrNull() == true)
                 if (!removed) {

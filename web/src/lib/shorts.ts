@@ -45,7 +45,7 @@ export async function getShorts(options: GetShortsOptions = {}): Promise<Footbal
       return [];
     }
 
-    return diversifyShortsFeed((data || []) as FootballShortRecord[], limit, 4);
+    return diversifyShortsFeed((data || []) as unknown as FootballShortRecord[], limit, 4);
   } catch (err) {
     console.error('Exception fetching shorts:', err);
     return [];

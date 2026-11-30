@@ -83,7 +83,10 @@ fun BigLeaguesQuickFilterBar(
             horizontalArrangement = Arrangement.spacedBy(itemSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            items(leagues) { league ->
+            items(
+                items = leagues,
+                key = { it.competitionId.ifEmpty { it.leagueId?.toString() ?: "all" } },
+            ) { league ->
                 val isSelected = if (selectedLeagueId != null) {
                     league.leagueId == selectedLeagueId
                 } else if (selectedCompetitionId != null) {

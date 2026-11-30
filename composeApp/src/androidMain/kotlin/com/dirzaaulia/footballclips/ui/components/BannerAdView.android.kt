@@ -12,9 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.dirzaaulia.footballclips.data.admob.NativeAdCache
+import com.dirzaaulia.footballclips.data.constants.AdConfiguration
 import com.dirzaaulia.footballclips.ui.home.findActivity
 import com.dirzaaulia.footballclips.util.ActivityHolder
-import com.dirzaaulia.footballclips.util.getBuildConfigString
+import com.dirzaaulia.footballclips.util.AppBuildConfigHolder
 import com.dirzaaulia.footballclips.util.isDebugBuild
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
@@ -35,11 +36,13 @@ actual fun BannerAdView(
     LaunchedEffect(style) {
         val appContext = activity?.applicationContext ?: context.applicationContext
         val adUnitId = if (isDebugBuild) {
-            "ca-app-pub-3940256099942544/2247696110"
+            AdConfiguration.TEST_NATIVE_AD_UNIT_ID
         } else {
-            getBuildConfigString("ADMOB_NATIVE_ID", "ca-app-pub-6717632447198427/5222531302").ifEmpty {
-                "ca-app-pub-6717632447198427/5222531302"
-            }
+            AppBuildConfigHolder.current.admobNativeId
+        }
+        if (adUnitId.isBlank()) {
+            useBannerFallback = true
+            return@LaunchedEffect
         }
         NativeAdCache.fetchOrLoadAd(
             context = appContext,

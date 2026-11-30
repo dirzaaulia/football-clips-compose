@@ -41,7 +41,7 @@ type deliveryResponse struct {
 
 // FetchDeliveryData returns the available daily aggregates.
 func (c *DataClient) FetchDeliveryData(ctx context.Context) ([]domain.FCMDeliveryDay, error) {
-	tok, err := c.tp.GetAccessToken()
+	tok, err := c.tp.GetAccessToken(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("fcm data token: %w", err)
 	}

@@ -53,7 +53,7 @@ func (s *stubMatchRepo) UpsertMatches(context.Context, []domain.Match) error { r
 func (s *stubMatchRepo) GetPendingHighlights(context.Context, int) ([]domain.Match, error) {
 	return nil, nil
 }
-func (s *stubMatchRepo) UpdateMatchHighlight(_ context.Context, matchID int64, videoID string, _ *domain.RegionInfo, _ ...map[string]any) error {
+func (s *stubMatchRepo) UpdateMatchHighlight(_ context.Context, matchID int64, videoID string, _ *domain.RegionInfo, _ ...domain.VideoMetadata) error {
 	s.updatedMatchID = matchID
 	s.updatedVideoID = videoID
 	return nil

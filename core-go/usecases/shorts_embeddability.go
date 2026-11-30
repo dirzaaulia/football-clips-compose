@@ -3,14 +3,13 @@ package usecases
 import (
 	"context"
 	"fmt"
-	"io"
 	"log/slog"
-	"net/http"
-	"strings"
 	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
+
+const minShortHypeScore = 60
 
 type detailsEnricher interface {
 	HasAPIKey() bool
@@ -68,11 +67,11 @@ func (uc *IngestShortsUseCase) buildVerifiedShorts(
 		if !c.IsEmbeddable || c.WatchabilityPct < 50.0 || c.DurationSeconds > 180 {
 			continue
 		}
-		if uc.embedPageChecker != nil && !uc.embedPageChecker(ctx, c.VideoID) {
+		if !uc.checkEmbedPagePlayable(ctx, c.VideoID) {
 			continue
 		}
 		p.hype = calculateHypeScore(p.candidate.Title, p.target.Name, p.pub, c.ViewCount, c.LikeCount)
-		if p.hype < 55 {
+		if p.hype < minShortHypeScore {
 			continue
 		}
 		dur := c.DurationSeconds
@@ -91,10 +90,10 @@ func (uc *IngestShortsUseCase) filterWithOEmbedFallback(
 ) []domain.FootballShort {
 	var result []domain.FootballShort
 	for _, p := range pending {
-		if p.hype < 55 || !uc.isEmbeddableOEmbed(ctx, p.candidate.VideoID) {
+		if p.hype < minShortHypeScore || !uc.checkEmbeddableOEmbed(ctx, p.candidate.VideoID) {
 			continue
 		}
-		if uc.embedPageChecker != nil && !uc.embedPageChecker(ctx, p.candidate.VideoID) {
+		if !uc.checkEmbedPagePlayable(ctx, p.candidate.VideoID) {
 			continue
 		}
 		result = append(result, toFootballShort(p, 45, 0, now))
@@ -102,56 +101,19 @@ func (uc *IngestShortsUseCase) filterWithOEmbedFallback(
 	return result
 }
 
-func (uc *IngestShortsUseCase) isEmbeddableOEmbed(ctx context.Context, videoID string) bool {
-	oembedURL := fmt.Sprintf(
-		"https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=%s&format=json",
-		videoID,
-	)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, oembedURL, nil)
-	if err != nil {
-		return false
+func (uc *IngestShortsUseCase) checkEmbeddableOEmbed(ctx context.Context, videoID string) bool {
+	if uc.probe != nil {
+		return uc.probe.IsEmbeddableOEmbed(ctx, videoID)
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0")
-	resp, err := uc.httpClient.Do(req)
-	if err != nil {
-		return false
-	}
-	_ = resp.Body.Close()
-	return resp.StatusCode == http.StatusOK
+	return false
 }
 
-func (uc *IngestShortsUseCase) isEmbedPagePlayable(ctx context.Context, videoID string) bool {
-	embedURL := "https://www.youtube.com/embed/" + videoID
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, embedURL, nil)
-	if err != nil {
-		return false
+func (uc *IngestShortsUseCase) checkEmbedPagePlayable(ctx context.Context, videoID string) bool {
+	if uc.embedPageChecker != nil {
+		return uc.embedPageChecker(ctx, videoID)
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36")
-	req.Header.Set("Referer", "https://footballclips.web.app/")
-	resp, err := uc.httpClient.Do(req)
-	if err != nil {
-		return false
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return false
-	}
-	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, 512*1024))
-	if err != nil {
-		return false
-	}
-	html := string(bodyBytes)
-	blockedMarkers := []string{
-		"UNPLAYABLE",
-		"LOGIN_REQUIRED",
-		`"errorScreen"`,
-		"Playback on other websites has been disabled",
-		"Video unavailable",
-	}
-	for _, marker := range blockedMarkers {
-		if strings.Contains(html, marker) {
-			return false
-		}
+	if uc.probe != nil {
+		return uc.probe.IsEmbedPagePlayable(ctx, videoID)
 	}
 	return true
 }

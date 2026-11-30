@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Compass, Crosshair, Zap, AlertTriangle } from 'lucide-react';
+import { Compass, Crosshair } from 'lucide-react';
 
 export type CorridorType = 'zone14' | 'leftHalf' | 'rightHalf' | 'leftWing' | 'rightWing' | 'box';
 

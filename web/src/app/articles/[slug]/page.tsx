@@ -2,13 +2,13 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
-import { ArrowLeft, BookOpen, CheckCircle, ChevronRight } from 'lucide-react';
+import { ArrowLeft, BookOpen, CheckCircle } from 'lucide-react';
 import AdSenseBanner from '@/components/ads/AdSenseBanner';
 import ArticleHeader from '@/components/articles/ArticleHeader';
 import ArticleProseBody from '@/components/articles/ArticleProseBody';
 import RelatedArticlesGrid from '@/components/articles/RelatedArticlesGrid';
 import { getArticleBySlug, getPublishedArticles, getRelatedArticles } from '@/lib/editorial-repository';
+import { SITE_URL } from '@/lib/site-config';
 
 interface ArticlePageProps {
   params: Promise<{ slug: string }>;
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
     };
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://dirzaaulia.com';
+  const siteUrl = SITE_URL;
   const canonicalUrl = `${siteUrl}/articles/${article.slug}`;
 
   return {
@@ -80,7 +80,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
     notFound();
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://dirzaaulia.com';
+  const siteUrl = SITE_URL;
   const articleUrl = `${siteUrl}/articles/${article.slug}`;
 
   const jsonLd = {

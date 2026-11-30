@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -14,8 +15,8 @@ import (
 
 var isoDurationRegex = regexp.MustCompile(`PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?`)
 
-// parseISODuration parses an ISO 8601 duration (e.g. PT10M15S) into seconds.
-func parseISODuration(iso string) int {
+// ParseISODuration parses an ISO 8601 duration (e.g. PT10M15S) into seconds.
+func ParseISODuration(iso string) int {
 	matches := isoDurationRegex.FindStringSubmatch(iso)
 	if len(matches) == 0 {
 		return 0
@@ -31,6 +32,10 @@ func parseISODuration(iso string) int {
 		seconds, _ = strconv.Atoi(matches[3])
 	}
 	return hours*3600 + minutes*60 + seconds
+}
+
+func parseISODuration(iso string) int {
+	return ParseISODuration(iso)
 }
 
 type youtubeVideosResponse struct {
@@ -66,7 +71,6 @@ func (c *Client) EnrichCandidateDetails(
 	if len(candidates) == 0 || c.apiKey == "" {
 		return candidates, nil
 	}
-
 	for start := 0; start < len(candidates); start += 50 {
 		end := start + 50
 		if end > len(candidates) {
@@ -92,18 +96,18 @@ func (c *Client) enrichBatch(ctx context.Context, batch []domain.VideoCandidate)
 		return nil
 	}
 
-	url := fmt.Sprintf(
+	endpoint := fmt.Sprintf(
 		"https://www.googleapis.com/youtube/v3/videos?part=contentDetails,status,statistics&id=%s&key=%s",
-		strings.Join(ids, ","),
-		c.apiKey,
+		url.QueryEscape(strings.Join(ids, ",")),
+		url.QueryEscape(c.apiKey),
 	)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
-		return fmt.Errorf("create videos.list req: %w", err)
+		return redactAPIKeyError("create videos.list req", err, c.apiKey)
 	}
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("execute videos.list: %w", err)
+		return redactAPIKeyError("execute videos.list", err, c.apiKey)
 	}
 	defer resp.Body.Close()
 
@@ -146,7 +150,6 @@ func applyBatchDetails(
 	}
 }
 
-// normalizeText converts accents and diacritics to basic ascii lowercase.
 func normalizeText(s string) string {
 	s = strings.ToLower(s)
 	replacements := map[string]string{
@@ -163,10 +166,8 @@ func normalizeText(s string) string {
 	return s
 }
 
-// matchTeamTokens checks whether key identifying words in a team name match the title.
 func matchTeamTokens(title, team string) bool {
-	words := strings.Fields(team)
-	for _, w := range words {
+	for _, w := range strings.Fields(team) {
 		if len(w) >= 4 && strings.Contains(title, w) {
 			return true
 		}

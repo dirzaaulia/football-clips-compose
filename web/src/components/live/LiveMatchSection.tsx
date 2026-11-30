@@ -1,11 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
-import Image from 'next/image';
+import React from 'react';
 import { Radio, ArrowRight, Shield } from 'lucide-react';
 import GlassLogoBadge from '@/components/common/GlassLogoBadge';
 import { MatchRecord } from '@/lib/database';
-import { useVideoPlayer } from '@/hooks/useVideoPlayer';
 import Link from 'next/link';
 
 interface LiveMatchSectionProps {
@@ -25,7 +23,6 @@ function TeamLiveCrest({ crestUrl, teamName }: { crestUrl?: string | null; teamN
 }
 
 export default function LiveMatchSection({ liveMatches, className = '' }: LiveMatchSectionProps) {
-  const { playVideo } = useVideoPlayer();
   const [emblems, setEmblems] = React.useState<Record<string, string>>({});
 
   React.useEffect(() => {

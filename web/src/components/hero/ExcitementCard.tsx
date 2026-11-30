@@ -19,7 +19,7 @@ export default function ExcitementCard({
   onPlay,
 }: ExcitementCardProps) {
   const { match, tag } = item;
-  const [isRevealed, setIsRevealed] = useState(false);
+  const [isRevealed] = useState(false);
   const isHidden = isSpoilerFree && !isRevealed;
 
   const homeName = match.home_team_name || match.home_team;

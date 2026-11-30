@@ -50,31 +50,11 @@ internal fun InfoSettingsLandscapeGrid(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            AccountProfileCard(
-                profile = profile,
-                isPremium = isPremium,
-                onSignIn = onSignIn,
-                onSignOut = onSignOut,
-            )
+            AccountProfileCard(profile = profile, isPremium = isPremium, onSignIn = onSignIn, onSignOut = onSignOut)
         }
-        item {
-            ThemeSettingsCard(
-                isDarkMode = isDarkMode,
-                onToggleDarkMode = onToggleDarkMode,
-            )
-        }
-        item {
-            SpoilerFreeSettingsCard(
-                isSpoilerFree = isSpoilerFree,
-                onToggleSpoilerFree = onToggleSpoilerFree,
-            )
-        }
-        item {
-            MyClubsSettingsCard(
-                favoriteCount = favoriteCount,
-                onOpenMyClubs = onOpenMyClubs,
-            )
-        }
+        item { ThemeSettingsCard(isDarkMode = isDarkMode, onToggleDarkMode = onToggleDarkMode) }
+        item { SpoilerFreeSettingsCard(isSpoilerFree = isSpoilerFree, onToggleSpoilerFree = onToggleSpoilerFree) }
+        item { MyClubsSettingsCard(favoriteCount = favoriteCount, onOpenMyClubs = onOpenMyClubs) }
         item(span = { GridItemSpan(maxLineSpan) }) {
             MerchandiseSettingsCard(
                 isEnabled = isMerchandiseEnabled,
@@ -84,19 +64,12 @@ internal fun InfoSettingsLandscapeGrid(
             )
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            SupportDeveloperCard(
-                initialExpanded = false,
-                uriHandler = uriHandler,
-            )
+            SupportDeveloperCard(initialExpanded = false, uriHandler = uriHandler)
         }
         item { DataSourceCard(initialExpanded = false) }
         item { AccountPurchasesCard(initialExpanded = false) }
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            NotificationSettingsCard()
-        }
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            AppUpdatesCard(onCheckUpdates = onCheckUpdates)
-        }
+        item(span = { GridItemSpan(maxLineSpan) }) { NotificationSettingsCard() }
+        item(span = { GridItemSpan(maxLineSpan) }) { AppUpdatesCard(onCheckUpdates = onCheckUpdates) }
         if (isMerchandiseEnabled) {
             item { AmazonAffiliateDisclosureCard(initialExpanded = false) }
         }
@@ -135,14 +108,7 @@ internal fun InfoSettingsWideLayout(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         WasmHeroBanner()
-
-        AccountProfileCard(
-            profile = profile,
-            isPremium = isPremium,
-            onSignIn = onSignIn,
-            onSignOut = onSignOut,
-        )
-
+        AccountProfileCard(profile = profile, isPremium = isPremium, onSignIn = onSignIn, onSignOut = onSignOut)
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -164,13 +130,8 @@ internal fun InfoSettingsWideLayout(
                 onOpenMyClubs = onOpenMyClubs,
                 modifier = Modifier.weight(1f).widthIn(min = 280.dp),
             )
-            NotificationSettingsCard(
-                modifier = Modifier.fillMaxWidth(),
-            )
-            AppUpdatesCard(
-                onCheckUpdates = onCheckUpdates,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            NotificationSettingsCard(modifier = Modifier.fillMaxWidth())
+            AppUpdatesCard(onCheckUpdates = onCheckUpdates, modifier = Modifier.fillMaxWidth())
             MerchandiseSettingsCard(
                 isEnabled = isMerchandiseEnabled,
                 isPremium = isPremium,
@@ -183,100 +144,17 @@ internal fun InfoSettingsWideLayout(
                 uriHandler = uriHandler,
                 modifier = Modifier.fillMaxWidth(),
             )
-            DataSourceCard(
-                initialExpanded = false,
-                modifier = Modifier.weight(1f).widthIn(min = 280.dp),
-            )
-            AccountPurchasesCard(
-                initialExpanded = false,
-                modifier = Modifier.weight(1f).widthIn(min = 280.dp),
-            )
+            DataSourceCard(initialExpanded = false, modifier = Modifier.weight(1f).widthIn(min = 280.dp))
+            AccountPurchasesCard(initialExpanded = false, modifier = Modifier.weight(1f).widthIn(min = 280.dp))
             if (isMerchandiseEnabled) {
                 AmazonAffiliateDisclosureCard(
                     initialExpanded = false,
                     modifier = Modifier.weight(1f).widthIn(min = 280.dp),
                 )
             }
-            DisclaimerCard(
-                initialExpanded = false,
-                modifier = Modifier.weight(1f).widthIn(min = 280.dp),
-            )
-            PrivacyPolicyCard(
-                initialExpanded = false,
-                modifier = Modifier.weight(1f).widthIn(min = 280.dp),
-            )
+            DisclaimerCard(initialExpanded = false, modifier = Modifier.weight(1f).widthIn(min = 280.dp))
+            PrivacyPolicyCard(initialExpanded = false, modifier = Modifier.weight(1f).widthIn(min = 280.dp))
         }
-
-        Spacer(modifier = Modifier.height(120.dp))
-    }
-}
-
-@Composable
-internal fun InfoSettingsPortraitLayout(
-    profile: Profile?,
-    isPremium: Boolean,
-    isDarkMode: Boolean,
-    isSpoilerFree: Boolean,
-    isMerchandiseEnabled: Boolean,
-    favoriteCount: Int,
-    scrollState: ScrollState,
-    uriHandler: UriHandler,
-    onSignIn: () -> Unit,
-    onSignOut: () -> Unit,
-    onToggleDarkMode: (Boolean) -> Unit,
-    onToggleSpoilerFree: (Boolean) -> Unit,
-    onOpenMyClubs: () -> Unit,
-    onToggleMerchandise: (Boolean) -> Unit,
-    onShowPaywall: () -> Unit,
-    onCheckUpdates: () -> Unit = {},
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 20.dp, vertical = 12.dp)
-            .verticalScroll(scrollState),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        AccountProfileCard(
-            profile = profile,
-            isPremium = isPremium,
-            onSignIn = onSignIn,
-            onSignOut = onSignOut,
-        )
-        ThemeSettingsCard(
-            isDarkMode = isDarkMode,
-            onToggleDarkMode = onToggleDarkMode,
-        )
-        SpoilerFreeSettingsCard(
-            isSpoilerFree = isSpoilerFree,
-            onToggleSpoilerFree = onToggleSpoilerFree,
-        )
-        MyClubsSettingsCard(
-            favoriteCount = favoriteCount,
-            onOpenMyClubs = onOpenMyClubs,
-        )
-        NotificationSettingsCard()
-        AppUpdatesCard(onCheckUpdates = onCheckUpdates)
-        MerchandiseSettingsCard(
-            isEnabled = isMerchandiseEnabled,
-            isPremium = isPremium,
-            onToggle = onToggleMerchandise,
-            onShowPaywall = onShowPaywall,
-        )
-        SupportDeveloperCard(
-            initialExpanded = false,
-            uriHandler = uriHandler,
-        )
-        DataSourceCard(initialExpanded = false)
-        AccountPurchasesCard(initialExpanded = false)
-        if (isMerchandiseEnabled) {
-            AmazonAffiliateDisclosureCard(initialExpanded = false)
-        }
-        DisclaimerCard(initialExpanded = false)
-        PrivacyPolicyCard(initialExpanded = false)
-
         Spacer(modifier = Modifier.height(120.dp))
     }
 }

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Bug, DollarSign, Megaphone, AlertOctagon, CheckCircle2 } from 'lucide-react';
-import { database } from '@/lib/database';
+import { adminReadTable } from '@/lib/api-gateway';
 import { UserAnalyticsEvent } from '../../types';
 import { formatWibDateTime } from './analyticsHelper';
 
@@ -28,12 +28,10 @@ export function CrashesAndRevenuePanel({ events }: CrashesAndRevenuePanelProps) 
     let active = true;
     const load = async () => {
       try {
-        const { data } = await database
-          .from('app_crashes')
-          .select('id, device_id, platform, app_version, error_type, error_message, created_at')
-          .order('created_at', { ascending: false })
-          .limit(15);
-        if (active && data) setCrashes(data as CrashRow[]);
+        const data = await adminReadTable<CrashRow>('app_crashes', 15);
+        if (active && Array.isArray(data)) setCrashes(data);
+      } catch {
+        // Admin session may be unauthenticated
       } finally {
         if (active) setLoadingCrashes(false);
       }

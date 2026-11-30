@@ -1,8 +1,10 @@
 'use client';
 
+import { deleteClubFollow, postClubFollow } from '@/lib/api-gateway';
+
 const DEVICE_ID_KEY = 'fc-telemetry-device-id';
 const ANON_USER_ID_KEY = 'fc-telemetry-anon-user-id';
-const SYNC_ENDPOINT = 'https://fc-device-sync-519310318914.us-central1.run.app/api/device-sync';
+const SYNCED_CLUBS_KEY = 'fc-synced-club-ids';
 
 function getOrGenerateId(key: string, prefix: string): string {
   if (typeof window === 'undefined') return `${prefix}_server`;
@@ -27,23 +29,6 @@ export function getWebUserId(authUserId?: string | null): string {
   return getOrGenerateId(ANON_USER_ID_KEY, 'usr_anon');
 }
 
-export async function getClientGeo(): Promise<{ ip?: string; country?: string }> {
-  if (typeof window === 'undefined') return {};
-  try {
-    const cached = sessionStorage.getItem('fc_client_geo');
-    if (cached) return JSON.parse(cached);
-    const res = await fetch('https://api.country.is/', { signal: AbortSignal.timeout(2000) });
-    if (res.ok) {
-      const data = await res.json();
-      sessionStorage.setItem('fc_client_geo', JSON.stringify(data));
-      return data;
-    }
-  } catch {
-    // Non-blocking geo lookup
-  }
-  return {};
-}
-
 export function getClientDeviceName(): string {
   if (typeof window === 'undefined') return 'Web Browser';
   const ua = navigator.userAgent;
@@ -65,37 +50,44 @@ export function getClientDeviceName(): string {
   return `${browser} on ${os}`;
 }
 
+function readPreviousSyncedClubs(): number[] {
+  try {
+    const raw = localStorage.getItem(SYNCED_CLUBS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? parsed.filter((n): n is number => typeof n === 'number') : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function syncWebDeviceClubs(
   clubs: number[],
   authUserId?: string | null,
 ): Promise<void> {
   if (typeof window === 'undefined') return;
-
   const deviceId = getWebDeviceId();
-  const userId = getWebUserId(authUserId);
-  const deviceName = getClientDeviceName();
-  const geo = await getClientGeo();
+  const prev = new Set(readPreviousSyncedClubs());
+  const next = new Set(clubs.filter((id) => Number.isInteger(id) && id > 0));
+
+  const added = [...next].filter((id) => !prev.has(id));
+  const removed = [...prev].filter((id) => !next.has(id));
+  if (added.length === 0 && removed.length === 0 && authUserId === undefined) return;
 
   try {
-    await fetch(SYNC_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        device_id: deviceId,
-        user_id: userId,
-        platform: 'web',
-        device_name: deviceName,
-        favorite_clubs: clubs,
-        app_version: '2.14.8',
-        country: geo.country,
-        ip_address: geo.ip,
-      }),
-      keepalive: true,
-    });
-  } catch (err) {
+    await Promise.all([
+      ...added.map((clubId) =>
+        postClubFollow({
+          device_id: deviceId,
+          club_id: clubId,
+          platform: 'web',
+          app_version: '3.0.1',
+        }),
+      ),
+      ...removed.map((clubId) => deleteClubFollow(deviceId, clubId)),
+    ]);
+    localStorage.setItem(SYNCED_CLUBS_KEY, JSON.stringify([...next]));
+  } catch {
     // Non-blocking telemetry sync failure
   }
 }
-

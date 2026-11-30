@@ -1,4 +1,4 @@
-import { database } from '@/lib/database';
+import { adminReadTable } from '@/lib/api-gateway';
 import { AppSessionItem, UserAnalyticsEvent } from '../../types';
 
 export interface EnrichedSession {
@@ -33,43 +33,26 @@ export interface IndustryAnalyticsMetrics {
   topCountries: { country: string; count: number }[];
 }
 
-async function fetchPaginatedTable<T>(
-  table: string,
-  orderCol: string,
-  maxRows: number,
-): Promise<{ rows: T[]; count: number }> {
-  const pageSize = 1000;
-  let rows: T[] = [];
-  let totalCount = 0;
-  let offset = 0;
-
-  while (offset < maxRows) {
-    const { data, count, error } = await database
-      .from(table)
-      .select('*', offset === 0 ? { count: 'exact' } : undefined)
-      .order(orderCol, { ascending: false })
-      .range(offset, offset + pageSize - 1);
-
-    if (offset === 0 && typeof count === 'number') totalCount = count;
-    if (error || !data || data.length === 0) break;
-    rows = rows.concat(data as T[]);
-    if (data.length < pageSize) break;
-    offset += pageSize;
-  }
-  return { rows, count: totalCount || rows.length };
-}
-
 export async function fetchAllAnalyticsData() {
-  const [evRes, sessRes] = await Promise.all([
-    fetchPaginatedTable<UserAnalyticsEvent>('user_analytics_events', 'created_at', 10000),
-    fetchPaginatedTable<AppSessionItem>('app_sessions', 'last_active', 5000),
-  ]);
-  return {
-    events: evRes.rows,
-    totalAnalyticsCount: evRes.count,
-    appSessions: sessRes.rows,
-    totalSessionsCount: sessRes.count,
-  };
+  try {
+    const [events, appSessions] = await Promise.all([
+      adminReadTable<UserAnalyticsEvent>('user_analytics_events', 1000),
+      adminReadTable<AppSessionItem>('app_sessions', 1000),
+    ]);
+    return {
+      events,
+      totalAnalyticsCount: events.length,
+      appSessions,
+      totalSessionsCount: appSessions.length,
+    };
+  } catch {
+    return {
+      events: [] as UserAnalyticsEvent[],
+      totalAnalyticsCount: 0,
+      appSessions: [] as AppSessionItem[],
+      totalSessionsCount: 0,
+    };
+  }
 }
 
 export function buildEnrichedSessions(

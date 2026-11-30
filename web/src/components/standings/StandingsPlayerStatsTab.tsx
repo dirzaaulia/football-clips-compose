@@ -1,21 +1,19 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import Image from 'next/image';
-import { Trophy, Zap, Target, Award } from 'lucide-react';
+import { Trophy, Zap, Target } from 'lucide-react';
 import {
   LeagueStatsPayload,
   LeaguePlayerLeader,
   fetchPlayerCutoutPhoto,
 } from '@/lib/free-stats';
 import GlassLogoBadge from '@/components/common/GlassLogoBadge';
+import StandingsPlayerPodium, { LeaderBoardCategory } from './StandingsPlayerPodium';
 
 interface StandingsPlayerStatsTabProps {
   stats: LeagueStatsPayload | null;
   isLoading: boolean;
 }
-
-type LeaderBoardCategory = 'goals' | 'assists' | 'contributions';
 
 export default function StandingsPlayerStatsTab({
   stats,
@@ -89,7 +87,6 @@ export default function StandingsPlayerStatsTab({
 
   return (
     <div className="space-y-6">
-      {/* Category Sub-Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-4 bg-[#1B1B1F] p-3.5 rounded-xl border border-white/10">
         <div className="flex items-center gap-2">
           {[
@@ -121,96 +118,8 @@ export default function StandingsPlayerStatsTab({
         </span>
       </div>
 
-      {/* Top 3 Podium Spotlight Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {list.slice(0, 3).map((leader, idx) => {
-          const primaryValue =
-            category === 'goals'
-              ? leader.goals
-              : category === 'assists'
-              ? leader.assists
-              : leader.contributions;
-          const primaryLabel =
-            category === 'goals' ? 'GOALS' : category === 'assists' ? 'ASSISTS' : 'G + A';
-          const photo = cutouts[leader.name];
+      <StandingsPlayerPodium leaders={list.slice(0, 3)} category={category} cutouts={cutouts} />
 
-          return (
-            <div
-              key={leader.playerId}
-              className={`relative rounded-xl p-5 bg-[#1B1B1F] border overflow-hidden flex items-center justify-between gap-4 ${
-                idx === 0
-                  ? 'border-[#DFFF00]/50 shadow-[0_0_20px_rgba(223,255,0,0.08)]'
-                  : 'border-white/10'
-              }`}
-            >
-              <div className="space-y-2 z-10 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-tech font-extrabold uppercase ${
-                      idx === 0
-                        ? 'bg-[#DFFF00] text-[#0A0A0C]'
-                        : 'bg-white/10 text-white/80'
-                    }`}
-                  >
-                    #{leader.rank} {idx === 0 ? 'LEADER' : 'CONTENDER'}
-                  </span>
-                  {leader.jersey && (
-                    <span className="text-xs font-mono text-white/45">#{leader.jersey}</span>
-                  )}
-                </div>
-
-                <div>
-                  <h3 className="font-scoreboard text-2xl text-white tracking-wide truncate">
-                    {leader.name}
-                  </h3>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    {leader.teamLogo && (
-                      <GlassLogoBadge src={leader.teamLogo} alt={leader.teamName} size={18} />
-                    )}
-                    <span className="text-xs font-tech text-white/60 truncate">
-                      {leader.teamName}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4 pt-1 text-xs font-tech text-white/60">
-                  <span>{leader.appearances} Matches</span>
-                  <span>•</span>
-                  <span className="text-[#DFFF00] font-bold">{leader.perMatch} / 90</span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 shrink-0 z-10">
-                {photo ? (
-                  <div className="relative w-20 h-24 rounded-lg overflow-hidden bg-[#0D0E11] border border-white/10">
-                    <Image
-                      src={photo}
-                      alt={leader.name}
-                      fill
-                      className="object-contain object-bottom"
-                      unoptimized
-                    />
-                  </div>
-                ) : (
-                  <div className="w-14 h-14 rounded-full bg-[#0D0E11] border border-white/10 flex items-center justify-center">
-                    <Award className="w-6 h-6 text-[#DFFF00]" />
-                  </div>
-                )}
-                <div className="text-right">
-                  <span className="font-scoreboard text-4xl sm:text-5xl text-[#DFFF00] leading-none block">
-                    {primaryValue}
-                  </span>
-                  <span className="text-[10px] font-tech font-bold text-white/50 uppercase tracking-widest">
-                    {primaryLabel}
-                  </span>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Full Leaderboard Table */}
       <div className="bg-[#1B1B1F] rounded-xl border border-white/10 overflow-hidden shadow-xl">
         <div className="overflow-x-auto scrollbar-none">
           <table className="w-full text-left border-collapse min-w-[680px]">
@@ -248,10 +157,7 @@ export default function StandingsPlayerStatsTab({
                         )}
                       </div>
                       <div className="w-32 h-1 rounded-full bg-[#0D0E11] overflow-hidden mt-1">
-                        <div
-                          className="h-full bg-[#DFFF00]"
-                          style={{ width: `${barWidth}%` }}
-                        />
+                        <div className="h-full bg-[#DFFF00]" style={{ width: `${barWidth}%` }} />
                       </div>
                     </td>
                     <td className="py-3 px-3">

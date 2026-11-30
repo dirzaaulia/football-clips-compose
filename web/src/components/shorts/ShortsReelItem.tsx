@@ -22,9 +22,14 @@ export default function ShortsReelItem({
   onToggleMute,
   onShare,
 }: ShortsReelItemProps) {
-  const [isPlaying, setIsPlaying] = useState(true);
+  const [playOverride, setPlayOverride] = useState<{ activeId: string; playing: boolean } | null>(null);
   const [pulseIndicator, setPulseIndicator] = useState<'play' | 'pause' | null>(null);
-  const [isFrameLoaded, setIsFrameLoaded] = useState(false);
+  const [loadedVideoId, setLoadedVideoId] = useState<string | null>(null);
+
+  const isPlaying = isActive
+    ? (playOverride?.activeId === short.youtube_video_id ? playOverride.playing : true)
+    : false;
+  const isFrameLoaded = isActive && loadedVideoId === short.youtube_video_id;
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const pulseTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -43,17 +48,6 @@ export default function ShortsReelItem({
       postCommand(isMuted ? 'mute' : 'unMute');
     }
   }, [isMuted, isActive, isFrameLoaded, postCommand]);
-
-  // Reset playback and frame loaded status when becoming active/inactive
-  useEffect(() => {
-    if (isActive) {
-      setIsPlaying(true);
-      setIsFrameLoaded(false);
-    } else {
-      setIsPlaying(false);
-      setIsFrameLoaded(false);
-    }
-  }, [isActive]);
 
   // Seamless video looping when playback reaches end (state 0) without playlist UI
   useEffect(() => {
@@ -75,7 +69,7 @@ export default function ShortsReelItem({
 
   const togglePlayPause = () => {
     const nextState = !isPlaying;
-    setIsPlaying(nextState);
+    setPlayOverride({ activeId: short.youtube_video_id, playing: nextState });
     postCommand(nextState ? 'playVideo' : 'pauseVideo');
     setPulseIndicator(nextState ? 'play' : 'pause');
     if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
@@ -118,7 +112,7 @@ export default function ShortsReelItem({
                 title={short.title}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 onLoad={() => {
-                  setIsFrameLoaded(true);
+                  setLoadedVideoId(short.youtube_video_id);
                   postCommand('addEventListener', ['onStateChange']);
                 }}
               />

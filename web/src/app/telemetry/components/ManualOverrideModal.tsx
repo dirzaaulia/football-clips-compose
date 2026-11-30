@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { X, Video, Check, AlertCircle, Loader2 } from 'lucide-react';
-import { database } from '@/lib/database';
+import { X, Video, Check, AlertCircle } from 'lucide-react';
+import { adminOverrideMatch } from '@/lib/api-gateway';
 
 interface ManualOverrideModalProps {
   matchId: string;
@@ -12,11 +12,9 @@ interface ManualOverrideModalProps {
 
 function extractYouTubeId(input: string): string | null {
   const trimmed = input.trim();
-  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
-    return trimmed;
-  }
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
   const match = trimmed.match(
-    /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/
+    /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/,
   );
   return match ? match[1] : null;
 }
@@ -48,30 +46,14 @@ export function ManualOverrideModal({
 
     setIsSubmitting(true);
     try {
-      // 1. Update matches row in datastore
-      const { error: dbError } = await database
-        .from('matches')
-        .update({
-          highlight_video_id: videoId,
-          status: 'FINISHED',
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', matchId);
-
-      if (dbError) {
-        throw new Error(dbError.message || 'Database update failed');
-      }
-
-      // 2. Non-blocking Edge cache purge
-      fetch('https://edge.fc.dirzaaulia.com/api/purge-cache', { method: 'POST' }).catch(() => {});
-
+      await adminOverrideMatch(matchId, videoId);
       setSuccessMsg(`Successfully linked YouTube Video ID: ${videoId}`);
       setTimeout(() => {
         onSuccess();
         onClose();
       }, 1200);
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Failed to update highlight video.');
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to update highlight video.');
     } finally {
       setIsSubmitting(false);
     }
@@ -80,7 +62,6 @@ export function ManualOverrideModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
       <div className="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4">
-        {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center text-red-500">
@@ -99,7 +80,6 @@ export function ManualOverrideModal({
           </button>
         </div>
 
-        {/* Content */}
         <div className="space-y-1">
           <p className="text-xs text-slate-300 font-semibold">{matchTitle}</p>
           <p className="text-xs text-slate-400">
@@ -150,14 +130,7 @@ export function ManualOverrideModal({
               disabled={isSubmitting || !videoInput.trim()}
               className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-mono font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
             >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Linking...</span>
-                </>
-              ) : (
-                <span>Force Link Video</span>
-              )}
+              <span>{isSubmitting ? 'Linking...' : 'Force Link Video'}</span>
             </button>
           </div>
         </form>

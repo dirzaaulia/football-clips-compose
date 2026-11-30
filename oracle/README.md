@@ -11,12 +11,14 @@ The node operates a unified Docker Compose multi-service topology alongside nati
 1. **Caddy Reverse Proxy (`jarvis-caddy`)**:
    - Automatic TLS certificate issuance & renewal via Let's Encrypt / ACME.
    - Dynamic domain routing via `edge.fc.dirzaaulia.com` and `api.fc.dirzaaulia.com`.
-   - Header sanitization (`header_up -Authorization` on `/rest/v1/*`) ensuring `web_anon` clients bypass Supabase JWT errors.
-   - Direct HTTPS reverse proxy to PostgREST 12, NocoDB, and FileBrowser.
+   - Routes `/v1/*`, `/websub`, `/api/discord/interactions`, `/livez`, `/readyz` directly to the Go API Gateway (`fc-daemon`) while keeping `/rest/v1/*` strictly read-only (`web_anon`) with `header_up -Authorization`.
+   - Security headers (HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, CORS allowlist) and Cloudflare Zero Trust Access gate on admin subdomains.
 2. **FootballClips Go Micro-Daemon (`fc-daemon.service`)**:
-   - High-throughput Golang 1.23+ operations daemon running as a native host systemd service.
-   - Orchestrates 60s live match polling (ESPN), 5m highlight discovery (multi-tier RSS & YouTube API), 30m shorts ingestion (50-club round-robin, Hype Score 10–100), and WebSub Push Receiver (:8094).
-   - Ultra-lightweight footprint (<20 MB RAM) with zero garbage collection spikes.
+   - High-throughput Golang 1.23+ operations daemon running via atomic symlink (`/opt/fc/current/fc-daemon`) managed by systemd (`oracle/systemd/fc-daemon.service`).
+   - Orchestrates decoupled singleflight cycles (60s live match polling, highlight discovery, shorts ingestion, editorial articles, FCM delivery) + Go API Gateway + Prometheus `/metrics` + `/readyz` on `:8094`.
+3. **Database Migrations (`goose`) & Disaster Recovery**:
+   - Versioned idempotent SQL migrations under `oracle/migrations/` (`00001_baseline_schema.sql`, `00002_security_lockdown_and_rls.sql`), applied via `goose -dir oracle/migrations postgres "$DATABASE_URL" up`.
+   - Nightly compressed + SHA-256 verified dumps (`oracle/backup_postgres.sh`) replicated offsite to R2/B2 (`oracle/sync_backblaze.sh`) and tested via ephemeral restore drills (`oracle/verify_backup_restore.sh`).
 3. **Autonomous Action Hub (`jarvis-n8n`)**:
    - Event orchestration and workflow engine (`n8nio/n8n:2.43.6`).
    - Production Workflow: `fcOpsMaintenance` ("FootballClips — hourly maintenance verification").

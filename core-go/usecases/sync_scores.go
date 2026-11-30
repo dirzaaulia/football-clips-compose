@@ -60,10 +60,7 @@ func (uc *SyncScoresUseCase) Execute(ctx context.Context, compCodes []string, da
 		return nil, fmt.Errorf("fetch scoreboard: %w", err)
 	}
 
-	report := &SyncReport{
-		TotalIngested: len(matches),
-	}
-
+	report := &SyncReport{TotalIngested: len(matches)}
 	for _, m := range matches {
 		if m.IsLive() {
 			report.LiveMatches++
@@ -71,23 +68,14 @@ func (uc *SyncScoresUseCase) Execute(ctx context.Context, compCodes []string, da
 	}
 
 	if uc.isShadowMode {
-		drift, parity := uc.verifyShadowParity(ctx, matches)
-		report.DriftCount = drift
-		report.ParityMatches = parity
-		uc.logger.Info("[SHADOW_MODE] Parity verification complete",
-			slog.Int("total", len(matches)),
-			slog.Int("parity", parity),
-			slog.Int("drift", drift),
-		)
-		report.DurationMs = time.Since(start).Milliseconds()
-		return report, nil
+		return uc.finishShadowSync(ctx, matches, report, start), nil
 	}
 
+	prevByID := uc.loadPreviousStates(ctx)
 	if err := uc.matchRepo.UpsertMatches(ctx, matches); err != nil {
 		return nil, fmt.Errorf("upsert matches: %w", err)
 	}
-
-	uc.dispatchFCM(ctx, matches)
+	uc.dispatchFCM(ctx, matches, prevByID)
 
 	report.DurationMs = time.Since(start).Milliseconds()
 	uc.logger.Info("[SYNC_SCORES] Successfully synchronized matches",
@@ -98,24 +86,86 @@ func (uc *SyncScoresUseCase) Execute(ctx context.Context, compCodes []string, da
 	return report, nil
 }
 
-func (uc *SyncScoresUseCase) dispatchFCM(ctx context.Context, matches []domain.Match) {
+func (uc *SyncScoresUseCase) finishShadowSync(
+	ctx context.Context,
+	matches []domain.Match,
+	report *SyncReport,
+	start time.Time,
+) *SyncReport {
+	drift, parity := uc.verifyShadowParity(ctx, matches)
+	report.DriftCount = drift
+	report.ParityMatches = parity
+	uc.logger.Info("[SHADOW_MODE] Parity verification complete",
+		slog.Int("total", len(matches)),
+		slog.Int("parity", parity),
+		slog.Int("drift", drift),
+	)
+	report.DurationMs = time.Since(start).Milliseconds()
+	return report
+}
+
+func (uc *SyncScoresUseCase) loadPreviousStates(ctx context.Context) map[int64]domain.Match {
+	prev := make(map[int64]domain.Match)
+	if uc.fcmClient == nil {
+		return prev
+	}
+	now := time.Now().UTC()
+	existing, err := uc.matchRepo.GetMatchesForSync(ctx, now.Add(-48*time.Hour), now.Add(48*time.Hour))
+	if err != nil {
+		return prev
+	}
+	for _, m := range existing {
+		prev[m.ID] = m
+	}
+	return prev
+}
+
+func (uc *SyncScoresUseCase) dispatchFCM(ctx context.Context, matches []domain.Match, prevByID map[int64]domain.Match) {
 	if uc.fcmClient == nil || uc.isShadowMode {
 		return
 	}
 	for _, m := range matches {
-		var hID, aID int
-		if m.HomeTeamID != nil {
-			hID = int(*m.HomeTeamID)
+		eventType := detectMatchNotificationEvent(m, prevByID)
+		if eventType == "" {
+			continue
 		}
-		if m.AwayTeamID != nil {
-			aID = int(*m.AwayTeamID)
-		}
-		if m.IsLive() {
-			_ = uc.fcmClient.NotifyMatchEvent(ctx, m, "score", hID, aID)
-		} else if m.Status == "FINISHED" {
-			_ = uc.fcmClient.NotifyMatchEvent(ctx, m, "fulltime", hID, aID)
-		}
+		_ = uc.fcmClient.NotifyMatchEvent(ctx, m, eventType, derefTeamID(m.HomeTeamID), derefTeamID(m.AwayTeamID))
 	}
+}
+
+func detectMatchNotificationEvent(m domain.Match, prevByID map[int64]domain.Match) string {
+	prev, hadPrev := prevByID[m.ID]
+	if m.IsLive() {
+		if hadPrev && prev.Status != "IN_PLAY" && prev.Status != "PAUSED" && scoreVal(m.HomeScore)+scoreVal(m.AwayScore) == 0 {
+			return "kickoff"
+		}
+		if !hadPrev || scoreChanged(prev, m) {
+			return "score"
+		}
+		return ""
+	}
+	if m.Status == "FINISHED" && hadPrev && prev.Status != "FINISHED" {
+		return "fulltime"
+	}
+	return ""
+}
+
+func scoreChanged(prev, curr domain.Match) bool {
+	return scoreVal(prev.HomeScore) != scoreVal(curr.HomeScore) || scoreVal(prev.AwayScore) != scoreVal(curr.AwayScore)
+}
+
+func scoreVal(v *int) int {
+	if v == nil {
+		return 0
+	}
+	return *v
+}
+
+func derefTeamID(v *int64) int {
+	if v == nil {
+		return 0
+	}
+	return int(*v)
 }
 
 func (uc *SyncScoresUseCase) verifyShadowParity(ctx context.Context, incoming []domain.Match) (int, int) {

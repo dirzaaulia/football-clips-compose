@@ -12,7 +12,7 @@ type MatchRepository interface {
 	GetMatchesForSync(ctx context.Context, windowStart, windowEnd time.Time) ([]domain.Match, error)
 	UpsertMatches(ctx context.Context, matches []domain.Match) error
 	GetPendingHighlights(ctx context.Context, limit int) ([]domain.Match, error)
-	UpdateMatchHighlight(ctx context.Context, matchID int64, videoID string, reg *domain.RegionInfo, videoMeta ...map[string]any) error
+	UpdateMatchHighlight(ctx context.Context, matchID int64, videoID string, reg *domain.RegionInfo, videoMeta ...domain.VideoMetadata) error
 	UpdateMatchCheck(ctx context.Context, matchID int64, reg *domain.RegionInfo) error
 	MarkMatchUnavailable(ctx context.Context, matchID int64, reason string, reg *domain.RegionInfo) error
 	SaveWaterfallTrace(ctx context.Context, trace domain.MatchWaterfallTrace) error
@@ -64,4 +64,3 @@ type HighlightReportRepository interface {
 	GetExcludedVideoIDsForMatch(ctx context.Context, matchID int64) ([]string, error)
 	GetMatchByID(ctx context.Context, matchID int64) (*domain.Match, error)
 }
-

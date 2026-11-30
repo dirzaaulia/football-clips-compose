@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { Flag, ArrowLeft, BookOpen, Calendar, Search } from 'lucide-react';
+import { Flag, ArrowLeft, BookOpen, Calendar } from 'lucide-react';
 
 export const metadata = {
   title: 'Page Not Found | Football Highlights & Clips',

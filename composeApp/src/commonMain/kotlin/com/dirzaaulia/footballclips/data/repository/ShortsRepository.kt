@@ -9,6 +9,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import kotlinx.coroutines.CancellationException
 
 interface ShortsRepository {
     suspend fun getShorts(
@@ -32,9 +33,10 @@ class ShortsRepositoryImpl(
     ): NetworkResult<List<FootballShort>> {
         return try {
             val response = client.get("$databaseUrl/rest/v1/football_shorts") {
-                header("apikey", databaseApiKey)
-                header("Authorization", "Bearer $databaseApiKey")
-
+                if (databaseApiKey.isNotBlank()) {
+                    header("apikey", databaseApiKey)
+                    header("Authorization", "Bearer $databaseApiKey")
+                }
                 url {
                     val fetchLimit = (limit * 3).coerceAtMost(120)
                     parameters.append("select", "*")
@@ -49,9 +51,10 @@ class ShortsRepositoryImpl(
             val dtos: List<FootballShortDto> = response.body()
             val diversified = diversifyShortsFeed(dtos.map { it.toDomain() }, limit = limit, cooldown = 4)
             NetworkResult.Success(diversified)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             NetworkResult.Exception(e)
         }
     }
 }
-

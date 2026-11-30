@@ -20,10 +20,8 @@ interface TacticalPitchMetrics {
 
 function computeMetrics(match: MatchRecord): TacticalPitchMetrics {
   const homeStats = match.statistics?.home || {};
-  const awayStats = match.statistics?.away || {};
 
   const homePoss = parseFloat(homeStats['possessionPct'] || '50');
-  const awayPoss = parseFloat(awayStats['possessionPct'] || '50');
   const homeShots = parseInt(homeStats['totalShots'] || '12', 10);
   const homeSOT = parseInt(homeStats['shotsOnTarget'] || '5', 10);
 

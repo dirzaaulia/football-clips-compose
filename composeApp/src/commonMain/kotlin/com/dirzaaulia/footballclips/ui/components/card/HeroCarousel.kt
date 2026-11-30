@@ -1,10 +1,7 @@
 package com.dirzaaulia.footballclips.ui.components.card
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,29 +9,17 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import com.dirzaaulia.footballclips.data.model.uniqueId
-import com.dirzaaulia.footballclips.ui.components.ad.BannerAdView
-import com.dirzaaulia.footballclips.ui.components.ad.NativeAdStyle
-import com.dirzaaulia.footballclips.ui.theme.VoltLime
 import com.dirzaaulia.footballclips.util.isWasmTarget
 import kotlinx.coroutines.delay
 
@@ -177,74 +162,6 @@ private fun HeroCarouselPagerContent(
                     onRevealClick = { onVideoClick(pageItem) },
                     excitementTag = excitementTag.ifEmpty { null },
                     modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HeroCarouselIndicators(
-    pagerState: PagerState,
-    pageCount: Int,
-    isLandscape: Boolean,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        repeat(pageCount) { index ->
-            val isSelected = pagerState.currentPage == index
-            val activeColor = VoltLime
-            val inactiveColor = Color.White.copy(alpha = 0.2f)
-            val dotHeight = if (isLandscape) 4.dp else 6.dp
-            val dotWidth = if (isSelected) (if (isLandscape) 14.dp else 20.dp) else (if (isLandscape) 4.dp else 6.dp)
-
-            Box(
-                modifier = Modifier
-                    .height(dotHeight)
-                    .width(dotWidth)
-                    .clip(CircleShape)
-                    .background(if (isSelected) activeColor else inactiveColor),
-            )
-        }
-    }
-}
-
-@Composable
-fun HeroAdCard(
-    modifier: Modifier = Modifier,
-    isCinematic: Boolean = false,
-    isLandscape: Boolean = false,
-) {
-    val shape = RoundedCornerShape(14.dp)
-
-    BoxWithConstraints(modifier = modifier) {
-        val landscapeMode = isLandscape || (maxHeight < 300.dp && maxHeight != Dp.Infinity)
-        val isFillMax = maxHeight != Dp.Infinity && maxHeight > 200.dp
-        val cardMod = if (isFillMax) {
-            Modifier.fillMaxSize()
-        } else {
-            Modifier
-                .fillMaxWidth()
-                .height(if (isCinematic) 360.dp else if (landscapeMode) 180.dp else 240.dp)
-        }
-
-        Card(
-            modifier = cardMod,
-            shape = shape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                BannerAdView(
-                    onAdLoaded = {},
-                    onAdFailed = {},
-                    style = if (landscapeMode) NativeAdStyle.HERO_LANDSCAPE else NativeAdStyle.HERO,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(shape),
                 )
             }
         }

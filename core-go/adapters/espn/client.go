@@ -81,7 +81,10 @@ func NewClient() *Client {
 	}
 }
 
-var _ ports.ScoreProvider = (*Client)(nil)
+var (
+	_ ports.ScoreProvider     = (*Client)(nil)
+	_ ports.StandingsProvider = (*Client)(nil)
+)
 
 func (c *Client) isBackedOff(slug string) bool {
 	c.backoffMu.RLock()
@@ -189,8 +192,8 @@ func (c *Client) fetchLeagueMatches(ctx context.Context, code string, info Compe
 	return results, nil
 }
 
-// FetchMatchSummary fetches live stats and player details for an event.
-func (c *Client) FetchMatchSummary(ctx context.Context, eventID int64, competitionCode string) (map[string]any, error) {
+// FetchMatchSummary fetches live status and display clock for an event.
+func (c *Client) FetchMatchSummary(ctx context.Context, eventID int64, competitionCode string) (*domain.MatchSummary, error) {
 	info, ok := c.competitions[competitionCode]
 	slug := "eng.1"
 	if ok {
@@ -213,9 +216,30 @@ func (c *Client) FetchMatchSummary(ctx context.Context, eventID int64, competiti
 		return nil, fmt.Errorf("summary status %d for event %d", resp.StatusCode, eventID)
 	}
 
-	var summary map[string]any
-	if err := json.NewDecoder(resp.Body).Decode(&summary); err != nil {
+	var raw struct {
+		Header struct {
+			Competitions []struct {
+				Status struct {
+					DisplayClock string `json:"displayClock"`
+					Type         struct {
+						State  string `json:"state"`
+						Detail string `json:"detail"`
+					} `json:"type"`
+				} `json:"status"`
+			} `json:"competitions"`
+		} `json:"header"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
 		return nil, fmt.Errorf("decode summary: %w", err)
+	}
+	summary := &domain.MatchSummary{
+		EventID:         eventID,
+		CompetitionCode: competitionCode,
+	}
+	if len(raw.Header.Competitions) > 0 {
+		st := raw.Header.Competitions[0].Status
+		summary.DisplayClock = st.DisplayClock
+		summary.Status = NormalizeStatus(st.Type.State, st.Type.Detail)
 	}
 	return summary, nil
 }

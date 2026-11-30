@@ -45,7 +45,7 @@ fun DateSelectorBar(
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        items(dates) { option ->
+        items(dates, key = { it.date }) { option ->
             DateItem(
                 option = option,
                 isSelected = option.date == selectedDate,

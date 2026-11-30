@@ -6,6 +6,8 @@ import com.dirzaaulia.footballclips.data.model.NetworkResult
 import com.dirzaaulia.footballclips.data.model.remote.isMatchForFavoriteClubs
 import com.dirzaaulia.footballclips.domain.model.Match
 import com.dirzaaulia.footballclips.domain.model.toMatch
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
@@ -130,8 +132,8 @@ fun FixturesViewModel.getMatches() {
 fun FixturesViewModel.buildFixtureListWithAds(
     items: List<HighlightUiItem>,
     isAdsRemoved: Boolean,
-): List<HighlightUiItem> {
-    if (items.isEmpty() || isAdsRemoved) return items
+): ImmutableList<HighlightUiItem> {
+    if (items.isEmpty() || isAdsRemoved) return items.toImmutableList()
     val result = mutableListOf<HighlightUiItem>()
     for (i in items.indices) {
         result.add(items[i])
@@ -139,7 +141,7 @@ fun FixturesViewModel.buildFixtureListWithAds(
             result.add(HighlightUiItem.BannerAd("fixture-ad-${i / 6}"))
         }
     }
-    return result
+    return result.toImmutableList()
 }
 
 fun FixturesViewModel.observeAdsRemoved() {

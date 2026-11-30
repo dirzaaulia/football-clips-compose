@@ -1,14 +1,50 @@
+(security_headers) {
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        -Server
+    }
+}
+
+(cors_allowed) {
+    @allowed_origin header Origin https://fc.dirzaaulia.com https://dirzaaulia.com https://footballclips.web.app https://footballclips-telemetry.web.app
+    @preflight {
+        method OPTIONS
+        header Origin https://fc.dirzaaulia.com https://dirzaaulia.com https://footballclips.web.app https://footballclips-telemetry.web.app
+    }
+    handle @preflight {
+        header @allowed_origin Access-Control-Allow-Origin "{http.request.header.Origin}"
+        header Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
+        header Access-Control-Allow-Headers "Authorization, Content-Type, Cf-Access-Jwt-Assertion, X-Device-Id"
+        header Access-Control-Max-Age "86400"
+        respond "" 204
+    }
+    header @allowed_origin Access-Control-Allow-Origin "{http.request.header.Origin}"
+    header @allowed_origin Vary "Origin"
+}
+
 control.fc.dirzaaulia.com {
+    import security_headers
+    @no_cf_access not header Cf-Access-Jwt-Assertion *
+    respond @no_cf_access "Forbidden: Cloudflare Zero Trust Access required" 403
     root * /var/www/dashboard
     file_server
 }
 
 db.fc.dirzaaulia.com {
+    import security_headers
+    @no_cf_access not header Cf-Access-Jwt-Assertion *
+    respond @no_cf_access "Forbidden: Cloudflare Zero Trust Access required" 403
     reverse_proxy jarvis-nocodb:8080
 }
 
 files.fc.dirzaaulia.com {
+    import security_headers
     handle /countries/textures/* {
+        header Cache-Control "public, max-age=31536000, immutable"
         root * /var/www/cloud
         file_server
     }
@@ -18,10 +54,23 @@ files.fc.dirzaaulia.com {
 }
 
 api.fc.dirzaaulia.com, edge.fc.dirzaaulia.com {
-    @discord path /api/discord/interactions
-    handle @discord {
-        reverse_proxy host.docker.internal:8094
+    import security_headers
+    import cors_allowed
+    log {
+        output stdout
+        format json
     }
+    request_body {
+        max_size 2MB
+    }
+
+    @go_gateway path /v1/* /websub /api/discord/interactions /livez /readyz /health
+    handle @go_gateway {
+        reverse_proxy host.docker.internal:8094 {
+            header_up X-Real-IP {remote_host}
+        }
+    }
+
     @rest path /rest/v1/*
     handle @rest {
         uri strip_prefix /rest/v1
@@ -30,6 +79,7 @@ api.fc.dirzaaulia.com, edge.fc.dirzaaulia.com {
             header_up -apikey
         }
     }
+
     handle {
         reverse_proxy jarvis-postgrest:3000 {
             header_up -Authorization

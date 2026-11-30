@@ -214,7 +214,7 @@ class AndroidBillingManagerTest {
         assertEquals("restore_result", analytics.events.last().name)
         assertEquals("true", analytics.events.last().properties["restored"])
 
-        mgr.identify("supabase_uid_1")
+        mgr.identify("user_uid_1")
         assertFalse(mgr.customerInfo.value?.isAnonymous ?: true)
 
         mgr.logOut()

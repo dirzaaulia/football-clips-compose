@@ -92,15 +92,15 @@ func (r *auditRunner) tryReplacePrimary(ctx context.Context, m domain.Match, can
 				Tier:            c.Tier,
 				DurationSeconds: c.DurationSeconds,
 			}
-			meta := map[string]any{
-				"video_id":            c.VideoID,
-				"title":               c.Title,
-				"channel":             c.ChannelHandle,
-				"channel_handle":      c.ChannelHandle,
-				"source":              c.Source,
-				"role":                "PRIMARY",
-				"is_worldwide":        !domain.HasBlockedCountries(reg),
-				"youtube_region_info": reg,
+			meta := domain.VideoMetadata{
+				VideoID:           c.VideoID,
+				Title:             c.Title,
+				Channel:           c.ChannelHandle,
+				ChannelHandle:     c.ChannelHandle,
+				Source:            c.Source,
+				Role:              "PRIMARY",
+				IsWorldwide:       !domain.HasBlockedCountries(reg),
+				YouTubeRegionInfo: reg,
 			}
 			if !r.cfg.dryRun {
 				_ = saveBackfillPrimary(ctx, r.pool, m.ID, c.VideoID, reg, meta)
@@ -158,15 +158,15 @@ func (r *auditRunner) tryUpgradeOrAttachBackup(
 				Tier:            c.Tier,
 				DurationSeconds: c.DurationSeconds,
 			}
-			meta := map[string]any{
-				"video_id":            c.VideoID,
-				"title":               c.Title,
-				"channel":             c.ChannelHandle,
-				"channel_handle":      c.ChannelHandle,
-				"source":              c.Source,
-				"role":                "BACKUP",
-				"is_worldwide":        !domain.HasBlockedCountries(bReg),
-				"youtube_region_info": bReg,
+			meta := domain.VideoMetadata{
+				VideoID:           c.VideoID,
+				Title:             c.Title,
+				Channel:           c.ChannelHandle,
+				ChannelHandle:     c.ChannelHandle,
+				Source:            c.Source,
+				Role:              "BACKUP",
+				IsWorldwide:       !domain.HasBlockedCountries(bReg),
+				YouTubeRegionInfo: bReg,
 			}
 			if !r.cfg.dryRun {
 				_ = saveBackfillBackup(ctx, r.pool, m.ID, c.VideoID, bReg, meta)

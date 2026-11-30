@@ -11,6 +11,7 @@ import com.dirzaaulia.footballclips.data.model.remote.Profile
 import com.dirzaaulia.footballclips.data.repository.OracleVmRepository
 import com.dirzaaulia.footballclips.data.repository.ProfilesRepository
 import com.dirzaaulia.footballclips.domain.model.Match
+import com.dirzaaulia.footballclips.domain.usecase.ResolvePremiumStateUseCase
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -29,6 +30,7 @@ class HomeViewModel(
     internal val adMobManager: AdMobManager,
     internal val profilesRepository: ProfilesRepository,
     internal val appAnalytics: AppAnalytics,
+    private val resolvePremiumState: ResolvePremiumStateUseCase = ResolvePremiumStateUseCase(),
 ) : ViewModel() {
 
     val competitions = oracleVmRepository.competitions
@@ -76,6 +78,7 @@ class HomeViewModel(
         if (selectedSeason.value == season) return
         viewModelScope.launch { preferenceManager.setSelectedSeason(season) }
     }
+
     fun setScrollToTopVisible(v: Boolean) { _showScrollToTop.value = v }
     fun triggerScrollToTop() { viewModelScope.launch { _scrollToTopEvent.emit(Unit) } }
     fun setFilterSheetVisible(v: Boolean) { _showFilterSheet.value = v }
@@ -90,23 +93,14 @@ class HomeViewModel(
     val isSpoilerFreeConfigured = preferenceManager.isSpoilerFreeConfigured.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val isForceNonPremium = preferenceManager.isForceNonPremium.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
-
     val isPremium: StateFlow<Boolean> = combine(
         billingManager.isPremium,
         billingManager.customerInfo,
         profilesRepository.profile,
         preferenceManager.isDebugPremium,
         preferenceManager.isForceNonPremium,
-    ) { p, cInfo, sp, dp, fnp ->
-        if (fnp) {
-            false
-        } else if (dp) {
-            true
-        } else if (cInfo != null && !cInfo.isAnonymous && !cInfo.isActive) {
-            false
-        } else {
-            p || sp?.isPremium == true
-        }
+    ) { p, cInfo, profile, dp, fnp ->
+        resolvePremiumState(p, cInfo, profile, dp, fnp)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     val isAdsRemoved: StateFlow<Boolean> = combine(
@@ -114,46 +108,33 @@ class HomeViewModel(
         isPremium,
         preferenceManager.isForceNonPremium,
     ) { local, premium, fnp ->
-        if (fnp) false else local || premium
+        resolvePremiumState.isAdsRemoved(local, premium, fnp)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     val isMerchandiseEnabled: StateFlow<Boolean> = combine(
         preferenceManager.isMerchandiseEnabled,
         isPremium,
-    ) { enabled, premium ->
-        if (premium) enabled else true
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    ) { enabled, premium -> if (premium) enabled else true }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     val currentUserProfile = profilesRepository.profile
     val customerInfo = billingManager.customerInfo
-    val favoriteClubs: StateFlow<Set<String>> = preferenceManager.favoriteClubs.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+    val favoriteClubs: StateFlow<Set<String>> = preferenceManager.favoriteClubs
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     internal val _isVerifyingAuth = MutableStateFlow(false)
-    val isBillingLoading: StateFlow<Boolean> = combine(billingManager.isLoading, _isVerifyingAuth) { b, a -> b || a }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val isBillingLoading: StateFlow<Boolean> = combine(billingManager.isLoading, _isVerifyingAuth) { b, a -> b || a }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     internal var isFetching = false
     internal val oracleLimit = 20
     internal var oracleOffset = 0
     internal var hasMoreOracle = true
-
     internal val oracleMatches = mutableListOf<Match>()
     internal var selectedLeagues = mutableSetOf<String>()
     internal var searchQuery = ""
 
     init {
-        observeBillingErrors()
-        observeAdsRemoved()
-        observeProfileForBilling()
-        viewModelScope.launch {
-            oracleVmRepository.refreshCompetitions()
-            oracleVmRepository.refreshClubs()
-            fetchLiveMatches()
-        }
-        startLiveTicker()
-        viewModelScope.launch {
-            preferenceManager.selectedSeason.collect {
-                refreshData()
-            }
-        }
+        initializeHomeFeed()
     }
 }

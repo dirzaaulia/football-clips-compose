@@ -50,7 +50,7 @@ class LiveMatchNotificationManager(
             "Full Time • Final Score"
         } else {
             val playSuffix = if (!eventText.isNullOrBlank()) " • $eventText" else ""
-            "🔴 $clock$playSuffix"
+            "LIVE $clock$playSuffix"
         }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)

@@ -2,7 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Sparkles, ArrowRight, BookOpen, Clock, Newspaper, ExternalLink } from 'lucide-react';
 import AdSenseBanner from '@/components/ads/AdSenseBanner';
-import { database, MatchRecord, getRecentAnalysisMatches } from '@/lib/database';
+import { MatchRecord, getRecentAnalysisMatches } from '@/lib/database';
 import { getVerifiedFootballNews, FeedArticle } from '@/lib/articles';
 import { getPublishedArticles, EditorialArticle } from '@/lib/editorial-repository';
 import AnalysisHubClient from '@/components/articles/AnalysisHubClient';

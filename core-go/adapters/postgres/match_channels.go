@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
@@ -10,7 +11,6 @@ import (
 func (r *Repository) GetMatchChannels(ctx context.Context, match domain.Match) ([]string, error) {
 	var channels []string
 	seen := make(map[string]struct{})
-
 	addChannel := func(cid string) {
 		if cid != "" {
 			if _, exists := seen[cid]; !exists {
@@ -20,23 +20,64 @@ func (r *Repository) GetMatchChannels(ctx context.Context, match domain.Match) (
 		}
 	}
 
-	if match.CompetitionID != "" {
-		var primaryCID string
-		var backupCIDs []string
-		err := r.pool.QueryRow(
-			ctx,
-			`SELECT COALESCE(youtube_channel_id, ''), COALESCE(backup_channel_ids, '{}') FROM competitions WHERE id = $1`,
-			match.CompetitionID,
-		).Scan(&primaryCID, &backupCIDs)
-		if err == nil {
-			addChannel(primaryCID)
-			for _, bcid := range backupCIDs {
-				addChannel(bcid)
+	r.collectCompetitionChannels(ctx, match.CompetitionID, addChannel)
+	if err := r.collectClubChannels(ctx, match, addChannel); err != nil {
+		return nil, err
+	}
+	if err := r.collectBroadcasterChannels(ctx, match.CompetitionID, addChannel); err != nil {
+		return nil, err
+	}
+	return channels, nil
+}
+
+// GetMatchChannelTiers returns Tier 1 (League/Club) vs Tier 2 (Broadcaster) map for a match.
+func (r *Repository) GetMatchChannelTiers(ctx context.Context, match domain.Match) (map[string]int, error) {
+	tiers := make(map[string]int)
+	r.collectCompetitionChannels(ctx, match.CompetitionID, func(cid string) {
+		if cid != "" {
+			tiers[cid] = 1
+		}
+	})
+	if err := r.collectClubChannels(ctx, match, func(cid string) {
+		if cid != "" {
+			tiers[cid] = 1
+		}
+	}); err != nil {
+		return nil, err
+	}
+	if err := r.collectBroadcasterChannels(ctx, match.CompetitionID, func(cid string) {
+		if cid != "" {
+			if _, exists := tiers[cid]; !exists {
+				tiers[cid] = 2
 			}
 		}
+	}); err != nil {
+		return nil, err
 	}
+	return tiers, nil
+}
 
-	clubRows, err := r.pool.Query(ctx, `
+func (r *Repository) collectCompetitionChannels(ctx context.Context, compID string, emit func(string)) {
+	if compID == "" {
+		return
+	}
+	var primaryCID string
+	var backupCIDs []string
+	err := r.pool.QueryRow(
+		ctx,
+		`SELECT COALESCE(youtube_channel_id, ''), COALESCE(backup_channel_ids, '{}') FROM competitions WHERE id = $1`,
+		compID,
+	).Scan(&primaryCID, &backupCIDs)
+	if err == nil {
+		emit(primaryCID)
+		for _, bcid := range backupCIDs {
+			emit(bcid)
+		}
+	}
+}
+
+func (r *Repository) collectClubChannels(ctx context.Context, match domain.Match, emit func(string)) error {
+	rows, err := r.pool.Query(ctx, `
 		SELECT DISTINCT youtube_channel_id
 		FROM supported_clubs
 		WHERE (
@@ -51,93 +92,45 @@ func (r *Repository) GetMatchChannels(ctx context.Context, match domain.Match) (
 		  AND is_active = true`,
 		match.HomeTeamID, match.AwayTeamID, match.HomeTeamName, match.AwayTeamName,
 	)
-	if err == nil {
-		defer clubRows.Close()
-		for clubRows.Next() {
-			var cid string
-			if clubRows.Scan(&cid) == nil {
-				addChannel(cid)
-			}
-		}
+	if err != nil {
+		return fmt.Errorf("query club channels: %w", err)
 	}
-
-	if match.CompetitionID != "" {
-		bRows, err := r.pool.Query(
-			ctx,
-			`SELECT DISTINCT channel_id FROM broadcasters WHERE competitions ? $1 AND channel_id IS NOT NULL AND channel_id != '' AND LOWER(status) = 'active'`,
-			match.CompetitionID,
-		)
-		if err == nil {
-			defer bRows.Close()
-			for bRows.Next() {
-				var cid string
-				if bRows.Scan(&cid) == nil {
-					addChannel(cid)
-				}
-			}
+	defer rows.Close()
+	for rows.Next() {
+		var cid string
+		if err := rows.Scan(&cid); err != nil {
+			return fmt.Errorf("scan club channel: %w", err)
 		}
+		emit(cid)
 	}
-
-	return channels, nil
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("iterate club channels: %w", err)
+	}
+	return nil
 }
 
-// GetMatchChannelTiers returns Tier 1 (League/Club) vs Tier 2 (Broadcaster) map for a match.
-func (r *Repository) GetMatchChannelTiers(ctx context.Context, match domain.Match) (map[string]int, error) {
-	tiers := make(map[string]int)
-	if match.CompetitionID != "" {
-		var primaryCID string
-		var backupCIDs []string
-		err := r.pool.QueryRow(
-			ctx,
-			`SELECT COALESCE(youtube_channel_id, ''), COALESCE(backup_channel_ids, '{}') FROM competitions WHERE id = $1`,
-			match.CompetitionID,
-		).Scan(&primaryCID, &backupCIDs)
-		if err == nil {
-			if primaryCID != "" {
-				tiers[primaryCID] = 1
-			}
-			for _, bcid := range backupCIDs {
-				if bcid != "" {
-					tiers[bcid] = 1
-				}
-			}
-		}
+func (r *Repository) collectBroadcasterChannels(ctx context.Context, compID string, emit func(string)) error {
+	if compID == "" {
+		return nil
 	}
-
-	clubRows, err := r.pool.Query(ctx, `
-		SELECT DISTINCT youtube_channel_id FROM supported_clubs
-		WHERE (($1::bigint IS NOT NULL AND team_id = $1) OR ($2::bigint IS NOT NULL AND team_id = $2)
-		       OR LOWER(name) IN (LOWER($3), LOWER($4)) OR LOWER($3) = ANY(aliases) OR LOWER($4) = ANY(aliases))
-		  AND youtube_channel_id IS NOT NULL AND youtube_channel_id != '' AND is_active = true`,
-		match.HomeTeamID, match.AwayTeamID, match.HomeTeamName, match.AwayTeamName,
+	rows, err := r.pool.Query(
+		ctx,
+		`SELECT DISTINCT channel_id FROM broadcasters WHERE competitions ? $1 AND channel_id IS NOT NULL AND channel_id != '' AND LOWER(status) = 'active'`,
+		compID,
 	)
-	if err == nil {
-		defer clubRows.Close()
-		for clubRows.Next() {
-			var cid string
-			if clubRows.Scan(&cid) == nil && cid != "" {
-				tiers[cid] = 1
-			}
-		}
+	if err != nil {
+		return fmt.Errorf("query broadcaster channels: %w", err)
 	}
-
-	if match.CompetitionID != "" {
-		bRows, err := r.pool.Query(
-			ctx,
-			`SELECT DISTINCT channel_id FROM broadcasters WHERE competitions ? $1 AND channel_id IS NOT NULL AND channel_id != '' AND LOWER(status) = 'active'`,
-			match.CompetitionID,
-		)
-		if err == nil {
-			defer bRows.Close()
-			for bRows.Next() {
-				var cid string
-				if bRows.Scan(&cid) == nil && cid != "" {
-					if _, exists := tiers[cid]; !exists {
-						tiers[cid] = 2
-					}
-				}
-			}
+	defer rows.Close()
+	for rows.Next() {
+		var cid string
+		if err := rows.Scan(&cid); err != nil {
+			return fmt.Errorf("scan broadcaster channel: %w", err)
 		}
+		emit(cid)
 	}
-	return tiers, nil
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("iterate broadcaster channels: %w", err)
+	}
+	return nil
 }

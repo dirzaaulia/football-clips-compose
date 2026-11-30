@@ -39,13 +39,13 @@ export async function fetchFinishedMatchesBySeason(
 ): Promise<DbFinishedMatch[]> {
   const nowIso = new Date().toISOString();
   const pageSize = 2000;
-  let allRows: any[] = [];
+  let allRows: DbFinishedMatch[] = [];
   let offset = 0;
 
   while (true) {
     let query = database
       .from('matches')
-      .select(MATCH_COLS)
+      .select<DbFinishedMatch[]>(MATCH_COLS)
       .eq('status', 'FINISHED')
       .lte('utc_date', nowIso)
       .order('utc_date', { ascending: false })
@@ -70,7 +70,7 @@ export async function fetchFinishedMatchesBySeason(
     if (missing.length > 0) {
       const { data: xRows } = await database
         .from('matches')
-        .select(MATCH_COLS)
+        .select<DbFinishedMatch[]>(MATCH_COLS)
         .eq('status', 'FINISHED')
         .lte('utc_date', nowIso)
         .in('id', missing);
@@ -144,21 +144,47 @@ export function matchesCoverageFilter(
   }
 }
 
+interface TelemetryCompRow {
+  id?: string | number;
+  name?: string;
+  youtube_handle?: string;
+  youtube_channel_id?: string;
+  backup_channel_handles?: string[];
+  backup_channel_ids?: string[];
+}
+
+interface TelemetryClubRow {
+  team_id?: number | string;
+  name?: string;
+  short_name?: string;
+  crest_url?: string;
+  youtube_handle?: string;
+  youtube_channel_id?: string;
+  aliases?: string[];
+}
+
+interface TelemetryBroadcasterRow {
+  name?: string;
+  channel_handle?: string;
+  channel_id?: string;
+  allowed_countries?: string[];
+}
+
 export async function fetchTelemetryChannels() {
   const [{ data: compRows }, { data: clubRows }, { data: shortRows }, { data: bcastRows }] = await Promise.all([
-    database.from('competitions').select('id, name, youtube_handle, youtube_channel_id, backup_channel_handles, backup_channel_ids'),
-    database.from('supported_clubs').select('team_id, name, short_name, crest_url, youtube_handle, youtube_channel_id, aliases').limit(1000),
+    database.from('competitions').select<TelemetryCompRow[]>('id, name, youtube_handle, youtube_channel_id, backup_channel_handles, backup_channel_ids'),
+    database.from('supported_clubs').select<TelemetryClubRow[]>('team_id, name, short_name, crest_url, youtube_handle, youtube_channel_id, aliases').limit(1000),
     database.from('football_shorts').select('youtube_video_id, title, channel_id, channel_name, category, duration_seconds, published_at').order('published_at', { ascending: false }).limit(50),
-    database.from('broadcasters').select('broadcaster_id, name, channel_handle, channel_id, allowed_countries'),
+    database.from('broadcasters').select<TelemetryBroadcasterRow[]>('broadcaster_id, name, channel_handle, channel_id, allowed_countries'),
   ]);
   const compHandles: Record<string, string[]> = {};
   const channelIdToName: Record<string, string> = {};
-  for (const c of (compRows || []) as any[]) {
-    const list = [c.youtube_handle, ...(Array.isArray(c.backup_channel_handles) ? c.backup_channel_handles : [])].filter(Boolean);
+  for (const c of compRows || []) {
+    const list = [c.youtube_handle, ...(Array.isArray(c.backup_channel_handles) ? c.backup_channel_handles : [])].filter(Boolean) as string[];
     if (c.id && list.length > 0) compHandles[String(c.id)] = list;
     if (c.youtube_channel_id) {
       const handle = c.youtube_handle ? (String(c.youtube_handle).startsWith('@') ? c.youtube_handle : `@${c.youtube_handle}`) : '';
-      channelIdToName[String(c.youtube_channel_id)] = handle ? `${c.name || c.id} (${handle})` : (c.name || c.id);
+      channelIdToName[String(c.youtube_channel_id)] = handle ? `${c.name || c.id} (${handle})` : String(c.name || c.id);
     }
     const bIds = Array.isArray(c.backup_channel_ids) ? c.backup_channel_ids : [];
     const bHandles = Array.isArray(c.backup_channel_handles) ? c.backup_channel_handles : [];
@@ -171,7 +197,7 @@ export async function fetchTelemetryChannels() {
   }
   const clubHandles: Record<string, string> = {};
   const clubNamesById: Record<number, { name: string; shortName?: string; crestUrl?: string }> = {};
-  for (const cl of (clubRows || []) as any[]) {
+  for (const cl of clubRows || []) {
     if (cl.team_id && cl.name) {
       const tid = Number(cl.team_id);
       if (!clubNamesById[tid] || String(cl.name).length > clubNamesById[tid].name.length) {
@@ -182,20 +208,21 @@ export async function fetchTelemetryChannels() {
       clubHandles[String(cl.name).toLowerCase().trim()] = String(cl.youtube_handle);
       for (const al of (Array.isArray(cl.aliases) ? cl.aliases : [])) clubHandles[String(al).toLowerCase().trim()] = String(cl.youtube_handle);
     }
-    if (cl.youtube_channel_id) {
+    if (cl.youtube_channel_id && cl.name) {
       const handle = cl.youtube_handle ? (String(cl.youtube_handle).startsWith('@') ? cl.youtube_handle : `@${cl.youtube_handle}`) : '';
       channelIdToName[String(cl.youtube_channel_id)] = handle ? `${cl.name} (${handle})` : cl.name;
     }
   }
   const broadcasters: Record<string, { name: string; handle: string; tier: number }> = {};
-  for (const b of (bcastRows || []) as any[]) {
+  for (const b of bcastRows || []) {
     if (b.channel_handle) {
       const isDom = Array.isArray(b.allowed_countries) && b.allowed_countries.length > 0 && b.allowed_countries.length <= 5;
       broadcasters[String(b.channel_handle).toLowerCase().trim()] = { name: b.name || b.channel_handle, handle: b.channel_handle, tier: isDom ? 3 : 2 };
     }
     if (b.channel_id) {
+      const label = b.name || b.channel_handle || b.channel_id;
       const handle = b.channel_handle ? (String(b.channel_handle).startsWith('@') ? b.channel_handle : `@${b.channel_handle}`) : '';
-      channelIdToName[String(b.channel_id)] = handle ? `${b.name || b.channel_handle} (${handle})` : (b.name || b.channel_handle);
+      channelIdToName[String(b.channel_id)] = handle ? `${label} (${handle})` : label;
     }
   }
   return { channelLookup: { compHandles, clubHandles, broadcasters, channelIdToName, clubNamesById }, shortRows };

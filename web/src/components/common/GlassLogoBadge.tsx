@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import ShimmerImage from './ShimmerImage';
 
 interface GlassLogoBadgeProps {
@@ -22,8 +22,6 @@ export default function GlassLogoBadge({
   fallbackText,
   children,
 }: GlassLogoBadgeProps) {
-  const [hasError, setHasError] = useState(false);
-
   return (
     <div
       style={{ width: size, height: size }}
@@ -31,7 +29,7 @@ export default function GlassLogoBadge({
     >
       {children ? (
         children
-      ) : src && !hasError ? (
+      ) : src ? (
         <ShimmerImage
           src={src}
           alt={alt}

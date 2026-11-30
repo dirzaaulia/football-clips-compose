@@ -175,6 +175,10 @@ export async function fetchEspnMatchSummary(
       if (!data || (!data.boxscore && !data.header)) continue;
 
       const parsed = parseEspnSummaryPayload(data);
+      if (SUMMARY_CACHE.size >= 200) {
+        const oldestKey = SUMMARY_CACHE.keys().next().value;
+        if (oldestKey !== undefined) SUMMARY_CACHE.delete(oldestKey);
+      }
       SUMMARY_CACHE.set(idStr, parsed);
       return parsed;
     } catch {

@@ -1,0 +1,101 @@
+package httpapi
+
+import (
+	"crypto/subtle"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"strings"
+)
+
+type revenueCatWebhookPayload struct {
+	Event struct {
+		ID                 string `json:"id"`
+		Type               string `json:"type"`
+		AppUserID          string `json:"app_user_id"`
+		OriginalAppUserID  string `json:"original_app_user_id"`
+	} `json:"event"`
+}
+
+func (s *Server) handleRevenueCatWebhook(w http.ResponseWriter, r *http.Request) {
+	if strings.TrimSpace(s.cfg.RevenueCatSecret) == "" {
+		writeError(w, r, http.StatusServiceUnavailable, "WEBHOOK_UNCONFIGURED", "webhook secret not configured")
+		return
+	}
+	if !constantTimeBearerMatch(r.Header.Get("Authorization"), s.cfg.RevenueCatSecret) {
+		writeError(w, r, http.StatusUnauthorized, "UNAUTHORIZED", "invalid authorization header")
+		return
+	}
+	body, err := io.ReadAll(io.LimitReader(r.Body, 256<<10))
+	if err != nil {
+		writeError(w, r, http.StatusBadRequest, "INVALID_BODY", "failed to read request body")
+		return
+	}
+	var payload revenueCatWebhookPayload
+	if err := json.Unmarshal(body, &payload); err != nil {
+		writeError(w, r, http.StatusBadRequest, "MALFORMED_JSON", "invalid webhook json")
+		return
+	}
+	s.processRevenueCatEvent(w, r, payload)
+}
+
+func (s *Server) processRevenueCatEvent(w http.ResponseWriter, r *http.Request, payload revenueCatWebhookPayload) {
+	ev := payload.Event
+	userID := strings.TrimSpace(ev.AppUserID)
+	if userID == "" {
+		userID = strings.TrimSpace(ev.OriginalAppUserID)
+	}
+	if ev.ID == "" || ev.Type == "" || userID == "" {
+		writeError(w, r, http.StatusBadRequest, "MISSING_FIELDS", "event.id, event.type, and user_id are required")
+		return
+	}
+	if s.cfg.Repo == nil {
+		writeError(w, r, http.StatusServiceUnavailable, "DB_UNAVAILABLE", "repository unavailable")
+		return
+	}
+
+	alreadyProcessed, err := s.cfg.Repo.ClaimWebhookEvent(r.Context(), ev.ID, ev.Type, userID)
+	if err != nil {
+		s.logger.Error("[RC_WEBHOOK_ERR]", slog.String("err", err.Error()))
+		writeError(w, r, http.StatusInternalServerError, "DB_ERROR", "failed to persist idempotency record")
+		return
+	}
+	if alreadyProcessed {
+		writeJSON(w, http.StatusOK, map[string]any{"received": true, "deduplicated": true})
+		return
+	}
+
+	isPremium, shouldUpdate := mapRevenueCatEntitlement(ev.Type)
+	if shouldUpdate {
+		if err := s.cfg.Repo.UpsertProfilePremium(r.Context(), userID, isPremium); err != nil {
+			s.logger.Error("[RC_PREMIUM_ERR]", slog.String("user_id", userID), slog.String("err", err.Error()))
+			writeError(w, r, http.StatusInternalServerError, "DB_ERROR", "failed to update entitlement")
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"received": true, "user_id": userID, "updated": shouldUpdate})
+}
+
+func mapRevenueCatEntitlement(eventType string) (isPremium bool, shouldUpdate bool) {
+	switch strings.ToUpper(eventType) {
+	case "INITIAL_PURCHASE", "RENEWAL", "UNCANCELLATION", "NON_RENEWING_PURCHASE", "PRODUCT_CHANGE":
+		return true, true
+	case "EXPIRATION", "CANCELLATION", "BILLING_ISSUE":
+		return false, true
+	default:
+		return false, false
+	}
+}
+
+func constantTimeBearerMatch(authHeader, expectedSecret string) bool {
+	tok, ok := strings.CutPrefix(strings.TrimSpace(authHeader), "Bearer ")
+	if !ok {
+		return false
+	}
+	tok = strings.TrimSpace(tok)
+	if len(tok) == 0 || len(tok) != len(expectedSecret) {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(tok), []byte(expectedSecret)) == 1
+}

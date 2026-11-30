@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ShieldCheck, FileCheck, Video, HelpCircle, Mail, ArrowRight } from 'lucide-react';
+import { ShieldCheck, FileCheck, Video, HelpCircle, ArrowRight } from 'lucide-react';
 import AdSenseBanner from '@/components/ads/AdSenseBanner';
 
 export const metadata: Metadata = {

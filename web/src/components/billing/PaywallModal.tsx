@@ -206,7 +206,7 @@ export default function PaywallModal({ isOpen, onClose }: PaywallModalProps) {
                 disabled={isRestoring}
                 className="w-full py-2.5 px-4 rounded-xl bg-[#1A1C22] hover:bg-[#252830] text-white/70 hover:text-white font-tech text-xs border border-white/10 transition-colors cursor-pointer flex items-center justify-center gap-2"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isRestoring ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${isRestoring ? 'animate-pulse text-[#DFFF00]' : ''}`} />
                 <span>{isRestoring ? 'Verifying Active Subscriptions...' : 'Sync & Restore Previous Purchases'}</span>
               </button>
             </div>

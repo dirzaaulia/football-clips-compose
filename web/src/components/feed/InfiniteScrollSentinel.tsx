@@ -1,7 +1,6 @@
 'use client';
 
 import React, { RefObject } from 'react';
-import { Loader2 } from 'lucide-react';
 import HighlightCardSkeleton from '@/components/feed/HighlightCardSkeleton';
 
 interface InfiniteScrollSentinelProps {
@@ -28,8 +27,12 @@ export default function InfiniteScrollSentinel({
 
       <div ref={sentinelRef} className="py-6 flex flex-col items-center justify-center">
         {loadingMore && (
-          <div className="flex items-center gap-2 text-xs text-[#DFFF00] font-tech font-bold">
-            <Loader2 className="w-4 h-4 animate-spin text-[#DFFF00]" />
+          <div className="flex items-center gap-2 text-xs text-[#DFFF00] font-tech font-bold animate-pulse">
+            <span className="flex items-end gap-0.5 h-3.5">
+              <span className="w-1 h-2 bg-[#DFFF00] rounded-full" />
+              <span className="w-1 h-3.5 bg-[#DFFF00] rounded-full" />
+              <span className="w-1 h-2.5 bg-[#DFFF00] rounded-full" />
+            </span>
             <span>Fetching more highlights...</span>
           </div>
         )}

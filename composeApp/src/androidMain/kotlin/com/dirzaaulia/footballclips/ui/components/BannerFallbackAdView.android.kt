@@ -16,7 +16,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.dirzaaulia.footballclips.data.admob.AdMobDiagnostics
 import com.dirzaaulia.footballclips.data.admob.AdMobInitializer
 import com.dirzaaulia.footballclips.data.admob.formatAdError
-import com.dirzaaulia.footballclips.util.getBuildConfigString
+import com.dirzaaulia.footballclips.data.constants.AdConfiguration
+import com.dirzaaulia.footballclips.util.AppBuildConfigHolder
 import com.dirzaaulia.footballclips.util.isDebugBuild
 import com.google.android.libraries.ads.mobile.sdk.banner.AdSize
 import com.google.android.libraries.ads.mobile.sdk.banner.AdView
@@ -37,9 +38,9 @@ internal fun BannerFallbackAdView(
     val context = LocalContext.current
     val bannerUnitId = remember {
         if (isDebugBuild) {
-            "ca-app-pub-3940256099942544/9214589741"
+            AdConfiguration.TEST_BANNER_AD_UNIT_ID
         } else {
-            getBuildConfigString("ADMOB_BANNER_ID", "")
+            AppBuildConfigHolder.current.admobBannerId
         }
     }
 
@@ -114,12 +115,12 @@ private fun loadBannerIntoAdView(
     AdMobInitializer.runWhenInitialized(context) {
         val request = BannerAdRequest.Builder(adUnitId, adSize).build()
         val sizeLabel = if (adSize == AdSize.MEDIUM_RECTANGLE) "300x250" else "adaptive"
-        Log.d(TAG, "🔄 FALLBACK BANNER REQUEST ($sizeLabel) for $placement: $adUnitId")
+        Log.d(TAG, "FALLBACK BANNER REQUEST ($sizeLabel) for $placement: $adUnitId")
         adView.loadAd(
             request,
             object : AdLoadCallback<BannerAd> {
                 override fun onAdLoaded(ad: BannerAd) {
-                    Log.d(TAG, "🟢 FALLBACK BANNER LOADED ($sizeLabel) for $placement")
+                    Log.d(TAG, "FALLBACK BANNER LOADED ($sizeLabel) for $placement")
                     AdMobDiagnostics.recordBannerFallback(placement, sizeLabel)
                     onAdLoaded()
                 }

@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { Search, Trophy, Check, X, Globe, Layers, Award } from 'lucide-react';
 import { Competition } from '@/hooks/useCompetitions';
-import CompetitionLogo from '@/components/common/CompetitionLogo';
+import { CompetitionCategoryGrid } from './CompetitionDrawerCard';
 
 interface CompetitionDrawerProps {
   isOpen: boolean;
@@ -12,6 +12,8 @@ interface CompetitionDrawerProps {
   selectedComp: string;
   onSelectComp: (comp: string) => void;
 }
+
+const INTL_IDS = ['UNL', 'WCQ_CONMEBOL', 'WCQ_AFC', 'WCQ_UEFA', 'CNL', 'WCQ_CONCACAF', 'WCQ_CAF', 'FRI'];
 
 export default function CompetitionDrawer({
   isOpen,
@@ -39,38 +41,26 @@ export default function CompetitionDrawer({
     const international = filtered.filter(
       (c) =>
         c.type === 'international' ||
-        ['UNL', 'WCQ_CONMEBOL', 'WCQ_AFC', 'WCQ_UEFA', 'CNL', 'WCQ_CONCACAF', 'WCQ_CAF', 'FRI'].includes(c.competitionId || '') ||
-        c.name.toLowerCase().includes('nations league') ||
-        c.name.toLowerCase().includes('world cup') ||
-        c.name.toLowerCase().includes('friendly') ||
-        c.name.toLowerCase().includes('friendlies')
+        INTL_IDS.includes(c.competitionId || '') ||
+        ['nations league', 'world cup', 'friendly', 'friendlies'].some((kw) => c.name.toLowerCase().includes(kw)),
     );
-
     const european = filtered.filter(
       (c) =>
-        !international.includes(c) && (
-          c.type === 'hybrid' ||
+        !international.includes(c) &&
+        (c.type === 'hybrid' ||
           ['CL', 'EL', 'ECL', 'UECL', 'EC'].includes(c.competitionId || '') ||
           c.name.toLowerCase().includes('champions') ||
-          c.name.toLowerCase().includes('europa')
-        )
+          c.name.toLowerCase().includes('europa')),
     );
-
     const cups = filtered.filter(
       (c) =>
-        !international.includes(c) && !european.includes(c) && (
-          c.type === 'cup' ||
-          c.name.toLowerCase().includes('cup') ||
-          c.name.toLowerCase().includes('pokal') ||
-          c.name.toLowerCase().includes('copa') ||
-          c.name.toLowerCase().includes('coppa')
-        )
+        !international.includes(c) &&
+        !european.includes(c) &&
+        (c.type === 'cup' || ['cup', 'pokal', 'copa', 'coppa'].some((kw) => c.name.toLowerCase().includes(kw))),
     );
-
     const leagues = filtered.filter(
-      (c) => !international.includes(c) && !european.includes(c) && !cups.includes(c)
+      (c) => !international.includes(c) && !european.includes(c) && !cups.includes(c),
     );
-
     return { international, european, leagues, cups };
   }, [filtered]);
 
@@ -83,15 +73,9 @@ export default function CompetitionDrawer({
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden select-none animate-in fade-in duration-200">
-      {/* Blurred Dim Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/75 backdrop-blur-md transition-opacity"
-        onClick={onClose}
-      />
-
+      <div className="fixed inset-0 bg-black/75 backdrop-blur-md transition-opacity" onClick={onClose} />
       <div className="fixed inset-y-0 right-0 max-w-full flex">
         <div className="w-screen max-w-md sm:max-w-lg bg-[#121316] border-l border-white/10 shadow-2xl flex flex-col h-full animate-in slide-in-from-right duration-300">
-          {/* Drawer Top Header */}
           <div className="p-5 sm:p-6 border-b border-white/10 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-[#DFFF00]/10 border border-[#DFFF00]/30 flex items-center justify-center text-[#DFFF00]">
@@ -115,7 +99,6 @@ export default function CompetitionDrawer({
             </button>
           </div>
 
-          {/* Search Bar & All Competitions Shortcut */}
           <div className="p-4 sm:p-6 pb-2 space-y-3">
             <div className="relative flex items-center bg-[#0A0A0C] rounded-xl px-3.5 py-2.5 border border-white/10 focus-within:border-[#DFFF00] transition-colors">
               <Search className="w-4 h-4 text-white/40 mr-2.5 shrink-0" />
@@ -128,16 +111,12 @@ export default function CompetitionDrawer({
                 autoFocus
               />
               {search && (
-                <button
-                  onClick={() => setSearch('')}
-                  className="p-1 text-white/40 hover:text-white"
-                >
+                <button onClick={() => setSearch('')} className="p-1 text-white/40 hover:text-white">
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
-            {/* Quick All Leagues Button */}
             <button
               onClick={() => handleSelect('ALL')}
               className={`w-full flex items-center justify-between p-3 rounded-xl border text-xs sm:text-sm font-tech font-bold uppercase tracking-wider transition-all cursor-pointer ${
@@ -154,128 +133,42 @@ export default function CompetitionDrawer({
             </button>
           </div>
 
-          {/* Scrollable Categorized List */}
           <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-2 space-y-5 scrollbar-thin">
-            {/* International Tournaments */}
-            {categories.international.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-tech font-black text-[#DFFF00] uppercase tracking-wider">
-                  <Globe className="w-3.5 h-3.5" />
-                  <span>International Tournaments</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {categories.international.map((c) => (
-                    <CompetitionCard
-                      key={c.competitionId || c.name}
-                      competition={c}
-                      isSelected={selectedComp === c.competitionId}
-                      onSelect={() => handleSelect(c.competitionId || '')}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* European Competitions */}
-            {categories.european.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-tech font-black text-[#38BDF8] uppercase tracking-wider">
-                  <Award className="w-3.5 h-3.5" />
-                  <span>European Competitions</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {categories.european.map((c) => (
-                    <CompetitionCard
-                      key={c.competitionId || c.name}
-                      competition={c}
-                      isSelected={selectedComp === c.competitionId}
-                      onSelect={() => handleSelect(c.competitionId || '')}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Domestic Leagues */}
-            {categories.leagues.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-tech font-black text-[#38BDF8] uppercase tracking-wider">
-                  <Layers className="w-3.5 h-3.5" />
-                  <span>Domestic Leagues</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {categories.leagues.map((c) => (
-                    <CompetitionCard
-                      key={c.competitionId || c.name}
-                      competition={c}
-                      isSelected={selectedComp === c.competitionId}
-                      onSelect={() => handleSelect(c.competitionId || '')}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Domestic Cups */}
-            {categories.cups.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-tech font-black text-amber-400 uppercase tracking-wider">
-                  <Trophy className="w-3.5 h-3.5" />
-                  <span>Cup Tournaments</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {categories.cups.map((c) => (
-                    <CompetitionCard
-                      key={c.competitionId || c.name}
-                      competition={c}
-                      isSelected={selectedComp === c.competitionId}
-                      onSelect={() => handleSelect(c.competitionId || '')}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
+            <CompetitionCategoryGrid
+              title="International Tournaments"
+              colorClass="text-[#DFFF00]"
+              icon={<Globe className="w-3.5 h-3.5" />}
+              items={categories.international}
+              selectedComp={selectedComp}
+              onSelect={handleSelect}
+            />
+            <CompetitionCategoryGrid
+              title="European Competitions"
+              colorClass="text-[#38BDF8]"
+              icon={<Award className="w-3.5 h-3.5" />}
+              items={categories.european}
+              selectedComp={selectedComp}
+              onSelect={handleSelect}
+            />
+            <CompetitionCategoryGrid
+              title="Domestic Leagues"
+              colorClass="text-[#38BDF8]"
+              icon={<Layers className="w-3.5 h-3.5" />}
+              items={categories.leagues}
+              selectedComp={selectedComp}
+              onSelect={handleSelect}
+            />
+            <CompetitionCategoryGrid
+              title="Cup Tournaments"
+              colorClass="text-amber-400"
+              icon={<Trophy className="w-3.5 h-3.5" />}
+              items={categories.cups}
+              selectedComp={selectedComp}
+              onSelect={handleSelect}
+            />
           </div>
         </div>
       </div>
     </div>
-  );
-}
-
-function CompetitionCard({
-  competition,
-  isSelected,
-  onSelect,
-}: {
-  competition: Competition;
-  isSelected: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      onClick={onSelect}
-      className={`min-h-[48px] p-2.5 rounded-xl border flex items-center justify-between text-left transition-all cursor-pointer ${
-        isSelected
-          ? 'bg-[#DFFF00] text-[#0A0A0C] border-[#DFFF00] shadow-[0_0_12px_rgba(223,255,0,0.25)]'
-          : 'bg-[#1A1C22] text-white/85 hover:text-white border-white/10 hover:border-white/20'
-      }`}
-    >
-      <div className="flex items-center gap-2.5 min-w-0">
-        <div className="w-6 h-6 relative shrink-0">
-          <CompetitionLogo src={competition.logo} name={competition.name} />
-        </div>
-        <div className="flex flex-col min-w-0">
-          <span className="font-tech font-bold text-xs uppercase tracking-wider truncate">
-            {competition.shortName || competition.name}
-          </span>
-          {competition.countryCode && (
-            <span className={`text-[10px] font-mono ${isSelected ? 'text-[#0A0A0C]/70' : 'text-white/40'}`}>
-              {competition.countryCode}
-            </span>
-          )}
-        </div>
-      </div>
-      {isSelected && <Check className="w-4 h-4 text-[#0A0A0C] shrink-0 ml-1 stroke-[3]" />}
-    </button>
   );
 }

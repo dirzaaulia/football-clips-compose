@@ -44,29 +44,29 @@ fun calculateExcitementRank(
     val goalDiff = if (homeScore != null && awayScore != null) abs(homeScore - awayScore) else 99
 
     var score = 0
-    var tag = "🔥 Must-Watch"
+    var tag = "Must-Watch"
 
     if (isClashOfTitans) {
         score += 65
-        tag = "👑 Clash of Titans"
+        tag = "Clash of Titans"
     } else if (isBigMatch) {
         score += 40
-        tag = "🌟 Heavyweight Duel"
+        tag = "Heavyweight Duel"
     }
 
     if (totalGoals >= 5) {
         score += 50
-        tag = if (isSpoilerFree) "🔥 Goal Fest" else "🔥 Goal Fest • $totalGoals Goals"
+        tag = if (isSpoilerFree) "Goal Fest" else "Goal Fest • $totalGoals Goals"
     } else if (totalGoals == 4) {
         score += 35
-        tag = if (isSpoilerFree) "⚡ High-Scoring Thriller" else "⚡ 4-Goal Thriller"
+        tag = if (isSpoilerFree) "High-Scoring Thriller" else "4-Goal Thriller"
     } else if (totalGoals == 3) {
         score += 20
     }
 
     if (hasScores && goalDiff <= 1 && totalGoals >= 3) {
         score += 15
-        if (tag == "🔥 Must-Watch") tag = "⚡ Dramatic Decider"
+        if (tag == "Must-Watch") tag = "Dramatic Decider"
     }
 
     return RankedHighlightItem(item, score, tag)

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { Users, Smartphone, Globe } from 'lucide-react';
 import { formatWibDateTime } from './analytics/analyticsHelper';
 
@@ -24,7 +25,7 @@ function ClubCard({ club, rank, max }: { club: ClubPopularity; rank: number; max
       <div className="flex items-center gap-3">
         <div className="relative w-12 h-12 shrink-0 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center">
           {club.crestUrl ? (
-            <img src={club.crestUrl} alt={club.name} className="w-9 h-9 object-contain" />
+            <Image src={club.crestUrl} alt={club.name} width={36} height={36} className="w-9 h-9 object-contain" unoptimized />
           ) : (
             <Users className="w-5 h-5 text-slate-500" />
           )}

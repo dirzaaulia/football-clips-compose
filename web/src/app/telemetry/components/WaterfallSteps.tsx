@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ShieldAlert, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import { MatchCycleRun, MatchWaterfall } from '../types';
 import { CandidateCard } from './CandidateCard';
 import { CandidatePreviewGrid } from './CandidatePreviewGrid';
@@ -22,8 +22,6 @@ interface WaterfallStepsProps {
 
 export function WaterfallSteps({
   cycle,
-  matchId,
-  matchTitle,
   waterfall,
   cycles = [],
   selectedCycleIdx = 0,

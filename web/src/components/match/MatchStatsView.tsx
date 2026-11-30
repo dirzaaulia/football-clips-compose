@@ -3,8 +3,9 @@
 import React, { useMemo } from 'react';
 import { MatchRecord } from '@/lib/database';
 import { ensureLegibleHex } from '@/lib/colors';
+import WidgetErrorBoundary from '@/components/common/WidgetErrorBoundary';
 import MatchMomentumChart from './MatchMomentumChart';
-import { GoalBallIcon, extractScorerDisplayName } from './MatchScrubberStrip';
+import { MiniGoalPitchMap } from './MiniGoalPitchMap';
 
 interface MatchStatsViewProps {
   match: MatchRecord;
@@ -33,21 +34,6 @@ function formatStatDisplay(val: string, isPct?: boolean, key?: string) {
   return `${Math.round(num <= 1.0 && num > 0 ? num * 100 : num)}%`;
 }
 
-class StatsChartErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean }> {
-  state = { hasError: false };
-  static getDerivedStateFromError() { return { hasError: true }; }
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="p-4 rounded-xl bg-[#0A0A0C] border border-white/10 text-center text-xs text-white/50 font-tech">
-          Match momentum telemetry is temporarily unavailable for this fixture.
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
-
 export default function MatchStatsView({
   match,
   homeName,
@@ -63,7 +49,6 @@ export default function MatchStatsView({
     const rawA = { ...(match.statistics?.away || {}) };
     const evs = match.events || [];
 
-    // Backfill basic tallies from events if boxscore statistics are sparse
     if (Object.keys(rawH).length === 0 && Object.keys(rawA).length === 0) {
       let hShots = match.home_score ?? 0;
       let aShots = match.away_score ?? 0;
@@ -76,11 +61,14 @@ export default function MatchStatsView({
         const t = (e.type || e.type_text || '').toLowerCase();
         const isH = e.side !== 'away';
         if (t.includes('shot') || t.includes('attempt') || e.scoring_play) {
-          isH ? hShots++ : aShots++;
+          if (isH) hShots++;
+          else aShots++;
         } else if (t.includes('yellow')) {
-          isH ? hYC++ : aYC++;
+          if (isH) hYC++;
+          else aYC++;
         } else if (t.includes('red')) {
-          isH ? hRC++ : aRC++;
+          if (isH) hRC++;
+          else aRC++;
         }
       }
 
@@ -116,7 +104,7 @@ export default function MatchStatsView({
 
   return (
     <div className="space-y-5 bg-[#121316] p-4 sm:p-5 select-none">
-      <StatsChartErrorBoundary>
+      <WidgetErrorBoundary title="Match momentum telemetry unavailable">
         <MatchMomentumChart
           homeTeam={homeName}
           awayTeam={awayName}
@@ -127,23 +115,16 @@ export default function MatchStatsView({
           events={match.events}
           possHome={possHome}
         />
-      </StatsChartErrorBoundary>
+      </WidgetErrorBoundary>
 
-      {/* Possession Bar */}
       <div className="space-y-2 p-4 rounded-xl bg-[#0A0A0C] border border-white/10">
         <div className="flex items-center justify-between text-xs sm:text-sm font-tech">
-          <span className="font-bold uppercase tracking-wider text-white/80">
-            Ball Possession
-          </span>
-          <span className="text-[#DFFF00] font-mono text-xs font-black">
-            {isLive ? 'LIVE MATCH' : 'FULL TIME'}
-          </span>
+          <span className="font-bold uppercase tracking-wider text-white/80">Ball Possession</span>
+          <span className="text-[#DFFF00] font-mono text-xs font-black">{isLive ? 'LIVE MATCH' : 'FULL TIME'}</span>
         </div>
         <div className="flex justify-between items-baseline font-scoreboard text-2xl sm:text-3xl text-white">
           <span style={{ color: homeColor }}>{possHome}%</span>
-          <span className="font-tech text-xs text-white/70 uppercase font-bold tracking-widest">
-            Possession Share
-          </span>
+          <span className="font-tech text-xs text-white/70 uppercase font-bold tracking-widest">Possession Share</span>
           <span style={{ color: awayColor }}>{possAway}%</span>
         </div>
         <div className="w-full h-2.5 rounded-full bg-[#1A1C22] overflow-hidden flex">
@@ -152,7 +133,6 @@ export default function MatchStatsView({
         </div>
       </div>
 
-      {/* Metrics & Shot Placement */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
         <div className="md:col-span-7 space-y-3">
           <div className="flex items-center justify-between text-xs sm:text-sm font-extrabold text-white px-1">
@@ -194,74 +174,14 @@ export default function MatchStatsView({
           </div>
         </div>
 
-        {/* Mini Goal Map */}
-        <div className="md:col-span-5 flex flex-col gap-2.5">
-          <div className="flex items-center justify-between text-xs sm:text-sm font-tech">
-            <span className="uppercase tracking-wider text-white/80 font-bold">
-              Goal &amp; Shot Locations
-            </span>
-            <span className="text-xs text-[#DFFF00] font-black font-mono">
-              PITCH OVERVIEW
-            </span>
-          </div>
-
-          <div className="relative w-full aspect-[4/3] rounded-xl bg-[#0A0A0C] border border-white/10 p-3 overflow-hidden shadow-inner flex flex-col justify-between">
-            <div className="absolute inset-2 rounded pointer-events-none opacity-20 border border-white">
-              <div className="absolute top-0 bottom-0 left-1/2 w-0.5 bg-white -translate-x-1/2" />
-              <div className="absolute top-1/2 left-1/2 w-12 h-12 rounded-full border border-white -translate-x-1/2 -translate-y-1/2" />
-              <div className="absolute left-0 top-1/4 bottom-1/4 w-7 border-t border-b border-r border-white" />
-              <div className="absolute right-0 top-1/4 bottom-1/4 w-7 border-t border-b border-l border-white" />
-            </div>
-
-            <div className="relative z-10 w-full h-full">
-              {goalEvents.map((g, idx) => {
-                const isHome = g.side !== 'away';
-                const leftPct = g.x_coord != null ? Math.round(g.x_coord * 100) : isHome ? 84 - (idx * 6) % 14 : 16 + (idx * 6) % 14;
-                const topPct = g.y_coord != null ? Math.round(g.y_coord * 100) : 32 + ((idx * 17) % 36);
-                return (
-                  <div
-                    key={g.id || idx}
-                    style={{ top: `${topPct}%`, left: `${leftPct}%` }}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 group/marker cursor-pointer"
-                  >
-                    <span className="w-6 h-6 rounded-full bg-[#1A1C22] border border-[#DFFF00] flex items-center justify-center shadow-lg">
-                      <GoalBallIcon className="w-3.5 h-3.5 text-[#DFFF00]" />
-                    </span>
-                    <div className="absolute right-7 top-0 hidden group-hover/marker:flex flex-col bg-[#1A1C22] border border-white/10 px-2.5 py-1.5 rounded-lg shadow-xl whitespace-nowrap z-30">
-                      <span className="font-tech text-xs sm:text-sm text-[#DFFF00] font-black">
-                        {g.clock} • {extractScorerDisplayName(g)}
-                      </span>
-                      <span className="text-xs text-white/80 font-bold">
-                        {isHome ? homeName : awayName}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="relative z-10 flex items-center justify-between text-xs font-tech text-white/85 bg-[#121316]/95 px-3 py-1.5 rounded-lg border border-white/10">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: homeColor }} />
-                <span className="font-bold">{homeName}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: awayColor }} />
-                <span className="font-bold">{awayName}</span>
-              </div>
-            </div>
-          </div>
-
-          {onOpenRadar && (
-            <button
-              type="button"
-              onClick={onOpenRadar}
-              className="w-full py-2.5 rounded-xl bg-[#1A1C22] hover:bg-[#252830] text-[#DFFF00] font-tech font-black transition-colors cursor-pointer border border-white/10 text-xs sm:text-sm"
-            >
-              OPEN FULL 2D PITCH VIEW &rarr;
-            </button>
-          )}
-        </div>
+        <MiniGoalPitchMap
+          goalEvents={goalEvents}
+          homeName={homeName}
+          awayName={awayName}
+          homeColor={homeColor}
+          awayColor={awayColor}
+          onOpenRadar={onOpenRadar}
+        />
       </div>
     </div>
   );

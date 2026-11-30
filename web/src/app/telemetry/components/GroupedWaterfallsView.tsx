@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Trophy, Calendar, ChevronDown, ChevronRight, ChevronsUpDown } from 'lucide-react';
+import { Trophy, Calendar, ChevronDown, ChevronRight, ChevronsUpDown, Zap, Rss, KeyRound, Wrench } from 'lucide-react';
 import { WeekCompetitionGroup } from '../types';
 import { WaterfallCard } from './WaterfallCard';
 import { ChannelLookupMap } from '../mapperHelper';
@@ -68,16 +68,16 @@ export function GroupedWaterfallsView({ groups, channelLookup, onOverrideSuccess
         </div>
         <div className="flex items-center gap-2 flex-wrap text-[11px] font-mono">
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">
-            ⚡ WebSub Push <span className="text-[10px] text-amber-400/70">(Instant Push)</span>
+            <Zap className="w-3 h-3" /> WebSub Push <span className="text-[10px] text-amber-400/70">(Instant Push)</span>
           </span>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">
-            📡 RSS Feed <span className="text-[10px] text-emerald-400/70">(0 Quota Channel Scan)</span>
+            <Rss className="w-3 h-3" /> RSS Feed <span className="text-[10px] text-emerald-400/70">(0 Quota Channel Scan)</span>
           </span>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold">
-            🔑 YouTube API <span className="text-[10px] text-sky-400/70">(Tiered Search Quota)</span>
+            <KeyRound className="w-3 h-3" /> YouTube API <span className="text-[10px] text-sky-400/70">(Tiered Search Quota)</span>
           </span>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30 font-semibold">
-            👤 Manual <span className="text-[10px] text-purple-400/70">(Operator Override)</span>
+            <Wrench className="w-3 h-3" /> Manual <span className="text-[10px] text-purple-400/70">(Operator Override)</span>
           </span>
         </div>
       </div>

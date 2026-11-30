@@ -3,7 +3,8 @@ package com.dirzaaulia.footballclips.data.admob
 import android.app.Activity
 import android.content.Context
 import android.util.Log
-import com.dirzaaulia.footballclips.util.getBuildConfigString
+import com.dirzaaulia.footballclips.data.constants.AdConfiguration
+import com.dirzaaulia.footballclips.util.AppBuildConfigHolder
 import com.dirzaaulia.footballclips.util.isDebugBuild
 import com.google.android.libraries.ads.mobile.sdk.appopen.AppOpenAd
 import com.google.android.libraries.ads.mobile.sdk.appopen.AppOpenAdEventCallback
@@ -27,9 +28,8 @@ internal class AppOpenAdManager(private val context: Context) {
     private val showCooldownMs = TimeUnit.MINUTES.toMillis(10)
 
     private fun resolveUnitId(): String {
-        if (isDebugBuild) return "ca-app-pub-3940256099942544/9257395921"
-        return getBuildConfigString("ADMOB_APP_OPEN_ID", "ca-app-pub-6717632447198427/4453915473")
-            .ifEmpty { "ca-app-pub-6717632447198427/4453915473" }
+        if (isDebugBuild) return AdConfiguration.TEST_APP_OPEN_AD_UNIT_ID
+        return AppBuildConfigHolder.current.admobAppOpenId
     }
 
     fun preload() {
@@ -44,13 +44,13 @@ internal class AppOpenAdManager(private val context: Context) {
                         appOpenAd = ad
                         loadTimeMs = System.currentTimeMillis()
                         isLoading = false
-                        Log.d(TAG, "🟢 APP OPEN AD LOADED")
+                        Log.d(TAG, "APP OPEN AD LOADED")
                     }
 
                     override fun onAdFailedToLoad(adError: LoadAdError) {
                         isLoading = false
                         AdMobDiagnostics.recordAdLoadFailure("app_open", "app_foreground", unitId, adError.code, adError.message)
-                        Log.w(TAG, "⚪ APP OPEN LOAD SKIPPED/FAILED: ${adError.message}")
+                        Log.w(TAG, "APP OPEN LOAD SKIPPED/FAILED: ${adError.message}")
                     }
                 },
             )

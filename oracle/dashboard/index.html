@@ -358,28 +358,54 @@
         const data = await resp.json();
         
         const tbody = document.getElementById('matches-tbody');
-        tbody.innerHTML = '';
+        tbody.replaceChildren();
         data.forEach(m => {
           const tr = document.createElement('tr');
           const isLive = m.status === 'IN_PLAY' || m.status === 'PAUSED';
-          const statusBadge = isLive 
-            ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 font-bold animate-pulse text-[10px]">LIVE</span>'
-            : `<span class="text-slate-400 text-[10px]">${m.status}</span>`;
-          
-          const hlBadge = m.highlight_video_id
-            ? `<a href="https://youtu.be/${m.highlight_video_id}" target="_blank" class="text-rose-400 hover:underline flex items-center gap-1">▶ ${m.highlight_video_id}</a>`
-            : '<span class="text-slate-600">-</span>';
+          const tdDate = document.createElement('td');
+          tdDate.className = 'py-2 px-3 text-slate-400';
+          tdDate.textContent = new Date(m.utc_date).toLocaleString('en-GB', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-          const dateStr = new Date(m.utc_date).toLocaleString('id-ID', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+          const tdComp = document.createElement('td');
+          tdComp.className = 'py-2 px-3 font-bold text-slate-300';
+          tdComp.textContent = String(m.competition_id || '');
 
-          tr.innerHTML = `
-            <td class="py-2 px-3 text-slate-400">${dateStr}</td>
-            <td class="py-2 px-3 font-bold text-slate-300">${m.competition_id}</td>
-            <td class="py-2 px-3 text-white font-sans">${m.home_team_name} vs ${m.away_team_name}</td>
-            <td class="py-2 px-3 text-emerald-400 font-bold">${m.home_score !== null ? `${m.home_score} - ${m.away_score}` : '-'}</td>
-            <td class="py-2 px-3">${statusBadge}</td>
-            <td class="py-2 px-3 font-mono">${hlBadge}</td>
-          `;
+          const tdTeams = document.createElement('td');
+          tdTeams.className = 'py-2 px-3 text-white font-sans';
+          tdTeams.textContent = `${m.home_team_name || ''} vs ${m.away_team_name || ''}`;
+
+          const tdScore = document.createElement('td');
+          tdScore.className = 'py-2 px-3 text-emerald-400 font-bold';
+          tdScore.textContent = m.home_score !== null ? `${m.home_score} - ${m.away_score}` : '-';
+
+          const tdStatus = document.createElement('td');
+          tdStatus.className = 'py-2 px-3';
+          const statusSpan = document.createElement('span');
+          statusSpan.className = isLive
+            ? 'px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 font-bold animate-pulse text-[10px]'
+            : 'text-slate-400 text-[10px]';
+          statusSpan.textContent = isLive ? 'LIVE' : String(m.status || '');
+          tdStatus.appendChild(statusSpan);
+
+          const tdHl = document.createElement('td');
+          tdHl.className = 'py-2 px-3 font-mono';
+          const videoId = String(m.highlight_video_id || '');
+          if (/^[A-Za-z0-9_-]{6,15}$/.test(videoId)) {
+            const link = document.createElement('a');
+            link.href = `https://youtu.be/${encodeURIComponent(videoId)}`;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.className = 'text-rose-400 hover:underline flex items-center gap-1';
+            link.textContent = `Play ${videoId}`;
+            tdHl.appendChild(link);
+          } else {
+            const emptySpan = document.createElement('span');
+            emptySpan.className = 'text-slate-600';
+            emptySpan.textContent = '-';
+            tdHl.appendChild(emptySpan);
+          }
+
+          tr.append(tdDate, tdComp, tdTeams, tdScore, tdStatus, tdHl);
           tbody.appendChild(tr);
         });
 
@@ -405,26 +431,26 @@
       }
     }
 
-    // 2. Trigger Scraper Cycle
+    // 2. Check Go Gateway Health
     async function triggerSyncCycle() {
-      if (!confirm('Dispatch on-demand worker cycle to Google Cloud Run?')) return;
       try {
-        const res = await fetch('https://fc-worker-915002008392.us-central1.run.app/run-cycle', { method: 'POST' });
-        alert('Cycle dispatched successfully!');
-        setTimeout(loadMatches, 3000);
+        const res = await fetch('https://api.fc.dirzaaulia.com/readyz');
+        const body = await res.json();
+        alert('Daemon /readyz: ' + JSON.stringify(body));
+        setTimeout(loadMatches, 1500);
       } catch (e) {
-        alert('Failed to trigger cycle: ' + e.message);
+        alert('Failed to query daemon readiness: ' + e.message);
       }
     }
 
-    // 3. Purge Edge Cache
+    // 3. Purge Edge Cache via Go Gateway Admin API (Cloudflare Access Protected)
     async function purgeEdgeCache() {
-      if (!confirm('Purge all Cloudflare Edge Proxy caches?')) return;
+      if (!confirm('Purge edge cache via authenticated Go API Gateway?')) return;
       try {
-        const res = await fetch('https://fc-edge-proxy.dirzaaulia11.workers.dev/api/purge-cache', { method: 'POST' });
-        alert('Edge cache successfully purged!');
+        const res = await fetch('https://api.fc.dirzaaulia.com/v1/admin/cache/purge', { method: 'POST' });
+        alert(res.ok ? 'Edge cache purge requested!' : `Purge rejected (${res.status})`);
       } catch (e) {
-        alert('Purge request sent.');
+        alert('Purge request failed: ' + e.message);
       }
     }
 
@@ -441,19 +467,32 @@
 
     function renderTodos() {
       const container = document.getElementById('todo-list');
-      container.innerHTML = '';
+      container.replaceChildren();
       let doneCount = 0;
       todos.forEach((t, idx) => {
         if (t.done) doneCount++;
         const div = document.createElement('div');
         div.className = 'flex items-center justify-between p-2 rounded-lg bg-surface-800/60 border border-white/5';
-        div.innerHTML = `
-          <label class="flex items-center gap-2 cursor-pointer flex-1">
-            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo(${idx})" class="rounded border-slate-700 text-brand-500 focus:ring-0">
-            <span class="${t.done ? 'line-through text-slate-500' : 'text-slate-200'}">${t.text}</span>
-          </label>
-          <button onclick="deleteTodo(${idx})" class="text-slate-600 hover:text-rose-400 p-1">×</button>
-        `;
+
+        const label = document.createElement('label');
+        label.className = 'flex items-center gap-2 cursor-pointer flex-1';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = Boolean(t.done);
+        cb.className = 'rounded border-slate-700 text-brand-500 focus:ring-0';
+        cb.addEventListener('change', () => toggleTodo(idx));
+
+        const textSpan = document.createElement('span');
+        textSpan.className = t.done ? 'line-through text-slate-500' : 'text-slate-200';
+        textSpan.textContent = String(t.text || '');
+        label.append(cb, textSpan);
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'text-slate-600 hover:text-rose-400 p-1';
+        delBtn.textContent = '×';
+        delBtn.addEventListener('click', () => deleteTodo(idx));
+
+        div.append(label, delBtn);
         container.appendChild(div);
       });
       document.getElementById('task-counter').innerText = `${doneCount}/${todos.length}`;

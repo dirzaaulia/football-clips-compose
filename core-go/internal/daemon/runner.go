@@ -1,0 +1,100 @@
+package daemon
+
+import (
+	"context"
+	"log/slog"
+	"os"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/dirzaaulia/footballclips/core-go/adapters/aigw"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/discord"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/edge"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/espn"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/postgres"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/websub"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/youtube"
+	"github.com/dirzaaulia/footballclips/core-go/usecases"
+)
+
+// Run boots all daemon services, decoupled schedulers, and HTTP API Gateway until ctx cancels.
+func Run(ctx context.Context, build BuildInfo, logger *slog.Logger) int {
+	dsn := firstNonEmpty(os.Getenv("DATABASE_URL"), os.Getenv("FC_DATABASE_DSN"))
+	if dsn == "" {
+		logger.Error("DATABASE_URL or FC_DATABASE_DSN environment variable is required")
+		return 1
+	}
+	repo, err := postgres.NewRepository(ctx, dsn)
+	if err != nil {
+		logger.Error("Failed to initialize postgres repository", slog.String("err", err.Error()))
+		return 1
+	}
+	defer repo.Close()
+
+	isShadow := os.Getenv("SHADOW_MODE") != "false"
+	logger.Info("[FC_DAEMON] Starting micro-daemon",
+		slog.Bool("shadow_mode", isShadow),
+		slog.String("version", build.Version),
+		slog.String("commit", build.Commit),
+	)
+
+	var hlLock atomic.Bool
+	deps, websubH, discordH := wireDependencies(ctx, repo, isShadow, logger, &hlLock)
+	defer websubH.Close()
+	if discordH != nil {
+		defer discordH.Wait()
+	}
+
+	srv := startGatewayServer(ctx, build.Version, isShadow, deps, websubH, discordH, logger)
+	var wg sync.WaitGroup
+	startSchedulers(ctx, &wg, deps, &hlLock)
+
+	<-ctx.Done()
+	logger.Info("[FC_DAEMON] Shutting down gracefully...")
+	shutCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	_ = srv.Shutdown(shutCtx)
+	wg.Wait()
+	return 0
+}
+
+func wireDependencies(
+	ctx context.Context,
+	repo *postgres.Repository,
+	isShadow bool,
+	logger *slog.Logger,
+	hlLock *atomic.Bool,
+) (*cycleDeps, *websub.Handler, *discord.InteractionsHandler) {
+	fcmClient, fcmData := initFCMClients(repo, logger)
+	espnClient := espn.NewClient()
+	rssClient := youtube.NewRSSClient()
+	taxonomy := youtube.NewTaxonomyRegistry(logger)
+	if err := taxonomy.LoadFromDB(ctx, repo); err != nil {
+		logger.Warn("[TAXONOMY] DB load failed, running on fallback seed", slog.String("err", err.Error()))
+	}
+	taxonomy.StartAutoRefresh(ctx, repo, 15*time.Minute)
+
+	ytClient := youtube.NewClient(os.Getenv("YOUTUBE_API_KEY"), rssClient, taxonomy)
+	aiClient := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))
+	purgeClient := edge.NewPurgeClient(os.Getenv("EDGE_PURGE_URL"))
+	discordClient := discord.NewClient(os.Getenv("DISCORD_BOT_TOKEN"), os.Getenv("DISCORD_CHANNEL_ID"))
+
+	deps := &cycleDeps{
+		repo:      repo,
+		ytClient:  ytClient,
+		purge:     purgeClient,
+		discord:   discordClient,
+		syncUC:    usecases.NewSyncScoresUseCase(espnClient, repo, logger, isShadow).WithFCM(fcmClient),
+		hlUC:      usecases.NewFindHighlightUseCase(ytClient, aiClient, repo, logger, isShadow).WithFCM(fcmClient),
+		standings: usecases.NewSyncStandingsUseCase(espnClient, repo, logger),
+		shortsUC:  usecases.NewIngestShortsUseCase(rssClient, repo, logger).WithProbe(youtube.NewShortsProbe()).WithEnricher(ytClient),
+		editorial: usecases.NewGenerateEditorialArticleUseCase(repo, aiClient, logger),
+		fcmData:   fcmData,
+		logger:    logger,
+	}
+
+	websubH := newWebSubHandler(ctx, deps, hlLock)
+	discordH := discord.NewInteractionsHandler(os.Getenv("DISCORD_PUBLIC_KEY"), discordClient, repo, deps.hlUC, purgeClient, logger)
+	return deps, websubH, discordH
+}

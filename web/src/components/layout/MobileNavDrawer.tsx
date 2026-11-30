@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { X, ChevronRight, Newspaper, Tv, Trophy, Sparkles, SlidersHorizontal, Wrench, ShieldCheck, Mail, Info } from 'lucide-react';
+import { X, ChevronRight, ShieldCheck, Mail, Info } from 'lucide-react';
 
 interface MobileNavDrawerProps {
   isOpen: boolean;

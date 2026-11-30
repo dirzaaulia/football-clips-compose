@@ -108,7 +108,7 @@ fun FixturesLandscapeContent(
                 modifier = Modifier.weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(dates) { dateOption ->
+                items(dates, key = { it.date }) { dateOption ->
                     val isSelected = dateOption.date == selectedDate
                     Surface(
                         onClick = { onDateSelected(dateOption.date) },

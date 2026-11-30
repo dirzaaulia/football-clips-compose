@@ -1,66 +1,30 @@
 package com.dirzaaulia.footballclips.data.local
 
 import android.content.Context
-import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.preferencesDataStore
+import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
+import com.dirzaaulia.footballclips.data.auth.AuthSessionStorage
+import com.dirzaaulia.footballclips.data.telemetry.DeviceTelemetrySync
+import com.google.firebase.messaging.FirebaseMessaging
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import com.google.firebase.messaging.FirebaseMessaging
-import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
-import com.dirzaaulia.footballclips.data.telemetry.DeviceTelemetrySync
-import com.dirzaaulia.footballclips.util.getBuildConfigString
-import com.dirzaaulia.footballclips.util.getBuildConfigLong
-import io.github.jan.supabase.auth.Auth
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.util.UUID
-
-private val Context.dataStore by preferencesDataStore(name = "settings")
 
 actual class PreferenceManager(
     private val context: Context,
     private val deviceTelemetrySync: DeviceTelemetrySync? = null,
-    private val auth: Auth? = null,
+    private val sessionStorage: AuthSessionStorage? = null,
     private val appAnalytics: AppAnalytics? = null,
 ) {
-
-    init {
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                val currentClubs = context.dataStore.data.first()[favoriteClubsKey] ?: emptySet()
-                for (cid in currentClubs) {
-                    FirebaseMessaging.getInstance().subscribeToTopic("club_$cid")
-                }
-                val isDark = context.dataStore.data.first()[darkModeKey] ?: true
-                applySystemNightMode(context, isDark)
-                syncTelemetry(currentClubs)
-            } catch (_: Exception) {
-            }
-        }
-    }
-
-    private val adsRemovedKey = booleanPreferencesKey("is_ads_removed")
-    private val darkModeKey = booleanPreferencesKey("is_dark_mode")
-    private val debugPremiumKey = booleanPreferencesKey("is_debug_premium")
-    private val forceNonPremiumKey = booleanPreferencesKey("is_force_non_premium")
-    private val spoilerFreeModeKey = booleanPreferencesKey("is_spoiler_free_mode")
-    private val spoilerFreeConfiguredKey = booleanPreferencesKey("is_spoiler_free_configured")
-    private val favoriteClubsKey = stringSetPreferencesKey("favorite_clubs")
-    private val deviceIdKey = stringPreferencesKey("telemetry_device_id")
-    private val anonUserIdKey = stringPreferencesKey("telemetry_anon_user_id")
-    private val selectedSeasonKey = intPreferencesKey("selected_season")
-    private val merchandiseEnabledKey = booleanPreferencesKey("is_merchandise_enabled")
-    private val notifyLiveGoalsKey = booleanPreferencesKey("notify_live_goals")
-    private val notifyKickoffWhistleKey = booleanPreferencesKey("notify_kickoff_whistle")
-    private val notifyHighlightsKey = booleanPreferencesKey("notify_highlights")
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _inMemoryDarkMode = MutableStateFlow<Boolean?>(null)
     private val _inMemorySpoilerFree = MutableStateFlow<Boolean?>(null)
@@ -72,214 +36,171 @@ actual class PreferenceManager(
     private val _inMemoryNotifyKickoffWhistle = MutableStateFlow<Boolean?>(null)
     private val _inMemoryNotifyHighlights = MutableStateFlow<Boolean?>(null)
 
-    actual val isAdsRemoved: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[adsRemovedKey] ?: false
-    }
-
-    actual suspend fun setAdsRemoved(removed: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[adsRemovedKey] = removed
+    init {
+        scope.launch {
+            try {
+                val prefs = context.settingsDataStore.data.first()
+                val devId = getOrCreateDeviceId(context)
+                appAnalytics?.setDeviceId(devId)
+                val clubs = prefs[PreferenceKeys.favoriteClubs] ?: emptySet()
+                val isDark = prefs[PreferenceKeys.darkMode] ?: true
+                applySystemNightMode(context, isDark)
+                syncTelemetry(clubs, if (isDark) "dark" else "light")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
         }
     }
 
-    actual val isDarkMode: Flow<Boolean> = combine(
-        context.dataStore.data.map { preferences -> preferences[darkModeKey] ?: true },
-        _inMemoryDarkMode
-    ) { fromDisk, inMem ->
-        inMem ?: fromDisk
-    }
+    actual val isAdsRemoved: Flow<Boolean> = boolPref(PreferenceKeys.adsRemoved, false)
+
+    actual suspend fun setAdsRemoved(removed: Boolean) =
+        writePref { it[PreferenceKeys.adsRemoved] = removed }
+
+    actual val isDarkMode: Flow<Boolean> =
+        combine(boolPref(PreferenceKeys.darkMode, true), _inMemoryDarkMode) { d, m -> m ?: d }
 
     actual suspend fun setDarkMode(isDark: Boolean) {
         _inMemoryDarkMode.value = isDark
-        context.dataStore.edit { preferences ->
-            preferences[darkModeKey] = isDark
-        }
+        writePref { it[PreferenceKeys.darkMode] = isDark }
         applySystemNightMode(context, isDark)
-        val currentClubs = _inMemoryFavoriteClubs.value ?: context.dataStore.data.first()[favoriteClubsKey] ?: emptySet()
-        syncTelemetry(currentClubs, if (isDark) "dark" else "light")
+        val clubs = _inMemoryFavoriteClubs.value
+            ?: context.settingsDataStore.data.first()[PreferenceKeys.favoriteClubs]
+            ?: emptySet()
+        syncTelemetry(clubs, if (isDark) "dark" else "light")
     }
 
-    actual val isDebugPremium: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[debugPremiumKey] ?: false
-    }
+    actual val isDebugPremium: Flow<Boolean> = boolPref(PreferenceKeys.debugPremium, false)
 
-    actual suspend fun setDebugPremium(isPremium: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[debugPremiumKey] = isPremium
-        }
-    }
+    actual suspend fun setDebugPremium(isPremium: Boolean) =
+        writePref { it[PreferenceKeys.debugPremium] = isPremium }
 
-    actual val isForceNonPremium: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[forceNonPremiumKey] ?: false
-    }
+    actual val isForceNonPremium: Flow<Boolean> = boolPref(PreferenceKeys.forceNonPremium, false)
 
-    actual suspend fun setForceNonPremium(isForce: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[forceNonPremiumKey] = isForce
-        }
-    }
+    actual suspend fun setForceNonPremium(isForce: Boolean) =
+        writePref { it[PreferenceKeys.forceNonPremium] = isForce }
 
-    actual val isSpoilerFreeMode: Flow<Boolean> = combine(
-        context.dataStore.data.map { preferences -> preferences[spoilerFreeModeKey] ?: false },
-        _inMemorySpoilerFree
-    ) { fromDisk, inMem ->
-        inMem ?: fromDisk
-    }
+    actual val isSpoilerFreeMode: Flow<Boolean> =
+        combine(boolPref(PreferenceKeys.spoilerFreeMode, false), _inMemorySpoilerFree) { d, m -> m ?: d }
 
     actual suspend fun setSpoilerFreeMode(enabled: Boolean) {
         _inMemorySpoilerFree.value = enabled
-        context.dataStore.edit { preferences ->
-            preferences[spoilerFreeModeKey] = enabled
-        }
+        writePref { it[PreferenceKeys.spoilerFreeMode] = enabled }
     }
 
-    actual val isSpoilerFreeConfigured: Flow<Boolean?> = combine(
-        context.dataStore.data.map { preferences -> preferences[spoilerFreeConfiguredKey] ?: false },
-        _inMemorySpoilerConfigured
-    ) { fromDisk, inMem ->
-        inMem ?: fromDisk
-    }
+    actual val isSpoilerFreeConfigured: Flow<Boolean?> =
+        combine(boolPref(PreferenceKeys.spoilerFreeConfigured, false), _inMemorySpoilerConfigured) { d, m ->
+            m ?: d
+        }
 
     actual suspend fun setSpoilerFreeConfigured(configured: Boolean, isSpoilerFree: Boolean) {
         _inMemorySpoilerConfigured.value = configured
         _inMemorySpoilerFree.value = isSpoilerFree
-        context.dataStore.edit { preferences ->
-            preferences[spoilerFreeConfiguredKey] = configured
-            preferences[spoilerFreeModeKey] = isSpoilerFree
+        writePref {
+            it[PreferenceKeys.spoilerFreeConfigured] = configured
+            it[PreferenceKeys.spoilerFreeMode] = isSpoilerFree
         }
     }
 
     actual val favoriteClubs: Flow<Set<String>> = combine(
-        context.dataStore.data.map { preferences -> preferences[favoriteClubsKey] ?: emptySet() },
-        _inMemoryFavoriteClubs
-    ) { fromDisk, inMem ->
-        inMem ?: fromDisk
-    }
+        context.settingsDataStore.data.map { it[PreferenceKeys.favoriteClubs] ?: emptySet() },
+        _inMemoryFavoriteClubs,
+    ) { d, m -> m ?: d }
 
     actual suspend fun setFavoriteClubs(clubs: Set<String>) {
         _inMemoryFavoriteClubs.value = clubs
-        context.dataStore.edit { preferences ->
-            preferences[favoriteClubsKey] = clubs
-        }
+        writePref { it[PreferenceKeys.favoriteClubs] = clubs }
     }
 
     actual suspend fun toggleFavoriteClub(clubId: String) {
-        val current = _inMemoryFavoriteClubs.value ?: context.dataStore.data.first()[favoriteClubsKey] ?: emptySet()
+        val current = _inMemoryFavoriteClubs.value
+            ?: context.settingsDataStore.data.first()[PreferenceKeys.favoriteClubs]
+            ?: emptySet()
         val isAdding = !current.contains(clubId)
         val updated = if (isAdding) current + clubId else current - clubId
         setFavoriteClubs(updated)
-        try {
-            if (isAdding) {
-                FirebaseMessaging.getInstance().subscribeToTopic("club_$clubId")
-            } else {
-                FirebaseMessaging.getInstance().unsubscribeFromTopic("club_$clubId")
-            }
-        } catch (_: Exception) {
+        runCatching {
+            val fcm = FirebaseMessaging.getInstance()
+            if (isAdding) fcm.subscribeToTopic("club_$clubId") else fcm.unsubscribeFromTopic("club_$clubId")
         }
-        syncTelemetry(updated)
+        val removedId = if (isAdding) null else clubId.toIntOrNull()
+        syncTelemetry(updated, removedClubId = removedId)
     }
 
     actual val selectedSeason: Flow<Int> = combine(
-        context.dataStore.data.map { preferences ->
-            val diskSeason = preferences[selectedSeasonKey] ?: 2026
-            if (diskSeason < 2026) 2026 else diskSeason
-        },
+        context.settingsDataStore.data.map { (it[PreferenceKeys.selectedSeason] ?: 2026).coerceAtLeast(2026) },
         _inMemorySelectedSeason,
-    ) { fromDisk, inMem ->
-        val resolved = inMem ?: fromDisk
-        if (resolved < 2026) 2026 else resolved
-    }
+    ) { d, m -> (m ?: d).coerceAtLeast(2026) }
 
     actual suspend fun setSelectedSeason(season: Int) {
         _inMemorySelectedSeason.value = season
-        try {
-            context.dataStore.edit { preferences ->
-                preferences[selectedSeasonKey] = season
-            }
-        } catch (_: Exception) {
-        }
+        safeWritePref { it[PreferenceKeys.selectedSeason] = season }
     }
 
-    actual val isMerchandiseEnabled: Flow<Boolean> = combine(
-        context.dataStore.data.map { preferences -> preferences[merchandiseEnabledKey] ?: true },
-        _inMemoryMerchandiseEnabled
-    ) { fromDisk, inMem ->
-        inMem ?: fromDisk
-    }
+    actual val isMerchandiseEnabled: Flow<Boolean> =
+        combine(boolPref(PreferenceKeys.merchandiseEnabled, true), _inMemoryMerchandiseEnabled) { d, m ->
+            m ?: d
+        }
 
     actual suspend fun setMerchandiseEnabled(enabled: Boolean) {
         _inMemoryMerchandiseEnabled.value = enabled
-        try {
-            context.dataStore.edit { preferences ->
-                preferences[merchandiseEnabledKey] = enabled
-            }
-        } catch (_: Exception) {
-        }
+        safeWritePref { it[PreferenceKeys.merchandiseEnabled] = enabled }
     }
 
-    actual val notifyLiveGoals: Flow<Boolean> = combine(
-        context.dataStore.data.map { it[notifyLiveGoalsKey] ?: true },
-        _inMemoryNotifyLiveGoals,
-    ) { fromDisk, inMem -> inMem ?: fromDisk }
+    actual val notifyLiveGoals: Flow<Boolean> =
+        combine(boolPref(PreferenceKeys.notifyLiveGoals, true), _inMemoryNotifyLiveGoals) { d, m ->
+            m ?: d
+        }
 
     actual suspend fun setNotifyLiveGoals(enabled: Boolean) {
         _inMemoryNotifyLiveGoals.value = enabled
-        try { context.dataStore.edit { it[notifyLiveGoalsKey] = enabled } } catch (_: Exception) {}
+        safeWritePref { it[PreferenceKeys.notifyLiveGoals] = enabled }
     }
 
-    actual val notifyKickoffWhistle: Flow<Boolean> = combine(
-        context.dataStore.data.map { it[notifyKickoffWhistleKey] ?: true },
-        _inMemoryNotifyKickoffWhistle,
-    ) { fromDisk, inMem -> inMem ?: fromDisk }
+    actual val notifyKickoffWhistle: Flow<Boolean> =
+        combine(boolPref(PreferenceKeys.notifyKickoffWhistle, true), _inMemoryNotifyKickoffWhistle) { d, m ->
+            m ?: d
+        }
 
     actual suspend fun setNotifyKickoffWhistle(enabled: Boolean) {
         _inMemoryNotifyKickoffWhistle.value = enabled
-        try { context.dataStore.edit { it[notifyKickoffWhistleKey] = enabled } } catch (_: Exception) {}
+        safeWritePref { it[PreferenceKeys.notifyKickoffWhistle] = enabled }
     }
 
-    actual val notifyHighlights: Flow<Boolean> = combine(
-        context.dataStore.data.map { it[notifyHighlightsKey] ?: true },
-        _inMemoryNotifyHighlights,
-    ) { fromDisk, inMem -> inMem ?: fromDisk }
+    actual val notifyHighlights: Flow<Boolean> =
+        combine(boolPref(PreferenceKeys.notifyHighlights, true), _inMemoryNotifyHighlights) { d, m ->
+            m ?: d
+        }
 
     actual suspend fun setNotifyHighlights(enabled: Boolean) {
         _inMemoryNotifyHighlights.value = enabled
-        try { context.dataStore.edit { it[notifyHighlightsKey] = enabled } } catch (_: Exception) {}
+        safeWritePref { it[PreferenceKeys.notifyHighlights] = enabled }
     }
 
-    private suspend fun syncTelemetry(clubs: Set<String>, themeMode: String? = null) {
-        if (deviceTelemetrySync == null) return
-        try {
-            val prefs = context.dataStore.data.first()
-            var devId = prefs[deviceIdKey]
-            if (devId.isNullOrBlank()) {
-                devId = UUID.randomUUID().toString()
-                context.dataStore.edit { it[deviceIdKey] = devId }
-            }
-            appAnalytics?.setDeviceId(devId)
-            val userId = auth?.currentUserOrNull()?.id ?: run {
-                var anonId = prefs[anonUserIdKey]
-                if (anonId.isNullOrBlank()) {
-                    anonId = "anon_" + UUID.randomUUID().toString().take(8)
-                    context.dataStore.edit { it[anonUserIdKey] = anonId }
-                }
-                anonId
-            }
-            val clubIds = clubs.mapNotNull { it.toIntOrNull() }
-            val devName = "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}"
-            val appVer = getBuildConfigString("VERSION_NAME", "3.0.1")
-            val verCode = getBuildConfigLong("VERSION_CODE", 89832569L)
-            val currentTheme = themeMode ?: if (_inMemoryDarkMode.value ?: prefs[darkModeKey] != false) "dark" else "light"
-            deviceTelemetrySync.syncDevice(
-                deviceId = devId,
-                userId = userId,
-                clubs = clubIds,
-                deviceName = devName,
-                appVersion = appVer,
-                versionCode = verCode,
-                themeMode = currentTheme,
-            )
-        } catch (_: Exception) {
-        }
+    private fun boolPref(key: Preferences.Key<Boolean>, default: Boolean): Flow<Boolean> =
+        context.settingsDataStore.data.map { it[key] ?: default }
+
+    private suspend fun writePref(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
+        context.settingsDataStore.edit { block(it) }
     }
+
+    private suspend fun safeWritePref(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
+        runCatching { context.settingsDataStore.edit { block(it) } }
+    }
+
+    private suspend fun syncTelemetry(
+        clubs: Set<String>,
+        themeMode: String? = null,
+        removedClubId: Int? = null,
+    ) = dispatchTelemetrySync(
+        context = context,
+        deviceTelemetrySync = deviceTelemetrySync,
+        sessionStorage = sessionStorage,
+        appAnalytics = appAnalytics,
+        clubs = clubs,
+        inMemoryDarkMode = _inMemoryDarkMode.value,
+        themeMode = themeMode,
+        removedClubId = removedClubId,
+    )
 }

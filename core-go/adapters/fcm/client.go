@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -15,25 +16,68 @@ import (
 	"github.com/dirzaaulia/footballclips/core-go/ports"
 )
 
+const defaultFCMBaseURL = "https://fcm.googleapis.com"
+
+type fcmMessageEnvelope struct {
+	Message fcmTopicMessage `json:"message"`
+}
+
+type fcmTopicMessage struct {
+	Topic        string            `json:"topic"`
+	Notification fcmNotification   `json:"notification"`
+	Data         map[string]string `json:"data,omitempty"`
+	Android      fcmAndroidConfig  `json:"android"`
+}
+
+type fcmNotification struct {
+	Title string `json:"title"`
+	Body  string `json:"body"`
+}
+
+type fcmAndroidConfig struct {
+	Priority     string                 `json:"priority"`
+	Notification fcmAndroidNotification `json:"notification"`
+}
+
+type fcmAndroidNotification struct {
+	ChannelID string `json:"channel_id"`
+	Icon      string `json:"icon"`
+	Color     string `json:"color"`
+}
+
+// Client dispatches topic-based push notifications via FCM v1.
 type Client struct {
+	baseURL       string
 	tokenProvider *TokenProvider
 	repo          ports.TelemetryRepository
 	logger        *slog.Logger
 	logRepo       ports.FCMLogRepository
 	httpClient    *http.Client
-	sentKeys      sync.Map
+	dedupMu       sync.Mutex
+	sentKeys      map[string]time.Time
 }
 
+// NewClient constructs a topic push client with bounded deduplication.
 func NewClient(tp *TokenProvider, repo ports.TelemetryRepository, logger *slog.Logger) *Client {
 	if logger == nil {
 		logger = slog.Default()
 	}
 	return &Client{
+		baseURL:       defaultFCMBaseURL,
 		tokenProvider: tp,
 		repo:          repo,
 		logger:        logger,
 		httpClient:    &http.Client{Timeout: 10 * time.Second},
+		sentKeys:      make(map[string]time.Time),
 	}
+}
+
+// WithBaseURL overrides the FCM endpoint (used for hermetic tests).
+func (c *Client) WithBaseURL(baseURL string) *Client {
+	if strings.TrimSpace(baseURL) != "" {
+		c.baseURL = strings.TrimRight(baseURL, "/")
+	}
+	return c
 }
 
 // WithDispatchLog enables persistence of every push attempt.
@@ -42,13 +86,12 @@ func (c *Client) WithDispatchLog(logRepo ports.FCMLogRepository) *Client {
 	return c
 }
 
+// SendTopic sends an alert payload to an FCM topic.
 func (c *Client) SendTopic(ctx context.Context, topic, title, body string, data map[string]string) error {
 	if c.tokenProvider == nil {
 		c.logger.Debug("[FCM] Token provider not configured, skipping send", slog.String("topic", topic))
 		return nil
 	}
-
-	// Pushes must outlive the sync-cycle deadline; use a detached, bounded context.
 	sendCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
 	defer cancel()
 	if c.alreadySent(sendCtx, topic, body, data) {
@@ -59,36 +102,22 @@ func (c *Client) SendTopic(ctx context.Context, topic, title, body string, data 
 	if err != nil {
 		return err
 	}
-
 	c.logger.Info("[FCM] Sent topic alert", slog.String("topic", topic), slog.String("title", title))
 	return nil
 }
 
 func (c *Client) postTopic(ctx context.Context, topic, title, body string, data map[string]string) (int, error) {
-	tok, err := c.tokenProvider.GetAccessToken()
+	tok, err := c.tokenProvider.GetAccessToken(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("get access token: %w", err)
 	}
 
-	url := fmt.Sprintf("https://fcm.googleapis.com/v1/projects/%s/messages:send", c.tokenProvider.ProjectID())
-	payload := map[string]any{
-		"message": map[string]any{
-			"topic":        topic,
-			"notification": map[string]string{"title": title, "body": body},
-			"data":         data,
-			"android": map[string]any{
-				"priority": "high",
-				"notification": map[string]string{
-					"channel_id": "fc_channel_live_scores",
-					"icon":       "ic_notification",
-					"color":      "#00E5FF",
-				},
-			},
-		},
+	endpoint := fmt.Sprintf("%s/v1/projects/%s/messages:send", c.baseURL, c.tokenProvider.ProjectID())
+	b, err := marshalFCMMessage(topic, title, body, data)
+	if err != nil {
+		return 0, fmt.Errorf("marshal fcm payload: %w", err)
 	}
-
-	b, _ := json.Marshal(payload)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(b))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(b))
 	if err != nil {
 		return 0, err
 	}
@@ -102,40 +131,58 @@ func (c *Client) postTopic(ctx context.Context, topic, title, body string, data 
 	defer resp.Body.Close()
 
 	if resp.StatusCode >= 300 {
-		respBytes, _ := io.ReadAll(resp.Body)
+		respBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 		return resp.StatusCode, fmt.Errorf("fcm error status %d: %s", resp.StatusCode, string(respBytes))
 	}
 	return resp.StatusCode, nil
 }
 
+func marshalFCMMessage(topic, title, body string, data map[string]string) ([]byte, error) {
+	return json.Marshal(fcmMessageEnvelope{
+		Message: fcmTopicMessage{
+			Topic:        topic,
+			Notification: fcmNotification{Title: title, Body: body},
+			Data:         data,
+			Android: fcmAndroidConfig{
+				Priority: "high",
+				Notification: fcmAndroidNotification{
+					ChannelID: "fc_channel_live_scores",
+					Icon:      "ic_notification",
+					Color:     "#00E5FF",
+				},
+			},
+		},
+	})
+}
+
+func (c *Client) claimDedupKey(key string) bool {
+	now := time.Now()
+	c.dedupMu.Lock()
+	defer c.dedupMu.Unlock()
+	if len(c.sentKeys) > 1000 {
+		for k, exp := range c.sentKeys {
+			if now.After(exp) {
+				delete(c.sentKeys, k)
+			}
+		}
+	}
+	if exp, exists := c.sentKeys[key]; exists && now.Before(exp) {
+		return false
+	}
+	c.sentKeys[key] = now.Add(24 * time.Hour)
+	return true
+}
+
+// NotifyMatchEvent broadcasts kickoff, goal score updates, and fulltime notifications.
 func (c *Client) NotifyMatchEvent(ctx context.Context, match domain.Match, eventType string, homeClubID, awayClubID int) error {
-	dedupKey := fmt.Sprintf("%s:%d:%s", eventType, match.ID, match.Status)
-	if _, loaded := c.sentKeys.LoadOrStore(dedupKey, true); loaded {
+	hScore, aScore := scoreInt(match.HomeScore), scoreInt(match.AwayScore)
+	dedupKey := fmt.Sprintf("%s:%d:%s:%d-%d", eventType, match.ID, match.Status, hScore, aScore)
+	if !c.claimDedupKey(dedupKey) {
 		return nil
 	}
 
 	title := fmt.Sprintf("%s vs %s", match.HomeTeamName, match.AwayTeamName)
-	var body string
-	hScore := 0
-	aScore := 0
-	if match.HomeScore != nil {
-		hScore = *match.HomeScore
-	}
-	if match.AwayScore != nil {
-		aScore = *match.AwayScore
-	}
-
-	switch eventType {
-	case "kickoff":
-		body = "Kickoff! The match is underway."
-	case "score":
-		body = fmt.Sprintf("Score update: %d - %d", hScore, aScore)
-	case "fulltime":
-		body = fmt.Sprintf("Full Time: %d - %d", hScore, aScore)
-	default:
-		body = fmt.Sprintf("Match update: %s", match.Status)
-	}
-
+	body := buildMatchEventBody(eventType, match.Status, hScore, aScore)
 	data := map[string]string{
 		"match_id":   fmt.Sprintf("%d", match.ID),
 		"event_type": eventType,
@@ -147,31 +194,21 @@ func (c *Client) NotifyMatchEvent(ctx context.Context, match domain.Match, event
 		"away_id":    fmt.Sprintf("%d", awayClubID),
 		"score":      fmt.Sprintf("%d - %d", hScore, aScore),
 	}
-
-	var topics []string
-	if homeClubID > 0 {
-		topics = append(topics, fmt.Sprintf("club_%d", homeClubID))
-	}
-	if awayClubID > 0 {
-		topics = append(topics, fmt.Sprintf("club_%d", awayClubID))
-	}
-	topics = append(topics, fmt.Sprintf("match_%d", match.ID))
-
-	for _, topic := range topics {
+	for _, topic := range buildMatchTopics(match.ID, homeClubID, awayClubID) {
 		_ = c.SendTopic(ctx, topic, title, body, data)
 	}
 	return nil
 }
 
+// NotifyHighlightLinked broadcasts when an official highlight video is linked.
 func (c *Client) NotifyHighlightLinked(ctx context.Context, match domain.Match, videoID, title string, homeClubID, awayClubID int) error {
 	dedupKey := fmt.Sprintf("hl:%d:%s", match.ID, videoID)
-	if _, loaded := c.sentKeys.LoadOrStore(dedupKey, true); loaded {
+	if !c.claimDedupKey(dedupKey) {
 		return nil
 	}
 
 	notifTitle := fmt.Sprintf("Official Highlights: %s vs %s", match.HomeTeamName, match.AwayTeamName)
 	body := fmt.Sprintf("Highlights ready: %s", title)
-
 	data := map[string]string{
 		"match_id":         fmt.Sprintf("%d", match.ID),
 		"event_type":       "highlight",
@@ -183,7 +220,33 @@ func (c *Client) NotifyHighlightLinked(ctx context.Context, match domain.Match, 
 		"home_id":          fmt.Sprintf("%d", homeClubID),
 		"away_id":          fmt.Sprintf("%d", awayClubID),
 	}
+	for _, topic := range buildMatchTopics(match.ID, homeClubID, awayClubID) {
+		_ = c.SendTopic(ctx, topic, notifTitle, body, data)
+	}
+	return nil
+}
 
+func scoreInt(v *int) int {
+	if v == nil {
+		return 0
+	}
+	return *v
+}
+
+func buildMatchEventBody(eventType, status string, hScore, aScore int) string {
+	switch eventType {
+	case "kickoff":
+		return "Kickoff! The match is underway."
+	case "score":
+		return fmt.Sprintf("Score update: %d - %d", hScore, aScore)
+	case "fulltime":
+		return fmt.Sprintf("Full Time: %d - %d", hScore, aScore)
+	default:
+		return fmt.Sprintf("Match update: %s", status)
+	}
+}
+
+func buildMatchTopics(matchID int64, homeClubID, awayClubID int) []string {
 	var topics []string
 	if homeClubID > 0 {
 		topics = append(topics, fmt.Sprintf("club_%d", homeClubID))
@@ -191,10 +254,5 @@ func (c *Client) NotifyHighlightLinked(ctx context.Context, match domain.Match, 
 	if awayClubID > 0 {
 		topics = append(topics, fmt.Sprintf("club_%d", awayClubID))
 	}
-	topics = append(topics, fmt.Sprintf("match_%d", match.ID))
-
-	for _, topic := range topics {
-		_ = c.SendTopic(ctx, topic, notifTitle, body, data)
-	}
-	return nil
+	return append(topics, fmt.Sprintf("match_%d", matchID))
 }

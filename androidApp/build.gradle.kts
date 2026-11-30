@@ -47,6 +47,24 @@ val targetPriority = providers.gradleProperty("updatePriority").orNull?.toIntOrN
     ?: System.getenv("UPDATE_PRIORITY")?.toIntOrNull()
     ?: 0
 
+val rawUserFraction = (providers.gradleProperty("userFraction").orNull
+    ?: System.getenv("USER_FRACTION"))?.toDoubleOrNull()
+
+val requestedReleaseStatus = (providers.gradleProperty("releaseStatus").orNull
+    ?: System.getenv("RELEASE_STATUS"))?.uppercase()
+
+val resolvedReleaseStatus = when (requestedReleaseStatus) {
+    "IN_PROGRESS" -> com.github.triplet.gradle.androidpublisher.ReleaseStatus.IN_PROGRESS
+    "DRAFT" -> com.github.triplet.gradle.androidpublisher.ReleaseStatus.DRAFT
+    "HALTED" -> com.github.triplet.gradle.androidpublisher.ReleaseStatus.HALTED
+    "COMPLETED" -> com.github.triplet.gradle.androidpublisher.ReleaseStatus.COMPLETED
+    else -> if (rawUserFraction != null && rawUserFraction < 1.0) {
+        com.github.triplet.gradle.androidpublisher.ReleaseStatus.IN_PROGRESS
+    } else {
+        com.github.triplet.gradle.androidpublisher.ReleaseStatus.COMPLETED
+    }
+}
+
 play {
     val playKeyPath = localProperties.getProperty("PLAY_SERVICE_ACCOUNT")
         ?: System.getenv("PLAY_SERVICE_ACCOUNT")
@@ -58,8 +76,34 @@ play {
     defaultToAppBundles.set(true)
     track.set(targetTrack)
     updatePriority.set(targetPriority)
-    releaseStatus.set(com.github.triplet.gradle.androidpublisher.ReleaseStatus.COMPLETED)
+    releaseStatus.set(resolvedReleaseStatus)
+    if (resolvedReleaseStatus == com.github.triplet.gradle.androidpublisher.ReleaseStatus.IN_PROGRESS) {
+        userFraction.set(rawUserFraction ?: 0.1)
+    }
 }
+
+val keystorePath = localProperties.getProperty("KEYSTORE_FILE")
+    ?: providers.gradleProperty("KEYSTORE_FILE").orNull
+    ?: System.getenv("KEYSTORE_FILE")
+    ?: ""
+val resolvedKeystoreFile = if (keystorePath.isNotBlank()) file(keystorePath) else null
+val releaseStorePass = localProperties.getProperty("KEYSTORE_PASSWORD")
+    ?: providers.gradleProperty("KEYSTORE_PASSWORD").orNull
+    ?: System.getenv("KEYSTORE_PASSWORD")
+    ?: ""
+val releaseAlias = localProperties.getProperty("KEY_ALIAS")
+    ?: providers.gradleProperty("KEY_ALIAS").orNull
+    ?: System.getenv("KEY_ALIAS")
+    ?: ""
+val releaseKeyPass = localProperties.getProperty("KEY_PASSWORD")
+    ?: providers.gradleProperty("KEY_PASSWORD").orNull
+    ?: System.getenv("KEY_PASSWORD")
+    ?: ""
+val hasReleaseKeystore =
+    resolvedKeystoreFile?.exists() == true &&
+        releaseStorePass.isNotEmpty() &&
+        releaseAlias.isNotEmpty() &&
+        releaseKeyPass.isNotEmpty()
 
 android {
     namespace = "com.dirzaaulia.footballclips"
@@ -86,14 +130,14 @@ android {
         manifestPlaceholders["admobAppId"] = getSecret("ADMOB_APP_ID")
 
         buildConfigField("String", "REVENUECAT_API_KEY", "\"${getSecret("REVENUECAT_API_KEY")}\"")
-        buildConfigField("String", "SUPABASE_URL", "\"${getSecret("SUPABASE_URL")}\"")
-        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${getSecret("SUPABASE_ANON_KEY")}\"")
+        buildConfigField("String", "DATABASE_URL", "\"${getSecret("DATABASE_URL", "https://edge.fc.dirzaaulia.com")}\"")
+        buildConfigField("String", "API_GATEWAY_URL", "\"${getSecret("API_GATEWAY_URL", "https://api.fc.dirzaaulia.com")}\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${getSecret("GOOGLE_WEB_CLIENT_ID")}\"")
         buildConfigField("String", "ADMOB_APP_ID", "\"${getSecret("ADMOB_APP_ID")}\"")
         buildConfigField("String", "ADMOB_BANNER_ID", "\"${getSecret("ADMOB_BANNER_ID")}\"")
-        buildConfigField("String", "ADMOB_NATIVE_ID", "\"${getSecret("ADMOB_NATIVE_ID", "ca-app-pub-6717632447198427/5222531302")}\"")
+        buildConfigField("String", "ADMOB_NATIVE_ID", "\"${getSecret("ADMOB_NATIVE_ID")}\"")
         buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"${getSecret("ADMOB_INTERSTITIAL_ID")}\"")
-        buildConfigField("String", "ADMOB_APP_OPEN_ID", "\"${getSecret("ADMOB_APP_OPEN_ID", "ca-app-pub-6717632447198427/4453915473")}\"")
+        buildConfigField("String", "ADMOB_APP_OPEN_ID", "\"${getSecret("ADMOB_APP_OPEN_ID")}\"")
         buildConfigField("String", "RELEASE_TRACK", "\"${targetTrack.lowercase()}\"")
         buildConfigField("String", "VERSION_NAME", "\"$versionName\"")
         androidResources {
@@ -112,46 +156,25 @@ android {
                 "META-INF/**/*.kotlin_module",
                 "META-INF/*:*",
                 "META-INF/**/*:*",
-                "META-INF/io.github.jan-tennert.supabase:supabase-kt.kotlin_module",
                 "**/attach_hotspot_windows.dll",
             )
         }
     }
 
     signingConfigs {
-        create("release") {
-            val keystorePath = localProperties.getProperty("KEYSTORE_FILE")
-                ?: providers.gradleProperty("KEYSTORE_FILE").orNull 
-                ?: System.getenv("KEYSTORE_FILE") 
-                ?: ""
-            val keystoreFile = file(keystorePath)
-            val storePass = localProperties.getProperty("KEYSTORE_PASSWORD")
-                ?: providers.gradleProperty("KEYSTORE_PASSWORD").orNull 
-                ?: System.getenv("KEYSTORE_PASSWORD") 
-                ?: ""
-            val alias = localProperties.getProperty("KEY_ALIAS")
-                ?: providers.gradleProperty("KEY_ALIAS").orNull 
-                ?: System.getenv("KEY_ALIAS") 
-                ?: ""
-            val keyPass = localProperties.getProperty("KEY_PASSWORD")
-                ?: providers.gradleProperty("KEY_PASSWORD").orNull 
-                ?: System.getenv("KEY_PASSWORD") 
-                ?: ""
-
-            if (keystoreFile.exists() && storePass.isNotEmpty()) {
-                storeFile = keystoreFile
-                storePassword = storePass
-                keyAlias = alias
-                keyPassword = keyPass
-            } else {
-                initWith(getByName("debug"))
+        if (hasReleaseKeystore) {
+            create("release") {
+                storeFile = resolvedKeystoreFile
+                storePassword = releaseStorePass
+                keyAlias = releaseAlias
+                keyPassword = releaseKeyPass
             }
         }
     }
 
     buildTypes {
         getByName("debug") {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName("debug")
         }
         getByName("release") {
             isMinifyEnabled = true
@@ -160,7 +183,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "src/main/keepRules/rules.keep",
             )
-            signingConfig = signingConfigs.getByName("release")
+            if (hasReleaseKeystore) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
@@ -188,7 +213,6 @@ dependencies {
     implementation(libs.koin.core)
     implementation(libs.koin.android)
     implementation(libs.revenuecat.sdk)
-    implementation(libs.supabase.auth)
     implementation(project.dependencies.platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.analytics)
@@ -206,4 +230,31 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.uiautomator)
     androidTestImplementation(libs.compose.ui.test.junit4)
+}
+
+abstract class RequireReleaseKeystoreAction @javax.inject.Inject constructor() : Action<Task> {
+    @get:Input
+    abstract val configured: Property<Boolean>
+
+    override fun execute(task: Task) {
+        if (!configured.get()) {
+            throw GradleException(
+                "Missing release keystore configuration. Provide KEYSTORE_FILE, KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD.",
+            )
+        }
+    }
+}
+
+val releaseKeystoreReady = hasReleaseKeystore
+tasks.configureEach {
+    val isReleasePackagingTask = name == "packageRelease" ||
+        name == "assembleRelease" ||
+        name.startsWith("bundleRelease") ||
+        name.startsWith("publishRelease") ||
+        name.startsWith("signRelease")
+    if (isReleasePackagingTask) {
+        val guard = objects.newInstance(RequireReleaseKeystoreAction::class.java)
+        guard.configured.set(releaseKeystoreReady)
+        doFirst(guard)
+    }
 }

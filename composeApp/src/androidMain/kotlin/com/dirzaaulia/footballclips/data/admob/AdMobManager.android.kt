@@ -5,7 +5,8 @@ import android.content.Context
 import android.util.Log
 import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
 import com.dirzaaulia.footballclips.util.ActivityHolder
-import com.dirzaaulia.footballclips.util.getBuildConfigString
+import com.dirzaaulia.footballclips.data.constants.AdConfiguration
+import com.dirzaaulia.footballclips.util.AppBuildConfigHolder
 import com.dirzaaulia.footballclips.util.isDebugBuild
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
@@ -43,11 +44,12 @@ actual class AdMobManager(
         if (System.currentTimeMillis() < interstitialCooldownUntilMs) return
         AdMobInitializer.runWhenInitialized(context) {
             val interstitialId = if (isDebugBuild) {
-                "ca-app-pub-3940256099942544/1033173712"
+                AdConfiguration.TEST_INTERSTITIAL_AD_UNIT_ID
             } else {
-                getBuildConfigString("ADMOB_INTERSTITIAL_ID", "ca-app-pub-6717632447198427/9984137502")
+                AppBuildConfigHolder.current.admobInterstitialId
             }
-            Log.d(TAG_INTERSTITIAL, "🔄 LOADING INTERSTITIAL AD (Unit ID: $interstitialId)")
+            if (interstitialId.isBlank()) return@runWhenInitialized
+            Log.d(TAG_INTERSTITIAL, "LOADING INTERSTITIAL AD (Unit ID: $interstitialId)")
             val adRequest = AdRequest.Builder(interstitialId).build()
             InterstitialAd.load(
                 adRequest,
@@ -56,7 +58,7 @@ actual class AdMobManager(
                         interstitialAd = ad
                         interstitialCooldownUntilMs = 0L
                         AdMobDiagnostics.recordInterstitialState("Ready")
-                        Log.d(TAG_INTERSTITIAL, "🟢 INTERSTITIAL LOADED SUCCESSFULLY")
+                        Log.d(TAG_INTERSTITIAL, "INTERSTITIAL LOADED SUCCESSFULLY")
                     }
 
                     override fun onAdFailedToLoad(adError: LoadAdError) {
@@ -72,12 +74,11 @@ actual class AdMobManager(
 
     private fun preloadNativeAd() {
         val nativeAdUnitId = if (isDebugBuild) {
-            "ca-app-pub-3940256099942544/2247696110"
+            AdConfiguration.TEST_NATIVE_AD_UNIT_ID
         } else {
-            getBuildConfigString("ADMOB_NATIVE_ID", "ca-app-pub-6717632447198427/5222531302").ifEmpty {
-                "ca-app-pub-6717632447198427/5222531302"
-            }
+            AppBuildConfigHolder.current.admobNativeId
         }
+        if (nativeAdUnitId.isBlank()) return
         NativeAdCache.preloadAd(context.applicationContext, nativeAdUnitId)
     }
 
@@ -86,7 +87,7 @@ actual class AdMobManager(
         if (activity != null) {
             showInterstitial(activity, onAdDismissed)
         } else {
-            Log.w(TAG_INTERSTITIAL, "⚠️ SHOW CANCELLED: No current Activity available")
+            Log.w(TAG_INTERSTITIAL, "SHOW CANCELLED: No current Activity available")
             onAdDismissed()
         }
     }
@@ -96,12 +97,12 @@ actual class AdMobManager(
         val cooldownPassed = currentTime - lastInterstitialTime >= interstitialCooldown
         val canShowAd = interstitialAd != null && cooldownPassed
 
-        Log.d(TAG_INTERSTITIAL, "📊 SHOW REQUEST: Ad Available = ${interstitialAd != null}, Cooldown Passed = $cooldownPassed (${(currentTime - lastInterstitialTime) / 1000}s / ${interstitialCooldown / 1000}s)")
+        Log.d(TAG_INTERSTITIAL, "SHOW REQUEST: Ad Available = ${interstitialAd != null}, Cooldown Passed = $cooldownPassed (${(currentTime - lastInterstitialTime) / 1000}s / ${interstitialCooldown / 1000}s)")
 
         if (canShowAd) {
             interstitialAd?.adEventCallback = object : InterstitialAdEventCallback {
                 override fun onAdDismissedFullScreenContent() {
-                    Log.d(TAG_INTERSTITIAL, "🚪 INTERSTITIAL DISMISSED")
+                    Log.d(TAG_INTERSTITIAL, "INTERSTITIAL DISMISSED")
                     interstitialAd = null
                     lastInterstitialTime = System.currentTimeMillis()
                     loadInterstitial()
@@ -109,7 +110,7 @@ actual class AdMobManager(
                 }
 
                 override fun onAdFailedToShowFullScreenContent(fullScreenContentError: FullScreenContentError) {
-                    Log.e(TAG_INTERSTITIAL, "🔴 INTERSTITIAL SHOW FAILED: ${fullScreenContentError.message} (Code: ${fullScreenContentError.code})")
+                    Log.e(TAG_INTERSTITIAL, "INTERSTITIAL SHOW FAILED: ${fullScreenContentError.message} (Code: ${fullScreenContentError.code})")
                     interstitialAd = null
                     loadInterstitial()
                     onAdDismissed()
@@ -119,7 +120,7 @@ actual class AdMobManager(
             AdMobDiagnostics.recordInterstitialState("Shown", shown = true)
         } else {
             if (interstitialAd == null) {
-                Log.d(TAG_INTERSTITIAL, "ℹ️ INTERSTITIAL NOT READY: Fetching new ad for next time")
+                Log.d(TAG_INTERSTITIAL, "INTERSTITIAL NOT READY: Fetching new ad for next time")
                 loadInterstitial()
             } else if (!cooldownPassed) {
                 Log.d(TAG_INTERSTITIAL, "⏳ COOLDOWN ACTIVE: Skipping ad display until cooldown expires")
@@ -135,16 +136,16 @@ actual class AdMobManager(
     actual fun openAdInspector() {
         AdMobInitializer.runWhenInitialized(context) {
             try {
-                Log.d(TAG_INTERSTITIAL, "🔍 OPENING AD INSPECTOR")
+                Log.d(TAG_INTERSTITIAL, "OPENING AD INSPECTOR")
                 MobileAds.openAdInspector { adInspectorError ->
                     if (adInspectorError != null) {
-                        Log.e(TAG_INTERSTITIAL, "🔴 AD INSPECTOR ERROR: ${adInspectorError.message} (Code: ${adInspectorError.code})")
+                        Log.e(TAG_INTERSTITIAL, "AD INSPECTOR ERROR: ${adInspectorError.message} (Code: ${adInspectorError.code})")
                     } else {
-                        Log.d(TAG_INTERSTITIAL, "🟢 AD INSPECTOR CLOSED")
+                        Log.d(TAG_INTERSTITIAL, "AD INSPECTOR CLOSED")
                     }
                 }
             } catch (t: Throwable) {
-                Log.e(TAG_INTERSTITIAL, "💥 AD INSPECTOR EXCEPTION: ${t.message}", t)
+                Log.e(TAG_INTERSTITIAL, "AD INSPECTOR EXCEPTION: ${t.message}", t)
             }
         }
     }

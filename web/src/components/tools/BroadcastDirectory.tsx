@@ -41,17 +41,9 @@ const COMP_NAMES: Record<string, string> = {
   PPL: 'Liga Portugal',
 };
 
-function getCountryFlag(code: string): string {
-  if (!code || code.length !== 2) return '🌐';
-  try {
-    const codePoints = code
-      .toUpperCase()
-      .split('')
-      .map((c) => 127397 + c.charCodeAt(0));
-    return String.fromCodePoint(...codePoints);
-  } catch {
-    return '🌐';
-  }
+function getCountryCodeBadge(code: string): string {
+  const clean = (code || '').trim().toUpperCase();
+  return clean.length === 2 ? clean : 'GLB';
 }
 
 export default function BroadcastDirectory() {
@@ -83,7 +75,7 @@ export default function BroadcastDirectory() {
     return Object.entries(directory).map(([code, data]) => ({
       code,
       name: data.name || code,
-      flag: getCountryFlag(code),
+      flag: getCountryCodeBadge(code),
       rightsCount: Object.keys(data.rights || {}).length,
     })).sort((a, b) => a.name.localeCompare(b.name));
   }, [directory]);
@@ -96,7 +88,10 @@ export default function BroadcastDirectory() {
     );
   }, [countryList, searchQuery]);
 
-  const activeCountry = directory[selectedCode] || directory['US'] || { name: 'Global', rights: {} };
+  const activeCountry = useMemo(
+    () => directory[selectedCode] || directory['US'] || { name: 'Global', rights: {} },
+    [directory, selectedCode],
+  );
   const rightsList = useMemo(() => {
     return Object.entries(activeCountry.rights || {}).map(([compId, r]) => ({
       compId,

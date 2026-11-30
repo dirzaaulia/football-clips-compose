@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
 import { Maximize2, X, Eye, EyeOff, Tv } from 'lucide-react';
 import { useVideoPlayer } from '@/hooks/useVideoPlayer';
 import { useSpoilerFree } from '@/hooks/useSpoilerFree';

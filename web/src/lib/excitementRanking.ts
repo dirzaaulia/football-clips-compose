@@ -43,29 +43,29 @@ export function calculateExcitementRank(
   const goalDiff = hasScores ? Math.abs((homeScore ?? 0) - (awayScore ?? 0)) : 99;
 
   let score = 0;
-  let tag = '🔥 Must-Watch';
+  let tag = 'Must-Watch';
 
   if (isClashOfTitans) {
     score += 65;
-    tag = '👑 Clash of Titans';
+    tag = 'Clash of Titans';
   } else if (isBigMatch) {
     score += 40;
-    tag = '🌟 Heavyweight Duel';
+    tag = 'Heavyweight Duel';
   }
 
   if (totalGoals >= 5) {
     score += 50;
-    tag = isSpoilerFree ? '🔥 Goal Fest' : `🔥 Goal Fest • ${totalGoals} Goals`;
+    tag = isSpoilerFree ? 'Goal Fest' : `Goal Fest • ${totalGoals} Goals`;
   } else if (totalGoals === 4) {
     score += 35;
-    tag = isSpoilerFree ? '⚡ High-Scoring Thriller' : '⚡ 4-Goal Thriller';
+    tag = isSpoilerFree ? 'High-Scoring Thriller' : '4-Goal Thriller';
   } else if (totalGoals === 3) {
     score += 20;
   }
 
   if (hasScores && goalDiff <= 1 && totalGoals >= 3) {
     score += 15;
-    if (tag === '🔥 Must-Watch') tag = '⚡ Dramatic Decider';
+    if (tag === 'Must-Watch') tag = 'Dramatic Decider';
   }
 
   return { match, score, tag };
@@ -76,6 +76,7 @@ export function arrangeExcitementSlides(
   isPro = false,
   isSpoilerFree = false
 ): ExcitementSlide[] {
+  void isPro;
   const valid = matches.filter((m) => !!m.highlight_video_id || !!m.external_video_id);
   const pool = valid.length > 0 ? valid : matches;
   if (pool.length === 0) return [];

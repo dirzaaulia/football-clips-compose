@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"regexp"
-	"strconv"
 	"strings"
 	"time"
 
@@ -45,17 +43,8 @@ type liveVideoMeta struct {
 	WatchabilityPct float64
 }
 
-var durRx = regexp.MustCompile(`PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?`)
-
 func parseDur(iso string) int {
-	m := durRx.FindStringSubmatch(iso)
-	if len(m) == 0 {
-		return 0
-	}
-	h, _ := strconv.Atoi(m[1])
-	min, _ := strconv.Atoi(m[2])
-	s, _ := strconv.Atoi(m[3])
-	return h*3600 + min*60 + s
+	return youtube.ParseISODuration(iso)
 }
 
 func (r *auditRunner) Run(ctx context.Context) error {

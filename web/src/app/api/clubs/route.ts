@@ -1,32 +1,33 @@
 import { NextResponse } from 'next/server';
+import { POSTGREST_URL } from '@/lib/site-config';
 
-export const revalidate = 3600; // 1 hour edge cache
+export const dynamic = 'force-static';
+
+interface SupportedClubDto {
+  id: string;
+  name: string;
+  short_name?: string;
+  competition_code: string;
+  competition_name: string;
+  crest_url?: string;
+  team_id?: number;
+  aliases?: string[];
+}
 
 export async function GET() {
   try {
-    const edgeUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://edge.fc.dirzaaulia.com';
-    const cleanUrl = edgeUrl.replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '');
-    const res = await fetch(`${cleanUrl}/rest/v1/supported_clubs?is_active=eq.true&order=name.asc`, {
-      next: { revalidate: 3600 },
-      headers: {
-        'Accept': 'application/json',
-      },
-    });
+    const res = await fetch(
+      `${POSTGREST_URL}/rest/v1/supported_clubs?is_active=eq.true&order=name.asc`,
+      { headers: { Accept: 'application/json' } },
+    );
 
     if (res.ok) {
-      const data = await res.json();
+      const data = (await res.json()) as SupportedClubDto[];
       if (Array.isArray(data) && data.length > 0) {
-        const mapped = data.map((dto: {
-          id: string;
-          name: string;
-          short_name?: string;
-          competition_code: string;
-          competition_name: string;
-          crest_url?: string;
-          team_id?: number;
-          aliases?: string[];
-        }) => {
-          const crest = dto.crest_url || (dto.team_id ? `https://a.espncdn.com/i/teamlogos/soccer/500/${dto.team_id}.png` : '');
+        const mapped = data.map((dto) => {
+          const crest =
+            dto.crest_url ||
+            (dto.team_id ? `https://a.espncdn.com/i/teamlogos/soccer/500/${dto.team_id}.png` : '');
           const short = dto.short_name || dto.name.slice(0, 15);
           return {
             id: dto.id,

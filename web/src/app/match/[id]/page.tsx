@@ -56,7 +56,7 @@ export async function generateStaticParams() {
       .select('id')
       .not('highlight_video_id', 'is', null)
       .order('utc_date', { ascending: false })
-      .limit(100);
+      .limit(12);
     if (data && data.length > 0) {
       return data.map((m) => ({ id: String(m.id) }));
     }

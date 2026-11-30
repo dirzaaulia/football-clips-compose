@@ -25,7 +25,7 @@ The official web platform for **Football Highlights & Clips**, built with **Next
   - Adheres to best practices: No cold-start permission popups; prompt triggers naturally only when a user stars a club.
 - **Google AdSense Monetization**: Clean, policy-compliant display ad integration.
 - **SEO & Articles Knowledge Hub**: Editorial articles (`/articles`), tournament insights, and official policy pages (`/privacy`, `/terms`, `/contact`).
-- **Telemetry Integration**: Seamless routing to the Kotlin/Wasm Telemetry & Observability dashboard at `/telemetry`.
+- **Telemetry Integration**: Dedicated Next.js Telemetry & Observability dashboard at `/telemetry` backed by authenticated Go API Gateway endpoints.
 
 ---
 
@@ -54,9 +54,10 @@ web/
 │   │   └── layout/              # Navbar, footer, and navigation sheets
 │   ├── lib/                     # Utilities & API clients
 │   │   ├── firebase/            # Firebase client & FCM messaging setup
-│   │   └── supabase/            # Supabase Postgrest client & queries
+│   │   ├── database.ts          # Read-only PostgreSQL 16 PostgREST client
+│   │   └── api-gateway.ts       # Go API Gateway client (auth, follows, analytics)
 │   └── types/                   # TypeScript interfaces (Match, Highlight, Club)
-├── next.config.ts               # Next.js configuration (static export, headers)
+├── next.config.ts               # Next.js configuration (static export)
 └── package.json                 # Dependencies & scripts
 ```
 
@@ -67,8 +68,9 @@ web/
 Create a `.env.local` file in the `web/` directory with the following variables:
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+NEXT_PUBLIC_SITE_URL=https://fc.dirzaaulia.com
+NEXT_PUBLIC_DATABASE_URL=https://edge.fc.dirzaaulia.com
+NEXT_PUBLIC_API_GATEWAY_URL=https://api.fc.dirzaaulia.com
 NEXT_PUBLIC_FIREBASE_API_KEY=your-firebase-api-key
 NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=highlightdata.firebaseapp.com
 NEXT_PUBLIC_FIREBASE_PROJECT_ID=highlightdata

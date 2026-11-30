@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { LeaguePlayerLeader } from '@/lib/free-stats';
-import { Target, Sparkles } from 'lucide-react';
+import { Target } from 'lucide-react';
 
 interface PlayerRadarSpiderChartProps {
   playerA: LeaguePlayerLeader;

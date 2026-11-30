@@ -18,29 +18,27 @@ export default function MatchTitleRaceCard({
   homeName,
   awayName,
 }: MatchTitleRaceCardProps) {
-  const [standings, setStandings] = useState<StandingRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const targetComp = competitionId || 'PL';
+  const [loadedFor, setLoadedFor] = useState<{ comp: string; data: StandingRecord[] } | null>(null);
+  const loading = loadedFor?.comp !== targetComp;
+  const standings = loadedFor?.comp === targetComp ? loadedFor.data : [];
 
   useEffect(() => {
     let isMounted = true;
-    const targetComp = competitionId || 'PL';
-    setLoading(true);
 
     getStandingsByCompetition(targetComp).then((data) => {
       if (isMounted) {
-        if (data && data.length > 0) {
-          setStandings(data.slice(0, 4));
-        } else {
-          setStandings([]);
-        }
-        setLoading(false);
+        setLoadedFor({
+          comp: targetComp,
+          data: data && data.length > 0 ? data.slice(0, 4) : [],
+        });
       }
     });
 
     return () => {
       isMounted = false;
     };
-  }, [competitionId]);
+  }, [targetComp]);
 
   if (!loading && standings.length === 0) {
     return null;

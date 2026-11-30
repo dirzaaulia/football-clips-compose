@@ -7,7 +7,6 @@ import { useCompetitions } from '@/hooks/useCompetitions';
 import { isMatchForFavoriteClubs, useSupportedClubs } from '@/hooks/useSupportedClubs';
 import { useInfiniteHighlights } from '@/hooks/useCatalogHighlights';
 import { useMyClubs } from '@/hooks/useMyClubs';
-import { useSpoilerFree } from '@/hooks/useSpoilerFree';
 import HeroBillboard from '@/components/hero/HeroBillboard';
 import LeagueFilterSubBar from '@/components/layout/LeagueFilterSubBar';
 import FeedLoadingSkeleton from '@/components/feed/FeedLoadingSkeleton';
@@ -38,7 +37,6 @@ export default function HomeInteractiveFeed({
   const [feedTab, setFeedTab] = useState<'highlights' | 'editorial'>('highlights');
   const { selectedSeason } = useSeason();
   const { playVideo, closePlayer, isSideSheetOpen, activeMatch } = useVideoPlayer();
-  const { isSpoilerFree } = useSpoilerFree();
   const [selectedComp, setSelectedComp] = useState('ALL');
   const [isMyClubsActive, setIsMyClubsActive] = useState(false);
   const [isMyClubsModalOpen, setIsMyClubsModalOpen] = useState(false);
@@ -48,7 +46,7 @@ export default function HomeInteractiveFeed({
   const [isMountEntrance, setIsMountEntrance] = useState(true);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCountries, setSelectedCountries] = useState<string[]>([]);
+  const [selectedCountries] = useState<string[]>([]);
   const [selectedLeagues, setSelectedLeagues] = useState<string[]>([]);
   const { favoriteClubs, favoriteCount } = useMyClubs();
   const { isMerchandiseEnabled } = useMerchandisePreference();
@@ -57,11 +55,15 @@ export default function HomeInteractiveFeed({
   useEffect(() => {
     trackSessionStart();
     trackScreenView('Home');
-    if (typeof window !== 'undefined' && !localStorage.getItem('is_spoiler_free_configured')) {
-      setShowEducation(true);
-    }
+    const eduTimer =
+      typeof window !== 'undefined' && !localStorage.getItem('is_spoiler_free_configured')
+        ? setTimeout(() => setShowEducation(true), 0)
+        : null;
     const timer = setTimeout(() => setIsMountEntrance(false), 300);
-    return () => clearTimeout(timer);
+    return () => {
+      if (eduTimer) clearTimeout(eduTimer);
+      clearTimeout(timer);
+    };
   }, []);
 
   const competitions = useCompetitions();
@@ -73,9 +75,10 @@ export default function HomeInteractiveFeed({
   const isDefaultFeed = selectedComp === 'ALL' && selectedSeason === 2026 && !searchQuery.trim();
   const catalog = useInfiniteHighlights(selectedComp, selectedSeason, 20, searchQuery, dynamicCompIds);
 
-  const matches = catalog.highlights.length > 0
-    ? catalog.highlights
-    : (isDefaultFeed ? initialMatches : []);
+  const matches = useMemo(
+    () => (catalog.highlights.length > 0 ? catalog.highlights : isDefaultFeed ? initialMatches : []),
+    [catalog.highlights, isDefaultFeed, initialMatches],
+  );
 
   const isFeedLoading = (catalog.isLoading || catalog.isFetching) && matches.length === 0;
   const loading = { initial: isFeedLoading, more: catalog.isLoadingMore, hasMore: catalog.hasMore };

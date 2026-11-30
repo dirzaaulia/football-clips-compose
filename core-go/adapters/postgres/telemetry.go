@@ -48,10 +48,10 @@ func (r *Repository) SaveTelemetryState(ctx context.Context, payload domain.Cycl
 
 // RecordEvent logs an individual operational event into worker_events.
 func (r *Repository) RecordEvent(ctx context.Context, event domain.EventRecord) error {
-	metadata, _ := json.Marshal(map[string]any{
-		"match_id": event.MatchID,
-		"pipeline": event.Pipeline,
-		"service":  event.Service,
+	metadata, _ := json.Marshal(domain.TelemetryEventMeta{
+		MatchID:  event.MatchID,
+		Pipeline: event.Pipeline,
+		Service:  event.Service,
 	})
 	query := `
 		INSERT INTO worker_events (level, subsystem, action, message, metadata)

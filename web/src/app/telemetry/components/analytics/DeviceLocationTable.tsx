@@ -10,12 +10,10 @@ interface DeviceLocationTableProps {
   myDeviceId?: string | null;
 }
 
-const COUNTRY_FLAGS: Record<string, string> = {
-  ID: '🇮🇩', GB: '🇬🇧', US: '🇺🇸', DE: '🇩🇪', FR: '🇫🇷',
-  ES: '🇪🇸', IT: '🇮🇹', NL: '🇳🇱', BR: '🇧🇷', AR: '🇦🇷',
-  TR: '🇹🇷', GR: '🇬🇷', SA: '🇸🇦', AE: '🇦🇪', SG: '🇸🇬',
-  MY: '🇲🇾', TH: '🇹🇭', VN: '🇻🇳', JP: '🇯🇵', KR: '🇰🇷',
-};
+function getCountryCodeLabel(country?: string | null): string {
+  const clean = (country || '').trim().toUpperCase();
+  return clean && clean.length === 2 ? clean : 'GLB';
+}
 
 function formatWib(isoStr?: string | null): string {
   if (!isoStr) return '—';
@@ -154,7 +152,7 @@ export function DeviceLocationTable({
               </tr>
             ) : (
               filteredRows.slice(0, 30).map((r) => {
-                const flag = r.country ? (COUNTRY_FLAGS[r.country.toUpperCase()] || '🌐') : '🌐';
+                const regionCode = getCountryCodeLabel(r.country);
                 return (
                   <tr key={r.deviceId} className={`hover:bg-slate-800/30 transition ${r.isMe ? 'bg-cyan-950/20' : ''}`}>
                     <td className="py-2 px-3">
@@ -169,8 +167,10 @@ export function DeviceLocationTable({
                       <span className="text-[10px] text-slate-500 block truncate max-w-[180px]">{r.deviceId}</span>
                     </td>
                     <td className="py-2 px-3 text-slate-300">
-                      <span className="inline-flex items-center gap-1">
-                        <span>{flag}</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-200">
+                          {regionCode}
+                        </span>
                         <span>{r.country || 'Global'}</span>
                       </span>
                     </td>

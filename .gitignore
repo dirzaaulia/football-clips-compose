@@ -52,6 +52,7 @@ worker/.venv/
 *.sqlite3
 !oracle/migrations/*.sql
 !oracle/migrations/**/*.sql
+!oracle/seeds/*.sql
 
 # Build caches & logs
 *.log

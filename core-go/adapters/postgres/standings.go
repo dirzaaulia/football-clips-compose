@@ -83,7 +83,7 @@ func (r *Repository) GetTeamFormFromMatches(ctx context.Context, compCode string
 		var home, away string
 		var hScore, aScore int
 		if err := rows.Scan(&home, &away, &hScore, &aScore); err != nil {
-			continue
+			return nil, fmt.Errorf("scan form match: %w", err)
 		}
 
 		hNorm := strings.ToLower(strings.TrimSpace(home))
@@ -104,6 +104,9 @@ func (r *Repository) GetTeamFormFromMatches(ctx context.Context, compCode string
 		if len(teamHistory[aNorm]) < 5 {
 			teamHistory[aNorm] = append(teamHistory[aNorm], aRes)
 		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate form matches %s: %w", compCode, err)
 	}
 
 	formMap := make(map[string]string)

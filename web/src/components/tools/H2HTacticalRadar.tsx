@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { ClubTacticalProfile } from '@/lib/tools-data';
-import { Shield, Target, Flame } from 'lucide-react';
+import { Target } from 'lucide-react';
 
 interface H2HTacticalRadarProps {
   teamA: ClubTacticalProfile;

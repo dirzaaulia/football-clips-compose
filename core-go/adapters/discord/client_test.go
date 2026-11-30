@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -179,7 +180,7 @@ func TestInteractionsHandler_Ed25519AndButtons(t *testing.T) {
 
 func sendSignedInteraction(t *testing.T, h http.Handler, priv ed25519.PrivateKey, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	ts := "1700000000"
+	ts := strconv.FormatInt(time.Now().Unix(), 10)
 	sig := ed25519.Sign(priv, append([]byte(ts), []byte(body)...))
 	req := httptest.NewRequest(http.MethodPost, "/api/discord/interactions", bytes.NewBufferString(body))
 	req.Header.Set("X-Signature-Timestamp", ts)

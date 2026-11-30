@@ -3,37 +3,14 @@
 import React, { useState, useMemo } from 'react';
 import { ArrowLeftRight } from 'lucide-react';
 import { MatchEvent } from '@/lib/database';
+import {
+  GoalBallIcon,
+  parseMinute,
+  resolveEventKind,
+  extractScorerDisplayName,
+} from './matchScrubberHelpers';
 
-export function GoalBallIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="12" r="10" className="stroke-[#DFFF00] fill-[#DFFF00]/20" />
-      <polygon points="12 6 15 9 14 13 10 13 9 9 12 6" className="fill-[#DFFF00] stroke-none" />
-      <path
-        d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"
-        className="stroke-[#DFFF00]"
-      />
-    </svg>
-  );
-}
-
-export function parseMinute(clock?: string): number {
-  if (!clock) return 45;
-  const clean = clock.replace(/'/g, '').trim();
-  if (clean.includes('+')) {
-    const parts = clean.split('+');
-    return (parseInt(parts[0], 10) || 45) + (parseInt(parts[1], 10) || 1);
-  }
-  return Math.min(Math.max(parseInt(clean, 10) || 1, 1), 120);
-}
+export { GoalBallIcon, parseMinute, extractScorerDisplayName };
 
 interface ScrubberNode {
   id: string;
@@ -50,43 +27,13 @@ interface ScrubberNode {
   typeLabel: string;
 }
 
-function resolveEventKind(e: MatchEvent): 'goal' | 'red' | 'yellow' | 'sub' | null {
-  const t = (e.type || e.type_text || '').toLowerCase();
-  const txt = (e.text || '').toLowerCase();
-  if (
-    e.scoring_play ||
-    ((t.includes('goal') || txt.startsWith('goal!')) && !t.includes('kick') && !t.includes('attempt'))
-  ) {
-    return 'goal';
-  }
-  if (t.includes('red') || txt.includes('red card') || txt.includes('second yellow')) return 'red';
-  if (t.includes('yellow') || txt.includes('yellow card')) return 'yellow';
-  if (t.includes('sub')) return 'sub';
-  return null;
-}
-
-export function extractScorerDisplayName(e: MatchEvent): string {
-  const p = (e.player || '').trim();
-  if (p && p.length <= 34 && !p.toLowerCase().startsWith('goal!')) return p;
-  const raw = String(e.text || p || '');
-  const m = raw.match(/\.\s*([A-ZÀ-Ž][a-zA-ZÀ-ž'.\-\s]{1,30}?)\s*\(/);
-  if (m?.[1]) return m[1].trim();
-  const m2 = raw.match(/^([A-ZÀ-Ž][a-zA-ZÀ-ž'.\-\s]{1,30}?)\s*\(/);
-  if (m2?.[1]) return m2[1].trim();
-  return 'Scorer';
-}
-
 interface MatchScrubberStripProps {
   events: MatchEvent[];
   homeName: string;
   awayName: string;
 }
 
-export default function MatchScrubberStrip({
-  events,
-  homeName,
-  awayName,
-}: MatchScrubberStripProps) {
+export default function MatchScrubberStrip({ events, homeName, awayName }: MatchScrubberStripProps) {
   const nodes = useMemo<ScrubberNode[]>(() => {
     const raw: ScrubberNode[] = [];
     events.forEach((e, idx) => {
@@ -113,16 +60,11 @@ export default function MatchScrubberStrip({
 
     (['home', 'away'] as const).forEach((lane) => {
       const laneNodes = raw.filter((n) => n.side === lane).sort((a, b) => a.minute - b.minute);
-      for (let i = 0; i < laneNodes.length; i++) {
-        if (i > 0) {
-          const prev = laneNodes[i - 1];
-          const dist = Math.abs(laneNodes[i].pct - prev.pct);
-          if (dist < 6.8) {
-            laneNodes[i].tier = prev.tier === 0 ? 1 : 0;
-            if (laneNodes[i].tier === prev.tier) {
-              laneNodes[i].pct = Math.min(96, prev.pct + 4.5);
-            }
-          }
+      for (let i = 1; i < laneNodes.length; i++) {
+        const prev = laneNodes[i - 1];
+        if (Math.abs(laneNodes[i].pct - prev.pct) < 6.8) {
+          laneNodes[i].tier = prev.tier === 0 ? 1 : 0;
+          if (laneNodes[i].tier === prev.tier) laneNodes[i].pct = Math.min(96, prev.pct + 4.5);
         }
       }
     });
@@ -146,30 +88,17 @@ export default function MatchScrubberStrip({
           <span className="hidden sm:inline text-white/60">• {homeName} (Top) / {awayName} (Bottom)</span>
         </div>
         <div className="flex items-center gap-3 font-bold">
-          <span className="inline-flex items-center gap-1">
-            <GoalBallIcon className="w-3.5 h-3.5" />
-            <span>Goal</span>
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="w-2.5 h-3 rounded-[1px] bg-amber-400 inline-block" />
-            <span>YC</span>
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="w-2.5 h-3 rounded-[1px] bg-rose-500 inline-block" />
-            <span>RC</span>
-          </span>
+          <span className="inline-flex items-center gap-1"><GoalBallIcon className="w-3.5 h-3.5" /><span>Goal</span></span>
+          <span className="inline-flex items-center gap-1"><span className="w-2.5 h-3 rounded-[1px] bg-amber-400 inline-block" /><span>YC</span></span>
+          <span className="inline-flex items-center gap-1"><span className="w-2.5 h-3 rounded-[1px] bg-rose-500 inline-block" /><span>RC</span></span>
         </div>
       </div>
 
-      {/* Dual-Lane Anti-Collision Timeline Track */}
       <div className="relative w-full h-22 bg-[#0A0A0C] border border-white/10 rounded-xl px-6 flex items-center shadow-inner">
-        {/* Center Axis Line */}
         <div className="relative w-full h-1 bg-white/15 rounded-full">
           <span className="absolute -left-4 -top-3 text-xs font-mono text-white/70 font-bold">0&apos;</span>
           <div className="absolute left-1/2 -top-3 -translate-x-1/2 flex flex-col items-center z-0">
-            <span className="px-2 py-0.5 rounded bg-[#16181D] border border-white/15 text-xs font-mono font-bold text-white/80">
-              HT
-            </span>
+            <span className="px-2 py-0.5 rounded bg-[#16181D] border border-white/15 text-xs font-mono font-bold text-white/80">HT</span>
           </div>
           <span className="absolute -right-4 -top-3 text-xs font-mono text-white/70 font-bold">90&apos;+</span>
 
@@ -177,24 +106,15 @@ export default function MatchScrubberStrip({
             const isHome = node.side === 'home';
             const isSelected = activeNode?.id === node.id;
             const isTier1 = node.tier === 1;
-
             return (
               <div
                 key={node.id}
                 style={{ left: `${node.pct}%` }}
                 className={`absolute -translate-x-1/2 flex flex-col items-center z-10 transition-transform ${
-                  isHome
-                    ? isTier1 ? '-top-12' : '-top-7'
-                    : isTier1 ? 'top-4' : 'top-1.5'
+                  isHome ? (isTier1 ? '-top-12' : '-top-7') : isTier1 ? 'top-4' : 'top-1.5'
                 } ${isSelected ? 'scale-110 z-30' : 'hover:scale-105 opacity-90 hover:opacity-100'}`}
               >
-                {!isHome && (
-                  <span
-                    className={`w-px transition-colors ${isSelected ? 'bg-[#DFFF00]' : 'bg-white/30'} ${
-                      isTier1 ? 'h-3.5 mb-0.5' : 'h-1.5 mb-0.5'
-                    }`}
-                  />
-                )}
+                {!isHome && <span className={`w-px transition-colors ${isSelected ? 'bg-[#DFFF00]' : 'bg-white/30'} ${isTier1 ? 'h-3.5 mb-0.5' : 'h-1.5 mb-0.5'}`} />}
                 <button
                   type="button"
                   onClick={() => setSelectedId(node.id)}
@@ -203,8 +123,8 @@ export default function MatchScrubberStrip({
                     node.kind === 'goal'
                       ? 'bg-[#DFFF00]/15 border-[#DFFF00]/70 text-[#DFFF00]'
                       : node.kind === 'red'
-                      ? 'bg-rose-500/20 border-rose-500/70 text-rose-300'
-                      : 'bg-amber-400/15 border-amber-400/60 text-amber-300'
+                        ? 'bg-rose-500/20 border-rose-500/70 text-rose-300'
+                        : 'bg-amber-400/15 border-amber-400/60 text-amber-300'
                   } ${isSelected ? 'ring-2 ring-white/40 shadow-lg' : ''}`}
                 >
                   {node.kind === 'goal' ? (
@@ -218,38 +138,23 @@ export default function MatchScrubberStrip({
                   )}
                   <span>{node.clockLabel}</span>
                 </button>
-                {isHome && (
-                  <span
-                    className={`w-px transition-colors ${isSelected ? 'bg-[#DFFF00]' : 'bg-white/30'} ${
-                      isTier1 ? 'h-3.5 mt-0.5' : 'h-1.5 mt-0.5'
-                    }`}
-                  />
-                )}
+                {isHome && <span className={`w-px transition-colors ${isSelected ? 'bg-[#DFFF00]' : 'bg-white/30'} ${isTier1 ? 'h-3.5 mt-0.5' : 'h-1.5 mt-0.5'}`} />}
               </div>
             );
           })}
         </div>
       </div>
 
-      {/* Selected Event Inspection Strip */}
       {activeNode && (
         <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#0A0A0C] border border-white/10 text-xs sm:text-sm font-tech">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="px-2 py-0.5 rounded bg-[#DFFF00]/15 text-[#DFFF00] font-mono text-xs font-bold shrink-0">
-              {activeNode.clockLabel}
-            </span>
+            <span className="px-2 py-0.5 rounded bg-[#DFFF00]/15 text-[#DFFF00] font-mono text-xs font-bold shrink-0">{activeNode.clockLabel}</span>
             <span className="font-extrabold text-white">{activeNode.playerName}</span>
-            {activeNode.assistName && (
-              <span className="text-white/70 text-xs hidden sm:inline">
-                (Assist: {activeNode.assistName})
-              </span>
-            )}
+            {activeNode.assistName && <span className="text-white/70 text-xs hidden sm:inline">(Assist: {activeNode.assistName})</span>}
           </div>
           <div className="flex items-center gap-2.5 shrink-0 text-xs font-medium">
             <span className="text-white/75">{activeNode.teamName}</span>
-            <span className="px-2.5 py-0.5 rounded bg-white/10 text-white/90 font-bold uppercase">
-              {activeNode.typeLabel}
-            </span>
+            <span className="px-2.5 py-0.5 rounded bg-white/10 text-white/90 font-bold uppercase">{activeNode.typeLabel}</span>
           </div>
         </div>
       )}

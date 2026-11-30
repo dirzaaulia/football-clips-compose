@@ -149,7 +149,7 @@ private fun PreferencesLeagueFilterBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        items(leagueTabs) { (code, label) ->
+        items(leagueTabs, key = { it.first }) { (code, label) ->
             val isSelected = selectedLeagueCode == code
             FilterChip(
                 selected = isSelected,

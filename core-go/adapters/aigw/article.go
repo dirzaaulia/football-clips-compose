@@ -16,6 +16,17 @@ import (
 
 var _ ports.EditorialSynthesizer = (*Client)(nil)
 
+type chatMessage struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
+}
+
+type chatCompletionReq struct {
+	Model     string        `json:"model"`
+	MaxTokens int           `json:"max_tokens,omitempty"`
+	Messages  []chatMessage `json:"messages"`
+}
+
 type chatCompletionResp struct {
 	Choices []struct {
 		Message struct {
@@ -55,12 +66,15 @@ func (c *Client) SynthesizeTacticalArticle(
 		return nil, fmt.Errorf("failed to parse editorial json: %w", err)
 	}
 
+	return buildEditorialEntity(match, parsed), nil
+}
+
+func buildEditorialEntity(match domain.Match, parsed *generatedArticleJSON) *domain.EditorialArticle {
 	now := time.Now().UTC()
 	category := strings.TrimSpace(parsed.Category)
 	if category == "" {
 		category = match.CompetitionName
 	}
-
 	return &domain.EditorialArticle{
 		Slug:                 domain.BuildEditorialSlug(match),
 		Title:                parsed.Title,
@@ -81,7 +95,14 @@ func (c *Client) SynthesizeTacticalArticle(
 		RelatedLeague:        match.CompetitionName,
 		Status:               "published",
 		Source:               "ai_tactical_lab",
-	}, nil
+	}
+}
+
+func scoreValue(score *int) int {
+	if score == nil {
+		return 0
+	}
+	return *score
 }
 
 func buildEditorialPrompt(match domain.Match) string {
@@ -90,40 +111,46 @@ func buildEditorialPrompt(match domain.Match) string {
 			"Return ONLY valid JSON with keys: title, subtitle, category, tags (array of 5 strings), excerpt, "+
 			"content (array of 10-14 strings including '## ' section headings covering Spatial Geometry, Pressing & Transitions, Rest-Defense, and Tactical Countermeasures), "+
 			"and key_tactical_takeaways (array of 4 strings). Zero emojis.",
-		match.HomeTeamName, match.AwayTeamName, match.CompetitionName, match.HomeScore, match.AwayScore,
+		match.HomeTeamName, match.AwayTeamName, match.CompetitionName,
+		scoreValue(match.HomeScore), scoreValue(match.AwayScore),
 	)
 }
 
 func (c *Client) callEditorialGateway(ctx context.Context, prompt string) (string, error) {
-	reqBody, _ := json.Marshal(map[string]any{
-		"model":      "auto",
-		"max_tokens": 8000,
-		"messages": []map[string]string{
-			{"role": "system", "content": "You are an elite UEFA-licensed tactical football analyst. Always respond with strict JSON only."},
-			{"role": "user", "content": prompt},
+	reqBody, err := json.Marshal(chatCompletionReq{
+		Model:     "auto",
+		MaxTokens: 8000,
+		Messages: []chatMessage{
+			{Role: "system", Content: "You are an elite UEFA-licensed tactical football analyst. Always respond with strict JSON only."},
+			{Role: "user", Content: prompt},
 		},
 	})
+	if err != nil {
+		return "", fmt.Errorf("marshal editorial request: %w", err)
+	}
+
 	url := fmt.Sprintf("%s/v1/chat/completions", c.gatewayURL)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(reqBody))
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("create editorial request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	if c.authToken != "" {
 		req.Header.Set("Authorization", "Bearer "+c.authToken)
 	}
-	// Long-form generation can take over a minute; the shared 20s client would truncate it.
-	resp, err := (&http.Client{Timeout: 180 * time.Second}).Do(req)
+
+	resp, err := c.articleHTTPClient().Do(req)
 	if err != nil {
 		return "", err
 	}
 	defer resp.Body.Close()
+
 	if resp.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("status %d", resp.StatusCode)
 	}
-	body, err := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("read editorial response: %w", err)
 	}
 	var out chatCompletionResp
 	if err := json.Unmarshal(body, &out); err != nil || len(out.Choices) == 0 {
@@ -132,16 +159,26 @@ func (c *Client) callEditorialGateway(ctx context.Context, prompt string) (strin
 	return out.Choices[0].Message.Content, nil
 }
 
-func parseGeneratedArticleJSON(raw string) (*generatedArticleJSON, error) {
-	cleaned := strings.TrimSpace(raw)
-	cleaned = strings.TrimPrefix(cleaned, "```json")
-	cleaned = strings.TrimPrefix(cleaned, "```")
-	cleaned = strings.TrimSuffix(cleaned, "```")
-	cleaned = strings.TrimSpace(cleaned)
+func (c *Client) articleHTTPClient() *http.Client {
+	if c.articleClient != nil {
+		return c.articleClient
+	}
+	return &http.Client{Timeout: 180 * time.Second}
+}
 
+func parseGeneratedArticleJSON(raw string) (*generatedArticleJSON, error) {
+	cleaned := stripMarkdownJSONFence(raw)
 	var parsed generatedArticleJSON
 	if err := json.Unmarshal([]byte(cleaned), &parsed); err != nil {
 		return nil, err
 	}
 	return &parsed, nil
+}
+
+func stripMarkdownJSONFence(raw string) string {
+	cleaned := strings.TrimSpace(raw)
+	cleaned = strings.TrimPrefix(cleaned, "```json")
+	cleaned = strings.TrimPrefix(cleaned, "```")
+	cleaned = strings.TrimSuffix(cleaned, "```")
+	return strings.TrimSpace(cleaned)
 }

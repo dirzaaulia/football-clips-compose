@@ -1,7 +1,7 @@
 'use client';
 
-import { supabase } from './database';
-import { setProUser, getRevenueCatClient, isProUser, REVENUECAT_API_KEY } from './revenuecat';
+import { exchangeGoogleIdToken, fetchEntitlementStatus } from './api-gateway';
+import { getRevenueCatClient, isProUser, setProUser } from './revenuecat';
 
 export interface AuthUser {
   id: string;
@@ -24,9 +24,11 @@ export const GOOGLE_CLIENT_ID =
   '519310318914-pushb78f44ug1a28m2oggunpck5annl8.apps.googleusercontent.com';
 
 const STORAGE_KEY = 'fc-auth-user';
+const SESSION_TOKEN_KEY = 'fc-auth-session';
 
 /**
- * Safely decodes a Google JWT ID Token without external dependencies
+ * Decodes Google ID Token JWT payload claims for preview metadata only.
+ * Cryptographic verification always happens server-side on Go API Gateway.
  */
 export function decodeGoogleJwt(token: string): {
   sub: string;
@@ -42,9 +44,14 @@ export function decodeGoogleJwt(token: string): {
       atob(base64)
         .split('')
         .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-        .join('')
+        .join(''),
     );
-    return JSON.parse(jsonPayload);
+    return JSON.parse(jsonPayload) as {
+      sub: string;
+      email: string;
+      name?: string;
+      picture?: string;
+    };
   } catch (err) {
     console.error('Failed to decode Google ID Token:', err);
     return null;
@@ -52,50 +59,35 @@ export function decodeGoogleJwt(token: string): {
 }
 
 /**
- * Signs in with Google ID Token (Google Identity Services) directly to self-hosted PostgreSQL
+ * Exchanges Google ID token through Go API Gateway `/v1/auth/google` and persists verified session.
  */
 export async function signInWithGoogleIdToken(idToken: string): Promise<AuthUser | null> {
   if (typeof window === 'undefined') return null;
 
-  const payload = decodeGoogleJwt(idToken);
-  if (!payload || !payload.sub) {
+  const claims = decodeGoogleJwt(idToken);
+  if (!claims?.sub) {
     throw new Error('Invalid Google credential token received.');
   }
 
+  const gatewayRes = await exchangeGoogleIdToken(idToken);
   const user: AuthUser = {
-    id: payload.sub,
-    email: payload.email || '',
-    display_name: payload.name || '',
-    avatar_url: payload.picture || '',
+    id: gatewayRes.profile.id,
+    email: gatewayRes.profile.email || claims.email || '',
+    display_name: gatewayRes.profile.display_name || claims.name || '',
+    avatar_url: gatewayRes.profile.avatar_url || claims.picture || '',
+    is_premium: Boolean(gatewayRes.profile.is_premium),
   };
 
-  // Persist session locally
   localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-
-  // Upsert profile in self-hosted PostgreSQL 16 via PostgREST
-  try {
-    await supabase.from('profiles').upsert(
-      {
-        id: user.id,
-        email: user.email,
-        display_name: user.display_name,
-        avatar_url: user.avatar_url,
-      },
-      { onConflict: 'id' }
-    );
-  } catch (err) {
-    console.warn('Failed to upsert profile in PostgreSQL 16:', err);
-  }
-
-  // Sync RevenueCat subscription
-  await syncUserPremiumStatus(user);
+  localStorage.setItem(SESSION_TOKEN_KEY, gatewayRes.session_token);
+  setProUser(Boolean(user.is_premium));
 
   window.dispatchEvent(new Event('fc-auth-state-changed'));
   return user;
 }
 
 /**
- * Initiates Google OAuth login via Google Identity Services One Tap prompt
+ * Initiates Google OAuth login via Google Identity Services One Tap prompt.
  */
 export async function signInWithGoogle() {
   if (typeof window === 'undefined') return;
@@ -118,17 +110,18 @@ export async function signInWithGoogle() {
 }
 
 /**
- * Signs out current user and resets local state
+ * Signs out current user and resets session + PRO cache.
  */
 export async function signOutUser() {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(SESSION_TOKEN_KEY);
   setProUser(false);
   window.dispatchEvent(new Event('fc-auth-state-changed'));
 }
 
 /**
- * Gets current authenticated user from local storage
+ * Returns the persisted authenticated user metadata if present.
  */
 export async function getCurrentUser(): Promise<AuthUser | null> {
   if (typeof window === 'undefined') return null;
@@ -142,39 +135,26 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
 }
 
 /**
- * Syncs premium status across self-hosted PostgreSQL profile and RevenueCat
- * 1. Checks PostgreSQL `profiles` table (e.g., if bought via Google Play in Android app)
- * 2. Checks RevenueCat Web SDK (if bought via Paddle Web Checkout)
- * 3. Bidirectionally syncs entitlement between both sources and updates app state
+ * Verifies user premium entitlement against Go API Gateway `/v1/me/entitlement`
+ * and optional RevenueCat Web SDK without exposing browser write credentials.
  */
 export async function syncUserPremiumStatus(customUser?: AuthUser | null): Promise<boolean> {
   if (typeof window === 'undefined') return false;
-
   const user = customUser !== undefined ? customUser : await getCurrentUser();
+  if (!user) return isProUser();
 
-  if (!user) {
-    return isProUser();
-  }
-
-  // 1. Query PostgreSQL profiles table on Oracle VM
-  let cachedPremium = false;
-  try {
-    const { data: dbProfile, error } = await supabase
-      .from('profiles')
-      .select('id, is_premium, email')
-      .eq('id', user.id)
-      .maybeSingle();
-
-    if (!error && dbProfile?.is_premium) {
-      cachedPremium = true;
+  let gatewayPremium = Boolean(user.is_premium);
+  const sessionToken = localStorage.getItem(SESSION_TOKEN_KEY);
+  if (sessionToken) {
+    try {
+      const ent = await fetchEntitlementStatus(sessionToken);
+      gatewayPremium = Boolean(ent.is_premium);
+    } catch (err) {
+      console.warn('Gateway entitlement check failed:', err);
     }
-  } catch (err) {
-    console.warn('Error reading PostgreSQL profile:', err);
   }
 
-  // 2. Query RevenueCat (Tier 1 Single Source of Truth)
   let rcVerified: boolean | null = null;
-
   try {
     const rcClient = await getRevenueCatClient(user.id);
     if (rcClient) {
@@ -182,48 +162,19 @@ export async function syncUserPremiumStatus(customUser?: AuthUser | null): Promi
       rcVerified = Object.keys(customerInfo.entitlements.active).length > 0;
     }
   } catch (err) {
-    console.warn('Error verifying RevenueCat client SDK:', err);
+    console.warn('RevenueCat Web SDK check failed:', err);
   }
 
-  // Fallback to RevenueCat REST API if SDK check was inconclusive
-  if (rcVerified === null && REVENUECAT_API_KEY) {
+  const finalPremium = Boolean(gatewayPremium || rcVerified);
+  if (finalPremium !== user.is_premium) {
+    const updatedUser: AuthUser = { ...user, is_premium: finalPremium };
     try {
-      const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${user.id}`, {
-        headers: { Authorization: `Bearer ${REVENUECAT_API_KEY}` },
-      });
-      if (res.ok) {
-        const body = await res.json();
-        const ents = body?.subscriber?.entitlements || {};
-        rcVerified = Object.values(ents).some(
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (e: any) => !e.expires_date || new Date(e.expires_date) > new Date()
-        );
-      }
-    } catch (e) {
-      console.warn('Error checking RevenueCat REST API:', e);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedUser));
+    } catch {
+      // Ignore storage quota errors
     }
   }
 
-  // 3. Determine final status:
-  const finalPremium = rcVerified !== null ? rcVerified : cachedPremium;
-
-  // 4. Bidirectional Sync: update PostgreSQL cache if mismatch detected (grant or revoke)
-  if (rcVerified !== null && rcVerified !== cachedPremium) {
-    try {
-      await supabase.from('profiles').upsert(
-        {
-          id: user.id,
-          email: user.email,
-          is_premium: rcVerified,
-        },
-        { onConflict: 'id' }
-      );
-    } catch (e) {
-      console.warn('Error syncing PostgreSQL profiles cache:', e);
-    }
-  }
-
-  // 5. Update Tier 3 application PRO state (disables AdSense ads globally)
   setProUser(finalPremium);
   return finalPremium;
 }

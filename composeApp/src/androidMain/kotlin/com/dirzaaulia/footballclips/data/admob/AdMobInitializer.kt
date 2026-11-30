@@ -2,13 +2,14 @@ package com.dirzaaulia.footballclips.data.admob
 
 import android.content.Context
 import android.util.Log
-import com.dirzaaulia.footballclips.util.getBuildConfigString
+import com.dirzaaulia.footballclips.util.AppBuildConfigHolder
 import com.dirzaaulia.footballclips.util.isDebugBuild
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.common.RequestConfiguration
 import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
@@ -34,7 +35,7 @@ object AdMobInitializer {
             return
         }
 
-        CoroutineScope(Dispatchers.IO).launch {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 val requestConfig = if (isDebugBuild) {
                     val testDeviceIds = listOf("33BE2250B43518CCDA7DE426D04EE231")
@@ -45,8 +46,13 @@ object AdMobInitializer {
                     RequestConfiguration.Builder().build()
                 }
 
-                val admobAppId = getBuildConfigString("ADMOB_APP_ID", "ca-app-pub-6717632447198427~3285794491")
-                Log.d(TAG, "🚀 INITIALIZING ADMOB SDK (App ID: $admobAppId)")
+                val admobAppId = if (isDebugBuild) {
+                    AppBuildConfigHolder.current.admobAppId.ifBlank { "ca-app-pub-3940256099942544~3347511713" }
+                } else {
+                    AppBuildConfigHolder.current.admobAppId
+                }
+                if (admobAppId.isBlank()) return@launch
+                Log.d(TAG, "INITIALIZING ADMOB SDK (App ID configured)")
 
                 MobileAds.initialize(
                     context.applicationContext,
@@ -57,19 +63,19 @@ object AdMobInitializer {
                     MobileAds.setRequestConfiguration(requestConfig)
                     isInitialized.set(true)
                     isInitializing.set(false)
-                    Log.d(TAG, "✅ ADMOB SDK INITIALIZED SUCCESSFULLY")
+                    Log.d(TAG, "ADMOB SDK INITIALIZED SUCCESSFULLY")
 
                     while (pendingCallbacks.isNotEmpty()) {
                         try {
                             pendingCallbacks.poll()?.invoke()
                         } catch (t: Throwable) {
-                            Log.e(TAG, "💥 ERROR IN PENDING INITIALIZATION CALLBACK: ${t.message}", t)
+                            Log.e(TAG, "ERROR IN PENDING INITIALIZATION CALLBACK: ${t.message}", t)
                         }
                     }
                 }
             } catch (t: Throwable) {
                 isInitializing.set(false)
-                Log.e(TAG, "💥 ADMOB INITIALIZATION EXCEPTION: ${t.message}", t)
+                Log.e(TAG, "ADMOB INITIALIZATION EXCEPTION: ${t.message}", t)
             }
         }
     }

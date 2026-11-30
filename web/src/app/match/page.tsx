@@ -2,59 +2,39 @@
 
 import React, { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
 import MatchDetailClient from '@/components/match/MatchDetailClient';
+import MatchCentreSkeleton from '@/components/match/MatchCentreSkeleton';
 
 function MatchRouteResolver() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [resolvedId, setResolvedId] = useState<string | null>(null);
-  const [isResolved, setIsResolved] = useState(false);
+  const queryId = searchParams.get('id');
+  const [pathId, setPathId] = useState<string | null>(null);
+  const resolvedId = queryId || pathId;
 
   useEffect(() => {
-    let id = searchParams.get('id');
-    if (!id && typeof window !== 'undefined') {
+    if (queryId) return;
+    const timer = setTimeout(() => {
       const match = window.location.pathname.match(/\/match\/([^/?#]+)/);
       if (match && match[1] && match[1] !== 'index' && match[1] !== 'index.html') {
-        id = match[1];
+        setPathId(match[1]);
+      } else {
+        router.replace('/fixtures');
       }
-    }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [queryId, router]);
 
-    if (id) {
-      setResolvedId(id);
-      setIsResolved(true);
-    } else {
-      router.replace('/fixtures');
-    }
-  }, [searchParams, router]);
-
-  if (!isResolved || !resolvedId) {
-    return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-3">
-        <Loader2 className="w-8 h-8 text-[#7098F8] animate-spin" />
-        <span className="text-xs text-[#94A3B8]">Loading match centre...</span>
-      </div>
-    );
+  if (!resolvedId) {
+    return <MatchCentreSkeleton />;
   }
 
-  return (
-    <MatchDetailClient
-      initialMatch={null}
-      expectedId={resolvedId}
-    />
-  );
+  return <MatchDetailClient initialMatch={null} expectedId={resolvedId} />;
 }
 
 export default function GenericMatchFallbackPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-3">
-          <Loader2 className="w-8 h-8 text-[#7098F8] animate-spin" />
-          <span className="text-xs text-[#94A3B8]">Loading match centre...</span>
-        </div>
-      }
-    >
+    <Suspense fallback={<MatchCentreSkeleton />}>
       <MatchRouteResolver />
     </Suspense>
   );

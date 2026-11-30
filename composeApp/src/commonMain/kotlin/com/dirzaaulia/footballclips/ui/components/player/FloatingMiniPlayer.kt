@@ -1,7 +1,6 @@
 package com.dirzaaulia.footballclips.ui.components.player
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,14 +18,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -175,83 +171,16 @@ fun FloatingMiniPlayer(
             }
 
             // Footer info bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = compName.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF7098F8),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-
-                if (hasScores) {
-                    Spacer(Modifier.width(8.dp))
-                    if (isHidden) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color(0xFF181C20),
-                            border = BorderStroke(1.dp, Color(0xFF7098F8).copy(alpha = 0.4f)),
-                            modifier = Modifier.clickable { isScoreRevealed = true }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Visibility,
-                                    contentDescription = "Reveal Score",
-                                    tint = Color(0xFF4FC3F7),
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Spacer(Modifier.width(3.dp))
-                                Text(
-                                    text = "Score",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF4FC3F7)
-                                )
-                            }
-                        }
-                    } else {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color(0xFF181C20),
-                            border = BorderStroke(1.dp, Color(0xFF334155)),
-                            modifier = Modifier.clickable(enabled = isSpoilerFree) { isScoreRevealed = false }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "$homeScore - $awayScore",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = Color.White
-                                )
-                                if (isSpoilerFree) {
-                                    Spacer(Modifier.width(3.dp))
-                                    Icon(
-                                        imageVector = Icons.Default.VisibilityOff,
-                                        contentDescription = "Hide Score",
-                                        tint = Color.White.copy(alpha = 0.6f),
-                                        modifier = Modifier.size(10.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            FloatingMiniPlayerFooter(
+                compName = compName,
+                hasScores = hasScores,
+                isHidden = isHidden,
+                isSpoilerFree = isSpoilerFree,
+                homeScore = homeScore,
+                awayScore = awayScore,
+                onRevealScore = { isScoreRevealed = true },
+                onHideScore = { isScoreRevealed = false },
+            )
         }
     }
 }

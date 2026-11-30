@@ -13,6 +13,8 @@ import QuickCommandPalette from '@/components/search/QuickCommandPalette';
 import QueryProvider from '@/components/providers/QueryProvider';
 import PaywallModal from '@/components/billing/PaywallModal';
 import AdSenseScript from '@/components/common/AdSenseScript';
+import WebVitalsReporter from '@/components/common/WebVitalsReporter';
+import WidgetErrorBoundary from '@/components/common/WidgetErrorBoundary';
 import { useProStatus } from '@/hooks/useProStatus';
 import { trackScreenView, reportWebError } from '@/lib/analytics';
 
@@ -93,9 +95,12 @@ export default function AppShell({ children }: AppShellProps) {
         />
 
         {/* Floating Docked Mini-Player */}
-        <FloatingMiniPlayer />
+        <WidgetErrorBoundary title="Floating Mini-Player failed to render">
+          <FloatingMiniPlayer />
+        </WidgetErrorBoundary>
 
-        {/* Selective Google AdSense Integration (suppressed on /telemetry) */}
+        {/* Consent-gated Web Vitals Telemetry & AdSense */}
+        <WebVitalsReporter />
         <AdSenseScript />
       </div>
     </QueryProvider>

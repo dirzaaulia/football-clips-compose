@@ -71,7 +71,7 @@ func TestClient_TopicDispatch(t *testing.T) {
 		t.Fatalf("new token provider: %v", err)
 	}
 
-	client := NewClient(tp, nil, nil)
+	client := NewClient(tp, nil, nil).WithBaseURL(fcmServer.URL)
 
 	ctx := context.Background()
 	scoreH := 2
@@ -99,5 +99,8 @@ func TestClient_TopicDispatch(t *testing.T) {
 
 	if atomic.LoadInt32(&tokenCalls) == 0 {
 		t.Fatalf("expected token endpoint to be called at least once")
+	}
+	if atomic.LoadInt32(&fcmCalls) != 3 {
+		t.Fatalf("expected 3 fcm topic calls (home, away, match), got %d", atomic.LoadInt32(&fcmCalls))
 	}
 }

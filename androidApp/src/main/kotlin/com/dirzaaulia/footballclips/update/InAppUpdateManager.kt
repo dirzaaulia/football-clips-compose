@@ -13,120 +13,185 @@ import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
 
-/**
- * Production In-App Update Manager powered by Google Play Core SDK.
- * Supports:
- * 1. Immediate (Force Update): Blocks app usage until update is applied (configured via Play Console priority or force flag).
- * 2. Flexible (Background Update): Downloads in the background and prompts user to restart.
- * 3. Resume Protection: Resumes pending updates if the user backgrounds and reopens the app.
- */
-class InAppUpdateManager(private val activity: Activity) {
+data class AppUpdateMetadata(
+    val availability: Int,
+    val updatePriority: Int,
+    val stalenessDays: Int?,
+    val installStatus: Int,
+    val isImmediateAllowed: Boolean,
+    val isFlexibleAllowed: Boolean,
+)
 
-    private val tag = "InAppUpdateManager"
-    private val appUpdateManager: AppUpdateManager = AppUpdateManagerFactory.create(activity)
-    private var installStateUpdatedListener: InstallStateUpdatedListener? = null
-    var onFlexibleDownloadCompleteCallback: (() -> Unit)? = null
+interface AppUpdateGateway {
+    fun fetchAppUpdateInfo(onSuccess: (AppUpdateMetadata, Any?) -> Unit, onFailure: (Exception) -> Unit)
 
-    /**
-     * Checks Google Play Store for an available update and initiates either
-     * an IMMEDIATE (force) or FLEXIBLE flow.
-     *
-     * @param updateLauncher ActivityResultLauncher to handle the update result intent
-     * @param forceImmediate If true, enforces AppUpdateType.IMMEDIATE regardless of Play Console priority
-     * @param onFlexibleDownloadComplete Callback when flexible update has finished downloading
-     */
-    fun checkForAppUpdate(
-        updateLauncher: ActivityResultLauncher<IntentSenderRequest>,
-        forceImmediate: Boolean = false,
-        onFlexibleDownloadComplete: (() -> Unit)? = null
+    fun startUpdateFlow(
+        rawInfo: Any,
+        updateType: Int,
+        launcher: ActivityResultLauncher<IntentSenderRequest>,
+    ): Boolean
+
+    fun registerInstallListener(listener: InstallStateUpdatedListener)
+
+    fun unregisterInstallListener(listener: InstallStateUpdatedListener)
+
+    fun completeUpdate()
+}
+
+private class PlayAppUpdateGateway(
+    private val activity: Activity,
+) : AppUpdateGateway {
+    private val manager: AppUpdateManager = AppUpdateManagerFactory.create(activity)
+
+    override fun fetchAppUpdateInfo(
+        onSuccess: (AppUpdateMetadata, Any?) -> Unit,
+        onFailure: (Exception) -> Unit,
     ) {
-        if (onFlexibleDownloadComplete != null) {
-            this.onFlexibleDownloadCompleteCallback = onFlexibleDownloadComplete
-        }
-        val appUpdateInfoTask = appUpdateManager.appUpdateInfo
-
-        appUpdateInfoTask.addOnSuccessListener { appUpdateInfo: AppUpdateInfo ->
-            val availability = appUpdateInfo.updateAvailability()
-            val priority = appUpdateInfo.updatePriority()
-            val stalenessDays = appUpdateInfo.clientVersionStalenessDays() ?: 0
-
-            Log.d(tag, "[IN-APP UPDATE] Check result: availability=$availability, priority=$priority, stalenessDays=$stalenessDays")
-
-            if (availability == UpdateAvailability.UPDATE_AVAILABLE) {
-                // Determine update mode:
-                // Priority >= 4 (set in Play Console release) OR staleness >= 14 days OR manual force flag -> IMMEDIATE
-                val isImmediate = forceImmediate || priority >= 4 || stalenessDays >= 14
-
-                if (isImmediate && appUpdateInfo.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)) {
-                    Log.i(tag, "[IN-APP UPDATE] Priority $priority >= 4. Starting IMMEDIATE (Force Update) flow...")
-                    startUpdateFlow(appUpdateInfo, AppUpdateType.IMMEDIATE, updateLauncher)
-                } else if (appUpdateInfo.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)) {
-                    Log.i(tag, "[IN-APP UPDATE] Priority $priority < 4. Starting FLEXIBLE background update flow...")
-                    registerFlexibleListener(onFlexibleDownloadCompleteCallback)
-                    startUpdateFlow(appUpdateInfo, AppUpdateType.FLEXIBLE, updateLauncher)
-                }
-            } else if (appUpdateInfo.installStatus() == InstallStatus.DOWNLOADED) {
-                Log.i(tag, "[IN-APP UPDATE] Flexible update is already downloaded. Prompting completion...")
-                onFlexibleDownloadCompleteCallback?.invoke()
+        manager.appUpdateInfo
+            .addOnSuccessListener { info: AppUpdateInfo ->
+                val metadata = AppUpdateMetadata(
+                    availability = info.updateAvailability(),
+                    updatePriority = info.updatePriority(),
+                    stalenessDays = info.clientVersionStalenessDays(),
+                    installStatus = info.installStatus(),
+                    isImmediateAllowed = info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE),
+                    isFlexibleAllowed = info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE),
+                )
+                onSuccess(metadata, info)
             }
-        }.addOnFailureListener { e ->
-            Log.w(tag, "[IN-APP UPDATE] Failed to check for Google Play In-App updates: ${e.message}")
-        }
+            .addOnFailureListener(onFailure)
     }
 
-    /**
-     * Ensures an immediate update flow resumes if the user backgrounds and reopens the app.
-     * Call this inside Activity onResume().
-     */
-    fun onResumeCheck(updateLauncher: ActivityResultLauncher<IntentSenderRequest>) {
-        appUpdateManager.appUpdateInfo.addOnSuccessListener { appUpdateInfo ->
-            if (appUpdateInfo.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS) {
-                Log.i(tag, "[IN-APP UPDATE] Resuming active in-progress IMMEDIATE update...")
-                startUpdateFlow(appUpdateInfo, AppUpdateType.IMMEDIATE, updateLauncher)
-            } else if (appUpdateInfo.installStatus() == InstallStatus.DOWNLOADED) {
-                Log.i(tag, "[IN-APP UPDATE] Flexible update already downloaded. Prompting completion...")
-                onFlexibleDownloadCompleteCallback?.invoke()
-            }
-        }
-    }
-
-    /**
-     * Completes flexible update installation by restarting the app.
-     */
-    fun completeFlexibleUpdate() {
-        Log.i(tag, "[IN-APP UPDATE] Completing flexible update installation and restarting...")
-        appUpdateManager.completeUpdate()
-    }
-
-    /**
-     * Cleans up registered listeners. Call inside Activity onDestroy().
-     */
-    fun onDestroy() {
-        installStateUpdatedListener?.let {
-            appUpdateManager.unregisterListener(it)
-        }
-    }
-
-    private fun startUpdateFlow(
-        appUpdateInfo: AppUpdateInfo,
-        @AppUpdateType updateType: Int,
-        updateLauncher: ActivityResultLauncher<IntentSenderRequest>
-    ) {
-        val options = AppUpdateOptions.newBuilder(updateType).build()
-        appUpdateManager.startUpdateFlowForResult(
-            appUpdateInfo,
-            updateLauncher,
-            options
+    override fun startUpdateFlow(
+        rawInfo: Any,
+        updateType: Int,
+        launcher: ActivityResultLauncher<IntentSenderRequest>,
+    ): Boolean {
+        val info = rawInfo as? AppUpdateInfo ?: return false
+        return manager.startUpdateFlowForResult(
+            info,
+            launcher,
+            AppUpdateOptions.newBuilder(updateType).build(),
         )
     }
 
+    override fun registerInstallListener(listener: InstallStateUpdatedListener) {
+        manager.registerListener(listener)
+    }
+
+    override fun unregisterInstallListener(listener: InstallStateUpdatedListener) {
+        manager.unregisterListener(listener)
+    }
+
+    override fun completeUpdate() {
+        manager.completeUpdate()
+    }
+}
+
+class InAppUpdateManager(
+    activity: Activity,
+    private val gateway: AppUpdateGateway = PlayAppUpdateGateway(activity),
+) {
+    private var installStateListener: InstallStateUpdatedListener? = null
+    private var onMandatoryUpdateCancelled: (() -> Unit)? = null
+    private var activeUpdateType: Int? = null
+
+    fun checkForAppUpdate(
+        updateLauncher: ActivityResultLauncher<IntentSenderRequest>,
+        onFlexibleDownloadComplete: (() -> Unit)? = null,
+        onMandatoryUpdateCancelled: (() -> Unit)? = null,
+    ) {
+        this.onMandatoryUpdateCancelled = onMandatoryUpdateCancelled
+        gateway.fetchAppUpdateInfo(
+            onSuccess = { metadata, rawInfo ->
+                handleUpdateMetadata(
+                    metadata = metadata,
+                    rawInfo = rawInfo,
+                    updateLauncher = updateLauncher,
+                    onFlexibleDownloadComplete = onFlexibleDownloadComplete,
+                )
+            },
+            onFailure = { err ->
+                Log.w("InAppUpdate", "Update check failed: ${err.message}")
+            },
+        )
+    }
+
+    private fun handleUpdateMetadata(
+        metadata: AppUpdateMetadata,
+        rawInfo: Any?,
+        updateLauncher: ActivityResultLauncher<IntentSenderRequest>,
+        onFlexibleDownloadComplete: (() -> Unit)?,
+    ) {
+        if (metadata.availability != UpdateAvailability.UPDATE_AVAILABLE) return
+        val requestedType = resolveUpdateType(metadata.updatePriority, metadata.stalenessDays) ?: return
+        val effectiveType = when {
+            requestedType == AppUpdateType.IMMEDIATE && metadata.isImmediateAllowed -> AppUpdateType.IMMEDIATE
+            requestedType == AppUpdateType.FLEXIBLE && metadata.isFlexibleAllowed -> AppUpdateType.FLEXIBLE
+            requestedType == AppUpdateType.IMMEDIATE && metadata.isFlexibleAllowed -> AppUpdateType.FLEXIBLE
+            else -> return
+        }
+        val info = rawInfo ?: return
+        activeUpdateType = effectiveType
+        if (effectiveType == AppUpdateType.FLEXIBLE) {
+            registerFlexibleListener(onFlexibleDownloadComplete)
+        }
+        gateway.startUpdateFlow(info, effectiveType, updateLauncher)
+    }
+
+    fun onResumeCheck(updateLauncher: ActivityResultLauncher<IntentSenderRequest>) {
+        gateway.fetchAppUpdateInfo(
+            onSuccess = { metadata, rawInfo ->
+                if (metadata.installStatus == InstallStatus.DOWNLOADED) {
+                    completeFlexibleUpdate()
+                } else if (
+                    metadata.availability == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS &&
+                    rawInfo != null
+                ) {
+                    activeUpdateType = AppUpdateType.IMMEDIATE
+                    gateway.startUpdateFlow(rawInfo, AppUpdateType.IMMEDIATE, updateLauncher)
+                }
+            },
+            onFailure = {},
+        )
+    }
+
+    fun onActivityResult(resultCode: Int) {
+        if (activeUpdateType == AppUpdateType.IMMEDIATE && resultCode != Activity.RESULT_OK) {
+            onMandatoryUpdateCancelled?.invoke()
+        }
+    }
+
+    fun completeFlexibleUpdate() {
+        gateway.completeUpdate()
+    }
+
+    fun onDestroy() {
+        installStateListener?.let {
+            gateway.unregisterInstallListener(it)
+            installStateListener = null
+        }
+    }
+
     private fun registerFlexibleListener(onComplete: (() -> Unit)?) {
-        installStateUpdatedListener = InstallStateUpdatedListener { state ->
+        installStateListener?.let { gateway.unregisterInstallListener(it) }
+        val listener = InstallStateUpdatedListener { state ->
             if (state.installStatus() == InstallStatus.DOWNLOADED) {
-                Log.i(tag, "Flexible in-app update downloaded successfully.")
                 onComplete?.invoke()
             }
         }
-        appUpdateManager.registerListener(installStateUpdatedListener!!)
+        installStateListener = listener
+        gateway.registerInstallListener(listener)
+    }
+
+    companion object {
+        private const val ESCALATION_STALENESS_DAYS = 14
+
+        fun resolveUpdateType(priority: Int, stalenessDays: Int?): Int? = when {
+            priority >= 4 -> AppUpdateType.IMMEDIATE
+            priority == 3 && (stalenessDays ?: 0) >= ESCALATION_STALENESS_DAYS -> AppUpdateType.IMMEDIATE
+            priority in 2..3 -> AppUpdateType.FLEXIBLE
+            else -> null
+        }
     }
 }

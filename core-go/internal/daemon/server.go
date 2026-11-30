@@ -1,0 +1,156 @@
+package daemon
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"os"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/dirzaaulia/footballclips/core-go/adapters/discord"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/fcm"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/httpapi"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/postgres"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/websub"
+)
+
+func initFCMClients(repo *postgres.Repository, logger *slog.Logger) (*fcm.Client, *fcm.DataClient) {
+	credPath := firstNonEmpty(os.Getenv("GOOGLE_APPLICATION_CREDENTIALS"), "/home/ubuntu/jarvis/credentials/gcp-highlightdata.json")
+	tp, err := fcm.NewTokenProvider(credPath)
+	if err != nil {
+		logger.Warn("[FCM] Running in fallback mode", slog.String("err", err.Error()))
+		return fcm.NewClient(nil, repo, logger).WithDispatchLog(repo), nil
+	}
+	logger.Info("[FCM] Initialized topic push client", slog.String("project", tp.ProjectID()))
+	var fcmData *fcm.DataClient
+	if appID := os.Getenv("FCM_ANDROID_APP_ID"); appID != "" {
+		fcmData = fcm.NewDataClient(tp, appID)
+	}
+	return fcm.NewClient(tp, repo, logger).WithDispatchLog(repo), fcmData
+}
+
+func startGatewayServer(
+	ctx context.Context,
+	version string,
+	isShadow bool,
+	deps *cycleDeps,
+	websubH http.Handler,
+	discordH *discord.InteractionsHandler,
+	logger *slog.Logger,
+) *http.Server {
+	var discHandler http.Handler
+	if discordH != nil {
+		discHandler = discordH
+	}
+	gw := httpapi.NewServer(httpapi.Config{
+		Version:            version,
+		ShadowMode:         isShadow,
+		BootTime:           time.Now().UTC(),
+		RevenueCatSecret:   os.Getenv("REVENUECAT_WEBHOOK_SECRET"),
+		SessionJWTSecret:   os.Getenv("SESSION_JWT_SECRET"),
+		GoogleClientID:     os.Getenv("GOOGLE_WEB_CLIENT_ID"),
+		AdminToken:         os.Getenv("ADMIN_API_TOKEN"),
+		CFAccessTeamDomain: os.Getenv("CF_ACCESS_TEAM_DOMAIN"),
+		CFAccessAudience:   os.Getenv("CF_ACCESS_AUDIENCE"),
+		Repo:               deps.repo,
+		TaxonomyRepo:       deps.repo,
+		Purger:             deps.purge,
+		WebSubHandler:      websubH,
+		DiscordHandler:     discHandler,
+		MetricsSnapshot:    deps.metricsSnapshot,
+		Logger:             logger,
+	})
+	port := firstNonEmpty(os.Getenv("PORT"), "8094")
+	srv := &http.Server{
+		Addr:         ":" + port,
+		Handler:      gw.Handler(),
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 15 * time.Second,
+	}
+	go func() {
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			logger.Warn("HTTP status server error", slog.String("err", err.Error()))
+		}
+	}()
+	_ = ctx
+	return srv
+}
+
+func newWebSubHandler(ctx context.Context, deps *cycleDeps, hlLock *atomic.Bool) *websub.Handler {
+	return websub.NewHandler(deps.logger, func(n websub.Notification) {
+		deps.logger.Info("[WEBSUB_PUSH_TRIGGER] Instant match highlight sweep",
+			slog.String("video_id", n.VideoID),
+			slog.String("title", n.Title),
+		)
+		if hlLock.CompareAndSwap(false, true) {
+			defer hlLock.Store(false)
+			runHighlightCycle(ctx, deps)
+		}
+	}).WithSecret(os.Getenv("WEBSUB_HMAC_SECRET"))
+}
+
+func startSingleflightTicker(
+	ctx context.Context,
+	wg *sync.WaitGroup,
+	interval time.Duration,
+	runOnBoot bool,
+	fn func(),
+) {
+	var running atomic.Bool
+	invoke := func() {
+		if !running.CompareAndSwap(false, true) {
+			return
+		}
+		defer running.Store(false)
+		fn()
+	}
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		if runOnBoot {
+			invoke()
+		}
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				invoke()
+			}
+		}
+	}()
+}
+
+func startSchedulers(ctx context.Context, wg *sync.WaitGroup, deps *cycleDeps, hlLock *atomic.Bool) {
+	fallbackComps := defaultTargetComps()
+	standingsComps := defaultStandingsComps()
+
+	startSingleflightTicker(ctx, wg, 60*time.Second, true, func() { runSyncCycle(ctx, deps, fallbackComps) })
+	startSingleflightTicker(ctx, wg, 2*time.Minute, true, func() {
+		if hlLock.CompareAndSwap(false, true) {
+			defer hlLock.Store(false)
+			runHighlightCycle(ctx, deps)
+		}
+	})
+	startSingleflightTicker(ctx, wg, 30*time.Minute, true, func() { runShortsCycle(ctx, deps) })
+	startSingleflightTicker(ctx, wg, 6*time.Hour, true, func() {
+		runStandingsCycle(ctx, deps, standingsComps)
+		runTelemetryPrune(ctx, deps)
+	})
+	startSingleflightTicker(ctx, wg, 12*time.Hour, true, func() { runEditorialCycle(ctx, deps) })
+	startSingleflightTicker(ctx, wg, 30*time.Second, true, func() { runHighlightReportCycle(ctx, deps) })
+	startSingleflightTicker(ctx, wg, 24*time.Hour, true, func() { runFCMDailySync(ctx, deps) })
+}
+
+func firstNonEmpty(vals ...string) string {
+	for _, v := range vals {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
+}

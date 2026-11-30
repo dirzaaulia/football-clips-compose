@@ -1,18 +1,16 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import Image from 'next/image';
-import { Search, Star, Sparkles, Check, X, Bell, Trophy, ShoppingBag } from 'lucide-react';
+import { Search, Star, Sparkles, Check, X, Bell, Trophy } from 'lucide-react';
 import { useMyClubs } from '@/hooks/useMyClubs';
 import { useSupportedClubs } from '@/hooks/useSupportedClubs';
 import { useCompetitions } from '@/hooks/useCompetitions';
 import { useUserRegion } from '@/hooks/useUserRegion';
 import { useMerchandisePreference } from '@/hooks/useMerchandisePreference';
-import { buildClubGearUrl } from '@/lib/affiliate/amazon';
 import ModalSideSheet from '@/components/common/ModalSideSheet';
 import CustomDropdown from '@/components/common/CustomDropdown';
-import GlassLogoBadge from '@/components/common/GlassLogoBadge';
 import NotificationOptInModal from './NotificationOptInModal';
+import { ClubFollowListItem } from './ClubFollowListItem';
 import { requestWebNotificationPermission, syncWebPushSubscription, getStoredWebPushToken } from '@/lib/firebase/messaging';
 
 interface MyClubsModalProps {
@@ -40,10 +38,13 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
   const handleNotificationToggle = () => {
     if (typeof window === 'undefined' || !('Notification' in window)) return;
     if (Notification.permission === 'denied') {
-      setIsDenied(true); setIsNotificationModalOpen(true); return;
+      setIsDenied(true);
+      setIsNotificationModalOpen(true);
+      return;
     }
     if (Notification.permission === 'granted') return;
-    setIsDenied(false); setIsNotificationModalOpen(true);
+    setIsDenied(false);
+    setIsNotificationModalOpen(true);
   };
 
   const handleEnableNotifications = async () => {
@@ -100,9 +101,7 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
     <div className="flex items-center justify-between w-full pr-3 gap-6">
       <div className="flex items-center gap-2.5 min-w-0">
         <Star className="w-5 h-5 text-[#7098F8] fill-[#7098F8] shrink-0" />
-        <span className="font-extrabold text-sm sm:text-base text-white truncate">
-          My Favorite Clubs
-        </span>
+        <span className="font-extrabold text-sm sm:text-base text-white truncate">My Favorite Clubs</span>
         {favoriteCount > 0 && (
           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1E3A8A] text-[#7098F8] border border-[#7098F8]/40 shrink-0">
             {favoriteCount}
@@ -126,13 +125,7 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
   );
 
   return (
-    <ModalSideSheet
-      isOpen={isOpen}
-      onClose={onClose}
-      title={titleHeader}
-      widthClass="sm:max-w-[480px] md:max-w-[520px]"
-    >
-      {/* Search & League Dropdown Controls */}
+    <ModalSideSheet isOpen={isOpen} onClose={onClose} title={titleHeader} widthClass="sm:max-w-[480px] md:max-w-[520px]">
       <div className="p-4 border-b border-[#334155]/50 space-y-3 bg-[#101418]/60 shrink-0">
         <div className="relative">
           <Search className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -144,16 +137,12 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
             className="w-full bg-[#181C20] border border-[#334155] rounded-xl pl-10 pr-9 py-2 text-xs text-white placeholder-[#94A3B8]/60 focus:outline-none focus:border-[#7098F8]"
           />
           {search && (
-            <button
-              onClick={() => setSearch('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white"
-            >
+            <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white">
               <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
 
-        {/* Clean League Dropdown Filter */}
         <CustomDropdown<string>
           items={leagueTabs.map((tab) => ({
             value: tab.code,
@@ -170,81 +159,26 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
         />
       </div>
 
-      {/* Clubs List */}
       <div className="flex-1 overflow-y-auto p-4 space-y-2">
         {filteredClubs.length === 0 ? (
-          <div className="py-12 text-center text-[#94A3B8] text-xs">
-            No clubs match &quot;{search}&quot;.
-          </div>
+          <div className="py-12 text-center text-[#94A3B8] text-xs">No clubs match &quot;{search}&quot;.</div>
         ) : (
-          filteredClubs.map((club) => {
-            const isFav = favoriteClubs.has(club.id);
-            return (
-              <div
-                key={club.id}
-                onClick={() => handleToggleClub(club.id)}
-                className={`flex items-center justify-between p-3 rounded-2xl border transition-all cursor-pointer select-none ${
-                  isFav
-                    ? 'bg-[#1E3A8A]/30 border-[#7098F8]/60 shadow-[0_0_12px_rgba(112,152,248,0.15)]'
-                    : 'bg-[#1E2227] border-[#334155]/60 hover:border-[#7098F8]/40'
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <GlassLogoBadge
-                    src={club.crest_url || club.crestUrl}
-                    alt={club.name}
-                    size={32}
-                    imageClassName="object-contain p-0.5"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <h4 className="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-tight">
-                      {club.name}
-                    </h4>
-                    <span className="text-[10px] text-[#94A3B8] uppercase tracking-wider font-semibold">
-                      {club.competition_name || club.leagueName || 'Club'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {isMerchandiseEnabled && (
-                    <a
-                      href={buildClubGearUrl(club.name, 'jersey', country)}
-                      target="_blank"
-                      rel="noopener noreferrer sponsored"
-                      onClick={(e) => e.stopPropagation()}
-                      title={`Shop ${club.name} gear on Amazon`}
-                      className="p-1.5 rounded-xl border border-[#334155] bg-[#181C20] hover:bg-[#1E2227] text-[#7098F8] hover:text-white transition-all cursor-pointer"
-                    >
-                      <ShoppingBag className="w-3.5 h-3.5" />
-                    </a>
-                  )}
-
-                  <button
-                    type="button"
-                    aria-label={`Toggle ${club.name}`}
-                    className={`p-1.5 rounded-xl border transition-all ${
-                      isFav
-                        ? 'bg-[#7098F8] text-[#101418] border-[#7098F8]'
-                        : 'bg-[#181C20] text-[#94A3B8] border-[#334155] hover:text-white'
-                    }`}
-                  >
-                    <Star className={`w-3.5 h-3.5 ${isFav ? 'fill-current' : ''}`} />
-                  </button>
-                </div>
-              </div>
-            );
-          })
+          filteredClubs.map((club) => (
+            <ClubFollowListItem
+              key={club.id}
+              club={club}
+              isFav={favoriteClubs.has(club.id)}
+              isMerchandiseEnabled={isMerchandiseEnabled}
+              country={country}
+              onToggle={handleToggleClub}
+            />
+          ))
         )}
       </div>
 
-      {/* Footer */}
       <div className="p-4 border-t border-[#334155]/60 bg-[#101418] flex items-center justify-between gap-3 text-xs shrink-0">
         {favoriteCount > 0 ? (
-          <button
-            onClick={clearAll}
-            className="text-[#94A3B8] hover:text-rose-400 font-semibold transition-colors cursor-pointer"
-          >
+          <button onClick={clearAll} className="text-[#94A3B8] hover:text-rose-400 font-semibold transition-colors cursor-pointer">
             Clear all ({favoriteCount})
           </button>
         ) : (

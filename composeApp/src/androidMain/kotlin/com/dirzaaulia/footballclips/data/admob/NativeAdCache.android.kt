@@ -27,7 +27,7 @@ fun formatAdError(adError: LoadAdError, adType: String = "NATIVE"): String {
 
     return """
         ==================================================
-        🔴 ADMOB $adType LOAD FAILED 🔴
+        ADMOB $adType LOAD FAILED
         Error Code : ${adError.code}
         Reason     : $errorReason
         Message    : ${adError.message}
@@ -67,14 +67,14 @@ object NativeAdCache {
         while (queue.isNotEmpty()) {
             val cached = queue.poll() ?: continue
             if (cached.isExpired()) {
-                Log.d(TAG_NATIVE, "🗑️ EVICTING EXPIRED AD: NativeAd '${cached.ad.headline}' is older than 1 hour")
+                Log.d(TAG_NATIVE, "EVICTING EXPIRED AD: NativeAd '${cached.ad.headline}' is older than 1 hour")
                 cached.ad.destroy()
             } else {
-                Log.d(TAG_NATIVE, "🟢 CACHE HIT: Serving preloaded NativeAd '${cached.ad.headline}' for unit $adUnitId")
+                Log.d(TAG_NATIVE, "CACHE HIT: Serving preloaded NativeAd '${cached.ad.headline}' for unit $adUnitId")
                 return cached.ad
             }
         }
-        Log.d(TAG_NATIVE, "⚪ CACHE MISS: No preloaded NativeAd available in pool for unit $adUnitId")
+        Log.d(TAG_NATIVE, "CACHE MISS: No preloaded NativeAd available in pool for unit $adUnitId")
         return null
     }
 
@@ -82,9 +82,9 @@ object NativeAdCache {
         val queue = cache.getOrPut(adUnitId) { ConcurrentLinkedQueue() }
         if (queue.size < MAX_CACHE_SIZE) {
             queue.offer(CachedNativeAd(ad))
-            Log.d(TAG_NATIVE, "📥 CACHED AD: NativeAd '${ad.headline}' stored in pool for $adUnitId (Pool size: ${queue.size}/$MAX_CACHE_SIZE)")
+            Log.d(TAG_NATIVE, "CACHED AD: NativeAd '${ad.headline}' stored in pool for $adUnitId (Pool size: ${queue.size}/$MAX_CACHE_SIZE)")
         } else {
-            Log.d(TAG_NATIVE, "⚠️ CACHE FULL: Pool limit ($MAX_CACHE_SIZE) reached for $adUnitId, destroying extra ad")
+            Log.d(TAG_NATIVE, "CACHE FULL: Pool limit ($MAX_CACHE_SIZE) reached for $adUnitId, destroying extra ad")
             ad.destroy()
         }
     }
@@ -98,17 +98,17 @@ object NativeAdCache {
             val queue = cache.getOrPut(adUnitId) { ConcurrentLinkedQueue() }
             val needed = MAX_CACHE_SIZE - queue.size
             if (needed <= 0) {
-                Log.d(TAG_NATIVE, "ℹ️ PRELOAD SKIPPED: Cache pool already full (${queue.size}/$MAX_CACHE_SIZE)")
+                Log.d(TAG_NATIVE, "PRELOAD SKIPPED: Cache pool already full (${queue.size}/$MAX_CACHE_SIZE)")
                 return@runWhenInitialized
             }
 
-            Log.d(TAG_NATIVE, "🔄 PRELOADING ADS: Requesting $needed native ads for $adUnitId (Current pool: ${queue.size}/$MAX_CACHE_SIZE)")
+            Log.d(TAG_NATIVE, "PRELOADING ADS: Requesting $needed native ads for $adUnitId (Current pool: ${queue.size}/$MAX_CACHE_SIZE)")
             val types = listOf(NativeAd.NativeAdType.NATIVE)
             val request = NativeAdRequest.Builder(adUnitId, types).build()
             try {
                 NativeAdLoader.load(request, needed, object : NativeAdLoaderCallback {
                     override fun onNativeAdLoaded(nativeAd: NativeAd) {
-                        Log.d(TAG_NATIVE, "🟢 PRELOAD SUCCESS: NativeAd '${nativeAd.headline}' pre-fetched into pool")
+                        Log.d(TAG_NATIVE, "PRELOAD SUCCESS: NativeAd '${nativeAd.headline}' pre-fetched into pool")
                         noFillCooldownUntil.remove(adUnitId)
                         putAd(adUnitId, nativeAd)
                     }
@@ -122,11 +122,11 @@ object NativeAdCache {
                     }
 
                     override fun onAdLoadingCompleted() {
-                        Log.d(TAG_NATIVE, "✅ PRELOAD BATCH COMPLETED: Pool size is now ${cache[adUnitId]?.size ?: 0}/$MAX_CACHE_SIZE")
+                        Log.d(TAG_NATIVE, "PRELOAD BATCH COMPLETED: Pool size is now ${cache[adUnitId]?.size ?: 0}/$MAX_CACHE_SIZE")
                     }
                 })
             } catch (t: Throwable) {
-                Log.e(TAG_NATIVE, "💥 PRELOAD EXCEPTION: ${t.message}", t)
+                Log.e(TAG_NATIVE, "PRELOAD EXCEPTION: ${t.message}", t)
             }
         }
     }
@@ -140,7 +140,7 @@ object NativeAdCache {
     ) {
         val cachedAd = getAd(adUnitId)
         if (cachedAd != null) {
-            Log.d(TAG_NATIVE, "⚡ FETCH HIT: Serving preloaded NativeAd '${cachedAd.headline}'")
+            Log.d(TAG_NATIVE, "FETCH HIT: Serving preloaded NativeAd '${cachedAd.headline}'")
             AdMobDiagnostics.recordNativeFill(placement)
             onAdLoaded(cachedAd)
             preloadAd(context, adUnitId)
@@ -165,13 +165,13 @@ object NativeAdCache {
         onAdLoaded: (NativeAd) -> Unit,
         onAdFailed: (String) -> Unit,
     ) {
-        Log.d(TAG_NATIVE, "📡 FETCH MISS: Requesting native ad directly for $adUnitId ($placement)")
+        Log.d(TAG_NATIVE, "FETCH MISS: Requesting native ad directly for $adUnitId ($placement)")
         val types = listOf(NativeAd.NativeAdType.NATIVE)
         val request = NativeAdRequest.Builder(adUnitId, types).build()
         try {
             NativeAdLoader.load(request, 1, object : NativeAdLoaderCallback {
                 override fun onNativeAdLoaded(nativeAd: NativeAd) {
-                    Log.d(TAG_NATIVE, "🟢 DIRECT NATIVE LOAD SUCCESS: NativeAd '${nativeAd.headline}' loaded")
+                    Log.d(TAG_NATIVE, "DIRECT NATIVE LOAD SUCCESS: NativeAd '${nativeAd.headline}' loaded")
                     noFillCooldownUntil.remove(adUnitId)
                     AdMobDiagnostics.recordNativeFill(placement)
                     onAdLoaded(nativeAd)
@@ -187,7 +187,7 @@ object NativeAdCache {
                 }
             })
         } catch (t: Throwable) {
-            Log.e(TAG_NATIVE, "💥 DIRECT NATIVE LOAD EXCEPTION: ${t.message}", t)
+            Log.e(TAG_NATIVE, "DIRECT NATIVE LOAD EXCEPTION: ${t.message}", t)
             AdMobDiagnostics.recordAdLoadFailure("native", placement, adUnitId, LoadAdError.ErrorCode.INTERNAL_ERROR, t.message ?: "Exception")
             onAdFailed(t.message ?: "Native ad load exception")
         }
@@ -200,6 +200,6 @@ object NativeAdCache {
             }
         }
         cache.clear()
-        Log.d(TAG_NATIVE, "🧹 CACHE CLEARED: All cached NativeAds destroyed")
+        Log.d(TAG_NATIVE, "CACHE CLEARED: All cached NativeAds destroyed")
     }
 }

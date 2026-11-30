@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import ShimmerImage from '@/components/common/ShimmerImage';
 import { Play, Sparkles, Trophy } from 'lucide-react';
 import { MatchRecord } from '@/lib/database';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import SpoilerThumbnailBox from '../player/SpoilerThumbnailBox';
 import { useSpoilerFree } from '@/hooks/useSpoilerFree';
@@ -18,7 +17,7 @@ interface HighlightCardProps {
 export default function HighlightCard({ match, onPlay }: HighlightCardProps) {
   const router = useRouter();
   const { isSpoilerFree } = useSpoilerFree();
-  const [isRevealed, setIsRevealed] = useState(false);
+  const [isRevealed] = useState(false);
 
   const thumbnailUrl = match.highlight_video_id
     ? `https://i.ytimg.com/vi/${match.highlight_video_id}/hqdefault.jpg`

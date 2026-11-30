@@ -177,7 +177,7 @@ class FakeShortsRepository : ShortsRepository {
         FootballShort(
             id = "short_$idx",
             youtubeVideoId = "yt_short_${idx.toString().padStart(2, '0')}",
-            title = "Incredible Skill & Goal Clip #$idx 🔥 #shorts",
+            title = "Incredible Skill & Goal Clip #$idx #shorts",
             channelId = "UC_club_$idx",
             channelName = if (idx % 2 == 0) "Arsenal Official" else "Real Madrid",
             clubId = if (idx % 2 == 0) 359 else 86,

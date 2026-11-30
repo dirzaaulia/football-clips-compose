@@ -136,7 +136,7 @@ export default function TacticalDuelsMomentum() {
         {/* Duel Showcase Card */}
         {isLoading ? (
           <div className="py-16 flex flex-col items-center justify-center gap-2 font-tech text-xs text-white/50 animate-pulse">
-            <Activity className="w-5 h-5 text-[#DFFF00] animate-spin" />
+            <Activity className="w-5 h-5 text-[#DFFF00] animate-pulse" />
             <span>Calibrating Opta-grade player telemetry...</span>
           </div>
         ) : playerA && playerB ? (

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   BarChart3,
   Smartphone,
@@ -42,14 +42,10 @@ export function AnalyticsPipelineView({
   const [platformTab, setPlatformTab] = useState<'all' | 'android' | 'web'>('all');
   const [excludeMyDevice, setExcludeMyDevice] = useState(false);
   const [includeHeartbeats, setIncludeHeartbeats] = useState(true);
-  const [myDeviceId, setMyDeviceId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const devId = localStorage.getItem('fc_device_id') || localStorage.getItem('fc-telemetry-device-id');
-      if (devId) setMyDeviceId(devId);
-    }
-  }, []);
+  const [myDeviceId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return localStorage.getItem('fc_device_id') || localStorage.getItem('fc-telemetry-device-id');
+  });
 
   const effectiveSessions = useMemo(() => {
     if (!excludeMyDevice || !myDeviceId) return appSessions;

@@ -30,13 +30,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
-import com.dirzaaulia.footballclips.ui.components.common.MyClubsBottomSheet
-import com.dirzaaulia.footballclips.ui.components.hub.QuickActionHubSheet
-import io.github.jan.supabase.compose.auth.ComposeAuth
-import io.github.jan.supabase.compose.auth.composable.NativeSignInResult
-import io.github.jan.supabase.compose.auth.composable.rememberSignInWithGoogle
 import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Clock
 
@@ -213,38 +207,17 @@ fun HomeScreen(
             }
         }
 
-        val composeAuth = koinInject<ComposeAuth>()
-        val googleSignInAction = composeAuth.rememberSignInWithGoogle(
-            onResult = { result ->
-                viewModel.setVerifyingAuth(false)
-                when (result) {
-                    is NativeSignInResult.Success -> viewModel.onSignInSuccess()
-                    is NativeSignInResult.Error -> {
-                        coroutineScope.launch { snackbarHostState.showSnackbar("Native error: ${result.message}, opening browser...") }
-                        viewModel.signIn()
-                    }
-                    is NativeSignInResult.NetworkError -> {
-                        coroutineScope.launch { snackbarHostState.showSnackbar("Network error: ${result.message}") }
-                    }
-                    NativeSignInResult.ClosedByUser -> {}
-                }
-            },
-            fallback = {
-                viewModel.setVerifyingAuth(false)
-                coroutineScope.launch { snackbarHostState.showSnackbar("Native sign in unavailable, opening browser...") }
-                viewModel.signIn()
-            },
-        )
-
         val isFilterSheetVisible by viewModel.showFilterSheet.collectAsState()
         val isMyClubsSheetVisible by viewModel.showMyClubsSheet.collectAsState()
 
         val offeringsError by viewModel.offeringsError.collectAsState()
 
-        HomeScreenDialogs(
+        HomeScreenSheetHost(
             showPaywall = showPaywall,
             showFilterSheet = showFilterSheet || isFilterSheetVisible,
             showDevScreen = showDevScreen,
+            showMyClubsSheet = showMyClubsSheet || isMyClubsSheetVisible,
+            showHubSheet = showHubSheet,
             isPremium = isPremium,
             profile = profile,
             customerInfo = customerInfo,
@@ -255,41 +228,23 @@ fun HomeScreen(
             isLoadingMore = (uiState as? HomeState.Success)?.isLoadingMore == true,
             isDebugPremium = isDebugPremium,
             isForceNonPremium = isForceNonPremium,
+            favoriteClubs = favoriteClubs,
+            supportedClubs = supportedClubs,
+            isMerchandiseEnabled = isMerchandiseEnabled,
             viewModel = viewModel,
-            onSignIn = { viewModel.setVerifyingAuth(true); googleSignInAction.startFlow() },
+            onSignIn = { viewModel.setVerifyingAuth(true); viewModel.signIn() },
             onDismissPaywall = { showPaywall = false },
             onDismissFilter = { showFilterSheet = false; viewModel.setFilterSheetVisible(false) },
             onDismissDev = { showDevScreen = false },
+            onDismissMyClubs = { showMyClubsSheet = false; viewModel.setMyClubsSheetVisible(false) },
+            onDismissHub = { showHubSheet = false },
+            onNavigateToSettings = onNavigateToSettings,
+            onNavigateToStore = onNavigateToStore,
+            onOpenPaywallFromHub = {
+                viewModel.appAnalytics.trackPaywallView("quick_hub")
+                showHubSheet = false
+                showPaywall = true
+            },
         )
-
-        if (showMyClubsSheet || isMyClubsSheetVisible) {
-            val competitions by viewModel.competitions.collectAsState()
-            MyClubsBottomSheet(
-                selectedClubIds = favoriteClubs,
-                onToggleClub = { viewModel.toggleFavoriteClub(it) },
-                onDismissRequest = { showMyClubsSheet = false; viewModel.setMyClubsSheetVisible(false) },
-                clubs = supportedClubs,
-                competitions = competitions,
-            )
-        }
-
-        if (showHubSheet) {
-            val isDark by viewModel.isDarkMode.collectAsState()
-            QuickActionHubSheet(
-                isPremium = isPremium,
-                profile = profile,
-                isDarkMode = isDark,
-                isMerchandiseEnabled = isMerchandiseEnabled,
-                onDismissRequest = { showHubSheet = false },
-                onNavigateToSettings = onNavigateToSettings,
-                onNavigateToStore = onNavigateToStore,
-                onShowPaywall = {
-                    viewModel.appAnalytics.trackPaywallView("quick_hub")
-                    showHubSheet = false
-                    showPaywall = true
-                },
-                onToggleDarkMode = { viewModel.setDarkMode(it) },
-            )
-        }
     }
 }

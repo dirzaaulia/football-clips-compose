@@ -75,6 +75,9 @@ func (r *Repository) GetMatchesForSync(ctx context.Context, start, end time.Time
 		}
 		matches = append(matches, m)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate sync matches: %w", err)
+	}
 	return matches, nil
 }
 
@@ -153,9 +156,15 @@ func (r *Repository) GetActiveCompetitionIDs(ctx context.Context) ([]string, err
 	var comps []string
 	for rows.Next() {
 		var id string
-		if err := rows.Scan(&id); err == nil && id != "" {
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("scan competition id: %w", err)
+		}
+		if id != "" {
 			comps = append(comps, id)
 		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate competition ids: %w", err)
 	}
 	return comps, nil
 }

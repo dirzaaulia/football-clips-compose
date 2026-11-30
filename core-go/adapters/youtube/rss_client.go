@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html"
 	"net/http"
+	"net/url"
 	"sync"
 	"time"
 
@@ -48,10 +49,8 @@ type RSSClient struct {
 // NewRSSClient instantiates the zero-quota RSS discovery client.
 func NewRSSClient() *RSSClient {
 	return &RSSClient{
-		baseURL: "https://www.youtube.com/feeds/videos.xml",
-		httpClient: &http.Client{
-			Timeout: 10 * time.Second,
-		},
+		baseURL:      "https://www.youtube.com/feeds/videos.xml",
+		httpClient:   &http.Client{Timeout: 10 * time.Second},
 		cacheTTL:     180 * time.Second,
 		deadTTL:      7 * 24 * time.Hour,
 		cache:        make(map[string]cachedFeed),
@@ -68,9 +67,17 @@ func (c *RSSClient) IsChannelDead(channelID string) bool {
 }
 
 func (c *RSSClient) markChannelDead(channelID string) {
+	now := time.Now()
 	c.cacheMu.Lock()
 	defer c.cacheMu.Unlock()
-	c.deadChannels[channelID] = time.Now().Add(c.deadTTL)
+	if len(c.deadChannels) > 500 {
+		for k, exp := range c.deadChannels {
+			if now.After(exp) {
+				delete(c.deadChannels, k)
+			}
+		}
+	}
+	c.deadChannels[channelID] = now.Add(c.deadTTL)
 }
 
 // FetchRecentVideos fetches latest 15 uploads from a channel via RSS.
@@ -78,17 +85,44 @@ func (c *RSSClient) FetchRecentVideos(ctx context.Context, channelID string) ([]
 	if channelID == "" || c.IsChannelDead(channelID) {
 		return nil, nil
 	}
+	if vids, hit := c.readCached(channelID); hit {
+		return vids, nil
+	}
+	candidates, err := c.fetchFeedHTTP(ctx, channelID)
+	if err != nil {
+		return nil, err
+	}
+	c.writeCached(channelID, candidates)
+	return candidates, nil
+}
 
+func (c *RSSClient) readCached(channelID string) ([]domain.VideoCandidate, bool) {
 	c.cacheMu.RLock()
+	defer c.cacheMu.RUnlock()
 	cached, ok := c.cache[channelID]
 	if ok && time.Since(cached.fetchedAt) < c.cacheTTL {
-		c.cacheMu.RUnlock()
-		return cached.videos, nil
+		return cached.videos, true
 	}
-	c.cacheMu.RUnlock()
+	return nil, false
+}
 
-	url := fmt.Sprintf("%s?channel_id=%s", c.baseURL, channelID)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+func (c *RSSClient) writeCached(channelID string, videos []domain.VideoCandidate) {
+	now := time.Now()
+	c.cacheMu.Lock()
+	defer c.cacheMu.Unlock()
+	if len(c.cache) > 500 {
+		for k, entry := range c.cache {
+			if now.Sub(entry.fetchedAt) >= c.cacheTTL {
+				delete(c.cache, k)
+			}
+		}
+	}
+	c.cache[channelID] = cachedFeed{fetchedAt: now, videos: videos}
+}
+
+func (c *RSSClient) fetchFeedHTTP(ctx context.Context, channelID string) ([]domain.VideoCandidate, error) {
+	endpoint := fmt.Sprintf("%s?channel_id=%s", c.baseURL, url.QueryEscape(channelID))
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nil, fmt.Errorf("create rss req %s: %w", channelID, err)
 	}
@@ -107,12 +141,14 @@ func (c *RSSClient) FetchRecentVideos(ctx context.Context, channelID string) ([]
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("rss unexpected status %d for channel %s", resp.StatusCode, channelID)
 	}
+	return decodeAtomEntries(resp, channelID)
+}
 
+func decodeAtomEntries(resp *http.Response, channelID string) ([]domain.VideoCandidate, error) {
 	var feed AtomFeed
 	if err := xml.NewDecoder(resp.Body).Decode(&feed); err != nil {
 		return nil, fmt.Errorf("decode rss xml %s: %w", channelID, err)
 	}
-
 	var candidates []domain.VideoCandidate
 	for _, entry := range feed.Entries {
 		if entry.VideoID == "" {
@@ -124,7 +160,6 @@ func (c *RSSClient) FetchRecentVideos(ctx context.Context, channelID string) ([]
 		if cID == "" {
 			cID = channelID
 		}
-
 		candidates = append(candidates, domain.VideoCandidate{
 			VideoID:         entry.VideoID,
 			Title:           html.UnescapeString(entry.Title),
@@ -137,10 +172,5 @@ func (c *RSSClient) FetchRecentVideos(ctx context.Context, channelID string) ([]
 			Source:          "RSS",
 		})
 	}
-
-	c.cacheMu.Lock()
-	c.cache[channelID] = cachedFeed{fetchedAt: time.Now(), videos: candidates}
-	c.cacheMu.Unlock()
-
 	return candidates, nil
 }
