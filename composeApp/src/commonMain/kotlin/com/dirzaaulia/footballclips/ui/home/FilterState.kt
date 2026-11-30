@@ -1,6 +1,6 @@
 package com.dirzaaulia.footballclips.ui.home
 
-import com.dirzaaulia.footballclips.data.model.remote.HighlightUiModel
+import com.dirzaaulia.footballclips.data.model.remote.BigLeague
 import com.dirzaaulia.footballclips.domain.model.Match
 
 data class FilterState(
@@ -18,30 +18,38 @@ data class LeagueFilterItem(
 
 fun calculateFilterOptions(
     databaseMatches: List<Match>,
-    externalHighlights: List<HighlightUiModel>,
+    competitions: List<BigLeague> = emptyList(),
     currentQuery: String,
     selectedLeagues: Set<String>,
 ): FilterState {
-    val databaseLeagues = databaseMatches.groupBy { it.competitionName }
-    val externalLeagues = externalHighlights.groupBy { it.leagueName }
-
-    val allLeagueNames = (databaseLeagues.keys + externalLeagues.keys).toMutableSet()
-    if (databaseMatches.isEmpty() && externalHighlights.isEmpty()) {
-        allLeagueNames.clear()
-    }
-
-    val leagueItems = allLeagueNames.map { name ->
-        val databaseList = databaseLeagues[name] ?: emptyList()
-        val externalList = externalLeagues[name] ?: emptyList()
-        val totalCount = databaseList.size + externalList.size
-        val logo = databaseList.firstOrNull()?.leagueEmblemUrl ?: externalList.firstOrNull()?.leagueLogo ?: ""
-        LeagueFilterItem(name = name, count = totalCount, logo = logo)
-    }.sortedByDescending { it.count }
+    val matchGroups = databaseMatches.groupBy { it.competitionName }
+    val seenNames = mutableSetOf<String>()
+    val supportedItems = competitions
+        .filter { it.name.isNotBlank() && seenNames.add(it.name.lowercase()) }
+        .map { comp ->
+            val loadedMatches = matchGroups[comp.name].orEmpty()
+            LeagueFilterItem(
+                name = comp.name,
+                count = loadedMatches.size,
+                logo = comp.emblemUrl ?: loadedMatches.firstOrNull()?.leagueEmblemUrl.orEmpty(),
+            )
+        }
+    val extraItems = matchGroups
+        .filter { (name, _) -> name.isNotBlank() && seenNames.add(name.lowercase()) }
+        .map { (name, matches) ->
+            LeagueFilterItem(
+                name = name,
+                count = matches.size,
+                logo = matches.firstOrNull()?.leagueEmblemUrl.orEmpty(),
+            )
+        }
+    val leagueItems = (supportedItems + extraItems)
+        .sortedWith(compareByDescending<LeagueFilterItem> { it.count > 0 }.thenByDescending { it.count })
 
     return FilterState(
         searchQuery = currentQuery,
         selectedLeagues = selectedLeagues,
         availableLeagues = leagueItems,
-        totalMatchesLoaded = databaseMatches.size + externalHighlights.size,
+        totalMatchesLoaded = databaseMatches.size,
     )
 }

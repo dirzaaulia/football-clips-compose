@@ -21,7 +21,6 @@ internal fun HomeScreenBody(
     gridItems: List<HighlightUiItem>,
     featuredHighlight: HighlightUiItem?,
     isAdsRemoved: Boolean,
-    showExternalHighlights: Boolean,
     selectedLeagueId: Int?,
     isLandscape: Boolean,
     isGrid: Boolean,
@@ -63,18 +62,15 @@ internal fun HomeScreenBody(
                             items = items,
                             featuredHighlight = featuredHighlight,
                             isAdsRemoved = isAdsRemoved,
-                            showExternalHighlights = showExternalHighlights,
                             selectedLeagueId = selectedLeagueId,
                             isLoadingMore = state.isLoadingMore,
                             isSpoilerFreeMode = isSpoilerFreeMode,
                             revealedItemIds = revealedItemIds,
                             onRevealItem = onRevealItem,
                             onSeeAllLiveMatches = onSeeAllLiveMatches,
-                            listState = listState,
                             onVideoClick = onVideoClick,
                             onLeagueSelected = viewModel::selectLeague,
                             onResetFilters = viewModel::resetFilters,
-                            onToggleExternalHighlights = viewModel::toggleExternalHighlights,
                             viewModel = viewModel,
                         )
                     } else if (isGrid) {
@@ -83,7 +79,6 @@ internal fun HomeScreenBody(
                             gridItems = gridItems,
                             featuredHighlight = featuredHighlight,
                             isAdsRemoved = isAdsRemoved,
-                            showExternalHighlights = showExternalHighlights,
                             selectedLeagueId = selectedLeagueId,
                             isLoadingMore = state.isLoadingMore,
                             isSpoilerFreeMode = isSpoilerFreeMode,
@@ -94,7 +89,6 @@ internal fun HomeScreenBody(
                             onVideoClick = onVideoClick,
                             onLeagueSelected = viewModel::selectLeague,
                             onResetFilters = viewModel::resetFilters,
-                            onToggleExternalHighlights = viewModel::toggleExternalHighlights,
                             viewModel = viewModel,
                         )
                     } else {
@@ -102,7 +96,6 @@ internal fun HomeScreenBody(
                             items = items,
                             featuredHighlight = featuredHighlight,
                             isAdsRemoved = isAdsRemoved,
-                            showExternalHighlights = showExternalHighlights,
                             isLoadingMore = state.isLoadingMore,
                             isSpoilerFreeMode = isSpoilerFreeMode,
                             revealedItemIds = revealedItemIds,
@@ -111,7 +104,6 @@ internal fun HomeScreenBody(
                             listState = listState,
                             onVideoClick = onVideoClick,
                             onResetFilters = viewModel::resetFilters,
-                            onToggleExternalHighlights = viewModel::toggleExternalHighlights,
                             viewModel = viewModel,
                         )
                     }

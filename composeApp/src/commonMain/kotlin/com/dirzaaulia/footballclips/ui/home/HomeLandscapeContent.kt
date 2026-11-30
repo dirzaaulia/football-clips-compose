@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -37,18 +39,15 @@ internal fun HomeLandscapeContent(
     items: List<HighlightUiItem>,
     featuredHighlight: HighlightUiItem?,
     isAdsRemoved: Boolean,
-    showExternalHighlights: Boolean,
     selectedLeagueId: Int?,
     isLoadingMore: Boolean,
     isSpoilerFreeMode: Boolean = false,
     revealedItemIds: Set<String> = emptySet(),
     onRevealItem: (String) -> Unit = {},
     onSeeAllLiveMatches: () -> Unit = {},
-    listState: LazyListState,
     onVideoClick: (HighlightUiItem, (Boolean) -> Unit) -> Unit,
     onLeagueSelected: (Int?, String?) -> Unit,
     onResetFilters: () -> Unit,
-    onToggleExternalHighlights: () -> Unit,
     viewModel: HomeViewModel,
     modifier: Modifier = Modifier,
 ) {
@@ -58,33 +57,37 @@ internal fun HomeLandscapeContent(
     val supportedClubs by viewModel.supportedClubs.collectAsState()
     val coroutineScope = rememberCoroutineScope()
     val selectedCompetitionId by viewModel.selectedCompetitionId.collectAsState()
+    val gridState = rememberLazyGridState()
 
-    Row(
-        modifier = modifier.fillMaxSize(),
-    ) {
+    Row(modifier = modifier.fillMaxSize()) {
         CompetitionSideRail(
             competitions = competitions,
-            selectedCompetitionId = selectedCompetitionId ?: viewModel.selectedLeagueId.value?.toString(),
+            selectedCompetitionId = selectedCompetitionId ?: selectedLeagueId?.toString(),
             onAllSelected = {
                 onResetFilters()
-                coroutineScope.launch { listState.animateScrollToItem(0) }
+                coroutineScope.launch { gridState.animateScrollToItem(0) }
             },
             onCompetitionClick = { league, _ ->
                 onLeagueSelected(league.leagueId, league.competitionId)
-                coroutineScope.launch { listState.animateScrollToItem(0) }
+                coroutineScope.launch { gridState.animateScrollToItem(0) }
             },
         )
 
-        LazyColumn(
-            state = listState,
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            state = gridState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight(),
             contentPadding = PaddingValues(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 48.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (liveMatches.isNotEmpty()) {
-                item(key = "landscape-live-matches") {
+                item(
+                    key = "landscape-live-matches",
+                    span = { GridItemSpan(2) },
+                ) {
                     HomeLiveMatchSection(
                         liveMatches = liveMatches,
                         favoriteClubs = favoriteClubs,
@@ -101,12 +104,13 @@ internal fun HomeLandscapeContent(
             }
 
             if (featuredHighlight != null) {
-                item(key = "landscape-hero-carousel") {
+                item(
+                    key = "landscape-hero-carousel",
+                    span = { GridItemSpan(2) },
+                ) {
                     HeroCarousel(
                         items = items,
                         isAdsRemoved = isAdsRemoved,
-                        isCinematic = false,
-                        isLandscape = true,
                         isSpoilerFreeMode = isSpoilerFreeMode,
                         revealedItemIds = revealedItemIds,
                         onRevealItem = onRevealItem,
@@ -121,7 +125,10 @@ internal fun HomeLandscapeContent(
             }
 
             if (items.isEmpty()) {
-                item(key = "landscape-empty-state") {
+                item(
+                    key = "landscape-empty-state",
+                    span = { GridItemSpan(2) },
+                ) {
                     EmptyState(
                         title = "No Highlights Found",
                         description = "Try selecting another league or check back later.",
@@ -133,11 +140,10 @@ internal fun HomeLandscapeContent(
                     items = items,
                     key = { item -> item.uniqueId },
                 ) { item ->
-                    HighlightItemRow(
+                    HighlightGridItem(
                         item = item,
                         revealedItemIds = revealedItemIds,
                         isSpoilerFreeMode = isSpoilerFreeMode,
-                        showExternalHighlights = showExternalHighlights,
                         viewModel = viewModel,
                         onVideoClick = onVideoClick,
                     )
@@ -145,9 +151,11 @@ internal fun HomeLandscapeContent(
             }
 
             val loadMoreError = (viewModel.uiState.value as? HomeState.Success)?.loadMoreError
-
             if (isLoadingMore && loadMoreError == null) {
-                item(key = "landscape-loading-more") {
+                item(
+                    key = "landscape-loading-more",
+                    span = { GridItemSpan(2) },
+                ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -161,7 +169,10 @@ internal fun HomeLandscapeContent(
                     }
                 }
             } else if (loadMoreError != null) {
-                item(key = "landscape-load-more-error") {
+                item(
+                    key = "landscape-load-more-error",
+                    span = { GridItemSpan(2) },
+                ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()

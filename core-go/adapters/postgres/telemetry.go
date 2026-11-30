@@ -62,3 +62,13 @@ func (r *Repository) RecordEvent(ctx context.Context, event domain.EventRecord) 
 	}
 	return nil
 }
+
+// PruneOldWorkerNoise deletes non-trace debug rows older than 14 days while preserving WATERFALL_TRACE.
+func (r *Repository) PruneOldWorkerNoise(ctx context.Context) (int64, error) {
+	query := `DELETE FROM worker_events WHERE action <> 'WATERFALL_TRACE' AND timestamp < NOW() - INTERVAL '14 days'`
+	tag, err := r.pool.Exec(ctx, query)
+	if err != nil {
+		return 0, fmt.Errorf("prune old worker noise: %w", err)
+	}
+	return tag.RowsAffected(), nil
+}

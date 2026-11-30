@@ -13,9 +13,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,11 +33,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
+import com.dirzaaulia.footballclips.ui.adaptive.LocalWindowSizeProfile
 import com.dirzaaulia.footballclips.ui.navigation.NavDestination as AppNavDestination
 import com.dirzaaulia.footballclips.ui.navigation.bottomNavItems
 
@@ -50,8 +51,11 @@ fun FloatingPillNavigationBar(
     items: List<AppNavDestination> = bottomNavItems,
     modifier: Modifier = Modifier,
 ) {
+    val isCompactPill = LocalWindowSizeProfile.current.widthDp < 340.dp ||
+        LocalDensity.current.fontScale >= 1.5f
+
     Surface(
-        modifier = modifier.height(64.dp),
+        modifier = modifier.heightIn(min = 60.dp),
         shape = RoundedCornerShape(32.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
         tonalElevation = 8.dp,
@@ -62,8 +66,11 @@ fun FloatingPillNavigationBar(
         ),
     ) {
         Row(
-            modifier = Modifier.fillMaxHeight().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(
+                horizontal = if (isCompactPill) 10.dp else 16.dp,
+                vertical = 6.dp,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(if (isCompactPill) 8.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             items.forEach { screen ->
@@ -73,6 +80,7 @@ fun FloatingPillNavigationBar(
                     screen = screen,
                     selected = selected,
                     hasLiveMatch = hasLiveMatch && screen == AppNavDestination.Fixtures,
+                    isCompactPill = isCompactPill,
                     onClick = { onNavigate(screen.route) },
                 )
             }
@@ -85,6 +93,7 @@ private fun PillNavItem(
     screen: AppNavDestination,
     selected: Boolean,
     hasLiveMatch: Boolean = false,
+    isCompactPill: Boolean = false,
     onClick: () -> Unit,
 ) {
     val scale by animateFloatAsState(
@@ -106,7 +115,10 @@ private fun PillNavItem(
                 indication = null,
                 onClick = onClick,
             )
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(
+                horizontal = if (isCompactPill) 8.dp else 12.dp,
+                vertical = 6.dp,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -152,6 +164,8 @@ private fun PillNavItem(
                         color = iconColor,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
                     )
                 }
             }

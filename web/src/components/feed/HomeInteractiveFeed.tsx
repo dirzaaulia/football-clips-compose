@@ -12,9 +12,12 @@ import HeroBillboard from '@/components/hero/HeroBillboard';
 import LeagueFilterSubBar from '@/components/layout/LeagueFilterSubBar';
 import FeedLoadingSkeleton from '@/components/feed/FeedLoadingSkeleton';
 import HomeHighlightsFeed from '@/components/feed/HomeHighlightsFeed';
+import HomeEditorialFeedTab from '@/components/feed/HomeEditorialFeedTab';
 import HomeModalsAndOverlays from '@/components/feed/HomeModalsAndOverlays';
 import InfiniteScrollSentinel from '@/components/feed/InfiniteScrollSentinel';
 import MyClubsStoreShelf from '@/components/affiliate/MyClubsStoreShelf';
+import { EditorialArticle } from '@/lib/editorial-repository';
+import { Tv, BookOpen } from 'lucide-react';
 import { useSeason } from '@/hooks/useSeason';
 import { useVideoPlayer } from '@/hooks/useVideoPlayer';
 import { useMerchandisePreference } from '@/hooks/useMerchandisePreference';
@@ -24,12 +27,15 @@ interface HomeInteractiveFeedProps {
   initialMatches?: MatchRecord[];
   initialLiveMatches?: MatchRecord[];
   recentMatches?: MatchRecord[];
+  articles?: EditorialArticle[];
 }
 
 export default function HomeInteractiveFeed({
   initialMatches = [],
   recentMatches,
+  articles = [],
 }: HomeInteractiveFeedProps) {
+  const [feedTab, setFeedTab] = useState<'highlights' | 'editorial'>('highlights');
   const { selectedSeason } = useSeason();
   const { playVideo, closePlayer, isSideSheetOpen, activeMatch } = useVideoPlayer();
   const { isSpoilerFree } = useSpoilerFree();
@@ -120,45 +126,94 @@ export default function HomeInteractiveFeed({
         isLoading={isMountEntrance && heroCandidateMatches.length === 0}
       />
 
-      {/* 2. Horizontal Supported Competitions Filter Bar */}
-      <LeagueFilterSubBar
-        selectedComp={selectedComp}
-        onSelectComp={(comp) => { setIsMyClubsActive(false); setSelectedComp(comp); }}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        favoriteCount={favoriteCount}
-        isMyClubsActive={isMyClubsActive}
-        onToggleMyClubs={() => setIsMyClubsActive((prev) => !prev)}
-        onOpenFilter={() => setIsFilterOpen(true)}
-        activeFilterCount={activeFilterCount}
-      />
-
-      {/* 3. Modern Vertical Grid List with Infinite Scroll (Chronological Newest Matches) */}
-      <div className="max-w-[1600px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-10 py-4 space-y-6">
-        {isMerchandiseEnabled && isMyClubsActive && (
-          <MyClubsStoreShelf onOpenMyClubs={() => setIsMyClubsModalOpen(true)} className="mb-4" />
-        )}
-
-        {loading.initial ? (
-          <FeedLoadingSkeleton isGrouped={false} />
-        ) : (
-          <HomeHighlightsFeed
-            displayedMatches={displayedMatches}
-            onPlay={(sel) => {
-              setActiveVideoMatch(sel);
-              playVideo(sel);
-            }}
-          />
-        )}
-
-        <InfiniteScrollSentinel
-          sentinelRef={sentinelRef}
-          loadingMore={loading.more}
-          hasMore={loading.hasMore}
-          hasMatches={displayedMatches.length > 0}
-          initialLoading={loading.initial}
-        />
+      {/* 2. Top-Level Tab Selector (Highlights & Clips vs Editorial & Analysis) */}
+      <div className="max-w-[1600px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-10 pt-4 pb-2">
+        <div className="flex items-center gap-2 p-1 bg-[#121316] border border-white/10 rounded-2xl w-fit shadow-lg">
+          <button
+            type="button"
+            onClick={() => setFeedTab('highlights')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer ${
+              feedTab === 'highlights'
+                ? 'bg-[#DFFF00] text-[#0A0A0C] shadow-[0_0_12px_rgba(223,255,0,0.3)]'
+                : 'text-white/60 hover:text-white'
+            }`}
+          >
+            <Tv className="w-4 h-4" />
+            <span>Highlights &amp; Clips</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setFeedTab('editorial')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer ${
+              feedTab === 'editorial'
+                ? 'bg-[#DFFF00] text-[#0A0A0C] shadow-[0_0_12px_rgba(223,255,0,0.3)]'
+                : 'text-white/60 hover:text-white'
+            }`}
+          >
+            <BookOpen className="w-4 h-4" />
+            <span>Editorial &amp; Analysis</span>
+            {articles && articles.length > 0 && (
+              <span
+                className={`text-[10px] px-2 py-0.5 rounded-full font-black ${
+                  feedTab === 'editorial'
+                    ? 'bg-[#0A0A0C] text-[#DFFF00]'
+                    : 'bg-white/10 text-white/80'
+                }`}
+              >
+                {articles.length}
+              </span>
+            )}
+          </button>
+        </div>
       </div>
+
+      {feedTab === 'editorial' ? (
+        <div className="max-w-[1600px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-10 py-4">
+          <HomeEditorialFeedTab articles={articles} />
+        </div>
+      ) : (
+        <>
+          {/* 3. Horizontal Supported Competitions Filter Bar */}
+          <LeagueFilterSubBar
+            selectedComp={selectedComp}
+            onSelectComp={(comp) => { setIsMyClubsActive(false); setSelectedComp(comp); }}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            favoriteCount={favoriteCount}
+            isMyClubsActive={isMyClubsActive}
+            onToggleMyClubs={() => setIsMyClubsActive((prev) => !prev)}
+            onOpenFilter={() => setIsFilterOpen(true)}
+            activeFilterCount={activeFilterCount}
+          />
+
+          {/* 4. Modern Vertical Grid List with Infinite Scroll (Chronological Newest Matches) */}
+          <div className="max-w-[1600px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-10 py-4 space-y-6">
+            {isMerchandiseEnabled && isMyClubsActive && (
+              <MyClubsStoreShelf onOpenMyClubs={() => setIsMyClubsModalOpen(true)} className="mb-4" />
+            )}
+
+            {loading.initial ? (
+              <FeedLoadingSkeleton isGrouped={false} />
+            ) : (
+              <HomeHighlightsFeed
+                displayedMatches={displayedMatches}
+                onPlay={(sel) => {
+                  setActiveVideoMatch(sel);
+                  playVideo(sel);
+                }}
+              />
+            )}
+
+            <InfiniteScrollSentinel
+              sentinelRef={sentinelRef}
+              loadingMore={loading.more}
+              hasMore={loading.hasMore}
+              hasMatches={displayedMatches.length > 0}
+              initialLoading={loading.initial}
+            />
+          </div>
+        </>
+      )}
 
       <HomeModalsAndOverlays
         currentMatch={activeVideoMatch || activeMatch}

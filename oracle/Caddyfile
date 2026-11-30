@@ -18,6 +18,10 @@ files.fc.dirzaaulia.com {
 }
 
 api.fc.dirzaaulia.com, edge.fc.dirzaaulia.com {
+    @discord path /api/discord/interactions
+    handle @discord {
+        reverse_proxy host.docker.internal:8094
+    }
     @rest path /rest/v1/*
     handle @rest {
         uri strip_prefix /rest/v1

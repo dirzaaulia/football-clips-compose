@@ -3,16 +3,19 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Clock, Calendar, ArrowLeft, Share2, Sparkles, BookOpen, CheckCircle, ChevronRight } from 'lucide-react';
+import { ArrowLeft, BookOpen, CheckCircle, ChevronRight } from 'lucide-react';
 import AdSenseBanner from '@/components/ads/AdSenseBanner';
-import { getArticleBySlug, getAllArticles, EditorialArticle } from '@/lib/editorial-articles';
+import ArticleHeader from '@/components/articles/ArticleHeader';
+import ArticleProseBody from '@/components/articles/ArticleProseBody';
+import RelatedArticlesGrid from '@/components/articles/RelatedArticlesGrid';
+import { getArticleBySlug, getPublishedArticles, getRelatedArticles } from '@/lib/editorial-repository';
 
 interface ArticlePageProps {
   params: Promise<{ slug: string }>;
 }
 
 export async function generateStaticParams() {
-  const articles = getAllArticles();
+  const articles = await getPublishedArticles();
   return articles.map((article) => ({
     slug: article.slug,
   }));
@@ -20,7 +23,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
   const { slug } = await params;
-  const article = getArticleBySlug(slug);
+  const article = await getArticleBySlug(slug);
 
   if (!article) {
     return {
@@ -29,7 +32,7 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
     };
   }
 
-  const siteUrl = 'https://fc.dirzaaulia.com';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://dirzaaulia.com';
   const canonicalUrl = `${siteUrl}/articles/${article.slug}`;
 
   return {
@@ -71,13 +74,13 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
 
 export default async function ArticleDetailPage({ params }: ArticlePageProps) {
   const { slug } = await params;
-  const article = getArticleBySlug(slug);
+  const article = await getArticleBySlug(slug);
 
   if (!article) {
     notFound();
   }
 
-  const siteUrl = 'https://fc.dirzaaulia.com';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://dirzaaulia.com';
   const articleUrl = `${siteUrl}/articles/${article.slug}`;
 
   const jsonLd = {
@@ -110,6 +113,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
     keywords: article.tags.join(', '),
   };
 
+  const relatedArticles = await getRelatedArticles(article.slug, article.category, 3);
   const formattedDate = new Date(article.publishedAt).toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'long',
@@ -124,65 +128,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* Breadcrumb Navigation */}
-      <nav className="flex items-center gap-2 text-xs text-[#94A3B8] mb-6">
-        <Link href="/" className="hover:text-white transition-colors">Home</Link>
-        <ChevronRight className="w-3.5 h-3.5 text-[#475569]" />
-        <Link href="/articles" className="hover:text-white transition-colors">Intelligence Hub</Link>
-        <ChevronRight className="w-3.5 h-3.5 text-[#475569]" />
-        <span className="text-[#4FC3F7] font-semibold truncate max-w-[200px] sm:max-w-none">{article.category}</span>
-      </nav>
-
-      {/* Article Header */}
-      <header className="space-y-4 pb-6 border-b border-[#334155]/60 mb-8">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#1E3A8A]/50 text-[#4FC3F7] border border-[#7098F8]/40">
-            <Sparkles className="w-3.5 h-3.5" />
-            {article.category}
-          </span>
-          <span className="text-xs text-[#94A3B8] flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5" />
-            {article.readTime}
-          </span>
-          <span className="text-xs text-[#94A3B8] flex items-center gap-1">
-            <Calendar className="w-3.5 h-3.5" />
-            {formattedDate}
-          </span>
-        </div>
-
-        <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight">
-          {article.title}
-        </h1>
-
-        <p className="text-sm sm:text-base text-[#94A3B8] leading-relaxed">
-          {article.subtitle}
-        </p>
-
-        {/* Author Byline */}
-        <div className="flex items-center justify-between pt-4">
-          <Link href="/author/dirza-aulia" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-full bg-[#1E3A8A] border border-[#7098F8]/50 flex items-center justify-center font-bold text-white text-sm group-hover:border-[#DFFF00] transition-colors">
-              DA
-            </div>
-            <div>
-              <div className="text-sm font-bold text-white flex items-center gap-1.5 group-hover:text-[#DFFF00] transition-colors">
-                {article.author.name}
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30">
-                  Verified Editor
-                </span>
-              </div>
-              <div className="text-xs text-[#94A3B8]">{article.author.role}</div>
-            </div>
-          </Link>
-
-          <Link
-            href="/editorial-standards"
-            className="text-xs text-[#7098F8] hover:underline hidden sm:inline-block font-semibold"
-          >
-            Editorial Policy &amp; Standards
-          </Link>
-        </div>
-      </header>
+      <ArticleHeader article={article} formattedDate={formattedDate} />
 
       {/* AdSense Top Banner */}
       <div className="my-6">
@@ -225,13 +171,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
       </div>
 
       {/* Main Prose Content */}
-      <div className="space-y-6 text-sm sm:text-base text-[#CBD5E1] leading-relaxed font-sans">
-        {article.content.map((paragraph, index) => (
-          <p key={index} className="tracking-wide">
-            {paragraph}
-          </p>
-        ))}
-      </div>
+      <ArticleProseBody content={article.content} />
 
       {/* Tags */}
       <div className="mt-10 pt-6 border-t border-[#334155]/60">
@@ -276,6 +216,8 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
           </div>
         </div>
       </div>
+
+      <RelatedArticlesGrid articles={relatedArticles} />
 
       {/* Navigation Footer */}
       <div className="mt-8 flex justify-between items-center">

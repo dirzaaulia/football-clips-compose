@@ -26,6 +26,13 @@ type TelemetryRepository interface {
 	RecordEvent(ctx context.Context, event domain.EventRecord) error
 }
 
+// FCMLogRepository defines persistence for FCM dispatch logs and delivery aggregates.
+type FCMLogRepository interface {
+	LogFCMDispatch(ctx context.Context, d domain.FCMDispatch) error
+	WasDispatched(ctx context.Context, topic, eventType string, matchID int64, body string) (bool, error)
+	UpsertFCMDelivery(ctx context.Context, days []domain.FCMDeliveryDay) error
+}
+
 // StandingsRepository defines the data access contract for league standings.
 type StandingsRepository interface {
 	UpsertStandings(ctx context.Context, entries []domain.StandingEntry) error
@@ -47,5 +54,14 @@ type ShortsRepository interface {
 	}, error)
 	MarkChannelsChecked(ctx context.Context, clubIDs []int64) error
 	PruneStaleShorts(ctx context.Context, maxAgeDays int, maxCapacity int) (int64, error)
+}
+
+// HighlightReportRepository defines persistence for Match Centre highlight reports and resync exclusions.
+type HighlightReportRepository interface {
+	GetPendingHighlightReports(ctx context.Context, limit int) ([]domain.HighlightReport, error)
+	MarkHighlightReportNotified(ctx context.Context, reportID int64, discordMessageID string) error
+	MarkHighlightReportResolved(ctx context.Context, reportID int64, status string) error
+	GetExcludedVideoIDsForMatch(ctx context.Context, matchID int64) ([]string, error)
+	GetMatchByID(ctx context.Context, matchID int64) (*domain.Match, error)
 }
 

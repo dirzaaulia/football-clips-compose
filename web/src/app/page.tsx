@@ -1,6 +1,5 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import {
   database,
@@ -9,10 +8,11 @@ import {
   MatchRecord,
   StandingRecord,
 } from '@/lib/database';
-import { getAllArticles, EditorialArticle } from '@/lib/editorial-articles';
+import { getPublishedArticles, EditorialArticle } from '@/lib/editorial-repository';
 import HomeInteractiveFeed from '@/components/feed/HomeInteractiveFeed';
+import HomeEditorialHero from '@/components/feed/HomeEditorialHero';
 import HomeStandingsSnapshotRail from '@/components/feed/HomeStandingsSnapshotRail';
-import GooglePlayBadge from '@/components/common/GooglePlayBadge';
+import { AnalyticalMissionSection, OfficialAppPromoSection } from '@/components/feed/HomePromoSections';
 import { ChevronRight } from 'lucide-react';
 
 export const revalidate = 60;
@@ -22,13 +22,13 @@ export const metadata: Metadata = {
   description:
     'Watch verified official football match highlights, decisive goals, tactical debriefs, and use interactive H2H comparators for Premier League, Champions League, La Liga, and Serie A.',
   alternates: {
-    canonical: 'https://fc.dirzaaulia.com/',
+    canonical: 'https://dirzaaulia.com/',
   },
   openGraph: {
     title: 'Football Highlights & Tactical Analysis',
     description:
       'Official highlights, live scores, interactive tactical comparator, and tactical debriefs.',
-    url: 'https://fc.dirzaaulia.com',
+    url: 'https://dirzaaulia.com',
     type: 'website',
   },
 };
@@ -93,82 +93,6 @@ function EditorialSpotlightRail({ articles }: { articles: EditorialArticle[] }) 
   );
 }
 
-function AnalyticalMissionSection() {
-  return (
-    <section className="rounded-3xl bg-[#121316] border border-white/10 p-5 sm:p-7 shadow-xl space-y-4">
-      <div className="flex items-center gap-2.5">
-        <span className="w-1 h-5 rounded-full bg-[#DFFF00] shadow-[0_0_8px_rgba(223,255,0,0.4)]" />
-        <h2 className="font-scoreboard text-xl sm:text-2xl text-white tracking-wider uppercase">
-          Analytical Mission &amp; Editorial Standards
-        </h2>
-      </div>
-      <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed font-tech">
-        Football Highlights &amp; Tactical Analysis delivers rigorous, data-driven football journalism. Every fixture breakdown integrates official match telemetry, Expected Goals (xG), Zone 14 spatial models, and tactical formation tracking. Our editorial team pairs verified club highlights with in-depth tactical deconstructions, providing supporters and analysts with professional analytical depth across Europe&apos;s elite competitions.
-      </p>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-        <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-1">
-          <span className="text-[11px] font-bold text-[#DFFF00] font-tech uppercase tracking-wide">
-            Official Broadcast Feeds
-          </span>
-          <p className="text-[11px] text-[#A1A1AA] leading-normal font-tech">
-            Direct integration with official club and broadcaster channels with zero pirated feeds.
-          </p>
-        </div>
-        <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-1">
-          <span className="text-[11px] font-bold text-[#DFFF00] font-tech uppercase tracking-wide">
-            Algorithmic Debriefs
-          </span>
-          <p className="text-[11px] text-[#A1A1AA] leading-normal font-tech">
-            Multi-vector match recaps detailing tactical formations, xG variance, and decisive substitutions.
-          </p>
-        </div>
-        <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-1">
-          <span className="text-[11px] font-bold text-[#DFFF00] font-tech uppercase tracking-wide">
-            Independent Research
-          </span>
-          <p className="text-[11px] text-[#A1A1AA] leading-normal font-tech">
-            Original long-form tactical dossiers covering spatial geometry, rest-defense, and European strategy.
-          </p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function OfficialAppPromoSection() {
-  return (
-    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#121316] via-[#1A1C22] to-[#121316] border border-white/10 p-5 sm:p-6 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-5">
-      <div className="absolute -top-12 -left-12 w-48 h-48 bg-[#DFFF00]/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="flex items-center gap-4 relative z-10">
-        <div className="relative w-14 h-14 rounded-2xl overflow-hidden border border-[#DFFF00]/40 bg-[#0A0A0C] shadow-lg shadow-[#DFFF00]/10 shrink-0">
-          <Image
-            src="/app_icon.png"
-            alt="Football Highlights & Clips"
-            width={56}
-            height={56}
-            className="object-cover"
-          />
-        </div>
-        <div>
-          <span className="text-[10px] font-tech font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30">
-            Official Android App
-          </span>
-          <h3 className="font-scoreboard text-xl sm:text-2xl text-white tracking-wider uppercase mt-1">
-            Stream Match Highlights Anywhere on Mobile
-          </h3>
-          <p className="text-xs text-[#A1A1AA] mt-0.5">
-            Live score alerts, zero-buffering player, and spoiler-free mode on your Android
-            device.
-          </p>
-        </div>
-      </div>
-      <div className="flex items-center gap-3 relative z-10 shrink-0">
-        <GooglePlayBadge height={42} />
-      </div>
-    </section>
-  );
-}
-
 export default async function HomePage() {
   let initialMatches: MatchRecord[] = [];
   let initialLiveMatches: MatchRecord[] = [];
@@ -218,15 +142,16 @@ export default async function HomePage() {
     console.error('Failed to pre-fetch matches for SSR:', err);
   }
 
-  const featuredArticles = getAllArticles().slice(0, 6);
+  const allArticles = await getPublishedArticles();
+  const featuredArticles = allArticles.slice(0, 6);
   const websiteSchema = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'Football Highlights & Clips',
-    url: 'https://fc.dirzaaulia.com',
+    url: 'https://dirzaaulia.com',
     potentialAction: {
       '@type': 'SearchAction',
-      target: 'https://fc.dirzaaulia.com/?q={search_term_string}',
+      target: 'https://dirzaaulia.com/?q={search_term_string}',
       'query-input': 'required name=search_term_string',
     },
   };
@@ -245,15 +170,17 @@ export default async function HomePage() {
             <span className="hidden md:inline text-white/40">• Official Broadcast Highlights &amp; Algorithmic Tactical Dossiers</span>
           </div>
           <Link href="/articles" className="text-[#DFFF00] hover:underline font-bold flex items-center gap-1">
-            <span>Tactical Lab (25 Dossiers)</span>
+            <span>Tactical Lab ({allArticles.length} Dossiers)</span>
             <ChevronRight className="w-3 h-3" />
           </Link>
         </div>
       </div>
+      <HomeEditorialHero articles={featuredArticles} totalCount={allArticles.length} />
       <HomeInteractiveFeed
         initialMatches={initialMatches}
         initialLiveMatches={initialLiveMatches}
         recentMatches={recentHighlights}
+        articles={allArticles}
       />
       <div className="max-w-[1600px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-10 py-8 space-y-8">
         <EditorialSpotlightRail articles={featuredArticles} />

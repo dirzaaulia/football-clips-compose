@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +29,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.dirzaaulia.footballclips.data.model.remote.StandingDto
 import com.dirzaaulia.footballclips.ui.components.common.GlassLogoBadge
@@ -123,11 +127,10 @@ fun StandingRow(
     totalTeams: Int,
     modifier: Modifier = Modifier,
     competitionId: String? = null,
+    showDetailedStats: Boolean = true,
+    isLargeFont: Boolean = false,
 ) {
-    val zone = remember(competitionId, standing.position, totalTeams) {
-        getZoneForPosition(competitionId, standing.position, totalTeams)
-    }
-
+    val zone = remember(competitionId, standing.position, totalTeams) { getZoneForPosition(competitionId, standing.position, totalTeams) }
     val posBgColor = zone?.color?.copy(alpha = 0.2f) ?: Color.Transparent
     val posTextColor = zone?.color ?: MaterialTheme.colorScheme.onSurface
 
@@ -137,60 +140,63 @@ fun StandingRow(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = modifier.fillMaxWidth(),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
-                modifier = Modifier
-                    .width(28.dp)
-                    .height(24.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(posBgColor),
+                modifier = Modifier.widthIn(min = if (isLargeFont) 36.dp else 28.dp).heightIn(min = 24.dp)
+                    .clip(RoundedCornerShape(6.dp)).background(posBgColor).padding(horizontal = 4.dp, vertical = 2.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = "${standing.position}",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = posTextColor,
-                )
+                Text("${standing.position}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = posTextColor, maxLines = 1, softWrap = false)
             }
             Spacer(modifier = Modifier.width(8.dp))
-
-            if (!standing.teamCrest.isNullOrEmpty()) {
-                GlassLogoBadge(
-                    model = standing.teamCrest.toProxyUrl(),
-                    contentDescription = standing.teamName,
-                    size = 24.dp,
-                    padding = 2.dp,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    text = standing.teamName,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                if (!standing.form.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(3.dp))
-                    FormBadges(form = standing.form)
-                }
-            }
-
-            Text("${standing.playedGames}", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.width(28.dp))
-            Text("${standing.won}", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.width(28.dp))
-            Text("${standing.draw}", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.width(28.dp))
-            Text("${standing.lost}", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.width(28.dp))
-            Text("${standing.goalDifference}", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.width(32.dp))
-            Text("${standing.points}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, modifier = Modifier.width(36.dp))
+            StandingTeamIdentity(standing = standing, modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.width(6.dp))
+            StandingStatValues(standing = standing, showDetailedStats = showDetailedStats, isLargeFont = isLargeFont)
         }
     }
+}
+
+@Composable
+private fun StandingTeamIdentity(standing: StandingDto, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        if (!standing.teamCrest.isNullOrEmpty()) {
+            GlassLogoBadge(model = standing.teamCrest.toProxyUrl(), contentDescription = standing.teamName, size = 24.dp, padding = 2.dp)
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Text(standing.teamName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!standing.form.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(3.dp))
+                FormBadges(form = standing.form)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StandingStatValues(standing: StandingDto, showDetailedStats: Boolean, isLargeFont: Boolean) {
+    val pWidth = if (isLargeFont) 34.dp else 28.dp
+    val gdWidth = if (isLargeFont) 44.dp else 32.dp
+    val ptsWidth = if (isLargeFont) 54.dp else 42.dp
+    StandingStatCell("${standing.playedGames}", pWidth)
+    if (showDetailedStats) {
+        listOf(standing.won, standing.draw, standing.lost).forEach { StandingStatCell("$it", 28.dp) }
+    }
+    StandingStatCell("${standing.goalDifference}", gdWidth)
+    StandingStatCell("${standing.points}", ptsWidth, isPoints = true)
+}
+
+@Composable
+private fun StandingStatCell(text: String, width: Dp, isPoints: Boolean = false) {
+    Text(
+        text = text,
+        style = if (isPoints) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
+        fontWeight = if (isPoints) FontWeight.Black else FontWeight.Normal,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier.width(width),
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -200,10 +206,7 @@ fun StandingsLegend(
     totalTeams: Int = 20,
     modifier: Modifier = Modifier,
 ) {
-    val zones = remember(competitionId, totalTeams) {
-        getQualificationZones(competitionId, totalTeams)
-    }
-
+    val zones = remember(competitionId, totalTeams) { getQualificationZones(competitionId, totalTeams) }
     FlowRow(
         modifier = modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -211,18 +214,9 @@ fun StandingsLegend(
     ) {
         zones.forEach { zone ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(zone.color),
-                )
+                Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(zone.color))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = zone.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text(zone.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

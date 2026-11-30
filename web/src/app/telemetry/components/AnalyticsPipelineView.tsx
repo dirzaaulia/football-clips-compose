@@ -8,14 +8,21 @@ import {
   Users,
   EyeOff,
   Eye,
-  ShieldCheck,
+  Clock,
+  PlayCircle,
+  TrendingDown,
+  MapPin,
 } from 'lucide-react';
 import { UserAnalyticsEvent, AppSessionItem } from '../types';
 import { AnalyticsFunnel } from './analytics/AnalyticsFunnel';
 import { SessionJourneyExplorer } from './analytics/SessionJourneyExplorer';
-import { ActivityNarrativeStream } from './analytics/ActivityNarrativeStream';
-import { AdMonetizationDeck } from './analytics/AdMonetizationDeck';
 import { DeviceLocationTable } from './analytics/DeviceLocationTable';
+import { CrashesAndRevenuePanel } from './analytics/CrashesAndRevenuePanel';
+import {
+  buildEnrichedSessions,
+  computeIndustryMetrics,
+  formatDuration,
+} from './analytics/analyticsHelper';
 
 interface AnalyticsPipelineViewProps {
   events: UserAnalyticsEvent[];
@@ -34,6 +41,7 @@ export function AnalyticsPipelineView({
 }: AnalyticsPipelineViewProps) {
   const [platformTab, setPlatformTab] = useState<'all' | 'android' | 'web'>('all');
   const [excludeMyDevice, setExcludeMyDevice] = useState(false);
+  const [includeHeartbeats, setIncludeHeartbeats] = useState(true);
   const [myDeviceId, setMyDeviceId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -43,7 +51,6 @@ export function AnalyticsPipelineView({
     }
   }, []);
 
-  // Filter out developer's own sessions if toggle is enabled
   const effectiveSessions = useMemo(() => {
     if (!excludeMyDevice || !myDeviceId) return appSessions;
     return appSessions.filter((s) => s.device_id !== myDeviceId);
@@ -65,14 +72,22 @@ export function AnalyticsPipelineView({
     return effectiveSessions;
   }, [effectiveSessions, platformTab]);
 
-  const stats = useMemo(() => {
-    const realAndroidTotal = Math.max(totalSessionsCount, appSessions.length);
-    const realWebTotal = Math.max(totalAnalyticsCount, events.length);
-    const totalAggregate = realAndroidTotal + realWebTotal;
+  const enrichedSessions = useMemo(
+    () => buildEnrichedSessions(filteredEvents, filteredSessions, includeHeartbeats && platformTab !== 'web'),
+    [filteredEvents, filteredSessions, includeHeartbeats, platformTab],
+  );
 
-    const allDeviceIds = new Set<string>();
-    effectiveSessions.forEach((s) => s.device_id && allDeviceIds.add(s.device_id));
-    effectiveEvents.forEach((e) => (e.device_id || e.user_id) && allDeviceIds.add(e.device_id || e.user_id!));
+  const metrics = useMemo(
+    () => computeIndustryMetrics(enrichedSessions, filteredSessions),
+    [enrichedSessions, filteredSessions],
+  );
+
+  const stats = useMemo(() => {
+    const androidEvCount = effectiveEvents.filter((e) => e.platform === 'android').length;
+    const webEvCount = effectiveEvents.filter((e) => e.platform === 'web').length;
+    const realAndroidTotal = Math.max(totalSessionsCount, appSessions.length) + androidEvCount;
+    const realWebTotal = Math.max(webEvCount, totalAnalyticsCount - androidEvCount);
+    const totalAggregate = realAndroidTotal + realWebTotal;
 
     const versionCounts = new Map<string, number>();
     for (const s of effectiveSessions) {
@@ -83,21 +98,14 @@ export function AnalyticsPipelineView({
       .map(([version, count]) => ({ version, count }))
       .sort((a, b) => b.count - a.count);
 
-    return {
-      realAndroidTotal,
-      realWebTotal,
-      totalAggregate,
-      distinctDevices: allDeviceIds.size,
-      topVersions,
-    };
-  }, [effectiveSessions, effectiveEvents, totalSessionsCount, totalAnalyticsCount, appSessions.length, events.length]);
+    return { realAndroidTotal, realWebTotal, totalAggregate, topVersions };
+  }, [effectiveEvents, effectiveSessions, totalSessionsCount, totalAnalyticsCount, appSessions.length]);
 
   return (
     <div className="space-y-5">
-      {/* High-Density Header Banner & Controls */}
+      {/* Industry Telemetry KPI Header */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-          {/* Sub-Tabs: All vs Android vs Web */}
           <div className="flex items-center gap-1.5 overflow-x-auto">
             <button
               onClick={() => setPlatformTab('all')}
@@ -108,7 +116,7 @@ export function AnalyticsPipelineView({
               }`}
             >
               <BarChart3 className="w-3.5 h-3.5" />
-              <span>All ({stats.totalAggregate})</span>
+              <span>All ({stats.totalAggregate.toLocaleString()})</span>
             </button>
 
             <button
@@ -120,7 +128,7 @@ export function AnalyticsPipelineView({
               }`}
             >
               <Smartphone className="w-3.5 h-3.5" />
-              <span>Android ({stats.realAndroidTotal})</span>
+              <span>Android ({stats.realAndroidTotal.toLocaleString()})</span>
             </button>
 
             <button
@@ -132,11 +140,10 @@ export function AnalyticsPipelineView({
               }`}
             >
               <Globe className="w-3.5 h-3.5" />
-              <span>Web ({stats.realWebTotal})</span>
+              <span>Web ({stats.realWebTotal.toLocaleString()})</span>
             </button>
           </div>
 
-          {/* Exclude My Device Toggle */}
           <button
             onClick={() => setExcludeMyDevice((prev) => !prev)}
             className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition border shrink-0 ${
@@ -144,93 +151,98 @@ export function AnalyticsPipelineView({
                 ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
                 : 'bg-slate-800/80 text-slate-300 hover:bg-slate-800 border-slate-700'
             }`}
-            title={myDeviceId ? `Current Device: ${myDeviceId}` : 'Auto-detected browser device'}
           >
             {excludeMyDevice ? <EyeOff className="w-3.5 h-3.5 text-amber-400" /> : <Eye className="w-3.5 h-3.5 text-slate-400" />}
-            <span>{excludeMyDevice ? 'Excluding You (External Only)' : 'Exclude My Device'}</span>
+            <span>{excludeMyDevice ? 'Excluding You' : 'Exclude My Device'}</span>
           </button>
         </div>
 
-        {/* Compact 4-Metric Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-          <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
-            <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Total Activity Events</p>
-            <div className="flex items-center gap-1.5 mt-1">
-              <BarChart3 className="w-4 h-4 text-emerald-400" />
-              <p className="text-base font-bold font-mono text-slate-100">{stats.totalAggregate}</p>
+        {/* 4 Industry Engagement & Active User Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 space-y-1">
+            <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Active Devices (DAU / WAU / MAU)</p>
+            <div className="flex items-center gap-1.5">
+              <Users className="w-4 h-4 text-purple-400 shrink-0" />
+              <p className="text-sm sm:text-base font-bold font-mono text-purple-300">
+                {metrics.dau} <span className="text-slate-500">/</span> {metrics.wau} <span className="text-slate-500">/</span> {metrics.mau}
+              </p>
             </div>
+            <p className="text-[10px] font-mono text-slate-500">{metrics.totalDevices} total distinct devices</p>
           </div>
 
-          <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
-            <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Android Sessions</p>
-            <div className="flex items-center gap-1.5 mt-1">
-              <Smartphone className="w-4 h-4 text-cyan-400" />
-              <p className="text-base font-bold font-mono text-cyan-400">{stats.realAndroidTotal}</p>
+          <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 space-y-1">
+            <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Avg. Session Engagement</p>
+            <div className="flex items-center gap-1.5">
+              <Clock className="w-4 h-4 text-cyan-400 shrink-0" />
+              <p className="text-sm sm:text-base font-bold font-mono text-cyan-300">{formatDuration(metrics.avgDurationSec)}</p>
             </div>
+            <p className="text-[10px] font-mono text-slate-500">{metrics.avgSteps} avg actions / session</p>
           </div>
 
-          <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
-            <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Web Portal Actions</p>
-            <div className="flex items-center gap-1.5 mt-1">
-              <Globe className="w-4 h-4 text-indigo-400" />
-              <p className="text-base font-bold font-mono text-indigo-400">{stats.realWebTotal}</p>
+          <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 space-y-1">
+            <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Highlight Play Conversion</p>
+            <div className="flex items-center gap-1.5">
+              <PlayCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+              <p className="text-sm sm:text-base font-bold font-mono text-emerald-300">{metrics.playConversionPct}%</p>
             </div>
+            <p className="text-[10px] font-mono text-slate-500">{metrics.matchClickPct}% match click rate</p>
           </div>
 
-          <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
-            <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Distinct Devices</p>
-            <div className="flex items-center gap-1.5 mt-1">
-              <Users className="w-4 h-4 text-purple-400" />
-              <p className="text-base font-bold font-mono text-purple-400">{stats.distinctDevices}</p>
+          <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 space-y-1">
+            <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Single-Step Bounce Rate</p>
+            <div className="flex items-center gap-1.5">
+              <TrendingDown className="w-4 h-4 text-amber-400 shrink-0" />
+              <p className="text-sm sm:text-base font-bold font-mono text-amber-300">{metrics.bounceRatePct}%</p>
             </div>
+            <p className="text-[10px] font-mono text-slate-500">{enrichedSessions.length.toLocaleString()} sessions loaded</p>
           </div>
         </div>
 
-        {/* Active Versions Inline Chips */}
-        {stats.topVersions.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="text-[11px] font-mono text-slate-400">Android Versions:</span>
-            {stats.topVersions.slice(0, 5).map(({ version, count }) => (
-              <span
-                key={version}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-cyan-950/40 text-cyan-300 border border-cyan-800/60 rounded-md text-[11px] font-mono"
-              >
-                <span>v{version}</span>
-                <span className="text-cyan-500 font-bold">({count})</span>
+        {/* Top Countries & Android Versions */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          {metrics.topCountries.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-mono text-slate-400 inline-flex items-center gap-1">
+                <MapPin className="w-3 h-3 text-emerald-400" /> Top Markets:
               </span>
-            ))}
-          </div>
-        )}
-      </div>
+              {metrics.topCountries.map(({ country, count }) => (
+                <span key={country} className="px-2 py-0.5 bg-emerald-950/40 text-emerald-300 border border-emerald-800/50 rounded text-[11px] font-mono">
+                  {country} ({count})
+                </span>
+              ))}
+            </div>
+          )}
 
-      {/* AdMob Waterfall & Fill Telemetry */}
-      <AdMonetizationDeck events={filteredEvents} />
-
-      {/* Device Models & Geographic Breakdown Table */}
-      <DeviceLocationTable
-        appSessions={filteredSessions}
-        events={filteredEvents}
-        myDeviceId={myDeviceId}
-      />
-
-      {/* Behavioral Conversion Funnel */}
-      <AnalyticsFunnel events={filteredEvents} appSessions={filteredSessions} />
-
-      {/* Session Journey Explorer */}
-      <SessionJourneyExplorer events={filteredEvents} appSessions={filteredSessions} />
-
-      {/* Live Behavioral Activity Feed */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold font-mono text-slate-100 uppercase tracking-wider">
-            Live Behavioral Activity Feed
-          </h4>
-          <span className="text-xs font-mono text-slate-500">
-            {filteredEvents.length} logged actions
-          </span>
+          {stats.topVersions.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-mono text-slate-400">Versions:</span>
+              {stats.topVersions.slice(0, 4).map(({ version, count }) => (
+                <span key={version} className="px-2 py-0.5 bg-cyan-950/40 text-cyan-300 border border-cyan-800/60 rounded text-[11px] font-mono">
+                  v{version} ({count})
+                </span>
+              ))}
+            </div>
+          )}
         </div>
-        <ActivityNarrativeStream events={filteredEvents} isLoading={isLoading} />
       </div>
+
+      {/* Primary Centerpiece: Revamped Session Journey Explorer */}
+      {isLoading && enrichedSessions.length === 0 ? (
+        <div className="h-64 rounded-2xl bg-slate-900/60 border border-slate-800 animate-pulse" />
+      ) : (
+        <SessionJourneyExplorer
+          sessions={enrichedSessions}
+          includeHeartbeats={includeHeartbeats}
+          onToggleHeartbeats={() => setIncludeHeartbeats((prev) => !prev)}
+        />
+      )}
+
+      {/* Unified Monetization (RevenueCat + AdMob) & Crashlytics Mirror */}
+      <CrashesAndRevenuePanel events={filteredEvents} />
+
+      {/* Behavioral Conversion Funnel & Geographic Device Table */}
+      <AnalyticsFunnel events={filteredEvents} appSessions={filteredSessions} />
+      <DeviceLocationTable appSessions={filteredSessions} events={filteredEvents} myDeviceId={myDeviceId} />
     </div>
   );
 }

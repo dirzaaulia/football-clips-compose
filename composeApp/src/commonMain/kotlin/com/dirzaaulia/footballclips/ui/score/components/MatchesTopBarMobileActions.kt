@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dirzaaulia.footballclips.ui.adaptive.LocalWindowSizeProfile
 
 @Composable
 internal fun MatchesTopBarMobileActions(
@@ -61,10 +63,13 @@ internal fun MatchesTopBarMobileActions(
     modifier: Modifier = Modifier,
 ) {
     var showMoreMenu by remember { mutableStateOf(false) }
+    val isNarrow = LocalWindowSizeProfile.current.widthDp < 340.dp
+    val iconButtonSize = if (isNarrow) 30.dp else 36.dp
+    val filterButtonSize = if (isNarrow) 28.dp else 34.dp
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (isNarrow) 0.dp else 4.dp),
         modifier = modifier.padding(end = 4.dp),
     ) {
         if (liveMatchCount > 0) {
@@ -76,12 +81,12 @@ internal fun MatchesTopBarMobileActions(
                     1.dp,
                     if (isLiveOnlyActive) Color(0xFFEF4444) else Color(0xFFEF4444).copy(alpha = 0.5f),
                 ),
-                modifier = Modifier.height(28.dp),
+                modifier = Modifier.heightIn(min = 28.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.padding(horizontal = 8.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
                     Box(
                         modifier = Modifier
@@ -94,6 +99,8 @@ internal fun MatchesTopBarMobileActions(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isLiveOnlyActive) Color.White else Color(0xFFEF4444),
+                        maxLines = 1,
+                        softWrap = false,
                     )
                 }
             }
@@ -101,7 +108,7 @@ internal fun MatchesTopBarMobileActions(
 
         IconButton(
             onClick = onToggleFilterExpanded,
-            modifier = Modifier.size(34.dp),
+            modifier = Modifier.size(filterButtonSize),
         ) {
             Icon(
                 imageVector = Icons.Default.FilterList,
@@ -119,7 +126,7 @@ internal fun MatchesTopBarMobileActions(
                     onToggleMyClubs()
                 }
             },
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.size(iconButtonSize),
         ) {
             BadgedBox(
                 badge = {
@@ -145,7 +152,7 @@ internal fun MatchesTopBarMobileActions(
         Box {
             IconButton(
                 onClick = { showMoreMenu = true },
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(iconButtonSize),
             ) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
@@ -220,7 +227,7 @@ internal fun MatchesTopBarMobileActions(
 
         IconButton(
             onClick = onNavigateToSettings,
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.size(iconButtonSize),
         ) {
             Icon(
                 imageVector = Icons.Default.Settings,

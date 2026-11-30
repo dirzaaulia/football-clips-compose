@@ -2,10 +2,8 @@ package com.dirzaaulia.footballclips.ui.home
 
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import com.dirzaaulia.footballclips.data.model.NetworkResult
-import com.dirzaaulia.footballclips.data.model.remote.HighlightUiModel
-import com.dirzaaulia.footballclips.data.model.remote.toUiModel
+import com.dirzaaulia.footballclips.data.model.remote.BigLeague
 import com.dirzaaulia.footballclips.data.model.uniqueId
-import com.dirzaaulia.footballclips.data.repository.MiddlewareRepository
 import com.dirzaaulia.footballclips.data.repository.OracleVmRepository
 import com.dirzaaulia.footballclips.domain.model.Match
 import com.dirzaaulia.footballclips.domain.model.toMatch
@@ -33,32 +31,11 @@ internal suspend fun fetchOracleMatches(
         )
         if (res is NetworkResult.Success) {
             val newM = res.data.map { it.toMatch(oracleVmRepository.getCompetitionEmblem(it.competitionId)) }
-            val hasMore = newM.size >= limit
-            return Pair(newM, hasMore)
+            return Pair(newM, newM.size >= limit)
         }
         if (attempt < 3) delay(500L * attempt)
     }
     return Pair(emptyList(), false)
-}
-
-internal suspend fun fetchExternalHighlightsData(
-    middlewareRepository: MiddlewareRepository,
-    limit: Int,
-    offset: Int,
-    leagueId: Int?,
-): Pair<List<HighlightUiModel>, Int>? {
-    val res = middlewareRepository.getMiddlewareHighlights(
-        limit = limit,
-        offset = offset,
-        leagueId = leagueId?.toString(),
-    )
-    return if (res is NetworkResult.Success) {
-        val total = res.data.pagination?.totalCount ?: 0
-        val items = res.data.data?.mapNotNull { it.toUiModel() } ?: emptyList()
-        Pair(items, total)
-    } else {
-        null
-    }
 }
 
 internal suspend fun HomeViewModel.fetchLeagueFixtures(compId: String) {
@@ -100,8 +77,7 @@ internal suspend fun HomeViewModel.fetchRelatedHighlights(compId: String?, curre
         val fetched = h.data.map {
             HighlightUiItem.OracleMatch(it.toMatch(oracleVmRepository.getCompetitionEmblem(it.competitionId)))
         }.filter { it.uniqueId != currentItemUniqueId }
-        val merged = (_relatedHighlights.value + fetched).distinctBy { it.uniqueId }.take(20)
-        _relatedHighlights.value = merged
+        _relatedHighlights.value = (_relatedHighlights.value + fetched).distinctBy { it.uniqueId }.take(20)
     }
 }
 
@@ -134,33 +110,9 @@ internal suspend fun HomeViewModel.getOracleHighlights(isRefresh: Boolean = true
     oracleOffset += oracleLimit
 }
 
-internal suspend fun HomeViewModel.getExternalHighlightsInternal(isRefresh: Boolean) {
-    if (isRefresh) {
-        currentOffset = 0
-        allHighlights.clear()
-    }
-    val result = fetchExternalHighlightsData(
-        middlewareRepository = middlewareRepository,
-        limit = limit,
-        offset = currentOffset,
-        leagueId = _selectedLeagueId.value,
-    )
-    if (result != null) {
-        val (newItems, total) = result
-        totalCount = total
-        val existingIds = allHighlights.map { it.id }.toSet()
-        val deduplicated = newItems.filter { it.id !in existingIds }
-        allHighlights.addAll(deduplicated)
-        currentOffset += limit
-        updateUiState()
-    } else {
-        handleNetworkError(isRefresh, "Failed to load external highlights.")
-    }
-}
-
 internal fun HomeViewModel.handleNetworkError(isRefresh: Boolean, message: String) {
     val cs = _uiState.value
-    if (isRefresh && oracleMatches.isEmpty() && allHighlights.isEmpty()) {
+    if (isRefresh && oracleMatches.isEmpty()) {
         _uiState.value = HomeState.Error(message)
     } else if (cs is HomeState.Success) {
         _uiState.value = cs.copy(isLoadingMore = false, loadMoreError = message)
@@ -169,19 +121,13 @@ internal fun HomeViewModel.handleNetworkError(isRefresh: Boolean, message: Strin
 
 internal fun buildHomeUiItems(
     oracleMatches: List<Match>,
-    allHighlights: List<HighlightUiModel>,
     searchQuery: String,
     selectedLeagues: Set<String>,
-    selectedLeagueId: Int?,
-    selectedCompetitionId: String?,
-    showExternalHighlights: Boolean,
 ): Pair<List<HighlightUiItem>, Int> {
     val filteredItems = filterHighlights(
         oracleMatches = oracleMatches,
-        allHighlights = allHighlights,
         selectedLeagues = selectedLeagues,
         searchQuery = searchQuery,
-        showExternalHighlights = showExternalHighlights,
     )
     return Pair(filteredItems, filteredItems.size)
 }
@@ -190,9 +136,7 @@ internal fun buildListWithAds(
     items: List<HighlightUiItem>,
     isAdsRemoved: Boolean,
 ): List<HighlightUiItem> {
-    if (items.isEmpty()) return emptyList()
-    if (isAdsRemoved) return items
-
+    if (items.isEmpty() || isAdsRemoved) return items
     val result = mutableListOf<HighlightUiItem>()
     for (i in items.indices) {
         result.add(items[i])
@@ -205,15 +149,13 @@ internal fun buildListWithAds(
 
 internal fun extractAllFilters(
     oracleMatches: List<Match>,
-    allHighlights: List<HighlightUiModel>,
+    competitions: List<BigLeague>,
     searchQuery: String,
     selectedLeagues: Set<String>,
     totalMatchesLoaded: Int,
-): FilterState {
-    return calculateFilterOptions(
-        databaseMatches = oracleMatches,
-        externalHighlights = allHighlights,
-        currentQuery = searchQuery,
-        selectedLeagues = selectedLeagues,
-    ).copy(totalMatchesLoaded = totalMatchesLoaded)
-}
+): FilterState = calculateFilterOptions(
+    databaseMatches = oracleMatches,
+    competitions = competitions,
+    currentQuery = searchQuery,
+    selectedLeagues = selectedLeagues,
+).copy(totalMatchesLoaded = totalMatchesLoaded)

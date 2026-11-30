@@ -3,7 +3,9 @@ package com.dirzaaulia.footballclips.data.admob
 import android.content.Context
 import android.util.Log
 import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
+import com.dirzaaulia.footballclips.util.isProductionBuild
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
+import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,15 +38,50 @@ object AdMobDiagnostics {
         trackAdEvent("ad_filled_native", mapOf("placement" to placement, "format" to "native"))
     }
 
-    fun recordNativeNoFill(placement: String, reason: String) {
-        _snapshot.update {
-            it.copy(
-                nativeStatus = "NO_FILL",
-                nativeNoFillCount = it.nativeNoFillCount + 1,
-                lastErrorDetail = reason,
-            )
+    fun recordAdLoadFailure(
+        format: String,
+        placement: String,
+        adUnitId: String,
+        errorCode: LoadAdError.ErrorCode,
+        errorMessage: String,
+    ) {
+        val isNoFill = errorCode == LoadAdError.ErrorCode.NO_FILL
+        val errorType = when (errorCode) {
+            LoadAdError.ErrorCode.NO_FILL -> "NO_FILL"
+            LoadAdError.ErrorCode.NETWORK_ERROR -> "NETWORK_ERROR"
+            LoadAdError.ErrorCode.INTERNAL_ERROR -> "INTERNAL_ERROR"
+            LoadAdError.ErrorCode.INVALID_REQUEST -> "INVALID_REQUEST"
+            else -> "ERROR_${errorCode.name}"
         }
-        trackAdEvent("ad_no_fill", mapOf("placement" to placement, "format" to "native", "reason" to reason))
+        val detail = "$errorType: ${errorMessage.take(160)}"
+        _snapshot.update { cur ->
+            when (format) {
+                "native" -> cur.copy(
+                    nativeStatus = errorType,
+                    nativeNoFillCount = if (isNoFill) cur.nativeNoFillCount + 1 else cur.nativeNoFillCount,
+                    lastErrorDetail = detail,
+                )
+                "banner_fallback" -> cur.copy(bannerStatus = errorType, lastErrorDetail = detail)
+                "interstitial" -> cur.copy(interstitialStatus = errorType, lastErrorDetail = detail)
+                else -> cur.copy(lastErrorDetail = detail)
+            }
+        }
+        val eventName = if (isNoFill) "ad_no_fill" else "ad_load_error"
+        trackAdEvent(
+            eventName,
+            mapOf(
+                "placement" to placement,
+                "format" to format,
+                "ad_unit_id" to adUnitId,
+                "error_type" to errorType,
+                "error_code" to errorCode.name,
+                "reason" to errorMessage.take(160),
+            ),
+        )
+    }
+
+    fun recordAppOpenShown() {
+        trackAdEvent("ad_app_open_shown", mapOf("format" to "app_open"))
     }
 
     fun recordBannerFallback(placement: String, sizeLabel: String) {
@@ -81,6 +118,7 @@ object AdMobDiagnostics {
     }
 
     private fun trackAdEvent(name: String, props: Map<String, String>) {
+        if (!isProductionBuild) return
         analyticsRef.get()?.trackEvent(name, props)
     }
 }

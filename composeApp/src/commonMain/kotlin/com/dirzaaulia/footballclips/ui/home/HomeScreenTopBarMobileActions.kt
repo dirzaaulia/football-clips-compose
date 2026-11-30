@@ -3,7 +3,7 @@ package com.dirzaaulia.footballclips.ui.home
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,9 +23,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dirzaaulia.footballclips.ui.adaptive.LocalWindowSizeProfile
 import com.dirzaaulia.footballclips.ui.theme.VoltLime
 
 @Composable
@@ -37,20 +40,43 @@ internal fun HomeScreenTopBarMobileActions(
     onOpenHub: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val widthDp = LocalWindowSizeProfile.current.widthDp
+    val fontScale = LocalDensity.current.fontScale
+    val isNarrow = widthDp < 340.dp
+    val isCompactPhone = widthDp < 400.dp
+    val iconButtonSize = when {
+        isNarrow -> 28.dp
+        isCompactPhone -> 32.dp
+        else -> 34.dp
+    }
+    val actionSpacing = if (isCompactPhone) 2.dp else 4.dp
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(actionSpacing),
         modifier = modifier.padding(end = 4.dp),
     ) {
-        FilterActionButton(onShowFilter = onShowFilter)
-        MyClubsActionButton(favoriteClubsCount = favoriteClubsCount, onShowMyClubs = onShowMyClubs)
-        HubProfileCapsuleButton(isPremium = isPremium, onClick = onOpenHub)
+        FilterActionButton(onShowFilter = onShowFilter, buttonSize = iconButtonSize)
+        MyClubsActionButton(
+            favoriteClubsCount = favoriteClubsCount,
+            onShowMyClubs = onShowMyClubs,
+            buttonSize = iconButtonSize,
+        )
+        HubProfileCapsuleButton(
+            isPremium = isPremium,
+            showLabel = !isNarrow,
+            useShortLabel = isPremium || fontScale >= 1.5f || isCompactPhone,
+            onClick = onOpenHub,
+        )
     }
 }
 
 @Composable
-private fun FilterActionButton(onShowFilter: () -> Unit) {
-    IconButton(onClick = onShowFilter, modifier = Modifier.size(34.dp)) {
+private fun FilterActionButton(
+    onShowFilter: () -> Unit,
+    buttonSize: Dp = 34.dp,
+) {
+    IconButton(onClick = onShowFilter, modifier = Modifier.size(buttonSize)) {
         Icon(
             imageVector = Icons.Default.FilterList,
             contentDescription = "Filter Highlights",
@@ -61,8 +87,12 @@ private fun FilterActionButton(onShowFilter: () -> Unit) {
 }
 
 @Composable
-internal fun MyClubsActionButton(favoriteClubsCount: Int, onShowMyClubs: () -> Unit) {
-    IconButton(onClick = onShowMyClubs, modifier = Modifier.size(34.dp)) {
+internal fun MyClubsActionButton(
+    favoriteClubsCount: Int,
+    onShowMyClubs: () -> Unit,
+    buttonSize: Dp = 34.dp,
+) {
+    IconButton(onClick = onShowMyClubs, modifier = Modifier.size(buttonSize)) {
         BadgedBox(
             badge = {
                 if (favoriteClubsCount > 0) {
@@ -85,44 +115,43 @@ internal fun MyClubsActionButton(favoriteClubsCount: Int, onShowMyClubs: () -> U
 @Composable
 private fun HubProfileCapsuleButton(
     isPremium: Boolean,
+    showLabel: Boolean,
+    useShortLabel: Boolean,
     onClick: () -> Unit,
 ) {
-    val containerColor = if (isPremium) {
-        VoltLime.copy(alpha = 0.15f)
-    } else {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-    }
-    val borderColor = if (isPremium) {
-        VoltLime.copy(alpha = 0.5f)
-    } else {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
-    }
+    val accentColor = if (isPremium) VoltLime else MaterialTheme.colorScheme.primary
+    val containerColor = accentColor.copy(alpha = if (isPremium) 0.15f else 0.12f)
+    val borderColor = accentColor.copy(alpha = if (isPremium) 0.5f else 0.4f)
 
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(18.dp),
         color = containerColor,
         border = BorderStroke(1.dp, borderColor),
-        modifier = Modifier.height(34.dp),
+        modifier = Modifier.heightIn(min = if (showLabel) 34.dp else 28.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = if (showLabel) 10.dp else 8.dp, vertical = 4.dp),
         ) {
             Icon(
                 imageVector = if (isPremium) Icons.Default.Star else Icons.Default.Diamond,
                 contentDescription = if (isPremium) "Pro Active" else "Upgrade to Pro",
-                tint = if (isPremium) VoltLime else MaterialTheme.colorScheme.primary,
+                tint = accentColor,
                 modifier = Modifier.size(15.dp),
             )
-            Text(
-                text = if (isPremium) "PRO" else "UPGRADE",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Black,
-                color = if (isPremium) VoltLime else MaterialTheme.colorScheme.primary,
-                letterSpacing = 0.5.sp,
-            )
+            if (showLabel) {
+                Text(
+                    text = if (isPremium || useShortLabel) "PRO" else "UPGRADE",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Black,
+                    color = accentColor,
+                    letterSpacing = 0.5.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
         }
     }
 }

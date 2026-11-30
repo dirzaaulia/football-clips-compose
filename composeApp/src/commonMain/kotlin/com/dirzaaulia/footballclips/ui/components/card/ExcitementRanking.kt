@@ -27,28 +27,12 @@ fun calculateExcitementRank(
     item: HighlightUiItem,
     isSpoilerFree: Boolean = false,
 ): RankedHighlightItem {
-    val home: String
-    val away: String
-    val homeScore: Int?
-    val awayScore: Int?
-
-    when (item) {
-        is HighlightUiItem.OracleMatch -> {
-            home = item.match.homeTeamName
-            away = item.match.awayTeamName
-            homeScore = item.match.homeScore
-            awayScore = item.match.awayScore
-        }
-        is HighlightUiItem.Highlight -> {
-            home = item.highlight.homeTeam
-            away = item.highlight.awayTeam
-            homeScore = null
-            awayScore = null
-        }
-        is HighlightUiItem.BannerAd -> {
-            return RankedHighlightItem(item, -1, "")
-        }
-    }
+    val oracleItem = item as? HighlightUiItem.OracleMatch
+        ?: return RankedHighlightItem(item, -1, "")
+    val home = oracleItem.match.homeTeamName
+    val away = oracleItem.match.awayTeamName
+    val homeScore = oracleItem.match.homeScore
+    val awayScore = oracleItem.match.awayScore
 
     val hBig = isBigClub(home)
     val aBig = isBigClub(away)

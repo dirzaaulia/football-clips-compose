@@ -126,7 +126,7 @@ private fun loadBannerIntoAdView(
 
                 override fun onAdFailedToLoad(adError: LoadAdError) {
                     Log.e(TAG, formatAdError(adError, "BANNER FALLBACK ($placement)"))
-                    AdMobDiagnostics.recordBannerFailed(placement, "Code ${adError.code}: ${adError.message}")
+                    AdMobDiagnostics.recordAdLoadFailure("banner_fallback", placement, adUnitId, adError.code, adError.message)
                     onAdFailed(adError.message)
                 }
             },

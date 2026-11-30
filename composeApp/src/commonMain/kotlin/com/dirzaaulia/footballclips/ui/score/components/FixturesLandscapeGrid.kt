@@ -23,6 +23,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,7 +40,7 @@ import com.dirzaaulia.footballclips.ui.components.ad.BannerAdItem
 import com.dirzaaulia.footballclips.ui.components.common.GlassLogoBadge
 import com.dirzaaulia.footballclips.ui.components.common.EmptyState
 import com.dirzaaulia.footballclips.ui.score.ScoreState
-import com.dirzaaulia.footballclips.ui.score.ScoreViewModel
+import com.dirzaaulia.footballclips.ui.score.FixturesViewModel
 import com.dirzaaulia.footballclips.ui.score.getMatches
 import com.dirzaaulia.footballclips.ui.score.selectCompetition
 
@@ -50,11 +52,12 @@ internal fun FixturesLandscapeGrid(
     isSpoilerFreeMode: Boolean,
     revealedMatchIds: Set<Long>,
     gridState: LazyGridState,
-    viewModel: ScoreViewModel,
+    viewModel: FixturesViewModel,
     onRevealMatch: (Long) -> Unit,
     onVideoClick: (HighlightUiItem, (Boolean) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val selectedCompetitionId by viewModel.selectedCompetitionId.collectAsState()
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -210,6 +213,7 @@ internal fun FixturesLandscapeGrid(
                                                 val isFav = item.match.isMatchForFavoriteClubs(favoriteClubs, supportedClubs)
                                                 StandardMatchCard(
                                                     match = item.match,
+                                                    showCompetitionHeader = selectedCompetitionId.isNullOrEmpty(),
                                                     isSpoilerFree = isSpoilerFreeMode,
                                                     isRevealed = revealedMatchIds.contains(item.match.id),
                                                     isFavorite = isFav,
@@ -220,7 +224,6 @@ internal fun FixturesLandscapeGrid(
                                             is HighlightUiItem.BannerAd -> {
                                                 if (!uiState.isAdsRemoved) BannerAdItem()
                                             }
-                                            else -> {}
                                         }
                                     }
                                 }

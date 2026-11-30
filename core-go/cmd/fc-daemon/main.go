@@ -1,4 +1,4 @@
-package main
+﻿package main
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/adapters/aigw"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/discord"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/edge"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/espn"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/fcm"
@@ -56,13 +57,20 @@ func main() {
 		credPath = "/home/ubuntu/jarvis/credentials/gcp-highlightdata.json"
 	}
 	var fcmClient *fcm.Client
+	var fcmData *fcm.DataClient
 	if tp, err := fcm.NewTokenProvider(credPath); err == nil {
 		fcmClient = fcm.NewClient(tp, repo, logger)
 		logger.Info("[FCM] Initialized topic push client", slog.String("project", tp.ProjectID()))
+		if appID := os.Getenv("FCM_ANDROID_APP_ID"); appID != "" {
+			fcmData = fcm.NewDataClient(tp, appID)
+		}
 	} else {
 		fcmClient = fcm.NewClient(nil, repo, logger)
 		logger.Warn("[FCM] Running in fallback mode", slog.String("err", err.Error()))
 	}
+
+	fcmClient.WithDispatchLog(repo)
+	startFCMDailySync(ctx, fcmData, repo, logger)
 
 	espnClient := espn.NewClient()
 	rssClient := youtube.NewRSSClient()
@@ -80,6 +88,7 @@ func main() {
 	highlightUseCase := usecases.NewFindHighlightUseCase(ytClient, aiClient, repo, logger, isShadow).WithFCM(fcmClient)
 	standingsUseCase := usecases.NewSyncStandingsUseCase(espnClient, repo, logger)
 	shortsUseCase := usecases.NewIngestShortsUseCase(rssClient, repo, logger).WithEnricher(ytClient)
+	editorialUseCase := usecases.NewGenerateEditorialArticleUseCase(repo, aiClient, logger)
 
 	websubHandler := websub.NewHandler(logger, func(n websub.Notification) {
 		logger.Info("[WEBSUB_PUSH_TRIGGER] Instant match highlight sweep",
@@ -89,7 +98,20 @@ func main() {
 		go runHighlightCycle(context.Background(), repo, highlightUseCase, purgeClient, logger)
 	})
 
-	server := startHTTPServer(isShadow, websubHandler, logger)
+	discordClient := discord.NewClient(os.Getenv("DISCORD_BOT_TOKEN"), os.Getenv("DISCORD_CHANNEL_ID"))
+	discordHandler := discord.NewInteractionsHandler(
+		os.Getenv("DISCORD_PUBLIC_KEY"),
+		discordClient,
+		repo,
+		highlightUseCase,
+		purgeClient,
+		logger,
+	)
+	if discordClient != nil {
+		logger.Info("[DISCORD] Highlight report bot enabled")
+	}
+
+	server := startHTTPServer(isShadow, websubHandler, discordHandler, logger)
 	defer func() { _ = server.Shutdown(context.Background()) }()
 
 	fallbackComps := []string{
@@ -114,12 +136,18 @@ func main() {
 	defer shortsTicker.Stop()
 	standingsTicker := time.NewTicker(6 * time.Hour)
 	defer standingsTicker.Stop()
+	editorialTicker := time.NewTicker(12 * time.Hour)
+	defer editorialTicker.Stop()
+	reportTicker := time.NewTicker(30 * time.Second)
+	defer reportTicker.Stop()
 
 	// Initial bootstrap sweep
 	runSyncCycle(ctx, syncUseCase, repo, targetComps, purgeClient, logger)
 	runHighlightCycle(ctx, repo, highlightUseCase, purgeClient, logger)
 	runShortsCycle(ctx, shortsUseCase, logger)
 	runStandingsCycle(ctx, standingsUseCase, standingsComps, logger)
+	runEditorialCycle(ctx, editorialUseCase, logger)
+	runHighlightReportCycle(ctx, repo, discordClient, logger)
 
 	for {
 		select {
@@ -135,6 +163,11 @@ func main() {
 			runShortsCycle(ctx, shortsUseCase, logger)
 		case <-standingsTicker.C:
 			runStandingsCycle(ctx, standingsUseCase, standingsComps, logger)
+			runTelemetryPrune(ctx, repo, logger)
+		case <-editorialTicker.C:
+			runEditorialCycle(ctx, editorialUseCase, logger)
+		case <-reportTicker.C:
+			runHighlightReportCycle(ctx, repo, discordClient, logger)
 		}
 	}
 }
@@ -147,7 +180,12 @@ func resolveTargetComps(ctx context.Context, repo *postgres.Repository, fallback
 	return comps
 }
 
-func startHTTPServer(isShadow bool, websubHandler http.Handler, logger *slog.Logger) *http.Server {
+func startHTTPServer(
+	isShadow bool,
+	websubHandler http.Handler,
+	discordHandler http.Handler,
+	logger *slog.Logger,
+) *http.Server {
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8094"
@@ -164,6 +202,9 @@ func startHTTPServer(isShadow bool, websubHandler http.Handler, logger *slog.Log
 	})
 	if websubHandler != nil {
 		mux.Handle("/websub", websubHandler)
+	}
+	if discordHandler != nil {
+		mux.Handle("/api/discord/interactions", discordHandler)
 	}
 
 	srv := &http.Server{

@@ -4,11 +4,11 @@ import { Sparkles, ArrowRight, BookOpen, Clock, Newspaper, ExternalLink } from '
 import AdSenseBanner from '@/components/ads/AdSenseBanner';
 import { database, MatchRecord, getRecentAnalysisMatches } from '@/lib/database';
 import { getVerifiedFootballNews, FeedArticle } from '@/lib/articles';
-import { getAllArticles, EditorialArticle } from '@/lib/editorial-articles';
+import { getPublishedArticles, EditorialArticle } from '@/lib/editorial-repository';
 import AnalysisHubClient from '@/components/articles/AnalysisHubClient';
 
 export default async function ArticlesPage() {
-  const editorialArticles: EditorialArticle[] = getAllArticles();
+  const editorialArticles: EditorialArticle[] = await getPublishedArticles();
   const newsArticles: FeedArticle[] = await getVerifiedFootballNews(6);
   const recentMatches: MatchRecord[] = await getRecentAnalysisMatches(8);
 

@@ -45,23 +45,10 @@ internal fun SidebarHighlightCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val title: String
-    val thumbnail: String
-    val league: String
-
-    when (item) {
-        is HighlightUiItem.OracleMatch -> {
-            title = "${item.match.homeTeamName} vs ${item.match.awayTeamName}"
-            thumbnail = "https://img.youtube.com/vi/${item.match.highlightVideoId}/maxresdefault.jpg"
-            league = item.match.competitionName
-        }
-        is HighlightUiItem.Highlight -> {
-            title = item.highlight.title
-            thumbnail = item.highlight.thumbnail
-            league = item.highlight.leagueName
-        }
-        else -> return
-    }
+    val oracleItem = item as? HighlightUiItem.OracleMatch ?: return
+    val title = "${oracleItem.match.homeTeamName} vs ${oracleItem.match.awayTeamName}"
+    val thumbnail = "https://img.youtube.com/vi/${oracleItem.match.highlightVideoId}/maxresdefault.jpg"
+    val league = oracleItem.match.competitionName
 
     Surface(
         onClick = onClick,

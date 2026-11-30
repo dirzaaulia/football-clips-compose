@@ -13,27 +13,27 @@ import {
   ChevronRight,
   ExternalLink,
 } from 'lucide-react';
-import { getAllArticles } from '@/lib/editorial-articles';
+import { getPublishedArticles } from '@/lib/editorial-repository';
 
 export const metadata: Metadata = {
   title: 'Dirza Aulia - Editorial Lead & Tactical Analyst | Football Highlights & Clips',
   description:
     'Profile, credentials, tactical methodology, and published football intelligence dossiers by Dirza Aulia, accredited tactical analyst for Football Highlights & Clips.',
   alternates: {
-    canonical: 'https://fc.dirzaaulia.com/author/dirza-aulia',
+    canonical: 'https://dirzaaulia.com/author/dirza-aulia',
   },
   openGraph: {
     title: 'Dirza Aulia - Editorial Lead & Tactical Analyst',
     description:
       'Author profile and published tactical analysis dossiers covering European football structures, Opta metrics, and match dynamics.',
-    url: 'https://fc.dirzaaulia.com/author/dirza-aulia',
+    url: 'https://dirzaaulia.com/author/dirza-aulia',
     type: 'profile',
   },
 };
 
-export default function AuthorProfilePage() {
-  const articles = getAllArticles();
-  const siteUrl = 'https://fc.dirzaaulia.com';
+export default async function AuthorProfilePage() {
+  const articles = await getPublishedArticles();
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://dirzaaulia.com';
 
   const profileSchema = {
     '@context': 'https://schema.org',

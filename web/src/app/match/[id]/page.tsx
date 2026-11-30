@@ -54,6 +54,7 @@ export async function generateStaticParams() {
     const { data } = await database
       .from('matches')
       .select('id')
+      .not('highlight_video_id', 'is', null)
       .order('utc_date', { ascending: false })
       .limit(100);
     if (data && data.length > 0) {
@@ -88,6 +89,10 @@ export async function generateMetadata({ params }: MatchPageProps): Promise<Meta
   return {
     title,
     description,
+    robots: {
+      index: false,
+      follow: true,
+    },
     openGraph: {
       title,
       description,

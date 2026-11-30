@@ -16,7 +16,6 @@ import com.dirzaaulia.footballclips.data.model.remote.BigLeague
 import com.dirzaaulia.footballclips.data.model.uniqueId
 import com.dirzaaulia.footballclips.ui.components.ad.BannerAdItem
 import com.dirzaaulia.footballclips.ui.components.ad.NativeAdStyle
-import com.dirzaaulia.footballclips.ui.components.card.WebHighlightCard
 import com.dirzaaulia.footballclips.ui.components.filter.BigLeaguesQuickFilterBar
 import com.dirzaaulia.footballclips.ui.score.components.MatchCard
 
@@ -25,7 +24,6 @@ internal fun HighlightItemRow(
     item: HighlightUiItem,
     revealedItemIds: Set<String>,
     isSpoilerFreeMode: Boolean,
-    showExternalHighlights: Boolean,
     viewModel: HomeViewModel,
     onVideoClick: (HighlightUiItem, (Boolean) -> Unit) -> Unit,
 ) {
@@ -48,19 +46,9 @@ internal fun HighlightItemRow(
             )
         }
 
-        is HighlightUiItem.Highlight -> {
-            WebHighlightCard(
-                item = item,
-                isSpoilerFree = isSpoilerFreeMode,
-                isRevealed = isRevealed,
-                onRevealClick = handleVideoClick,
-                onClick = { handleVideoClick() },
-            )
-        }
-
         is HighlightUiItem.BannerAd -> {
             BannerAdItem(
-                style = if (showExternalHighlights) NativeAdStyle.HIGHLIGHT else NativeAdStyle.MATCH,
+                style = NativeAdStyle.HIGHLIGHT,
             )
         }
     }

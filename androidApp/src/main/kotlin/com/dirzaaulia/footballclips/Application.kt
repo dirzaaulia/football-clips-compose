@@ -142,9 +142,9 @@ class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Co
             val koin = org.koin.core.context.GlobalContext.get()
             val prefs = koin.getOrNull<com.dirzaaulia.footballclips.data.local.PreferenceManager>()
             val billing = koin.getOrNull<com.dirzaaulia.footballclips.data.billing.BillingManager>()
-            if (billing?.isPremium?.value == true) return
             CoroutineScope(Dispatchers.Main).launch {
-                val removed = prefs?.isAdsRemoved?.firstOrNull() ?: false
+                val forceFree = prefs?.isForceNonPremium?.firstOrNull() == true
+                val removed = if (forceFree) false else (billing?.isPremium?.value == true || prefs?.isAdsRemoved?.firstOrNull() == true)
                 if (!removed) {
                     koin.getOrNull<com.dirzaaulia.footballclips.data.admob.AdMobManager>()
                         ?.showAppOpenIfAvailable(activity)

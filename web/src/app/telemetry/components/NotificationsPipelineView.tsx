@@ -1,26 +1,31 @@
+'use client';
+
 import React, { useState, useMemo } from 'react';
-import {
-  PlayCircle,
-  Clock,
-  Sparkles,
-  Copy,
-  Check,
-  Users,
-  Smartphone,
-} from 'lucide-react';
-import { NotificationItem, NotificationsPayload, AudiencePayload } from '../types';
+import { NotificationItem, NotificationsPayload, AudiencePayload, UserAnalyticsEvent } from '../types';
 import { ClubNameEntry } from '../mapperHelper';
+import { NotificationAlertCard } from './NotificationAlertCard';
+import { ClubAudienceGrid, ClubPopularity } from './ClubAudienceGrid';
+import { FcmDeliveryHealth } from './FcmDeliveryHealth';
+import { FcmDeliveryDay } from '../fcmLiveData';
 
 interface NotificationsPipelineViewProps {
   notificationsPayload?: NotificationsPayload | null;
   audiencePayload?: AudiencePayload | null;
   clubNamesById?: Record<number, ClubNameEntry>;
+  analyticsEvents?: UserAnalyticsEvent[];
+  deliveryDays?: FcmDeliveryDay[];
+}
+
+function slugifyClub(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 }
 
 export function NotificationsPipelineView({
   notificationsPayload,
   audiencePayload,
   clubNamesById,
+  analyticsEvents = [],
+  deliveryDays = [],
 }: NotificationsPipelineViewProps) {
   const [filterType, setFilterType] = useState<string>('ALL');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -32,45 +37,86 @@ export function NotificationsPipelineView({
     const webDevices = devices.filter((d) => d.platform === 'web').length;
     const totalUsers = audiencePayload?.total_registered_users || 0;
 
-    const clubCounts = new Map<number, number>();
-    for (const d of devices) {
-      for (const cid of d.favorite_clubs || []) {
-        clubCounts.set(cid, (clubCounts.get(cid) || 0) + 1);
+    // Track per-device club follows from both audience snapshot and analytics events
+    const deviceClubs = new Map<string, Set<string>>();
+    for (const [devId, dev] of Object.entries(audiencePayload?.devices || {})) {
+      const set = new Set<string>();
+      for (const cid of dev.favorite_clubs || []) set.add(String(cid));
+      if (set.size > 0) deviceClubs.set(devId, set);
+    }
+
+    const slugToId = new Map<string, string>();
+    for (const [id, c] of Object.entries(clubNamesById || {})) slugToId.set(slugifyClub(c.name), id);
+    const eventNames = new Map<string, string>();
+
+    const chronological = [...analyticsEvents]
+      .filter((e) => e.event_name === 'club_favorite' || e.event_name === 'favorite_club_toggle')
+      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+
+    for (const ev of chronological) {
+      const devId = ev.device_id || ev.user_id || `ev_${ev.id}`;
+      const rawKey = String(ev.payload?.club_id || ev.payload?.club || ev.payload?.club_name || '').trim();
+      if (!rawKey) continue;
+      const rawClub = slugToId.get(slugifyClub(rawKey)) || rawKey;
+      if (ev.payload?.club_name) eventNames.set(rawClub, String(ev.payload.club_name));
+      const action = String(ev.payload?.action || '').toLowerCase();
+      const set = deviceClubs.get(devId) || new Set<string>();
+      if (action === 'unfollow' || action === 'remove') {
+        set.delete(rawClub);
+      } else {
+        set.add(rawClub);
+      }
+      deviceClubs.set(devId, set);
+    }
+
+    const clubCounts = new Map<string, number>();
+    for (const set of deviceClubs.values()) {
+      for (const key of set) {
+        clubCounts.set(key, (clubCounts.get(key) || 0) + 1);
       }
     }
     if (audiencePayload?.clubs) {
       for (const [cidStr, cObj] of Object.entries(audiencePayload.clubs)) {
-        const cid = Number(cidStr);
-        if (!clubCounts.has(cid)) clubCounts.set(cid, cObj.total_devices || 0);
+        if (!clubCounts.has(cidStr) && (cObj.total_devices || 0) > 0) {
+          clubCounts.set(cidStr, cObj.total_devices || 0);
+        }
       }
     }
-    const topClubs = Array.from(clubCounts.entries())
-      .map(([clubId, count]) => ({ clubId, count }))
+
+    const topClubs: ClubPopularity[] = Array.from(clubCounts.entries())
+      .map(([key, count]) => {
+        const numericId = Number(key);
+        const isNumeric = Number.isFinite(numericId) && numericId > 0;
+        const club = isNumeric ? clubNamesById?.[numericId] : undefined;
+        const stats = audiencePayload?.clubs?.[key];
+        return {
+          key,
+          clubId: isNumeric ? numericId : undefined,
+          name: club?.name || eventNames.get(key) || (isNumeric ? `Club #${numericId}` : key),
+          crestUrl: club?.crestUrl,
+          count,
+          android: stats?.platform_breakdown?.android ?? count,
+          web: stats?.platform_breakdown?.web ?? 0,
+          lastFollowed: stats?.last_followed,
+        };
+      })
       .sort((a, b) => b.count - a.count);
 
     return { totalDevices, androidDevices, webDevices, totalUsers, topClubs };
-  }, [audiencePayload]);
+  }, [audiencePayload, analyticsEvents, clubNamesById]);
 
-  // Filter out any 0-device, dummy, or corrupt test items
   const realNotifications = useMemo(() => {
     const raw = notificationsPayload?.notifications || [];
     return raw.filter((n) => {
-      const devCount = n.audience?.total_devices ?? n.audience?.target_tokens ?? 0;
-      if (devCount <= 0) return false;
       const title = n.title || '';
-      if (title.includes('Home vs Away') || title.includes('Home Team') || title.toLowerCase().includes('dummy')) {
-        return false;
-      }
-      return true;
+      return !title.includes('Home vs Away') && !title.includes('Home Team') && !title.toLowerCase().includes('dummy');
     });
   }, [notificationsPayload]);
 
   const metrics = useMemo(() => {
     const goals = realNotifications.filter((n) => n.event_type === 'GOAL' || n.event_type === 'score').length;
     const kickoffs = realNotifications.filter((n) => n.event_type === 'KICKOFF' || n.event_type === 'kickoff').length;
-    const highlights = realNotifications.filter(
-      (n) => n.event_type === 'HIGHLIGHT_READY' || n.event_type === 'highlight',
-    ).length;
+    const highlights = realNotifications.filter((n) => n.event_type === 'HIGHLIGHT_READY' || n.event_type === 'highlight').length;
     return { total: realNotifications.length, goals, kickoffs, highlights };
   }, [realNotifications]);
 
@@ -94,7 +140,6 @@ export function NotificationsPipelineView({
 
   return (
     <div className="space-y-5">
-      {/* Metrics Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
           <p className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">Registered Devices</p>
@@ -117,34 +162,10 @@ export function NotificationsPipelineView({
         </div>
       </div>
 
-      {/* Top Favorited Clubs Cards */}
-      {audienceStats.topClubs.length > 0 && (
-        <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-2">
-          <p className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">Top Subscribed Clubs</p>
-          <div className="flex flex-wrap gap-2">
-            {audienceStats.topClubs.map(({ clubId, count }) => {
-              const club = clubNamesById?.[clubId];
-              const label = club ? `${club.name} (#${clubId})` : `Club #${clubId}`;
-              return (
-                <span
-                  key={clubId}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 rounded-lg text-xs font-mono"
-                >
-                  {club?.crestUrl ? (
-                    <img src={club.crestUrl} alt={club.name} className="w-4 h-4 object-contain shrink-0" />
-                  ) : (
-                    <Users className="w-3.5 h-3.5 shrink-0" />
-                  )}
-                  <span className="font-semibold text-slate-100">{label}:</span>
-                  <span>{count} device{count === 1 ? '' : 's'}</span>
-                </span>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <FcmDeliveryHealth days={deliveryDays} />
 
-      {/* Filter Tabs */}
+      {audienceStats.topClubs.length > 0 && <ClubAudienceGrid clubs={audienceStats.topClubs} />}
+
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
         {['ALL', 'GOAL', 'KICKOFF', 'HIGHLIGHT', 'FULLTIME'].map((ft) => (
           <button
@@ -161,98 +182,21 @@ export function NotificationsPipelineView({
         ))}
       </div>
 
-      {/* Notification Stream */}
       <div className="space-y-3">
         {filteredNotifications.length === 0 ? (
           <div className="p-12 text-center text-slate-500 font-mono text-sm bg-slate-900/40 rounded-xl border border-slate-800">
             No FCM notifications dispatched yet. Real notifications will appear here when subscribed club match events trigger for registered devices.
           </div>
         ) : (
-          filteredNotifications.map((notif) => {
-            const et = (notif.event_type || '').toUpperCase();
-            const isGoal = et === 'GOAL' || et === 'SCORE';
-            const isKickoff = et === 'KICKOFF';
-            const isHighlight = et === 'HIGHLIGHT_READY' || et === 'HIGHLIGHT';
-            const totalDevices = notif.audience?.total_devices ?? notif.audience?.target_tokens ?? 0;
-            const distinctUsers = notif.audience?.distinct_users ?? 0;
-
-            return (
-              <div
-                key={notif.id}
-                className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3 hover:bg-slate-800/40 transition"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold font-mono ${
-                        isGoal
-                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                          : isKickoff
-                          ? 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/30'
-                          : isHighlight
-                          ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-                          : 'bg-slate-700 text-slate-300'
-                      }`}
-                    >
-                      {isGoal ? <PlayCircle className="w-3.5 h-3.5" /> : isKickoff ? <Clock className="w-3.5 h-3.5" /> : <Sparkles className="w-3.5 h-3.5" />}
-                      {notif.event_type.toUpperCase()}
-                    </span>
-                    {notif.home_team && notif.away_team && notif.home_team !== 'Home' ? (
-                      <span className="text-xs font-bold text-white">
-                        {notif.home_team} vs {notif.away_team}
-                      </span>
-                    ) : (
-                      <span className="text-xs font-mono text-slate-400">Match #{notif.match_id}</span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-mono text-slate-500">
-                      {new Date(notif.timestamp).toLocaleTimeString('id-ID', {
-                        timeZone: 'Asia/Jakarta',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}{' '}
-                      WIB
-                    </span>
-                    <button
-                      onClick={() => handleCopyNotif(notif)}
-                      title="Copy notification JSON"
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 border border-slate-800"
-                    >
-                      {copiedId === notif.id ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <h4 className="text-sm font-bold text-white">{notif.title}</h4>
-                  <p className="text-xs text-slate-300 mt-0.5">{notif.body}</p>
-                </div>
-
-                <div className="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-400">
-                  <div className="flex items-center gap-1.5">
-                    <Users className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>Target Club IDs: [{notif.club_ids.join(', ') || 'Global'}]</span>
-                  </div>
-
-                  <div className="flex items-center gap-2 text-[11px]">
-                    <Smartphone className="w-3.5 h-3.5 text-emerald-400" />
-                    <span className="text-emerald-400 font-bold">
-                      {totalDevices} device{totalDevices === 1 ? '' : 's'}
-                    </span>
-                    {distinctUsers > 0 && (
-                      <span className="text-slate-400">({distinctUsers} user{distinctUsers === 1 ? '' : 's'})</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })
+          filteredNotifications.map((notif) => (
+            <NotificationAlertCard
+              key={notif.id}
+              notif={notif}
+              clubNamesById={clubNamesById}
+              copied={copiedId === notif.id}
+              onCopy={handleCopyNotif}
+            />
+          ))
         )}
       </div>
     </div>

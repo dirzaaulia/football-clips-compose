@@ -7,11 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -33,19 +32,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dirzaaulia.footballclips.ui.adaptive.LocalWindowSizeProfile
 
 data class SeasonOption(
     val year: Int,
     val label: String,
-    val isCurrent: Boolean = false
+    val isCurrent: Boolean = false,
 )
 
 val AvailableSeasons = listOf(
     SeasonOption(2026, "2026/27", isCurrent = true),
-    SeasonOption(2025, "2025/26", isCurrent = false)
+    SeasonOption(2025, "2025/26", isCurrent = false),
 )
 
 @Composable
@@ -54,6 +55,7 @@ fun SeasonDropdownSelector(
     onSeasonSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
     isCompact: Boolean = false,
+    preferShortLabel: Boolean = false,
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -62,6 +64,11 @@ fun SeasonDropdownSelector(
     }
 
     val arrowRotation by animateFloatAsState(targetValue = if (expanded) 180f else 0f)
+    val isTight = isCompact && (
+        preferShortLabel ||
+            LocalDensity.current.fontScale >= 1.5f ||
+            LocalWindowSizeProfile.current.widthDp < 340.dp
+        )
 
     Box(modifier = modifier) {
         Surface(
@@ -71,33 +78,42 @@ fun SeasonDropdownSelector(
             border = if (isCompact) {
                 androidx.compose.foundation.BorderStroke(
                     1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
                 )
-            } else null,
-            modifier = Modifier.height(if (isCompact) 28.dp else 36.dp)
+            } else {
+                null
+            },
+            modifier = Modifier.heightIn(min = if (isCompact) 28.dp else 36.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (isCompact) 3.dp else 6.dp),
-                modifier = Modifier.padding(horizontal = if (isCompact) 7.dp else 10.dp)
+                modifier = Modifier.padding(horizontal = if (isCompact) 7.dp else 10.dp, vertical = 4.dp),
             ) {
                 if (!isCompact) {
                     Icon(
                         imageVector = Icons.Default.CalendarMonth,
                         contentDescription = null,
                         modifier = Modifier.size(15.dp),
-                        tint = if (currentOption.isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (currentOption.isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
 
+                val seasonText = if (isTight) {
+                    "${currentOption.year % 100}/${(currentOption.year + 1) % 100}"
+                } else {
+                    currentOption.label
+                }
                 Text(
-                    text = currentOption.label,
+                    text = seasonText,
                     style = if (isCompact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    softWrap = false,
                 )
 
-                if (currentOption.isCurrent) {
+                if (currentOption.isCurrent && !isTight) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
@@ -109,6 +125,8 @@ fun SeasonDropdownSelector(
                             fontSize = 8.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color(0xFFDFFF00),
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     }
                 }
@@ -119,7 +137,7 @@ fun SeasonDropdownSelector(
                     modifier = Modifier
                         .size(if (isCompact) 16.dp else 18.dp)
                         .rotate(arrowRotation),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

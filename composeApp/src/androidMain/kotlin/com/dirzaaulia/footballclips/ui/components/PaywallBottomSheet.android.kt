@@ -5,6 +5,7 @@ import com.revenuecat.purchases.Offerings
 
 @Composable
 actual fun extractOfferingInfo(offerings: Any?): OfferingDisplayInfo? {
+    if (offerings is OfferingDisplayInfo) return offerings
     val rcOfferings = offerings as? Offerings ?: return null
     
     // 1. Try "current" offering

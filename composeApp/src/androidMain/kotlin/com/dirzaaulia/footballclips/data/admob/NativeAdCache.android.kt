@@ -115,8 +115,10 @@ object NativeAdCache {
 
                     override fun onAdFailedToLoad(adError: LoadAdError) {
                         Log.e(TAG_NATIVE, formatAdError(adError, "NATIVE PRELOAD"))
-                        markNoFillCooldown(adUnitId)
-                        AdMobDiagnostics.recordNativeNoFill("preload", "Code ${adError.code}: ${adError.message}")
+                        if (adError.code == LoadAdError.ErrorCode.NO_FILL) {
+                            markNoFillCooldown(adUnitId)
+                        }
+                        AdMobDiagnostics.recordAdLoadFailure("native", "preload", adUnitId, adError.code, adError.message)
                     }
 
                     override fun onAdLoadingCompleted() {
@@ -177,14 +179,16 @@ object NativeAdCache {
 
                 override fun onAdFailedToLoad(adError: LoadAdError) {
                     Log.e(TAG_NATIVE, formatAdError(adError, "DIRECT NATIVE LOAD ($adUnitId)"))
-                    markNoFillCooldown(adUnitId)
-                    AdMobDiagnostics.recordNativeNoFill(placement, "Code ${adError.code}: ${adError.message}")
+                    if (adError.code == LoadAdError.ErrorCode.NO_FILL) {
+                        markNoFillCooldown(adUnitId)
+                    }
+                    AdMobDiagnostics.recordAdLoadFailure("native", placement, adUnitId, adError.code, adError.message)
                     onAdFailed(adError.message)
                 }
             })
         } catch (t: Throwable) {
             Log.e(TAG_NATIVE, "💥 DIRECT NATIVE LOAD EXCEPTION: ${t.message}", t)
-            AdMobDiagnostics.recordNativeNoFill(placement, t.message ?: "Exception")
+            AdMobDiagnostics.recordAdLoadFailure("native", placement, adUnitId, LoadAdError.ErrorCode.INTERNAL_ERROR, t.message ?: "Exception")
             onAdFailed(t.message ?: "Native ad load exception")
         }
     }

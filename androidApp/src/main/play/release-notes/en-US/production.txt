@@ -1,6 +1,4 @@
-• Added South American competitions: Copa Libertadores, Copa Sudamericana, Brasileirão, and Argentine Primera.
-• Restored official cup and European tournament badges.
-• Optimized landscape experience with revamped hero banner and seamless navigation rail layout.
-• Enhanced league filters with expanded dropdowns.
-• Premium subscribers can now disable merchandise recommendations and club storefronts in Settings.
-• Performance improvements and bug fixes.
+• Introducing Vertical Football Shorts: swipe through bite-sized match clips with instant autoplay and easy sharing.
+• Added 7 new competitions: AFC Champions League Elite, AFC Champions League Two, EFL Championship, J1 League, Turkish Süper Lig, Liga MX, and Belgian Pro League.
+• Refreshed club crests and competition badges.
+• Refined UI/UX across portrait and landscape layouts, improved competition filters, and stability fixes.

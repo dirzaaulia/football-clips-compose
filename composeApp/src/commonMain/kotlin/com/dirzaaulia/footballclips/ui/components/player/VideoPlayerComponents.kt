@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -52,6 +53,7 @@ internal fun VideoMetadata(
     onRevealClick: () -> Unit = {},
     isMerchandiseEnabled: Boolean = true,
     hasVideo: Boolean = true,
+    onReportClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val meta = remember(item) { resolveMetadata(item) } ?: return
@@ -64,6 +66,7 @@ internal fun VideoMetadata(
                 date = meta.date,
                 title = meta.title,
                 item = item,
+                onReportClick = onReportClick,
             )
 
             if (meta.scoreText != null && meta.homeCrest != null && meta.awayCrest != null) {
@@ -120,20 +123,6 @@ private fun VideoMetadataMerchandise(
                 )
             }
         }
-        is HighlightUiItem.Highlight -> {
-            if (item.highlight.homeTeam.isNotBlank() && item.highlight.awayTeam.isNotBlank()) {
-                {
-                    MatchDayGearRow(
-                        homeTeamName = item.highlight.homeTeam,
-                        homeTeamCrest = item.highlight.homeTeamLogo.takeIf { it.isNotBlank() },
-                        awayTeamName = item.highlight.awayTeam,
-                        awayTeamCrest = item.highlight.awayTeamLogo.takeIf { it.isNotBlank() },
-                    )
-                }
-            } else {
-                null
-            }
-        }
         else -> null
     } ?: return
 
@@ -166,17 +155,6 @@ private fun resolveMetadata(item: HighlightUiItem): MetadataValues? = when (item
             scoreText = score,
         )
     }
-    is HighlightUiItem.Highlight -> MetadataValues(
-        title = item.highlight.title,
-        leagueName = item.highlight.leagueName,
-        date = item.highlight.date,
-        recapAnalysis = null,
-        homeCrest = null,
-        awayCrest = null,
-        homeScore = null,
-        awayScore = null,
-        scoreText = null,
-    )
     else -> null
 }
 
@@ -186,6 +164,7 @@ private fun VideoMetadataHeader(
     date: String,
     title: String,
     item: HighlightUiItem,
+    onReportClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -212,7 +191,6 @@ private fun VideoMetadataHeader(
                 onClick = {
                     val shareUrl = when (item) {
                         is HighlightUiItem.OracleMatch -> "https://fc.dirzaaulia.com/match/${item.match.id}"
-                        is HighlightUiItem.Highlight -> item.highlight.videoUrl.ifBlank { "https://fc.dirzaaulia.com" }
                         else -> "https://fc.dirzaaulia.com"
                     }
                     shareText(title = title, text = "Watch highlights for $title on Football Highlights & Clips!", url = shareUrl)
@@ -225,6 +203,19 @@ private fun VideoMetadataHeader(
                     modifier = Modifier.size(16.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            if (onReportClick != null && item is HighlightUiItem.OracleMatch) {
+                IconButton(
+                    onClick = onReportClick,
+                    modifier = Modifier.size(28.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Flag,
+                        contentDescription = "Report wrong highlight",
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

@@ -132,7 +132,6 @@ fun FixturesContentList(
                             is HighlightUiItem.BannerAd -> {
                                 if (!isAdsRemoved) BannerAdItem(style = NativeAdStyle.MATCH)
                             }
-                            else -> {}
                         }
                     }
                 }
@@ -201,7 +200,7 @@ fun FixturesContentList(
                                 val isFav = item.match.isMatchForFavoriteClubs(favoriteClubs, supportedClubs)
                                 StandardMatchCard(
                                     match = item.match,
-                                    showCompetitionHeader = (comp == null),
+                                    showCompetitionHeader = comp == null && selectedCompetitionId.isNullOrEmpty(),
                                     isSpoilerFree = isSpoilerFreeMode,
                                     isRevealed = revealedMatchIds.contains(item.match.id),
                                     isFavorite = isFav,
@@ -212,7 +211,6 @@ fun FixturesContentList(
                             is HighlightUiItem.BannerAd -> {
                                 if (!isAdsRemoved) BannerAdItem(style = NativeAdStyle.MATCH)
                             }
-                            else -> {}
                         }
                     }
                 }

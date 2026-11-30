@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dirzaaulia.footballclips.ui.theme.VoltLime
@@ -98,8 +99,15 @@ fun StandingsTableHeader(
     modifier: Modifier = Modifier,
     activeSort: String = "POS",
     isAsc: Boolean = true,
+    showDetailedStats: Boolean = true,
+    isLargeFont: Boolean = false,
     onSortClick: (String) -> Unit = {},
 ) {
+    val posWidth = if (isLargeFont) 52.dp else 36.dp
+    val pWidth = if (isLargeFont) 34.dp else 28.dp
+    val gdWidth = if (isLargeFont) 44.dp else 32.dp
+    val ptsWidth = if (isLargeFont) 54.dp else 42.dp
+
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
@@ -110,50 +118,72 @@ fun StandingsTableHeader(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = if (activeSort == "POS") (if (isAsc) "# ▲" else "# ▼") else "#",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.width(36.dp).clickable { onSortClick("POS") },
+            StandingsHeaderCell(
+                text = if (activeSort == "POS") (if (isAsc) "# \u25B2" else "# \u25BC") else "#",
+                width = posWidth,
+                textAlign = TextAlign.Start,
+                onClick = { onSortClick("POS") },
             )
+            if (isLargeFont) {
+                Spacer(modifier = Modifier.width(4.dp))
+            }
             Text(
                 text = "Club",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
                 modifier = Modifier.weight(1f),
             )
-            Text("P", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(28.dp))
-            Text(
-                text = if (activeSort == "W") (if (isAsc) "W ▲" else "W ▼") else "W",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.width(28.dp).clickable { onSortClick("W") },
+            Spacer(modifier = Modifier.width(6.dp))
+            StandingsHeaderCell(text = "P", width = pWidth)
+            if (showDetailedStats) {
+                StandingsHeaderCell(
+                    text = if (activeSort == "W") (if (isAsc) "W \u25B2" else "W \u25BC") else "W",
+                    width = 28.dp,
+                    onClick = { onSortClick("W") },
+                )
+                StandingsHeaderCell(text = "D", width = 28.dp)
+                StandingsHeaderCell(
+                    text = if (activeSort == "L") (if (isAsc) "L \u25B2" else "L \u25BC") else "L",
+                    width = 28.dp,
+                    onClick = { onSortClick("L") },
+                )
+            }
+            StandingsHeaderCell(
+                text = if (activeSort == "GD") (if (isAsc) "GD \u25B2" else "GD \u25BC") else "GD",
+                width = gdWidth,
+                onClick = { onSortClick("GD") },
             )
-            Text("D", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(28.dp))
-            Text(
-                text = if (activeSort == "L") (if (isAsc) "L ▲" else "L ▼") else "L",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.width(28.dp).clickable { onSortClick("L") },
-            )
-            Text(
-                text = if (activeSort == "GD") (if (isAsc) "GD ▲" else "GD ▼") else "GD",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.width(32.dp).clickable { onSortClick("GD") },
-            )
-            Text(
-                text = if (activeSort == "PTS") (if (isAsc) "PTS ▲" else "PTS ▼") else "PTS",
-                style = MaterialTheme.typography.labelMedium,
+            StandingsHeaderCell(
+                text = if (activeSort == "PTS") (if (isAsc) "PTS \u25B2" else "PTS \u25BC") else "PTS",
+                width = ptsWidth,
                 fontWeight = FontWeight.Black,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.width(42.dp).clickable { onSortClick("PTS") },
+                onClick = { onSortClick("PTS") },
             )
         }
     }
+}
+
+@Composable
+private fun StandingsHeaderCell(
+    text: String,
+    width: Dp,
+    fontWeight: FontWeight = FontWeight.Bold,
+    textAlign: TextAlign = TextAlign.Center,
+    onClick: (() -> Unit)? = null,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = fontWeight,
+        textAlign = textAlign,
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier
+            .width(width)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+    )
 }
 
 @Composable

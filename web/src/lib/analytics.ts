@@ -187,3 +187,53 @@ export function trackClubFollow(clubName: string, followed: boolean) {
 export function trackCheckUpdates() {
   trackEvent('check_for_updates_clicked', { platform: 'web' });
 }
+
+export function trackShortsView(videoId?: string, title?: string) {
+  trackEvent('shorts_view', { video_id: videoId, title });
+}
+
+export function trackShortsSwipe(videoId: string, direction: 'next' | 'prev') {
+  trackEvent('shorts_swipe', { video_id: videoId, direction });
+}
+
+export function trackSearchQuery(query: string, context: string) {
+  trackEvent('search_query', { query, context });
+}
+
+export function trackArticleView(slug: string, title: string) {
+  trackEvent('article_view', { slug, title });
+}
+
+export function trackToolsAction(toolName: string, detail?: string) {
+  trackEvent('tools_action', { tool: toolName, detail });
+}
+
+export function trackDateFilter(date: string) {
+  trackEvent('date_filter', { date });
+}
+
+export function trackAdEvent(
+  action: 'ad_impression' | 'ad_clicked' | 'ad_load_failed',
+  placement: string,
+  detail?: string,
+) {
+  trackEvent(action, { placement, detail, format: 'web_adsense' });
+}
+
+export function reportWebError(errorName: string, message: string, stack?: string) {
+  if (typeof window === 'undefined') return;
+  const deviceId = getOrCreateDeviceId();
+  trackEvent('non_fatal_error', { error_name: errorName, message });
+  fetch(`${EDGE_POSTGREST_URL}/app_crashes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+    body: JSON.stringify({
+      device_id: deviceId,
+      platform: 'web',
+      app_version: 'web-2026.11',
+      error_type: errorName,
+      error_message: message.slice(0, 500),
+      stack_trace: (stack || '').slice(0, 3000),
+    }),
+  }).catch(() => {});
+}

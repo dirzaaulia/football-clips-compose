@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   description:
     'Notice and takedown procedure under the Digital Millennium Copyright Act (17 U.S.C. § 512) for Football Highlights & Clips.',
   alternates: {
-    canonical: 'https://fc.dirzaaulia.com/dmca',
+    canonical: 'https://dirzaaulia.com/dmca',
   },
 };
 

@@ -1,0 +1,119 @@
+package usecases
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/dirzaaulia/footballclips/core-go/domain"
+)
+
+type stubDiscovery struct {
+	candidates []domain.VideoCandidate
+}
+
+func (s *stubDiscovery) DiscoverCandidates(context.Context, domain.Match, []string) ([]domain.VideoCandidate, error) {
+	return s.candidates, nil
+}
+func (s *stubDiscovery) EnrichCandidateDetails(_ context.Context, cands []domain.VideoCandidate) ([]domain.VideoCandidate, error) {
+	return cands, nil
+}
+func (s *stubDiscovery) GetRemainingQuota() int { return 50000 }
+
+type stubAIGateway struct {
+	receivedIDs []string
+}
+
+func (s *stubAIGateway) IsCircuitOpen() bool { return false }
+
+func (s *stubAIGateway) EvaluateCandidates(_ context.Context, _ domain.Match, cands []domain.VideoCandidate) (*domain.CandidateEvaluation, error) {
+	for _, c := range cands {
+		s.receivedIDs = append(s.receivedIDs, c.VideoID)
+	}
+	if len(cands) == 0 {
+		return &domain.CandidateEvaluation{Verdict: "REJECTED"}, nil
+	}
+	return &domain.CandidateEvaluation{
+		VideoID: cands[0].VideoID,
+		Verdict: "ACCEPTED",
+		Score:   95,
+	}, nil
+}
+
+type stubMatchRepo struct {
+	updatedMatchID int64
+	updatedVideoID string
+}
+
+func (s *stubMatchRepo) GetMatchesForSync(context.Context, time.Time, time.Time) ([]domain.Match, error) {
+	return nil, nil
+}
+func (s *stubMatchRepo) UpsertMatches(context.Context, []domain.Match) error { return nil }
+func (s *stubMatchRepo) GetPendingHighlights(context.Context, int) ([]domain.Match, error) {
+	return nil, nil
+}
+func (s *stubMatchRepo) UpdateMatchHighlight(_ context.Context, matchID int64, videoID string, _ *domain.RegionInfo, _ ...map[string]any) error {
+	s.updatedMatchID = matchID
+	s.updatedVideoID = videoID
+	return nil
+}
+func (s *stubMatchRepo) UpdateMatchCheck(context.Context, int64, *domain.RegionInfo) error {
+	return nil
+}
+func (s *stubMatchRepo) MarkMatchUnavailable(context.Context, int64, string, *domain.RegionInfo) error {
+	return nil
+}
+func (s *stubMatchRepo) SaveWaterfallTrace(context.Context, domain.MatchWaterfallTrace) error {
+	return nil
+}
+func (s *stubMatchRepo) GetMatchChannels(context.Context, domain.Match) ([]string, error) {
+	return []string{"@Arsenal"}, nil
+}
+func (s *stubMatchRepo) GetActiveCompetitionIDs(context.Context) ([]string, error) {
+	return nil, nil
+}
+
+func TestResyncMatch_ArchiveImmutability(t *testing.T) {
+	uc := NewFindHighlightUseCase(&stubDiscovery{}, &stubAIGateway{}, &stubMatchRepo{}, nil, false)
+	_, err := uc.ResyncMatch(context.Background(), domain.Match{ID: 1, Season: 2025}, []string{"bad1"})
+	if err == nil || !strings.Contains(err.Error(), "archive immutability") {
+		t.Fatalf("expected archive immutability error, got %v", err)
+	}
+}
+
+func TestResyncMatch_ExcludesReportedVideoAndReplacesHighlight(t *testing.T) {
+	disc := &stubDiscovery{
+		candidates: []domain.VideoCandidate{
+			{VideoID: "badVid", Title: "Wrong Match", WatchabilityPct: 100, Tier: 1},
+			{VideoID: "goodVid", Title: "Arsenal vs Chelsea Highlights", WatchabilityPct: 100, Tier: 1},
+		},
+	}
+	ai := &stubAIGateway{}
+	repo := &stubMatchRepo{}
+	uc := NewFindHighlightUseCase(disc, ai, repo, nil, false)
+
+	oldVid := "badVid"
+	match := domain.Match{
+		ID:               9001,
+		HomeTeamName:     "Arsenal",
+		AwayTeamName:     "Chelsea",
+		Season:           2026,
+		Status:           "FINISHED",
+		HighlightVideoID: &oldVid,
+	}
+
+	trace, err := uc.ResyncMatch(context.Background(), match, []string{"badVid"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if trace.Outcome != "LINKED" || trace.LinkedVideoID == nil || *trace.LinkedVideoID != "goodVid" {
+		t.Fatalf("expected LINKED goodVid, got outcome=%s video=%v", trace.Outcome, trace.LinkedVideoID)
+	}
+	if len(ai.receivedIDs) != 1 || ai.receivedIDs[0] != "goodVid" {
+		t.Fatalf("expected badVid excluded before AI eval, got %v", ai.receivedIDs)
+	}
+	if repo.updatedMatchID != 9001 || repo.updatedVideoID != "goodVid" {
+		t.Fatalf("expected repo updated to goodVid, got match=%d video=%s", repo.updatedMatchID, repo.updatedVideoID)
+	}
+}

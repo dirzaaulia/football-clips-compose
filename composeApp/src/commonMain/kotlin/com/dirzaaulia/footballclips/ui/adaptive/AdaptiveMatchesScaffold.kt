@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -19,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -34,8 +36,9 @@ import com.dirzaaulia.footballclips.ui.home.toggleFavoriteClub
 import com.dirzaaulia.footballclips.ui.navigation.NavDestination
 import com.dirzaaulia.footballclips.ui.navigation.bottomNavItems
 import com.dirzaaulia.footballclips.ui.onboarding.OnboardingScreen
+import com.dirzaaulia.footballclips.ui.score.FixturesViewModel
 import com.dirzaaulia.footballclips.ui.score.MatchStatusFilter
-import com.dirzaaulia.footballclips.ui.score.ScoreViewModel
+import com.dirzaaulia.footballclips.ui.shorts.ShortsViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -48,8 +51,9 @@ fun AdaptiveMatchesScaffold(
     val currentDestination = navBackStackEntry?.destination
 
     val videoState = remember { MobileVideoPlayerState() }
-    val scoreViewModel: ScoreViewModel = koinViewModel()
+    val fixturesViewModel: FixturesViewModel = koinViewModel()
     val homeViewModel: HomeViewModel = koinViewModel()
+    val shortsViewModel: ShortsViewModel = koinViewModel()
 
     val vmSelectedItem by homeViewModel.selectedItem.collectAsState()
     LaunchedEffect(vmSelectedItem) {
@@ -132,10 +136,15 @@ fun AdaptiveMatchesScaffold(
     val bottomNavPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val isLandscape = maxHeight < 500.dp
-        val isExpanded = maxWidth >= 840.dp
-        val shouldUseNavRail = isLandscape || isExpanded
+        val sizeProfile = computeWindowSizeProfile(width = maxWidth, height = maxHeight)
+        val isLandscape = sizeProfile.isLandscape
+        val shouldUseNavRail = sizeProfile.shouldUseNavigationRail
         val verticalPadding = if (isLandscape) 10.dp else 20.dp
+        val contentMaxWidthModifier = if (sizeProfile.isExtraLarge) {
+            Modifier.widthIn(max = 1520.dp).fillMaxSize()
+        } else {
+            Modifier.fillMaxSize()
+        }
 
         val favoriteClubs by homeViewModel.favoriteClubs.collectAsState()
         val isSpoilerFreeMode by homeViewModel.isSpoilerFreeMode.collectAsState()
@@ -161,6 +170,7 @@ fun AdaptiveMatchesScaffold(
             }
 
             Box(
+                contentAlignment = Alignment.TopCenter,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
@@ -175,9 +185,11 @@ fun AdaptiveMatchesScaffold(
                 AdaptiveNavGraph(
                     navController = navController,
                     homeViewModel = homeViewModel,
-                    scoreViewModel = scoreViewModel,
+                    fixturesViewModel = fixturesViewModel,
+                    shortsViewModel = shortsViewModel,
+                    modifier = contentMaxWidthModifier,
                     onNavigateToFixtures = {
-                        scoreViewModel.selectStatusFilter(MatchStatusFilter.LIVE)
+                        fixturesViewModel.selectStatusFilter(MatchStatusFilter.LIVE)
                         navigateToTab(NavDestination.Fixtures.route)
                     },
                     onVideoClick = { item, onDismiss ->
@@ -187,9 +199,9 @@ fun AdaptiveMatchesScaffold(
                 )
 
                 if (!shouldUseNavRail) {
-                    val hasLiveMatch by scoreViewModel.hasLiveMatch.collectAsState()
+                    val hasLiveMatch by fixturesViewModel.hasLiveMatch.collectAsState()
                     val isHomeScrolled by homeViewModel.showScrollToTop.collectAsState()
-                    val isFixturesScrolled by scoreViewModel.showScrollToTop.collectAsState()
+                    val isFixturesScrolled by fixturesViewModel.showScrollToTop.collectAsState()
 
                     AdaptiveBottomFloatingDock(
                         currentDestination = currentDestination,
@@ -204,29 +216,31 @@ fun AdaptiveMatchesScaffold(
                             navigateToTab(route)
                         },
                         onHomeScrollToTop = { homeViewModel.triggerScrollToTop() },
-                        onFixturesScrollToTop = { scoreViewModel.triggerScrollToTop() },
+                        onFixturesScrollToTop = { fixturesViewModel.triggerScrollToTop() },
                     )
                 }
             }
         }
 
-        val isScoreMyClubsSheetVisible by scoreViewModel.showMyClubsSheet.collectAsState()
+        val isScoreMyClubsSheetVisible by fixturesViewModel.showMyClubsSheet.collectAsState()
+        val competitions by homeViewModel.competitions.collectAsState()
         if (showMyClubsSheet || isScoreMyClubsSheetVisible) {
             MyClubsBottomSheet(
                 selectedClubIds = favoriteClubs,
                 onToggleClub = { homeViewModel.toggleFavoriteClub(it) },
                 onDismissRequest = {
                     showMyClubsSheet = false
-                    scoreViewModel.setMyClubsSheetVisible(false)
+                    fixturesViewModel.setMyClubsSheetVisible(false)
                 },
                 clubs = supportedClubs,
+                competitions = competitions,
             )
         }
 
         AdaptiveVideoOverlay(
             videoState = videoState,
             homeViewModel = homeViewModel,
-            scoreViewModel = scoreViewModel,
+            fixturesViewModel = fixturesViewModel,
             isLandscape = isLandscape,
             bottomPadding = bottomNavPadding,
         )

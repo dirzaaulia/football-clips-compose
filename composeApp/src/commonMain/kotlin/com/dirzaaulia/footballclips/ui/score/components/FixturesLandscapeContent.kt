@@ -39,7 +39,7 @@ import com.dirzaaulia.footballclips.data.model.remote.SupportedClub
 import com.dirzaaulia.footballclips.ui.components.filter.LeagueDropdownSelector
 import com.dirzaaulia.footballclips.ui.score.DateOption
 import com.dirzaaulia.footballclips.ui.score.ScoreState
-import com.dirzaaulia.footballclips.ui.score.ScoreViewModel
+import com.dirzaaulia.footballclips.ui.score.FixturesViewModel
 
 @Composable
 fun FixturesLandscapeContent(
@@ -59,7 +59,7 @@ fun FixturesLandscapeContent(
     onRevealMatch: (Long) -> Unit,
     gridState: LazyGridState,
     onVideoClick: (HighlightUiItem, (Boolean) -> Unit) -> Unit,
-    viewModel: ScoreViewModel,
+    viewModel: FixturesViewModel,
 ) {
     val selectedSeason by viewModel.selectedSeason.collectAsState()
     val dynamicCompetitions by viewModel.competitions.collectAsState()

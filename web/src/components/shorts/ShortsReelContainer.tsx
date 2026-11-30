@@ -6,6 +6,7 @@ import { ChevronUp, ChevronDown } from 'lucide-react';
 import { FootballShortRecord } from '@/lib/shorts';
 import ShortsReelItem from './ShortsReelItem';
 import ShortsActionRail from './ShortsActionRail';
+import { trackShortsSwipe } from '@/lib/analytics';
 
 interface ShortsReelContainerProps {
   shorts: FootballShortRecord[];
@@ -37,10 +38,14 @@ export default function ShortsReelContainer({ shorts }: ShortsReelContainerProps
     (index: number) => {
       if (index >= 0 && index < shorts.length) {
         itemRefs.current[index]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const target = shorts[index];
+        if (target) {
+          trackShortsSwipe(target.youtube_video_id, index > activeIndex ? 'next' : 'prev');
+        }
         setActiveIndex(index);
       }
     },
-    [shorts.length],
+    [shorts, activeIndex],
   );
 
   useEffect(() => {

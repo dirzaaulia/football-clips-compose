@@ -3,6 +3,7 @@ package com.dirzaaulia.footballclips.data.admob
 import android.content.Context
 import android.util.Log
 import com.dirzaaulia.footballclips.util.getBuildConfigString
+import com.dirzaaulia.footballclips.util.isDebugBuild
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.common.RequestConfiguration
 import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
@@ -35,10 +36,14 @@ object AdMobInitializer {
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val testDeviceIds = listOf("33BE2250B43518CCDA7DE426D04EE231")
-                val requestConfig = RequestConfiguration.Builder()
-                    .setTestDeviceIds(testDeviceIds)
-                    .build()
+                val requestConfig = if (isDebugBuild) {
+                    val testDeviceIds = listOf("33BE2250B43518CCDA7DE426D04EE231")
+                    RequestConfiguration.Builder()
+                        .setTestDeviceIds(testDeviceIds)
+                        .build()
+                } else {
+                    RequestConfiguration.Builder().build()
+                }
 
                 val admobAppId = getBuildConfigString("ADMOB_APP_ID", "ca-app-pub-6717632447198427~3285794491")
                 Log.d(TAG, "🚀 INITIALIZING ADMOB SDK (App ID: $admobAppId)")

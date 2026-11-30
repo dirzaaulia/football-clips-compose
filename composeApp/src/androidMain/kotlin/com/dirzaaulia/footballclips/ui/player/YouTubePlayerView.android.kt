@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,8 +71,13 @@ actual fun YouTubePlayerView(
     var customFullscreenView by remember { mutableStateOf<View?>(null) }
     var errorState by remember(initialError) { mutableStateOf(initialError) }
     var isLoading by remember(currentVideoId) { mutableStateOf(true) }
+    var hasStartedPlaying by remember(currentVideoId) { mutableStateOf(false) }
     var retryNonce by remember { mutableStateOf(0) }
     var activePlayer by remember(initialVideoId) { mutableStateOf<PierYouTubePlayer?>(null) }
+
+    val currentShouldAutoPlay by rememberUpdatedState(shouldAutoPlay)
+    val currentIsPlaying by rememberUpdatedState(isPlaying)
+    val currentIsMuted by rememberUpdatedState(isMuted)
 
     LaunchedEffect(currentVideoId, isLoading, errorState, retryNonce, shouldAutoPlay) {
         if (shouldAutoPlay && isLoading && errorState == PlayerErrorState.NONE) {
@@ -91,9 +97,27 @@ actual fun YouTubePlayerView(
         }
     }
 
+    LaunchedEffect(isShort, shouldAutoPlay, isPlaying, hasStartedPlaying, activePlayer, currentVideoId) {
+        if (isShort && shouldAutoPlay && isPlaying && !hasStartedPlaying && activePlayer != null) {
+            delay(700)
+            if (!hasStartedPlaying && currentShouldAutoPlay && currentIsPlaying) {
+                if (!currentIsMuted) {
+                    activePlayer?.mute()
+                    onAutoMuted()
+                }
+                activePlayer?.play()
+            }
+        }
+    }
+
     LaunchedEffect(isPlaying, shouldAutoPlay, activePlayer) {
         val player = activePlayer ?: return@LaunchedEffect
-        if (isPlaying && shouldAutoPlay) player.play() else player.pause()
+        if (isPlaying && shouldAutoPlay) {
+            if (isShort && !currentIsMuted) player.unMute()
+            player.play()
+        } else {
+            player.pause()
+        }
     }
 
     LaunchedEffect(isMuted, activePlayer) {
@@ -121,9 +145,13 @@ actual fun YouTubePlayerView(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                         )
                         enableAutomaticInitialization = false
-                        findChildWebView(this)?.settings?.apply {
-                            mediaPlaybackRequiresUserGesture = false
-                            userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
+                        if (isShort) setCustomPlayerUi(View(ctx))
+                        findChildWebView(this)?.apply {
+                            settings.apply {
+                                mediaPlaybackRequiresUserGesture = false
+                                userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
+                            }
+                            if (isShort) setOnTouchListener { _, _ -> true }
                         }
                         lifecycleOwner.lifecycle.addObserver(this)
                         addFullscreenListener(object : FullscreenListener {
@@ -145,11 +173,19 @@ actual fun YouTubePlayerView(
                         initialize(
                             object : AbstractYouTubePlayerListener() {
                                 override fun onReady(youTubePlayer: PierYouTubePlayer) {
+                                    findChildWebView(this@apply)?.apply {
+                                        settings.mediaPlaybackRequiresUserGesture = false
+                                        if (isShort) setOnTouchListener { _, _ -> true }
+                                    }
                                     activePlayer = youTubePlayer
-                                    if (isMuted) youTubePlayer.mute() else youTubePlayer.unMute()
-                                    if (isPlaying && shouldAutoPlay) {
+                                    if (isShort && !currentShouldAutoPlay) {
+                                        youTubePlayer.mute()
+                                        youTubePlayer.loadVideo(currentVideoId, 0f)
+                                    } else if (currentIsPlaying && currentShouldAutoPlay) {
+                                        if (currentIsMuted) youTubePlayer.mute() else youTubePlayer.unMute()
                                         youTubePlayer.loadVideo(currentVideoId, 0f)
                                     } else {
+                                        if (currentIsMuted) youTubePlayer.mute() else youTubePlayer.unMute()
                                         youTubePlayer.cueVideo(currentVideoId, 0f)
                                     }
                                     isLoading = false
@@ -163,14 +199,18 @@ actual fun YouTubePlayerView(
                                     when (state) {
                                         PlayerConstants.PlayerState.PLAYING -> {
                                             isLoading = false
-                                            onPlaybackStarted()
+                                            if (isShort && !currentShouldAutoPlay) {
+                                                youTubePlayer.pause()
+                                                youTubePlayer.seekTo(0f)
+                                            } else {
+                                                hasStartedPlaying = true
+                                                onPlaybackStarted()
+                                            }
                                         }
-                                        PlayerConstants.PlayerState.BUFFERING -> {
-                                            if (isShort && shouldAutoPlay) onPlaybackStarted()
-                                        }
+                                        PlayerConstants.PlayerState.BUFFERING -> {}
                                         PlayerConstants.PlayerState.PAUSED -> isLoading = false
                                         PlayerConstants.PlayerState.ENDED -> {
-                                            if (isShort) {
+                                            if (isShort && currentShouldAutoPlay) {
                                                 youTubePlayer.seekTo(0f)
                                                 youTubePlayer.play()
                                             }

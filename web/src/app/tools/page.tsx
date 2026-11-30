@@ -1,7 +1,8 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import ToolsTabsClient from '@/components/tools/ToolsTabsClient';
-import { Wrench, ArrowLeft, Cpu } from 'lucide-react';
+import { ToolsEditorialGuide } from '@/components/common/CorePageEditorialGuides';
+import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
   description:
     'Interactive European football tools: Attacking Zones Breakdown, Head-to-Head Club Comparator, Live League Form, and Global Broadcast Directory.',
   alternates: {
-    canonical: 'https://fc.dirzaaulia.com/tools',
+    canonical: 'https://dirzaaulia.com/tools',
   },
 };
 
@@ -45,6 +46,7 @@ export default function ToolsPage() {
 
       {/* Interactive Tabs Client Component */}
       <ToolsTabsClient />
+      <ToolsEditorialGuide />
     </div>
   );
 }

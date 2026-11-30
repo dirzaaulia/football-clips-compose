@@ -36,7 +36,6 @@ internal fun HomeGridContent(
     gridItems: List<HighlightUiItem>,
     featuredHighlight: HighlightUiItem?,
     isAdsRemoved: Boolean,
-    showExternalHighlights: Boolean,
     selectedLeagueId: Int?,
     isLoadingMore: Boolean = false,
     isSpoilerFreeMode: Boolean = false,
@@ -47,7 +46,6 @@ internal fun HomeGridContent(
     onLeagueSelected: (Int?, String?) -> Unit,
     onVideoClick: (HighlightUiItem, (Boolean) -> Unit) -> Unit,
     onResetFilters: () -> Unit,
-    onToggleExternalHighlights: () -> Unit,
     viewModel: HomeViewModel,
     modifier: Modifier = Modifier,
 ) {
@@ -109,7 +107,6 @@ internal fun HomeGridContent(
                     item = item,
                     revealedItemIds = revealedItemIds,
                     isSpoilerFreeMode = isSpoilerFreeMode,
-                    showExternalHighlights = showExternalHighlights,
                     viewModel = viewModel,
                     onVideoClick = onVideoClick,
                 )

@@ -3,13 +3,11 @@ package com.dirzaaulia.footballclips.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dirzaaulia.footballclips.data.admob.AdMobManager
+import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
 import com.dirzaaulia.footballclips.data.billing.BillingManager
 import com.dirzaaulia.footballclips.data.local.PreferenceManager
-import com.dirzaaulia.footballclips.data.paging.CatalogPagingSession
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
-import com.dirzaaulia.footballclips.data.model.remote.HighlightUiModel
 import com.dirzaaulia.footballclips.data.model.remote.Profile
-import com.dirzaaulia.footballclips.data.repository.MiddlewareRepository
 import com.dirzaaulia.footballclips.data.repository.OracleVmRepository
 import com.dirzaaulia.footballclips.data.repository.ProfilesRepository
 import com.dirzaaulia.footballclips.domain.model.Match
@@ -22,11 +20,9 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
 import kotlinx.coroutines.launch
 
 class HomeViewModel(
-    internal val middlewareRepository: MiddlewareRepository,
     internal val oracleVmRepository: OracleVmRepository,
     internal val preferenceManager: PreferenceManager,
     internal val billingManager: BillingManager,
@@ -47,6 +43,7 @@ class HomeViewModel(
     val filterState: StateFlow<FilterState> = _filterState.asStateFlow()
 
     val offerings: StateFlow<Any?> = billingManager.offerings
+    val offeringsError: StateFlow<String?> = billingManager.offeringsError
     internal val _errorMessage = MutableSharedFlow<String>()
     val errorMessage: SharedFlow<String> = _errorMessage.asSharedFlow()
 
@@ -66,8 +63,6 @@ class HomeViewModel(
     val relatedFixturesFinished = _relatedFixturesFinished.asStateFlow()
     internal val _relatedFixturesUpcoming = MutableStateFlow<List<HighlightUiItem>>(emptyList())
     val relatedFixturesUpcoming = _relatedFixturesUpcoming.asStateFlow()
-    internal val _showExternalHighlights = MutableStateFlow(false)
-    val showExternalHighlights = _showExternalHighlights.asStateFlow()
     internal val _showScrollToTop = MutableStateFlow(false)
     val showScrollToTop = _showScrollToTop.asStateFlow()
     internal val _scrollToTopEvent = MutableSharedFlow<Unit>()
@@ -136,18 +131,12 @@ class HomeViewModel(
     internal val _isVerifyingAuth = MutableStateFlow(false)
     val isBillingLoading: StateFlow<Boolean> = combine(billingManager.isLoading, _isVerifyingAuth) { b, a -> b || a }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
-    internal val limit = 40
-    internal var currentOffset = 0
-    internal var totalCount = 0
     internal var isFetching = false
     internal val oracleLimit = 20
     internal var oracleOffset = 0
     internal var hasMoreOracle = true
 
     internal val oracleMatches = mutableListOf<Match>()
-    internal val catalogPaging = CatalogPagingSession(oracleVmRepository)
-    internal val allHighlights = mutableListOf<HighlightUiModel>()
-    internal var selectedCountries = mutableSetOf<String>()
     internal var selectedLeagues = mutableSetOf<String>()
     internal var searchQuery = ""
 

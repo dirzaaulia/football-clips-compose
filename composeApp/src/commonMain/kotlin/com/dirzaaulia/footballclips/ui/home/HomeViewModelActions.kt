@@ -6,7 +6,6 @@ import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import com.dirzaaulia.footballclips.data.model.uniqueId
 import com.dirzaaulia.footballclips.data.repository.ProfilesRepository
 import com.dirzaaulia.footballclips.domain.model.toMatch
-import com.dirzaaulia.footballclips.util.extractVideoId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.firstOrNull
@@ -18,10 +17,6 @@ fun HomeViewModel.refreshData() {
         _uiState.value = HomeState.Loading
         getOracleHighlights(isRefresh = true)
         updateUiState()
-        val isArchiveSeason = selectedSeason.value != 2026
-        if (!isArchiveSeason && (_showExternalHighlights.value || oracleMatches.isEmpty())) {
-            getExternalHighlights(isRefresh = true)
-        }
     }
 }
 
@@ -49,7 +44,7 @@ fun HomeViewModel.selectCompetitionByName(compName: String) {
 }
 
 fun HomeViewModel.selectVideoById(itemId: String) {
-    val cached = findVideoById(oracleMatches, allHighlights, itemId)
+    val cached = findVideoById(oracleMatches, itemId)
     if (cached != null) {
         selectVideo(cached)
     } else {
@@ -76,7 +71,6 @@ fun HomeViewModel.selectVideo(item: HighlightUiItem?) {
     }
     val (h, a) = when (item) {
         is HighlightUiItem.OracleMatch -> item.match.homeTeamName to item.match.awayTeamName
-        is HighlightUiItem.Highlight -> item.highlight.homeTeam to item.highlight.awayTeam
         is HighlightUiItem.BannerAd -> "Ad" to "Banner"
     }
     if (item !is HighlightUiItem.BannerAd) {
@@ -84,14 +78,13 @@ fun HomeViewModel.selectVideo(item: HighlightUiItem?) {
         appAnalytics.trackMatchClick(item.uniqueId, "$h vs $a")
         val vid = when (item) {
             is HighlightUiItem.OracleMatch -> item.match.highlightVideoId
-            is HighlightUiItem.Highlight -> extractVideoId(item.highlight.videoUrl)
             is HighlightUiItem.BannerAd -> null
         }
         if (!vid.isNullOrBlank()) {
             appAnalytics.trackVideoPlay(videoId = vid, matchTitle = "$h vs $a")
         }
     }
-    val (related, compId) = calculateRelatedHighlights(item, oracleMatches, allHighlights, competitions.value)
+    val (related, compId) = calculateRelatedHighlights(item, oracleMatches)
     _relatedHighlights.value = related
     viewModelScope.launch {
         fetchRelatedHighlights(compId, item.uniqueId)
@@ -111,8 +104,6 @@ fun HomeViewModel.loadMore() {
                 if (cs is HomeState.Success) _uiState.value = cs.copy(isLoadingMore = true, loadMoreError = null)
                 getOracleHighlights(false)
                 updateUiState()
-            } else {
-                getExternalHighlightsInternal(false)
             }
         } catch (e: Exception) {
             val cs = _uiState.value
@@ -130,29 +121,6 @@ fun HomeViewModel.retryLoadMore() {
     if (cs is HomeState.Success) {
         _uiState.value = cs.copy(loadMoreError = null)
         loadMore()
-    }
-}
-
-fun HomeViewModel.toggleExternalHighlights() {
-    _showExternalHighlights.value = !_showExternalHighlights.value
-    if (_showExternalHighlights.value) {
-        if (allHighlights.isEmpty()) getExternalHighlights(isRefresh = true) else loadMore()
-    } else {
-        updateUiState()
-    }
-}
-
-fun HomeViewModel.getExternalHighlights(isRefresh: Boolean = false) {
-    if (isFetching) return
-    viewModelScope.launch {
-        isFetching = true
-        try {
-            getExternalHighlightsInternal(isRefresh)
-        } catch (e: Exception) {
-            handleNetworkError(isRefresh, "Network error. Please try again.")
-        } finally {
-            isFetching = false
-        }
     }
 }
 
@@ -175,6 +143,17 @@ fun HomeViewModel.resetFilters() {
 }
 
 fun HomeViewModel.applyFilters() {
+    if (selectedLeagues.size == 1) {
+        val targetName = selectedLeagues.first()
+        val matchedComp = oracleVmRepository.competitions.value.firstOrNull {
+            it.name.equals(targetName, ignoreCase = true) || it.shortName.equals(targetName, ignoreCase = true)
+        }
+        if (matchedComp != null && _selectedCompetitionId.value != matchedComp.competitionId) {
+            selectLeague(matchedComp.leagueId, matchedComp.competitionId)
+            triggerScrollToTop()
+            return
+        }
+    }
     updateUiState()
     triggerScrollToTop()
 }
@@ -184,6 +163,8 @@ fun HomeViewModel.signIn() = viewModelScope.launch { profilesRepository.signInWi
 fun HomeViewModel.signOut() = viewModelScope.launch { profilesRepository.signOut() }
 
 fun HomeViewModel.purchasePackage(pkg: Any) = handlePurchasePackage(viewModelScope, pkg, billingManager, profilesRepository)
+
+fun HomeViewModel.retryOfferings() = billingManager.retryLoadOfferings()
 
 fun HomeViewModel.restorePurchases() = handleRestorePurchases(viewModelScope, billingManager, profilesRepository) { viewModelScope.launch { _errorMessage.emit(it) } }
 

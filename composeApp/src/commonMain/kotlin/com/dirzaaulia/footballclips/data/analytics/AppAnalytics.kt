@@ -1,6 +1,7 @@
 package com.dirzaaulia.footballclips.data.analytics
 
 import com.dirzaaulia.footballclips.data.constants.DatabaseConstants
+import com.dirzaaulia.footballclips.util.isProductionBuild
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -57,8 +58,15 @@ interface AppAnalytics {
     fun trackSignIn(userId: String?, email: String?)
     fun trackSignOut(userId: String?)
     fun trackPaywallView(source: String)
-    fun trackPurchaseAttempt(productId: String)
-    fun trackPurchaseSuccess(productId: String)
+    fun trackPaywallOfferingsLoaded(packageCount: Int, productId: String, price: String) {}
+    fun trackPaywallOfferingsFailed(errorCode: String, errorMessage: String) {}
+    fun trackPurchaseAttempt(productId: String, price: String? = null, isSignedIn: Boolean = false)
+    fun trackPurchaseSuccess(productId: String, isSignedIn: Boolean = false)
+    fun trackPurchaseCancelled(productId: String) {}
+    fun trackPurchaseFailed(productId: String, errorCode: String, errorMessage: String) {}
+    fun trackRestoreAttempt() {}
+    fun trackRestoreResult(restored: Boolean, errorMessage: String? = null) {}
+    fun trackHighlightReported(matchId: Long, videoId: String, reason: String) {}
     fun trackClubFollow(clubName: String, followed: Boolean)
     fun trackMatchView(matchId: String, home: String, away: String)
 }
@@ -83,6 +91,7 @@ class AppAnalyticsImpl(
         properties: Map<String, String>,
         userId: String?,
     ) {
+        if (!isProductionBuild) return
         scope.launch {
             try {
                 val fullProps = properties.toMutableMap()
@@ -177,12 +186,80 @@ class AppAnalyticsImpl(
         trackEvent(name = "paywall_view", properties = mapOf("source" to source))
     }
 
-    override fun trackPurchaseAttempt(productId: String) {
-        trackEvent(name = "purchase_attempted", properties = mapOf("product_id" to productId))
+    override fun trackPaywallOfferingsLoaded(packageCount: Int, productId: String, price: String) {
+        trackEvent(
+            name = "paywall_offerings_loaded",
+            properties = mapOf(
+                "package_count" to packageCount.toString(),
+                "product_id" to productId,
+                "price" to price,
+            ),
+        )
     }
 
-    override fun trackPurchaseSuccess(productId: String) {
-        trackEvent(name = "purchase_completed", properties = mapOf("product_id" to productId))
+    override fun trackPaywallOfferingsFailed(errorCode: String, errorMessage: String) {
+        trackEvent(
+            name = "paywall_offerings_failed",
+            properties = mapOf(
+                "error_code" to errorCode,
+                "error_message" to errorMessage.take(200),
+            ),
+        )
+    }
+
+    override fun trackPurchaseAttempt(productId: String, price: String?, isSignedIn: Boolean) {
+        val props = mutableMapOf(
+            "product_id" to productId,
+            "is_signed_in" to isSignedIn.toString(),
+        )
+        price?.let { props["price"] = it }
+        trackEvent(name = "purchase_attempted", properties = props)
+    }
+
+    override fun trackPurchaseSuccess(productId: String, isSignedIn: Boolean) {
+        trackEvent(
+            name = "purchase_completed",
+            properties = mapOf(
+                "product_id" to productId,
+                "is_signed_in" to isSignedIn.toString(),
+            ),
+        )
+    }
+
+    override fun trackPurchaseCancelled(productId: String) {
+        trackEvent(name = "purchase_cancelled", properties = mapOf("product_id" to productId))
+    }
+
+    override fun trackPurchaseFailed(productId: String, errorCode: String, errorMessage: String) {
+        trackEvent(
+            name = "purchase_failed",
+            properties = mapOf(
+                "product_id" to productId,
+                "error_code" to errorCode,
+                "error_message" to errorMessage.take(200),
+            ),
+        )
+    }
+
+    override fun trackRestoreAttempt() {
+        trackEvent(name = "restore_attempted")
+    }
+
+    override fun trackRestoreResult(restored: Boolean, errorMessage: String?) {
+        val props = mutableMapOf("restored" to restored.toString())
+        errorMessage?.let { props["error_message"] = it.take(200) }
+        trackEvent(name = "restore_result", properties = props)
+    }
+
+    override fun trackHighlightReported(matchId: Long, videoId: String, reason: String) {
+        trackEvent(
+            name = "highlight_reported",
+            properties = mapOf(
+                "match_id" to matchId.toString(),
+                "video_id" to videoId,
+                "reason" to reason,
+            ),
+        )
     }
 
     override fun trackClubFollow(clubName: String, followed: Boolean) {

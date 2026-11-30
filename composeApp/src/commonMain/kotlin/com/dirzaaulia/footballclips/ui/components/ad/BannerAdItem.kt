@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -50,7 +52,7 @@ fun BannerAdItem(
             shape = shape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
             border = border,
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = if (style == NativeAdStyle.SHORTS) 0.dp else 4.dp),
         ) {
             AdCardContent(
                 cardHeight = cardHeight,
@@ -105,23 +107,23 @@ private fun resolveAdHeight(style: NativeAdStyle, isLandscape: Boolean, maxHeigh
     NativeAdStyle.HERO,
     NativeAdStyle.HERO_LANDSCAPE,
     -> if (isLandscape) 180.dp else 240.dp
-    NativeAdStyle.MATCH -> if (isLandscape) 130.dp else 150.dp
-    NativeAdStyle.HIGHLIGHT -> if (isLandscape) 180.dp else 275.dp
-    NativeAdStyle.STANDINGS -> if (isLandscape) 115.dp else 132.dp
-    NativeAdStyle.SHORTS -> if (isLandscape) 280.dp else (maxHeight - 116.dp).coerceIn(380.dp, 540.dp)
+    NativeAdStyle.MATCH -> if (isLandscape) 138.dp else 148.dp
+    NativeAdStyle.HIGHLIGHT -> if (isLandscape) 190.dp else 285.dp
+    NativeAdStyle.STANDINGS -> if (isLandscape) 136.dp else 140.dp
+    NativeAdStyle.SHORTS -> maxHeight
 }
 
-private fun resolveAdShape(style: NativeAdStyle): RoundedCornerShape = when (style) {
+private fun resolveAdShape(style: NativeAdStyle): Shape = when (style) {
     NativeAdStyle.MATCH -> RoundedCornerShape(14.dp)
     NativeAdStyle.STANDINGS -> RoundedCornerShape(12.dp)
-    NativeAdStyle.SHORTS -> RoundedCornerShape(20.dp)
+    NativeAdStyle.SHORTS -> RectangleShape
     else -> RoundedCornerShape(16.dp)
 }
 
 @Composable
-private fun resolveAdBorder(style: NativeAdStyle): BorderStroke = when (style) {
+private fun resolveAdBorder(style: NativeAdStyle): BorderStroke? = when (style) {
     NativeAdStyle.MATCH -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     NativeAdStyle.STANDINGS -> BorderStroke(1.dp, Color(0xFF334155).copy(alpha = 0.6f))
-    NativeAdStyle.SHORTS -> BorderStroke(1.dp, Color(0xFF334155).copy(alpha = 0.5f))
+    NativeAdStyle.SHORTS -> null
     else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 }

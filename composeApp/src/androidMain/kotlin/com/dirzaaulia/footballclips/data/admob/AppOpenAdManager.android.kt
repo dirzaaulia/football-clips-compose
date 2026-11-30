@@ -49,6 +49,7 @@ internal class AppOpenAdManager(private val context: Context) {
 
                     override fun onAdFailedToLoad(adError: LoadAdError) {
                         isLoading = false
+                        AdMobDiagnostics.recordAdLoadFailure("app_open", "app_foreground", unitId, adError.code, adError.message)
                         Log.w(TAG, "⚪ APP OPEN LOAD SKIPPED/FAILED: ${adError.message}")
                     }
                 },
@@ -85,6 +86,7 @@ internal class AppOpenAdManager(private val context: Context) {
             }
         }
         ad.show(activity)
+        AdMobDiagnostics.recordAppOpenShown()
     }
 
     private fun isAdValid(): Boolean {

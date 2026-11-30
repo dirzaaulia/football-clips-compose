@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +39,8 @@ import com.dirzaaulia.footballclips.ui.components.common.MyClubsBottomSheet
 import com.dirzaaulia.footballclips.ui.components.paywall.PaywallBottomSheet
 import com.dirzaaulia.footballclips.ui.home.HomeViewModel
 import com.dirzaaulia.footballclips.ui.home.purchasePackage
+import com.dirzaaulia.footballclips.ui.home.restorePurchases
+import com.dirzaaulia.footballclips.ui.home.retryOfferings
 import com.dirzaaulia.footballclips.ui.home.setDarkMode
 import com.dirzaaulia.footballclips.ui.home.signIn
 import com.dirzaaulia.footballclips.ui.home.signOut
@@ -87,16 +90,16 @@ fun InfoScreen(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val isLandscape = maxHeight < 500.dp
+        val isLandscape = maxHeight < 480.dp && maxWidth >= 480.dp
         val isWide = maxWidth >= 600.dp && !isLandscape
 
-        val statusBarInset = if (isLandscape) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             topBar = {
                 TopAppBar(
-                    modifier = Modifier.height(50.dp + statusBarInset),
+                    modifier = if (LocalDensity.current.fontScale >= 1.3f) Modifier else Modifier.height(50.dp + statusBarInset),
                     title = {
                         Text(
                             text = "Settings",
@@ -225,17 +228,18 @@ fun InfoScreen(
         }
 
         if (showPaywall) {
+            val offeringsError = homeViewModel?.offeringsError?.collectAsState()?.value
             PaywallBottomSheet(
                 isPremium = isPremium,
                 profile = profile,
                 customerInfo = customerInfo,
                 offerings = offerings,
+                offeringsError = offeringsError,
                 isLoading = isBillingLoading,
                 onSignInClick = { homeViewModel?.signIn() },
-                onPurchaseClick = { pkg ->
-                    analytics?.trackPurchaseAttempt("pro_subscription")
-                    homeViewModel?.purchasePackage(pkg)
-                },
+                onPurchaseClick = { pkg -> homeViewModel?.purchasePackage(pkg) },
+                onRestoreClick = { homeViewModel?.restorePurchases() },
+                onRetryOfferings = { homeViewModel?.retryOfferings() },
                 onSignOutClick = { homeViewModel?.signOut() },
                 onDismiss = { showPaywall = false },
             )

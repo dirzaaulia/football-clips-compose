@@ -71,35 +71,27 @@ internal fun createHighlightAdView(ctx: Context, nativeView: NativeAdView, nativ
     mediaContainer.addView(adBadgeView)
     rootLayout.addView(mediaContainer)
 
-    val footer = LinearLayout(ctx).apply {
-        orientation = LinearLayout.VERTICAL
-        layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        )
-        setPadding(14.dpToPx(ctx), 10.dpToPx(ctx), 14.dpToPx(ctx), 12.dpToPx(ctx))
-    }
-
-    val topRow = LinearLayout(ctx).apply {
+    val footerRow = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT,
         )
+        setPadding(12.dpToPx(ctx), 10.dpToPx(ctx), 12.dpToPx(ctx), 10.dpToPx(ctx))
     }
 
     val iconView = ImageView(ctx).apply {
-        layoutParams = LinearLayout.LayoutParams(24.dpToPx(ctx), 24.dpToPx(ctx)).apply {
-            setMargins(0, 0, 8.dpToPx(ctx), 0)
+        layoutParams = LinearLayout.LayoutParams(28.dpToPx(ctx), 28.dpToPx(ctx)).apply {
+            setMargins(0, 0, 10.dpToPx(ctx), 0)
         }
     }
-    topRow.addView(iconView)
+    footerRow.addView(iconView)
     nativeView.iconView = iconView
 
     val headlineView = TextView(ctx).apply {
         setTextColor(AndroidColor.WHITE)
-        textSize = 14f
+        textSize = 13f
         setTypeface(null, Typeface.BOLD)
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
@@ -107,7 +99,7 @@ internal fun createHighlightAdView(ctx: Context, nativeView: NativeAdView, nativ
             setMargins(0, 0, 10.dpToPx(ctx), 0)
         }
     }
-    topRow.addView(headlineView)
+    footerRow.addView(headlineView)
     nativeView.headlineView = headlineView
 
     val ctaBackground = GradientDrawable().apply {
@@ -122,25 +114,13 @@ internal fun createHighlightAdView(ctx: Context, nativeView: NativeAdView, nativ
         gravity = Gravity.CENTER
         setPadding(12.dpToPx(ctx), 6.dpToPx(ctx), 12.dpToPx(ctx), 6.dpToPx(ctx))
     }
-    topRow.addView(ctaView)
+    footerRow.addView(ctaView)
     nativeView.callToActionView = ctaView
-    footer.addView(topRow)
 
-    val bodyView = TextView(ctx).apply {
-        setTextColor(AndroidColor.parseColor("#94A3B8"))
-        textSize = 12f
-        maxLines = 1
-        ellipsize = TextUtils.TruncateAt.END
-        setPadding(0, 4.dpToPx(ctx), 0, 0)
-    }
-    footer.addView(bodyView)
-    nativeView.bodyView = bodyView
-
-    rootLayout.addView(footer)
+    rootLayout.addView(footerRow)
     nativeView.addView(rootLayout)
 
     headlineView.text = nativeAd.headline
-    bodyView.text = nativeAd.body ?: nativeAd.advertiser ?: "Official Partner"
     ctaView.text = nativeAd.callToAction ?: "Open"
     populateIcon(iconView, nativeAd)
 

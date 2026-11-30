@@ -14,6 +14,10 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -255,5 +259,23 @@ class OracleVmRepositoryImpl(
 
     override fun invalidateMatchesCache() {
         matchesCache.clear()
+    }
+
+    override suspend fun reportHighlightIssue(report: HighlightReportDto): NetworkResult<Unit> {
+        return try {
+            val response = client.post("$databaseUrl/rest/v1/highlight_reports") {
+                authHeaders()
+                contentType(ContentType.Application.Json)
+                header("Prefer", "return=minimal")
+                setBody(report)
+            }
+            if (response.status.value in 200..299) {
+                NetworkResult.Success(Unit)
+            } else {
+                NetworkResult.Error(response.status.value, "Failed to submit report")
+            }
+        } catch (e: Exception) {
+            NetworkResult.Exception(e)
+        }
     }
 }

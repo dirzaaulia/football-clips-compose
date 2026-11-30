@@ -58,32 +58,13 @@ fun WebHighlightCard(
     val sharedTransitionScope = LocalSharedTransitionScope.current
     val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
 
-    val title: String
-    val thumbnail: String
-    val leagueName: String
-    val leagueLogo: String
-    val date: String
-    val videoId: String
-
-    when (item) {
-        is HighlightUiItem.OracleMatch -> {
-            title = "${item.match.homeTeamName} vs ${item.match.awayTeamName}"
-            thumbnail = "https://img.youtube.com/vi/${item.match.highlightVideoId}/maxresdefault.jpg"
-            leagueName = item.match.competitionName
-            leagueLogo = item.match.leagueEmblemUrl
-            date = item.match.dateOnly
-            videoId = item.match.highlightVideoId ?: ""
-        }
-        is HighlightUiItem.Highlight -> {
-            title = item.highlight.title
-            thumbnail = item.highlight.thumbnail
-            leagueName = item.highlight.leagueName
-            leagueLogo = item.highlight.leagueLogo
-            date = item.highlight.date
-            videoId = item.highlight.embedHtml
-        }
-        else -> return
-    }
+    val oracleItem = item as? HighlightUiItem.OracleMatch ?: return
+    val title = "${oracleItem.match.homeTeamName} vs ${oracleItem.match.awayTeamName}"
+    val thumbnail = "https://img.youtube.com/vi/${oracleItem.match.highlightVideoId}/maxresdefault.jpg"
+    val leagueName = oracleItem.match.competitionName
+    val leagueLogo = oracleItem.match.leagueEmblemUrl
+    val date = oracleItem.match.dateOnly
+    val videoId = oracleItem.match.highlightVideoId ?: ""
 
     Column(
         modifier = modifier
@@ -104,7 +85,7 @@ fun WebHighlightCard(
             isRevealed = isRevealed,
             onRevealClick = onRevealClick,
             badgeAlignment = Alignment.Center,
-            iconOnly = item is HighlightUiItem.Highlight,
+            iconOnly = false,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16 / 9f)

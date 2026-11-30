@@ -55,13 +55,9 @@ internal fun HomeViewModel.observeBillingErrors() {
 internal fun HomeViewModel.updateUiState(removed: Boolean? = null) {
     viewModelScope.launch(Dispatchers.Default) {
         val (items, itemCount) = buildHomeUiItems(
-            oracleMatches,
-            allHighlights,
-            searchQuery,
-            selectedLeagues,
-            _selectedLeagueId.value,
-            _selectedCompetitionId.value,
-            _showExternalHighlights.value,
+            oracleMatches = oracleMatches,
+            searchQuery = searchQuery,
+            selectedLeagues = selectedLeagues,
         )
         val builtItems = buildListWithAds(items, removed ?: isAdsRemoved.value)
         _uiState.value = HomeState.Success(
@@ -70,11 +66,11 @@ internal fun HomeViewModel.updateUiState(removed: Boolean? = null) {
             canLoadMore = hasMoreOracle,
         )
         _filterState.value = extractAllFilters(
-            oracleMatches,
-            allHighlights,
-            searchQuery,
-            selectedLeagues,
-            itemCount,
+            oracleMatches = oracleMatches,
+            competitions = competitions.value,
+            searchQuery = searchQuery,
+            selectedLeagues = selectedLeagues,
+            totalMatchesLoaded = itemCount,
         )
     }
 }

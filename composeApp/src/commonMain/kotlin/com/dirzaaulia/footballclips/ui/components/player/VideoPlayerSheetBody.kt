@@ -11,12 +11,15 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import com.dirzaaulia.footballclips.data.model.uniqueId
 import com.dirzaaulia.footballclips.domain.model.Match
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun VideoPlayerSheetScrollBody(
@@ -45,6 +49,9 @@ internal fun VideoPlayerSheetScrollBody(
     onDismiss: (Boolean) -> Unit,
 ) {
     var isScoreRevealed by remember(isSpoilerFree, currentItem?.uniqueId) { mutableStateOf(!isSpoilerFree) }
+    var showReportSheet by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     key(videoId) {
         Box(
@@ -85,6 +92,11 @@ internal fun VideoPlayerSheetScrollBody(
                         onRevealClick = { isScoreRevealed = true },
                         isMerchandiseEnabled = isMerchandiseEnabled,
                         hasVideo = videoId != null,
+                        onReportClick = if (videoId != null && currentMatchObj != null) {
+                            { showReportSheet = true }
+                        } else {
+                            null
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 24.dp, vertical = 16.dp),
@@ -110,6 +122,22 @@ internal fun VideoPlayerSheetScrollBody(
                         Modifier.navigationBarsPadding().height(16.dp)
                     } else {
                         Modifier.height(16.dp)
+                    },
+                )
+            }
+
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+            )
+
+            if (showReportSheet && currentMatchObj != null && videoId != null) {
+                ReportHighlightSheet(
+                    match = currentMatchObj,
+                    videoId = videoId,
+                    onDismiss = { showReportSheet = false },
+                    onSubmitted = { msg ->
+                        coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
                     },
                 )
             }

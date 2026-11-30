@@ -67,7 +67,7 @@ fun HeroCard(
                     isSpoilerFree = isSpoilerFree,
                     isRevealed = isRevealed,
                     onRevealClick = onRevealClick ?: { onClick(meta.videoId) },
-                    isHighlight = item is HighlightUiItem.Highlight,
+                    isHighlight = false,
                 )
 
                 if (landscapeMode) {
@@ -177,16 +177,6 @@ private fun extractHeroMetadata(item: HighlightUiItem): HeroItemMeta? {
             videoId = item.match.highlightVideoId ?: "",
             homeLogo = item.match.homeTeamCrest ?: "",
             awayLogo = item.match.awayTeamCrest ?: "",
-        )
-        is HighlightUiItem.Highlight -> HeroItemMeta(
-            title = item.highlight.title,
-            thumbnail = item.highlight.thumbnail,
-            leagueName = item.highlight.leagueName,
-            leagueLogo = item.highlight.leagueLogo,
-            date = item.highlight.date,
-            videoId = item.highlight.embedHtml,
-            homeLogo = item.highlight.homeTeamLogo,
-            awayLogo = item.highlight.awayTeamLogo,
         )
         else -> null
     }

@@ -5,15 +5,14 @@ import com.dirzaaulia.footballclips.data.analytics.AppAnalyticsImpl
 import com.dirzaaulia.footballclips.data.constants.DatabaseConstants
 import com.dirzaaulia.footballclips.data.repository.EspnSummaryRepository
 import com.dirzaaulia.footballclips.data.repository.EspnSummaryRepositoryImpl
-import com.dirzaaulia.footballclips.data.repository.MiddlewareRepository
-import com.dirzaaulia.footballclips.data.repository.MiddlewareRepositoryImpl
 import com.dirzaaulia.footballclips.data.repository.OracleVmRepository
 import com.dirzaaulia.footballclips.data.repository.OracleVmRepositoryImpl
 import com.dirzaaulia.footballclips.data.repository.ProfilesRepository
 import com.dirzaaulia.footballclips.data.repository.ProfilesRepositoryImpl
 import com.dirzaaulia.footballclips.data.telemetry.DeviceTelemetrySync
 import com.dirzaaulia.footballclips.ui.home.HomeViewModel
-import com.dirzaaulia.footballclips.ui.score.ScoreViewModel
+import com.dirzaaulia.footballclips.ui.score.FixturesViewModel
+import com.dirzaaulia.footballclips.ui.score.StandingsViewModel
 import com.dirzaaulia.footballclips.data.repository.ShortsRepository
 import com.dirzaaulia.footballclips.data.repository.ShortsRepositoryImpl
 import com.dirzaaulia.footballclips.ui.shorts.ShortsViewModel
@@ -53,7 +52,6 @@ val databaseModule = module {
 val dataModule = module {
     single { DeviceTelemetrySync(get()) }
     single<AppAnalytics> { AppAnalyticsImpl(get()) }
-    single<MiddlewareRepository> { MiddlewareRepositoryImpl(get()) }
     single<EspnSummaryRepository> { EspnSummaryRepositoryImpl(get()) }
     single<OracleVmRepository> { OracleVmRepositoryImpl(get(), get()) }
     single<ProfilesRepository> { ProfilesRepositoryImpl(get(), get()) }
@@ -63,7 +61,6 @@ val dataModule = module {
 val viewModelModule = module {
     viewModel {
         HomeViewModel(
-            middlewareRepository = get(),
             oracleVmRepository = get(),
             preferenceManager = get(),
             billingManager = get(),
@@ -73,7 +70,15 @@ val viewModelModule = module {
         )
     }
     viewModel {
-        ScoreViewModel(
+        FixturesViewModel(
+            oracleVmRepository = get(),
+            preferenceManager = get(),
+            billingManager = get(),
+            profilesRepository = get(),
+        )
+    }
+    viewModel {
+        StandingsViewModel(
             oracleVmRepository = get(),
             preferenceManager = get(),
             billingManager = get(),
@@ -85,6 +90,7 @@ val viewModelModule = module {
             repository = get(),
             billingManager = get(),
             preferenceManager = get(),
+            appAnalytics = getOrNull(),
         )
     }
 }

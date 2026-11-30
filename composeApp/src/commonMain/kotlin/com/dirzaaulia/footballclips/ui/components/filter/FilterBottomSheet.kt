@@ -23,7 +23,7 @@ fun FilterBottomSheet(
     onDismiss: () -> Unit,
 ) {
     BoxWithConstraints {
-        val isLandscape = maxHeight < 500.dp
+        val isLandscape = maxHeight < 480.dp && maxWidth >= 480.dp
         val isBigScreen = LocalIsBigScreen.current || isLandscape
         val sheetWidth = if (isLandscape) maxWidth else 460.dp
 

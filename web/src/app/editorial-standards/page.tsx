@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description:
     'Our commitment to authentic sports journalism, tactical analysis accuracy, official broadcaster video licensing, and factual verification.',
   alternates: {
-    canonical: 'https://fc.dirzaaulia.com/editorial-standards',
+    canonical: 'https://dirzaaulia.com/editorial-standards',
   },
 };
 

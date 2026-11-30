@@ -1,40 +1,31 @@
 package com.dirzaaulia.footballclips.data.billing
 
 import android.content.Context
-import com.dirzaaulia.footballclips.util.ActivityHolder
-import com.revenuecat.purchases.CustomerInfo
-import com.revenuecat.purchases.Offerings
-import com.revenuecat.purchases.Package
-import com.revenuecat.purchases.PurchaseParams
-import com.revenuecat.purchases.Purchases
-import com.revenuecat.purchases.PurchasesConfiguration
-import com.revenuecat.purchases.PurchasesError
-import com.revenuecat.purchases.interfaces.LogInCallback
-import com.revenuecat.purchases.interfaces.PurchaseCallback
-import com.revenuecat.purchases.interfaces.ReceiveCustomerInfoCallback
-import com.revenuecat.purchases.interfaces.ReceiveOfferingsCallback
-import com.revenuecat.purchases.interfaces.SyncPurchasesCallback
-import com.revenuecat.purchases.interfaces.UpdatedCustomerInfoListener
-import com.revenuecat.purchases.models.StoreTransaction
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 
+/**
+ * Production Android implementation of [BillingManager] backed by [PurchasesGateway].
+ */
 class AndroidBillingManager(
-    private val context: Context
+    @Suppress("unused") private val context: Context,
+    private val analytics: AppAnalytics? = null,
+    private val gateway: PurchasesGateway = RevenueCatPurchasesGateway(),
 ) : BillingManager {
 
     private val _isPremium = MutableStateFlow(false)
     override val isPremium: StateFlow<Boolean> = _isPremium.asStateFlow()
 
-    private val _offerings = MutableStateFlow<Offerings?>(null)
+    private val _offerings = MutableStateFlow<Any?>(null)
     override val offerings: StateFlow<Any?> = _offerings.asStateFlow()
+
+    private val _offeringsError = MutableStateFlow<String?>(null)
+    override val offeringsError: StateFlow<String?> = _offeringsError.asStateFlow()
 
     private val _customerInfo = MutableStateFlow<CustomerInfoModel?>(null)
     override val customerInfo: StateFlow<CustomerInfoModel?> = _customerInfo.asStateFlow()
@@ -42,100 +33,99 @@ class AndroidBillingManager(
     private val _isLoading = MutableStateFlow(false)
     override val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
-    private val _errorEvent = MutableSharedFlow<String>()
+    private val _errorEvent = MutableSharedFlow<String>(extraBufferCapacity = 8)
     override val errorEvent: SharedFlow<String> = _errorEvent.asSharedFlow()
 
-    private val _messageEvent = MutableSharedFlow<String>()
+    private val _messageEvent = MutableSharedFlow<String>(extraBufferCapacity = 8)
     override val messageEvent: SharedFlow<String> = _messageEvent.asSharedFlow()
 
     init {
-        if (Purchases.isConfigured) {
-            Purchases.sharedInstance.updatedCustomerInfoListener = UpdatedCustomerInfoListener { customerInfo ->
-                updatePremiumStatus(customerInfo)
-            }
-            
-            Purchases.sharedInstance.getCustomerInfo(object : ReceiveCustomerInfoCallback {
-                override fun onReceived(customerInfo: CustomerInfo) {
-                    updatePremiumStatus(customerInfo)
-                }
-
-                override fun onError(error: PurchasesError) {
-                    sendError("Could not check subscription status: ${error.message}")
-                }
-            })
-
+        if (gateway.isConfigured) {
+            gateway.setCustomerInfoListener { snapshot -> updatePremiumStatus(snapshot) }
+            gateway.getCustomerInfo(
+                onSuccess = { snapshot -> updatePremiumStatus(snapshot) },
+                onError = { err -> sendError("Could not check subscription status: ${err.message}") },
+            )
             loadOfferings()
         }
     }
 
     override fun identify(userId: String) {
-        if (!Purchases.isConfigured) return
-        if (Purchases.sharedInstance.appUserID == userId && !Purchases.sharedInstance.isAnonymous) return
+        if (!gateway.isConfigured) return
+        if (gateway.currentAppUserId == userId && !gateway.isAnonymous) return
         _isLoading.value = true
-        Purchases.sharedInstance.logIn(userId, object : LogInCallback {
-            override fun onReceived(customerInfo: CustomerInfo, created: Boolean) {
-                updatePremiumStatus(customerInfo)
+        gateway.logIn(
+            userId = userId,
+            onSuccess = { snapshot ->
+                updatePremiumStatus(snapshot)
                 _isLoading.value = false
                 syncPurchases()
-            }
-
-            override fun onError(error: PurchasesError) {
-                sendError("Billing login failed: ${error.message}")
+            },
+            onError = { err ->
+                sendError("Billing login failed: ${err.message}")
                 _isLoading.value = false
-            }
-        })
+            },
+        )
     }
 
     override fun logOut() {
-        if (!Purchases.isConfigured) return
-        if (!Purchases.sharedInstance.isAnonymous) {
-            Purchases.sharedInstance.logOut(object : ReceiveCustomerInfoCallback {
-                override fun onReceived(customerInfo: CustomerInfo) {
-                    updatePremiumStatus(customerInfo)
-                }
-
-                override fun onError(error: PurchasesError) {
-                    sendError("Billing logout error: ${error.message}")
-                }
-            })
-        }
+        if (!gateway.isConfigured || gateway.isAnonymous) return
+        gateway.logOut(
+            onSuccess = { snapshot -> updatePremiumStatus(snapshot) },
+            onError = { err -> sendError("Billing logout error: ${err.message}") },
+        )
     }
 
-    private fun updatePremiumStatus(customerInfo: CustomerInfo) {
-        val isActive = customerInfo.entitlements["remove_ads"]?.isActive == true ||
-            customerInfo.entitlements.active.isNotEmpty()
+    override fun retryLoadOfferings() = loadOfferings()
+
+    private fun updatePremiumStatus(snapshot: BillingCustomerSnapshot) {
+        val isActive = snapshot.hasRemoveAdsEntitlement || snapshot.hasAnyActiveEntitlement
         _isPremium.value = isActive
         _customerInfo.value = CustomerInfoModel(
             platform = "Google Play Store",
-            userId = Purchases.sharedInstance.appUserID,
+            userId = snapshot.appUserId,
             isActive = isActive,
-            isAnonymous = Purchases.sharedInstance.isAnonymous
+            isAnonymous = snapshot.isAnonymous,
         )
     }
 
     private fun loadOfferings() {
-        if (!Purchases.isConfigured) return
-        Purchases.sharedInstance.getOfferings(object : ReceiveOfferingsCallback {
-            override fun onReceived(offerings: Offerings) {
-                _offerings.value = offerings
-            }
-
-            override fun onError(error: PurchasesError) {
-                sendError("Failed to load in-app packages: ${error.message}")
-            }
-        })
+        if (!gateway.isConfigured) {
+            _offeringsError.value = "Billing SDK is not configured."
+            analytics?.trackPaywallOfferingsFailed("NOT_CONFIGURED", "Billing SDK not configured")
+            return
+        }
+        _offeringsError.value = null
+        gateway.getOfferings(
+            onSuccess = { snapshot ->
+                _offerings.value = snapshot.rawOfferings
+                _offeringsError.value = null
+                analytics?.trackPaywallOfferingsLoaded(
+                    packageCount = snapshot.packageCount,
+                    productId = snapshot.primaryProductId,
+                    price = snapshot.primaryPrice,
+                )
+            },
+            onError = { err ->
+                _offeringsError.value = err.message
+                analytics?.trackPaywallOfferingsFailed(err.codeName, err.message)
+                sendError("Failed to load in-app packages: ${err.message}")
+            },
+        )
     }
 
     override fun purchasePackage(packageToPurchase: Any, onComplete: ((Boolean) -> Unit)?) {
-        if (!Purchases.isConfigured) return
-        val rcPackage = packageToPurchase as? Package
-        if (rcPackage == null) {
+        if (!gateway.isConfigured) {
+            onComplete?.invoke(false)
+            return
+        }
+        val pkgInfo = gateway.extractPackageInfo(packageToPurchase)
+        if (pkgInfo == null) {
             sendError("Invalid purchase package selected. Please try again.")
             onComplete?.invoke(false)
             return
         }
-
-        val activity = ActivityHolder.currentActivity
+        val activity = gateway.currentActivity()
         if (activity == null) {
             sendError("Unable to open Google Play Store. App window not ready.")
             onComplete?.invoke(false)
@@ -143,85 +133,89 @@ class AndroidBillingManager(
         }
 
         _isLoading.value = true
-
-        Purchases.sharedInstance.purchase(
-            PurchaseParams.Builder(activity, rcPackage).build(),
-            object : PurchaseCallback {
-                override fun onCompleted(storeTransaction: StoreTransaction, customerInfo: CustomerInfo) {
-                    updatePremiumStatus(customerInfo)
-                    sendMessage("Purchase completed successfully! Premium features unlocked.")
-                    _isLoading.value = false
-                    val isActive = customerInfo.entitlements["remove_ads"]?.isActive == true
-                    onComplete?.invoke(isActive)
+        analytics?.trackPurchaseAttempt(
+            productId = pkgInfo.productId,
+            price = pkgInfo.formattedPrice,
+            isSignedIn = !gateway.isAnonymous,
+        )
+        gateway.purchase(
+            activity = activity,
+            packageInfo = pkgInfo,
+            onCompleted = { snapshot ->
+                updatePremiumStatus(snapshot)
+                sendMessage("Purchase completed successfully! Premium features unlocked.")
+                _isLoading.value = false
+                val isActive = snapshot.hasRemoveAdsEntitlement || snapshot.hasAnyActiveEntitlement
+                analytics?.trackPurchaseSuccess(
+                    productId = pkgInfo.productId,
+                    isSignedIn = !snapshot.isAnonymous,
+                )
+                onComplete?.invoke(isActive)
+            },
+            onError = { err, userCancelled ->
+                if (userCancelled) {
+                    analytics?.trackPurchaseCancelled(pkgInfo.productId)
+                    sendMessage("Purchase was cancelled.")
+                } else {
+                    analytics?.trackPurchaseFailed(pkgInfo.productId, err.codeName, err.message)
+                    sendError("Purchase failed: ${err.message}")
                 }
-
-                override fun onError(error: PurchasesError, userCancelled: Boolean) {
-                    if (userCancelled) {
-                        sendMessage("Purchase was cancelled.")
-                    } else {
-                        sendError("Purchase failed: ${error.message}")
-                    }
-                    _isLoading.value = false
-                    onComplete?.invoke(false)
-                }
-            }
+                _isLoading.value = false
+                onComplete?.invoke(false)
+            },
         )
     }
 
     override fun restorePurchases(onComplete: ((Boolean) -> Unit)?) {
-        if (!Purchases.isConfigured) {
+        if (!gateway.isConfigured) {
             onComplete?.invoke(false)
             return
         }
         _isLoading.value = true
-
-        Purchases.sharedInstance.restorePurchases(object : ReceiveCustomerInfoCallback {
-            override fun onReceived(customerInfo: CustomerInfo) {
-                updatePremiumStatus(customerInfo)
+        analytics?.trackRestoreAttempt()
+        gateway.restorePurchases(
+            onSuccess = { snapshot ->
+                updatePremiumStatus(snapshot)
                 val isPrem = _isPremium.value
-                if (isPrem) {
-                    sendMessage("Purchases restored successfully! Premium access is active.")
-                } else {
-                    sendMessage("No active purchases or subscriptions found on this Google Play account.")
-                }
+                analytics?.trackRestoreResult(restored = isPrem)
+                sendMessage(
+                    if (isPrem) {
+                        "Purchases restored successfully! Premium access is active."
+                    } else {
+                        "No active purchases or subscriptions found on this Google Play account."
+                    },
+                )
                 _isLoading.value = false
                 onComplete?.invoke(isPrem)
-            }
-
-            override fun onError(error: PurchasesError) {
-                sendError("Restore failed: ${error.message}")
+            },
+            onError = { err ->
+                analytics?.trackRestoreResult(restored = false, errorMessage = err.message)
+                sendError("Restore failed: ${err.message}")
                 _isLoading.value = false
                 onComplete?.invoke(false)
-            }
-        })
+            },
+        )
     }
 
     override fun syncPurchases(onComplete: ((Boolean) -> Unit)?) {
-        if (!Purchases.isConfigured) {
+        if (!gateway.isConfigured) {
             onComplete?.invoke(false)
             return
         }
-        Purchases.sharedInstance.syncPurchases(object : SyncPurchasesCallback {
-            override fun onSuccess(customerInfo: CustomerInfo) {
-                updatePremiumStatus(customerInfo)
+        gateway.syncPurchases(
+            onSuccess = { snapshot ->
+                updatePremiumStatus(snapshot)
                 onComplete?.invoke(_isPremium.value)
-            }
-
-            override fun onError(error: PurchasesError) {
-                onComplete?.invoke(_isPremium.value)
-            }
-        })
+            },
+            onError = { _ -> onComplete?.invoke(_isPremium.value) },
+        )
     }
 
     private fun sendError(message: String) {
-        CoroutineScope(Dispatchers.Main).launch {
-            _errorEvent.emit(message)
-        }
+        _errorEvent.tryEmit(message)
     }
 
     private fun sendMessage(message: String) {
-        CoroutineScope(Dispatchers.Main).launch {
-            _messageEvent.emit(message)
-        }
+        _messageEvent.tryEmit(message)
     }
 }

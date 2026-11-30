@@ -2,6 +2,8 @@ package com.dirzaaulia.footballclips.ui.shorts
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
+import com.dirzaaulia.footballclips.data.analytics.trackShortsSwipe
 import com.dirzaaulia.footballclips.data.billing.BillingManager
 import com.dirzaaulia.footballclips.data.local.PreferenceManager
 import com.dirzaaulia.footballclips.data.model.NetworkResult
@@ -22,6 +24,7 @@ class ShortsViewModel(
     private val repository: ShortsRepository,
     private val billingManager: BillingManager,
     private val preferenceManager: PreferenceManager? = null,
+    private val appAnalytics: AppAnalytics? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ShortsUiState>(ShortsUiState.Loading)
@@ -36,9 +39,11 @@ class ShortsViewModel(
     private val cachedShorts = mutableListOf<FootballShort>()
 
     val isAdsRemoved: StateFlow<Boolean> = if (preferenceManager != null) {
-        combine(billingManager.isPremium, preferenceManager.isAdsRemoved) { premium, adsRemoved ->
-            premium || adsRemoved
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        combine(
+            billingManager.isPremium, preferenceManager.isAdsRemoved,
+            preferenceManager.isDebugPremium, preferenceManager.isForceNonPremium,
+        ) { p, removed, dp, fnp -> if (fnp) false else p || removed || dp }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     } else {
         billingManager.isPremium.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     }
@@ -128,6 +133,10 @@ class ShortsViewModel(
     }
 
     private fun updatePageIndex(index: Int) = (_uiState.value as? ShortsUiState.Success)?.let {
+        val item = it.items.getOrNull(index) as? ShortsFeedItem.Video
+        if (item != null && index != it.currentVideoIndex) {
+            appAnalytics?.trackShortsSwipe(item.short.youtubeVideoId, item.short.title, if (index > it.currentVideoIndex) "next" else "prev")
+        }
         _uiState.value = it.copy(currentVideoIndex = index, isPlaying = true)
     }
 
@@ -144,6 +153,7 @@ class ShortsViewModel(
     }
 
     fun openYouTubeOutlink(videoId: String) = viewModelScope.launch {
+        appAnalytics?.trackWatchOnYouTube(videoId)
         _effects.send(ShortsUiEffect.OpenExternalYouTube("https://youtube.com/shorts/$videoId"))
     }
 }

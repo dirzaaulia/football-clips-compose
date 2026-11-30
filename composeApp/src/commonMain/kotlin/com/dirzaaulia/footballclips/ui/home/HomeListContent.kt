@@ -34,7 +34,6 @@ internal fun HomeListContent(
     items: List<HighlightUiItem>,
     featuredHighlight: HighlightUiItem?,
     isAdsRemoved: Boolean,
-    showExternalHighlights: Boolean,
     isLoadingMore: Boolean,
     isSpoilerFreeMode: Boolean = false,
     revealedItemIds: Set<String> = emptySet(),
@@ -43,7 +42,6 @@ internal fun HomeListContent(
     listState: LazyListState,
     onVideoClick: (HighlightUiItem, (Boolean) -> Unit) -> Unit,
     onResetFilters: () -> Unit,
-    onToggleExternalHighlights: () -> Unit,
     viewModel: HomeViewModel,
 ) {
     val liveMatches by viewModel.liveMatches.collectAsState()
@@ -125,7 +123,6 @@ internal fun HomeListContent(
                     item = item,
                     revealedItemIds = revealedItemIds,
                     isSpoilerFreeMode = isSpoilerFreeMode,
-                    showExternalHighlights = showExternalHighlights,
                     viewModel = viewModel,
                     onVideoClick = onVideoClick,
                 )

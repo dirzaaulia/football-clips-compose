@@ -26,9 +26,12 @@ fun PaywallBottomSheet(
     profile: Profile?,
     customerInfo: CustomerInfoModel?,
     offerings: Any?,
+    offeringsError: String? = null,
     isLoading: Boolean = false,
     onSignInClick: () -> Unit,
     onPurchaseClick: (Any) -> Unit,
+    onRestoreClick: () -> Unit = {},
+    onRetryOfferings: () -> Unit = {},
     onSignOutClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -55,11 +58,14 @@ fun PaywallBottomSheet(
                 isWasm = isWasm,
                 paywallState = paywallState,
                 displayInfo = displayInfo,
+                offeringsError = offeringsError,
                 profile = profile,
                 customerInfo = customerInfo,
                 isLoading = isLoading,
                 onSignInClick = onSignInClick,
                 onPurchaseClick = onPurchaseClick,
+                onRestoreClick = onRestoreClick,
+                onRetryOfferings = onRetryOfferings,
                 onSignOutClick = onSignOutClick,
                 onDismiss = onDismiss,
             )
@@ -76,11 +82,14 @@ fun PaywallBottomSheet(
                 isWasm = isWasm,
                 paywallState = paywallState,
                 displayInfo = displayInfo,
+                offeringsError = offeringsError,
                 profile = profile,
                 customerInfo = customerInfo,
                 isLoading = isLoading,
                 onSignInClick = onSignInClick,
                 onPurchaseClick = onPurchaseClick,
+                onRestoreClick = onRestoreClick,
+                onRetryOfferings = onRetryOfferings,
                 onSignOutClick = onSignOutClick,
                 onDismiss = onDismiss
             )

@@ -15,6 +15,32 @@ const REVOKE_EVENTS = new Set([
   'BILLING_ISSUE',
 ]);
 
+async function mirrorRevenueCatToAnalytics(
+  eventType: string,
+  appUserId: string,
+  event: Record<string, any>,
+) {
+  try {
+    await database.from('user_analytics_events').insert({
+      event_name: `rc_${eventType.toLowerCase()}`,
+      user_id: appUserId || null,
+      device_id: appUserId || 'revenuecat_webhook',
+      platform: 'revenuecat',
+      country: (event.country_code as string) || null,
+      payload: {
+        product_id: event.product_id || null,
+        price: event.price_in_purchased_currency ?? event.price ?? null,
+        currency: event.currency || 'USD',
+        store: event.store || null,
+        period_type: event.period_type || null,
+        environment: event.environment || 'PRODUCTION',
+      },
+    });
+  } catch {
+    // Non-blocking telemetry mirror
+  }
+}
+
 export async function POST(req: Request) {
   try {
     const webhookSecret = process.env.REVENUECAT_WEBHOOK_SECRET || 'fc_revenuecat_production_secret';
@@ -108,6 +134,7 @@ export async function POST(req: Request) {
         event_type: eventType,
         app_user_id: appUserId,
       });
+      await mirrorRevenueCatToAnalytics(eventType, appUserId, event);
 
       return NextResponse.json({ received: true, action: 'premium_granted' });
     }
@@ -124,6 +151,7 @@ export async function POST(req: Request) {
         event_type: eventType,
         app_user_id: appUserId,
       });
+      await mirrorRevenueCatToAnalytics(eventType, appUserId, event);
 
       return NextResponse.json({ received: true, action: 'premium_revoked' });
     }

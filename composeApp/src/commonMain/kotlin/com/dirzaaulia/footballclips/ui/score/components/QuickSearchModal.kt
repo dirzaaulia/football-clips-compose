@@ -61,12 +61,6 @@ fun QuickSearchModal(
                             m.awayTeamName.lowercase().contains(q) ||
                             m.competitionName.lowercase().contains(q)
                     }
-                    is HighlightUiItem.Highlight -> {
-                        val hl = item.highlight
-                        hl.homeTeam.lowercase().contains(q) ||
-                            hl.awayTeam.lowercase().contains(q) ||
-                            hl.leagueName.lowercase().contains(q)
-                    }
                     is HighlightUiItem.BannerAd -> false
                 }
             }.take(15)
@@ -198,22 +192,11 @@ private fun SearchResultRow(
     item: HighlightUiItem,
     onClick: () -> Unit,
 ) {
-    val title = when (item) {
-        is HighlightUiItem.OracleMatch -> "${item.match.homeTeamName} vs ${item.match.awayTeamName}"
-        is HighlightUiItem.Highlight -> "${item.highlight.homeTeam} vs ${item.highlight.awayTeam}"
-        is HighlightUiItem.BannerAd -> return
-    }
-    val comp = when (item) {
-        is HighlightUiItem.OracleMatch -> item.match.competitionName
-        is HighlightUiItem.Highlight -> item.highlight.leagueName
-        is HighlightUiItem.BannerAd -> ""
-    }
-    val statusText = when (item) {
-        is HighlightUiItem.OracleMatch -> item.match.status
-        is HighlightUiItem.Highlight -> "HIGHLIGHT"
-        is HighlightUiItem.BannerAd -> ""
-    }
-    val isLive = (item as? HighlightUiItem.OracleMatch)?.match?.isLive == true
+    val oracleItem = item as? HighlightUiItem.OracleMatch ?: return
+    val title = "${oracleItem.match.homeTeamName} vs ${oracleItem.match.awayTeamName}"
+    val comp = oracleItem.match.competitionName
+    val statusText = oracleItem.match.status
+    val isLive = oracleItem.match.isLive
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,

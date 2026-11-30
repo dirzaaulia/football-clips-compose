@@ -1,4 +1,4 @@
-package fcm
+﻿package fcm
 
 import (
 	"crypto"
@@ -35,6 +35,7 @@ type TokenProvider struct {
 	cachedTok  string
 	expiryTime time.Time
 	httpClient *http.Client
+	scopeURL   string
 }
 
 func NewTokenProvider(credentialsPath string) (*TokenProvider, error) {
@@ -130,7 +131,7 @@ func (tp *TokenProvider) createSignedJWT() (string, error) {
 
 	claims := map[string]any{
 		"iss":   tp.sa.ClientEmail,
-		"scope": "https://www.googleapis.com/auth/firebase.messaging",
+		"scope": tp.scope(),
 		"aud":   tp.sa.TokenURI,
 		"exp":   now.Add(time.Hour).Unix(),
 		"iat":   now.Unix(),
@@ -153,4 +154,23 @@ func (tp *TokenProvider) createSignedJWT() (string, error) {
 	signature := base64.RawURLEncoding.EncodeToString(sig)
 
 	return signingInput + "." + signature, nil
+}
+
+const defaultScope = "https://www.googleapis.com/auth/firebase.messaging"
+
+func (tp *TokenProvider) scope() string {
+	if tp.scopeURL != "" {
+		return tp.scopeURL
+	}
+	return defaultScope
+}
+
+// WithScope returns an independent provider sharing credentials but requesting another OAuth scope.
+func (tp *TokenProvider) WithScope(scopeURL string) *TokenProvider {
+	return &TokenProvider{
+		sa:         tp.sa,
+		privKey:    tp.privKey,
+		httpClient: tp.httpClient,
+		scopeURL:   scopeURL,
+	}
 }

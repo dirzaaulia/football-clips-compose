@@ -69,13 +69,6 @@ fun FloatingMiniPlayer(
             homeScore = item.match.homeScore
             awayScore = item.match.awayScore
         }
-        is HighlightUiItem.Highlight -> {
-            homeName = item.highlight.homeTeam
-            awayName = item.highlight.awayTeam
-            compName = item.highlight.leagueName
-            homeScore = null
-            awayScore = null
-        }
         else -> {
             homeName = "Match"
             awayName = "Highlight"

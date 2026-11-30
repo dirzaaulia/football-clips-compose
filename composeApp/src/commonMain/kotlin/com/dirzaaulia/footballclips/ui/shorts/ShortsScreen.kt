@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Text
@@ -29,6 +30,7 @@ import com.dirzaaulia.footballclips.domain.model.FootballShort
 import com.dirzaaulia.footballclips.ui.components.ad.BannerAdItem
 import com.dirzaaulia.footballclips.ui.components.ad.NativeAdStyle
 import com.dirzaaulia.footballclips.ui.player.YouTubePlayerView
+import com.dirzaaulia.footballclips.util.shareText
 import kotlin.math.abs
 
 @Composable
@@ -86,7 +88,8 @@ private fun ShortsPagerContent(
     onOpenYouTube: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { state.items.size })
+    val initialPage = state.currentVideoIndex.coerceIn(0, (state.items.size - 1).coerceAtLeast(0))
+    val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { state.items.size })
 
     LaunchedEffect(pagerState.currentPage, state.items.size) {
         onAction(ShortsUiAction.OnPageChanged(pagerState.currentPage))
@@ -97,8 +100,11 @@ private fun ShortsPagerContent(
 
     VerticalPager(
         state = pagerState,
-        beyondViewportPageCount = 1,
-        modifier = modifier.fillMaxSize().background(Color.Black),
+        beyondViewportPageCount = 2,
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color(0xFF050608))
+            .statusBarsPadding(),
         key = { state.items[it].stableId },
     ) { page ->
         when (val item = state.items[page]) {
@@ -133,8 +139,7 @@ private fun ShortAdPage(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF0A0B0E))
-            .padding(horizontal = 16.dp, vertical = 32.dp),
+            .background(Color(0xFF050608)),
         contentAlignment = Alignment.Center,
     ) {
         BannerAdItem(
@@ -187,7 +192,13 @@ private fun ShortVideoPage(
             isMuted = isMuted,
             onTogglePlayPause = { onAction(ShortsUiAction.TogglePlayPause) },
             onToggleMute = { onAction(ShortsUiAction.ToggleMute) },
-            onShare = {},
+            onShare = {
+                shareText(
+                    title = short.title,
+                    text = "Watch ${short.title} on Football Highlights & Clips!",
+                    url = "https://youtube.com/shorts/${short.youtubeVideoId}",
+                )
+            },
             onOpenYouTube = onOpenYouTube,
         )
     }

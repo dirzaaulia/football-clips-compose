@@ -1,11 +1,10 @@
 import { MetadataRoute } from 'next';
-import { database } from '@/lib/database';
-import { getAllArticles } from '@/lib/editorial-articles';
+import { getPublishedArticles } from '@/lib/editorial-repository';
 
 export const dynamic = 'force-static';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://fc.dirzaaulia.com';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://dirzaaulia.com';
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
@@ -82,33 +81,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  const articles = getAllArticles();
+  const articles = await getPublishedArticles();
   const articleRoutes: MetadataRoute.Sitemap = articles.map((art) => ({
     url: `${baseUrl}/articles/${art.slug}`,
     lastModified: new Date(art.updatedAt || art.publishedAt),
     changeFrequency: 'weekly',
     priority: 0.9,
   }));
-
-  try {
-    const { data: matches } = await database
-      .from('matches')
-      .select('id,updated_at,utc_date')
-      .order('utc_date', { ascending: false })
-      .limit(500);
-
-    if (matches && matches.length > 0) {
-      const matchRoutes: MetadataRoute.Sitemap = matches.map((m) => ({
-        url: `${baseUrl}/match/${m.id}`,
-        lastModified: m.updated_at ? new Date(m.updated_at) : new Date(m.utc_date),
-        changeFrequency: 'daily',
-        priority: 0.8,
-      }));
-      return [...staticRoutes, ...articleRoutes, ...matchRoutes];
-    }
-  } catch (error) {
-    console.warn('Failed to fetch matches for sitemap:', error);
-  }
 
   return [...staticRoutes, ...articleRoutes];
 }

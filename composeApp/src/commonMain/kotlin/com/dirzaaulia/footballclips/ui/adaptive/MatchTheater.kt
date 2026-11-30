@@ -65,35 +65,13 @@ internal fun MatchTheater(
     val relatedFixturesUpcoming by viewModel.relatedFixturesUpcoming.collectAsState()
     val isSpoilerFreeMode by viewModel.isSpoilerFreeMode.collectAsState()
 
-    val videoId = when (item) {
-        is HighlightUiItem.OracleMatch -> item.match.highlightVideoId
-        is HighlightUiItem.Highlight -> extractVideoId(item.highlight.embedHtml)
-        else -> null
-    }
-
-    val title: String
-    val competition: String
-    val competitionId: String?
-    val date: String
-    val thumbnail: String
-
-    when (item) {
-        is HighlightUiItem.OracleMatch -> {
-            title = "${item.match.homeTeamName} vs ${item.match.awayTeamName}"
-            competition = item.match.competitionName
-            competitionId = item.match.competitionId
-            date = item.match.dateOnly
-            thumbnail = "https://img.youtube.com/vi/${item.match.highlightVideoId}/maxresdefault.jpg"
-        }
-        is HighlightUiItem.Highlight -> {
-            title = item.highlight.title
-            competition = item.highlight.leagueName
-            competitionId = null
-            date = item.highlight.date
-            thumbnail = item.highlight.thumbnail
-        }
-        else -> return
-    }
+    val oracleItem = item as? HighlightUiItem.OracleMatch ?: return
+    val videoId = oracleItem.match.highlightVideoId
+    val title = "${oracleItem.match.homeTeamName} vs ${oracleItem.match.awayTeamName}"
+    val competition = oracleItem.match.competitionName
+    val competitionId = oracleItem.match.competitionId
+    val date = oracleItem.match.dateOnly
+    val thumbnail = "https://img.youtube.com/vi/${oracleItem.match.highlightVideoId}/maxresdefault.jpg"
 
     Box(
         modifier = Modifier

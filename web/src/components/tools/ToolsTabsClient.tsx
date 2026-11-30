@@ -8,6 +8,7 @@ import H2HComparator from '@/components/tools/H2HComparator';
 import LeagueFormMatrix from '@/components/tools/LeagueFormMatrix';
 import BroadcastDirectory from '@/components/tools/BroadcastDirectory';
 import { Network, Swords, Activity, Tv, Sparkles, ArrowLeft } from 'lucide-react';
+import { trackToolsAction } from '@/lib/analytics';
 
 type ToolTab = 'spatial' | 'duels' | 'h2h' | 'form' | 'broadcast';
 
@@ -84,7 +85,10 @@ export default function ToolsTabsClient() {
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => {
+                setActiveTab(tab.id);
+                trackToolsAction(tab.id, tab.label);
+              }}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-tech text-xs uppercase tracking-wider font-bold transition-all cursor-pointer whitespace-nowrap ${
                 isActive
                   ? 'bg-[#DFFF00] text-[#0A0A0C] shadow-[0_0_15px_rgba(223,255,0,0.25)]'

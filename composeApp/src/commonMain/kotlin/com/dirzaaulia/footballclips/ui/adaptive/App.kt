@@ -12,7 +12,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.dirzaaulia.footballclips.data.local.PreferenceManager
 import com.dirzaaulia.footballclips.ui.theme.FootballClipsTheme
 import org.koin.compose.koinInject
@@ -35,16 +34,20 @@ fun App(
             color = MaterialTheme.colorScheme.background,
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val windowWidthSizeClass = when {
-                    maxWidth < 600.dp -> WindowWidthSizeClass.Compact
-                    maxWidth < 840.dp -> WindowWidthSizeClass.Medium
-                    else -> WindowWidthSizeClass.Expanded
+                val sizeProfile = computeWindowSizeProfile(width = maxWidth, height = maxHeight)
+                val windowWidthSizeClass = when (sizeProfile.widthClass) {
+                    AppWindowWidthClass.Compact -> WindowWidthSizeClass.Compact
+                    AppWindowWidthClass.Medium -> WindowWidthSizeClass.Medium
+                    AppWindowWidthClass.Expanded,
+                    AppWindowWidthClass.Large,
+                    AppWindowWidthClass.ExtraLarge, -> WindowWidthSizeClass.Expanded
                 }
-                val isBigScreen = windowWidthSizeClass != WindowWidthSizeClass.Compact
+                val isBigScreen = sizeProfile.widthClass >= AppWindowWidthClass.Medium
 
                 CompositionLocalProvider(
                     LocalIsBigScreen provides isBigScreen,
                     LocalWindowWidthSizeClass provides windowWidthSizeClass,
+                    LocalWindowSizeProfile provides sizeProfile,
                 ) {
                     AdaptiveMatchesScaffold(
                         initialMatchId = initialMatchId,

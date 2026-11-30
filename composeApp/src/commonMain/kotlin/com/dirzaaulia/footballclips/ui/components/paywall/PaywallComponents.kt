@@ -51,11 +51,14 @@ internal fun PaywallSheetContent(
     isWasm: Boolean,
     paywallState: PaywallState,
     displayInfo: OfferingDisplayInfo?,
+    offeringsError: String? = null,
     profile: Profile?,
     customerInfo: CustomerInfoModel?,
     isLoading: Boolean,
     onSignInClick: () -> Unit,
     onPurchaseClick: (Any) -> Unit,
+    onRestoreClick: () -> Unit = {},
+    onRetryOfferings: () -> Unit = {},
     onSignOutClick: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -153,8 +156,11 @@ internal fun PaywallSheetContent(
                             NonPremiumContent(
                                 profile = profile,
                                 displayInfo = displayInfo,
+                                offeringsError = offeringsError,
                                 onSignInClick = onSignInClick,
                                 onPurchaseClick = onPurchaseClick,
+                                onRestoreClick = onRestoreClick,
+                                onRetryOfferings = onRetryOfferings,
                                 onSignOutClick = onSignOutClick,
                             )
                         }
@@ -210,9 +216,9 @@ internal fun LinkAccountCard(
             modifier = Modifier.padding(Spacing.medium),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(text = "Sync Across Web & Devices", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Text(text = "Sync Across Android Devices", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(Spacing.extraSmall))
-            Text(text = "Sign in to link this Google Play subscription to your email so you get Premium on Web.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Text(text = "Sign in to link this Google Play purchase to your Google account so you can restore it on other Android devices.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             Spacer(modifier = Modifier.height(Spacing.small))
             Button(onClick = onSignInClick, shape = RoundedCornerShape(Spacing.small)) {
                 Text(text = "Sign In to Sync", fontWeight = FontWeight.SemiBold)

@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -78,7 +78,7 @@ fun LeagueDropdownSelector(
             shape = RoundedCornerShape(20.dp),
             color = if (hasSelection) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             border = BorderStroke(1.dp, if (hasSelection) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
-            modifier = Modifier.height(36.dp).then(if (isFullWidth) Modifier.fillMaxWidth() else Modifier),
+            modifier = Modifier.heightIn(min = 36.dp).then(if (isFullWidth) Modifier.fillMaxWidth() else Modifier),
         ) {
             Row(
                 modifier = Modifier
@@ -122,6 +122,7 @@ fun LeagueDropdownSelector(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis,
                         color = if (hasSelection) {
                             MaterialTheme.colorScheme.onPrimaryContainer

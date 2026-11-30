@@ -14,6 +14,7 @@ import QueryProvider from '@/components/providers/QueryProvider';
 import PaywallModal from '@/components/billing/PaywallModal';
 import AdSenseScript from '@/components/common/AdSenseScript';
 import { useProStatus } from '@/hooks/useProStatus';
+import { trackScreenView, reportWebError } from '@/lib/analytics';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -28,8 +29,29 @@ export default function AppShell({ children }: AppShellProps) {
   useEffect(() => {
     const handleOpenPaywall = () => setIsPaywallOpen(true);
     window.addEventListener('fc-open-paywall', handleOpenPaywall);
-    return () => window.removeEventListener('fc-open-paywall', handleOpenPaywall);
+
+    const onError = (e: ErrorEvent) => {
+      reportWebError(e.error?.name || 'WindowError', e.message || 'Unknown error', e.error?.stack);
+    };
+    const onRejection = (e: PromiseRejectionEvent) => {
+      const msg = e.reason instanceof Error ? e.reason.message : String(e.reason);
+      reportWebError('UnhandledRejection', msg, e.reason instanceof Error ? e.reason.stack : undefined);
+    };
+    window.addEventListener('error', onError);
+    window.addEventListener('unhandledrejection', onRejection);
+
+    return () => {
+      window.removeEventListener('fc-open-paywall', handleOpenPaywall);
+      window.removeEventListener('error', onError);
+      window.removeEventListener('unhandledrejection', onRejection);
+    };
   }, []);
+
+  useEffect(() => {
+    if (pathname && !isTelemetry) {
+      trackScreenView(pathname);
+    }
+  }, [pathname, isTelemetry]);
 
   if (isTelemetry) {
     return (

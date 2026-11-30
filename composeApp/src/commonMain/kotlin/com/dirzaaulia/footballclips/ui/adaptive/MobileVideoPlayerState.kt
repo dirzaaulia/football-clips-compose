@@ -14,11 +14,7 @@ internal class MobileVideoPlayerState {
 
     fun onVideoClick(item: HighlightUiItem, onDismiss: (Boolean) -> Unit) {
         selectedItem = item
-        selectedVideoHtml = when (item) {
-            is HighlightUiItem.OracleMatch -> item.match.highlightVideoId
-            is HighlightUiItem.Highlight -> item.highlight.embedHtml
-            else -> null
-        }
+        selectedVideoHtml = (item as? HighlightUiItem.OracleMatch)?.match?.highlightVideoId
         onDismissVideo = onDismiss
         isMinimized = false
         showVideoPlayer = true

@@ -19,6 +19,7 @@ type Client struct {
 	tokenProvider *TokenProvider
 	repo          ports.TelemetryRepository
 	logger        *slog.Logger
+	logRepo       ports.FCMLogRepository
 	httpClient    *http.Client
 	sentKeys      sync.Map
 }
@@ -35,26 +36,46 @@ func NewClient(tp *TokenProvider, repo ports.TelemetryRepository, logger *slog.L
 	}
 }
 
+// WithDispatchLog enables persistence of every push attempt.
+func (c *Client) WithDispatchLog(logRepo ports.FCMLogRepository) *Client {
+	c.logRepo = logRepo
+	return c
+}
+
 func (c *Client) SendTopic(ctx context.Context, topic, title, body string, data map[string]string) error {
 	if c.tokenProvider == nil {
 		c.logger.Debug("[FCM] Token provider not configured, skipping send", slog.String("topic", topic))
 		return nil
 	}
 
+	// Pushes must outlive the sync-cycle deadline; use a detached, bounded context.
+	sendCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+	defer cancel()
+	if c.alreadySent(sendCtx, topic, body, data) {
+		return nil
+	}
+	status, err := c.postTopic(sendCtx, topic, title, body, data)
+	c.recordDispatch(topic, title, body, data, status, err)
+	if err != nil {
+		return err
+	}
+
+	c.logger.Info("[FCM] Sent topic alert", slog.String("topic", topic), slog.String("title", title))
+	return nil
+}
+
+func (c *Client) postTopic(ctx context.Context, topic, title, body string, data map[string]string) (int, error) {
 	tok, err := c.tokenProvider.GetAccessToken()
 	if err != nil {
-		return fmt.Errorf("get access token: %w", err)
+		return 0, fmt.Errorf("get access token: %w", err)
 	}
 
 	url := fmt.Sprintf("https://fcm.googleapis.com/v1/projects/%s/messages:send", c.tokenProvider.ProjectID())
 	payload := map[string]any{
 		"message": map[string]any{
-			"topic": topic,
-			"notification": map[string]string{
-				"title": title,
-				"body":  body,
-			},
-			"data": data,
+			"topic":        topic,
+			"notification": map[string]string{"title": title, "body": body},
+			"data":         data,
 			"android": map[string]any{
 				"priority": "high",
 				"notification": map[string]string{
@@ -69,24 +90,22 @@ func (c *Client) SendTopic(ctx context.Context, topic, title, body string, data 
 	b, _ := json.Marshal(payload)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(b))
 	if err != nil {
-		return err
+		return 0, err
 	}
 	req.Header.Set("Authorization", "Bearer "+tok)
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("dispatch fcm: %w", err)
+		return 0, fmt.Errorf("dispatch fcm: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode >= 300 {
 		respBytes, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("fcm error status %d: %s", resp.StatusCode, string(respBytes))
+		return resp.StatusCode, fmt.Errorf("fcm error status %d: %s", resp.StatusCode, string(respBytes))
 	}
-
-	c.logger.Info("[FCM] Sent topic alert", slog.String("topic", topic), slog.String("title", title))
-	return nil
+	return resp.StatusCode, nil
 }
 
 func (c *Client) NotifyMatchEvent(ctx context.Context, match domain.Match, eventType string, homeClubID, awayClubID int) error {

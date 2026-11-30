@@ -41,7 +41,7 @@ fun MatchesAndHighlightsScreen(
     onVideoClick: (HighlightUiItem, onDismiss: (Boolean) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     onNavigateToSettings: () -> Unit = {},
-    viewModel: ScoreViewModel = koinViewModel(),
+    viewModel: FixturesViewModel = koinViewModel(),
     listState: LazyListState = rememberLazyListState(),
     gridState: LazyGridState = rememberLazyGridState(),
 ) {
@@ -66,7 +66,7 @@ fun MatchesAndHighlightsScreen(
     var showNotificationRationale by remember { mutableStateOf(false) }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val isLandscape = maxHeight < 500.dp
+        val isLandscape = maxHeight < 480.dp && maxWidth >= 480.dp
         val isGrid = maxWidth >= 600.dp && !isLandscape
 
         val isScrolled by remember {
@@ -197,6 +197,7 @@ fun MatchesAndHighlightsScreen(
                     viewModel.setMyClubsSheetVisible(false)
                 },
                 clubs = supportedClubs,
+                competitions = dynamicCompetitions,
             )
         }
 

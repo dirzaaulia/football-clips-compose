@@ -15,9 +15,9 @@ internal fun HighlightGridItem(
     item: HighlightUiItem,
     revealedItemIds: Set<String>,
     isSpoilerFreeMode: Boolean,
-    showExternalHighlights: Boolean,
     viewModel: HomeViewModel,
     onVideoClick: (HighlightUiItem, (Boolean) -> Unit) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val isRevealed = revealedItemIds.contains(item.uniqueId)
     val handleVideoClick: () -> Unit = {
@@ -28,22 +28,23 @@ internal fun HighlightGridItem(
     }
 
     when (item) {
-        is HighlightUiItem.OracleMatch, is HighlightUiItem.Highlight -> {
+        is HighlightUiItem.OracleMatch -> {
             WebHighlightCard(
                 item = item,
                 isSpoilerFree = isSpoilerFreeMode,
                 isRevealed = isRevealed,
                 onRevealClick = handleVideoClick,
                 onClick = { handleVideoClick() },
+                modifier = modifier,
             )
         }
 
         is HighlightUiItem.BannerAd -> {
             BannerAdItem(
-                modifier = Modifier
+                modifier = modifier
                     .fillMaxWidth()
                     .aspectRatio(16 / 9f),
-                style = if (showExternalHighlights) NativeAdStyle.HIGHLIGHT else NativeAdStyle.MATCH,
+                style = NativeAdStyle.HIGHLIGHT,
             )
         }
     }

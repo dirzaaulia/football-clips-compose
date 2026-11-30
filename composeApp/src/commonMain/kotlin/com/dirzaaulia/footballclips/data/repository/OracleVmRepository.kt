@@ -7,6 +7,20 @@ import com.dirzaaulia.footballclips.data.model.remote.CatalogPageDto
 import com.dirzaaulia.footballclips.data.model.remote.MatchDto
 import com.dirzaaulia.footballclips.data.model.remote.StandingDto
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class HighlightReportDto(
+    @SerialName("match_id") val matchId: Long,
+    @SerialName("home_team_name") val homeTeamName: String,
+    @SerialName("away_team_name") val awayTeamName: String,
+    @SerialName("competition_name") val competitionName: String,
+    @SerialName("reported_video_id") val reportedVideoId: String,
+    val reason: String,
+    val note: String? = null,
+    @SerialName("device_id") val deviceId: String? = null,
+)
 
 /**
  * Unified Repository interface consolidating all Oracle Cloud VM PostgREST data access
@@ -51,4 +65,6 @@ interface OracleVmRepository {
     suspend fun refreshClubs()
     fun findClubById(id: String): SupportedClub?
     fun invalidateMatchesCache()
+    suspend fun reportHighlightIssue(report: HighlightReportDto): NetworkResult<Unit> =
+        NetworkResult.Success(Unit)
 }

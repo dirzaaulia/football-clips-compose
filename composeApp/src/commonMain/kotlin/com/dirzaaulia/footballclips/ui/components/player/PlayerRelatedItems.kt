@@ -33,22 +33,10 @@ import com.dirzaaulia.footballclips.util.toProxyUrl
 
 @Composable
 internal fun RelatedHighlightItem(item: HighlightUiItem, onClick: () -> Unit) {
-    val title: String
-    val thumbnail: String
-    val date: String
-    when (item) {
-        is HighlightUiItem.OracleMatch -> {
-            title = "${item.match.homeTeamName} vs ${item.match.awayTeamName}"
-            thumbnail = "https://img.youtube.com/vi/${item.match.highlightVideoId}/mqdefault.jpg"
-            date = item.match.dateOnly
-        }
-        is HighlightUiItem.Highlight -> {
-            title = item.highlight.title
-            thumbnail = item.highlight.thumbnail
-            date = item.highlight.date
-        }
-        else -> return
-    }
+    val oracleItem = item as? HighlightUiItem.OracleMatch ?: return
+    val title = "${oracleItem.match.homeTeamName} vs ${oracleItem.match.awayTeamName}"
+    val thumbnail = "https://img.youtube.com/vi/${oracleItem.match.highlightVideoId}/mqdefault.jpg"
+    val date = oracleItem.match.dateOnly
 
     Surface(
         onClick = onClick,

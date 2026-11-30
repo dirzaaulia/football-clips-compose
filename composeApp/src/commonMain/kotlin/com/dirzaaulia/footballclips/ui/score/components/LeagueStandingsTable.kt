@@ -15,9 +15,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.dirzaaulia.footballclips.data.model.remote.StandingDto
+import com.dirzaaulia.footballclips.ui.adaptive.LocalWindowSizeProfile
 import com.dirzaaulia.footballclips.ui.components.ad.BannerAdItem
 import com.dirzaaulia.footballclips.ui.components.ad.NativeAdStyle
 import com.dirzaaulia.footballclips.ui.components.common.EmptyState
@@ -37,6 +39,8 @@ fun ColumnScope.LeagueStandingsTable(
     } else {
         var sortCol by remember { mutableStateOf("POS") }
         var isAsc by remember { mutableStateOf(true) }
+        val isLargeFont = LocalDensity.current.fontScale >= 1.5f
+        val showDetailedStats = LocalWindowSizeProfile.current.widthDp >= 360.dp && !isLargeFont
 
         val sortedList = remember(standings, sortCol, isAsc) {
             when (sortCol) {
@@ -52,6 +56,8 @@ fun ColumnScope.LeagueStandingsTable(
             modifier = Modifier.padding(vertical = 6.dp),
             activeSort = sortCol,
             isAsc = isAsc,
+            showDetailedStats = showDetailedStats,
+            isLargeFont = isLargeFont,
             onSortClick = { clicked ->
                 if (sortCol == clicked) {
                     isAsc = !isAsc
@@ -88,6 +94,8 @@ fun ColumnScope.LeagueStandingsTable(
                     standing = standing,
                     totalTeams = standings.size,
                     competitionId = selectedCompetitionId,
+                    showDetailedStats = showDetailedStats,
+                    isLargeFont = isLargeFont,
                 )
             }
 

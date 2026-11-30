@@ -30,6 +30,17 @@ actual val isDeveloperModeAllowed: Boolean
         return false
     }
 
+actual val isProductionBuild: Boolean
+    get() {
+        if (isDebugBuild || isDeveloperModeAllowed) return false
+        val track = getBuildConfigString("RELEASE_TRACK").lowercase()
+        if (track.isNotBlank() && track != "production" && track != "prod") return false
+        val versionName = getBuildConfigString("VERSION_NAME").lowercase()
+        return !versionName.contains("-internal") &&
+            !versionName.contains("-beta") &&
+            !versionName.contains("-alpha")
+    }
+
 fun getBuildConfigString(fieldName: String, defaultValue: String = ""): String {
     return try {
         val clazz = Class.forName("com.dirzaaulia.footballclips.BuildConfig")

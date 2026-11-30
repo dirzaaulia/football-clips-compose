@@ -13,8 +13,10 @@ import {
   computeCoverageMetrics,
   matchesCoverageFilter,
 } from './coverageMetricsHelper';
+import { fetchAllAnalyticsData } from './components/analytics/analyticsHelper';
 import { CoverageMetricsDeck } from './components/CoverageMetricsDeck';
 import { buildMatchWaterfalls } from './mapper';
+import { fetchFcmLiveData, FcmDeliveryDay } from './fcmLiveData';
 import { WaterfallTraceRow } from './waterfallTraceHelper';
 import { groupWaterfallsByWeekAndCompetition } from './grouping';
 import { TelemetryHeader } from './components/TelemetryHeader';
@@ -45,6 +47,7 @@ export default function TelemetryPage() {
   const [channelLookup, setChannelLookup] = useState<ChannelLookupMap>({});
   const [notifications, setNotifications] = useState<NotificationsPayload | null>(null);
   const [audience, setAudience] = useState<AudiencePayload | null>(null);
+  const [fcmDelivery, setFcmDelivery] = useState<FcmDeliveryDay[]>([]);
   const [analyticsEvents, setAnalyticsEvents] = useState<UserAnalyticsEvent[]>([]);
   const [appSessions, setAppSessions] = useState<AppSessionItem[]>([]);
   const [totalAnalyticsCount, setTotalAnalyticsCount] = useState<number>(0);
@@ -62,8 +65,7 @@ export default function TelemetryPage() {
 
   const handleSeasonChange = (nextSeason: SeasonFilterType) => {
     if (nextSeason === seasonFilter) return;
-    setIsSeasonLoading(true);
-    setSeasonFilter(nextSeason);
+    setIsSeasonLoading(true); setSeasonFilter(nextSeason);
   };
 
   const fetchTelemetry = useCallback(async () => {
@@ -72,7 +74,7 @@ export default function TelemetryPage() {
       const { data: rows, error } = await database
         .from('telemetry_state')
         .select('key, payload')
-        .in('key', ['telemetry', 'notifications', 'audience']);
+        .in('key', ['telemetry']);
 
       let telemetryPayload: TelemetryPayload | null = null;
       if (!error && rows) {
@@ -80,8 +82,7 @@ export default function TelemetryPage() {
           if (row.key === 'telemetry') {
             telemetryPayload = row.payload as TelemetryPayload;
             setData(telemetryPayload);
-          } else if (row.key === 'notifications') setNotifications(row.payload as NotificationsPayload);
-          else if (row.key === 'audience') setAudience(row.payload as AudiencePayload);
+          }
         }
       }
 
@@ -97,22 +98,21 @@ export default function TelemetryPage() {
       setChannelLookup(resolvedChannels);
       if (shortRows) setDbShorts(shortRows as DbFootballShort[]);
 
-      const [{ data: aRows, count: aCount }, { data: sRows, count: sCount }, { data: traceRows }] = await Promise.all([
-        database.from('user_analytics_events').select('*', { count: 'exact' }).order('created_at', { ascending: false }).limit(200),
-        database.from('app_sessions').select('*', { count: 'exact' }).order('last_active', { ascending: false }).limit(200),
+      const [analyticsData, { data: traceRows }, fcmLive] = await Promise.all([
+        fetchAllAnalyticsData(),
         database.from('worker_events').select('event_id, timestamp, metadata').eq('action', 'WATERFALL_TRACE').order('timestamp', { ascending: false }).limit(250),
+        fetchFcmLiveData(),
       ]);
-      if (aRows) setAnalyticsEvents(aRows as UserAnalyticsEvent[]);
-      if (typeof aCount === 'number') setTotalAnalyticsCount(aCount);
-      if (sRows) setAppSessions(sRows as AppSessionItem[]);
-      if (typeof sCount === 'number') setTotalSessionsCount(sCount);
+      setNotifications(fcmLive.notifications); setAudience(fcmLive.audience); setFcmDelivery(fcmLive.delivery);
+      setAnalyticsEvents(analyticsData.events);
+      setTotalAnalyticsCount(analyticsData.totalAnalyticsCount);
+      setAppSessions(analyticsData.appSessions);
+      setTotalSessionsCount(analyticsData.totalSessionsCount);
       if (traceRows) setWaterfallTraces(traceRows as WaterfallTraceRow[]);
     } catch (err) {
       console.error('Failed to load telemetry state:', err);
     } finally {
-      setIsRefreshing(false);
-      setIsLoading(false);
-      setIsSeasonLoading(false);
+      setIsRefreshing(false); setIsLoading(false); setIsSeasonLoading(false);
     }
   }, [seasonFilter]);
 
@@ -143,7 +143,6 @@ export default function TelemetryPage() {
   );
 
   const coverageMetrics = useMemo(() => computeCoverageMetrics(waterfalls), [waterfalls]);
-
   const filteredWaterfalls = useMemo(() => {
     return waterfalls.filter((wf: MatchWaterfall) => {
       const matchesSearch = !searchQuery || wf.title.toLowerCase().includes(searchQuery.toLowerCase()) || wf.matchId.includes(searchQuery);
@@ -154,7 +153,6 @@ export default function TelemetryPage() {
   const groupedWaterfalls = useMemo(() => groupWaterfallsByWeekAndCompetition(filteredWaterfalls), [filteredWaterfalls]);
 
   const unlinkedCount = coverageMetrics.unlinkedCount;
-
   const liveMatchesCount = useMemo(() => {
     if (!data?.events) return 0;
     const liveSet = new Set<string>();
@@ -272,8 +270,10 @@ export default function TelemetryPage() {
             {activeTab === 'notifications' && (
               <NotificationsPipelineView
                 notificationsPayload={notifications}
+                deliveryDays={fcmDelivery}
                 audiencePayload={audience}
                 clubNamesById={channelLookup.clubNamesById}
+                analyticsEvents={analyticsEvents}
               />
             )}
             {activeTab === 'analytics' && (

@@ -54,7 +54,7 @@ fun StandingsScreen(
     val isHybrid = currentComp?.isHybrid == true || currentComp?.isInternational == true || selectedCompetitionId in setOf("CL", "EL", "ECL", "UNL", "CNL", "WCQ_CONMEBOL")
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val isLandscape = maxHeight < 500.dp
+        val isLandscape = maxHeight < 480.dp && maxWidth >= 480.dp
         val isLarge = maxWidth >= 600.dp && !isLandscape
         val bottomLegendPadding = if (isLarge || isLandscape) 16.dp else 90.dp
         val horizontalPadding = if (maxWidth >= 840.dp) 32.dp else if (isLarge) 24.dp else 16.dp

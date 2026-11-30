@@ -80,7 +80,7 @@ fun AndroidFixturesPartnerBanner(
             Spacer(Modifier.height(6.dp))
 
             Text(
-                text = "GO 100% AD-FREE ACROSS ANDROID & WEB",
+                text = "GO 100% AD-FREE ON ANDROID",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Black,
                 color = MaterialTheme.colorScheme.onSurface,

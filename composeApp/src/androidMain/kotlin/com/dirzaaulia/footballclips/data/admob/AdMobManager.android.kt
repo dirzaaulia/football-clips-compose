@@ -62,7 +62,7 @@ actual class AdMobManager(
                     override fun onAdFailedToLoad(adError: LoadAdError) {
                         interstitialAd = null
                         interstitialCooldownUntilMs = System.currentTimeMillis() + interstitialRetryCooldown
-                        AdMobDiagnostics.recordInterstitialState("NO_FILL")
+                        AdMobDiagnostics.recordAdLoadFailure("interstitial", "highlight_open", interstitialId, adError.code, adError.message)
                         Log.e(TAG_INTERSTITIAL, formatAdError(adError, "INTERSTITIAL"))
                     }
                 },

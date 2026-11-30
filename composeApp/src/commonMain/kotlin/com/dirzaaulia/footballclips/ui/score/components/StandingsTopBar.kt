@@ -22,11 +22,14 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dirzaaulia.footballclips.data.model.remote.BigLeague
+import com.dirzaaulia.footballclips.ui.adaptive.LocalWindowSizeProfile
 import com.dirzaaulia.footballclips.ui.components.filter.LeagueDropdownSelector
 import com.dirzaaulia.footballclips.ui.components.filter.SeasonDropdownSelector
 import com.dirzaaulia.footballclips.ui.home.MyClubsActionButton
@@ -50,9 +53,10 @@ fun StandingsTopBar(
     Column(
         modifier = modifier.fillMaxWidth(),
     ) {
-        val statusBarInset = if (isLandscape) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val isLargeFont = LocalDensity.current.fontScale >= 1.3f
         TopAppBar(
-            modifier = if (isLarge) Modifier else Modifier.height(50.dp + statusBarInset),
+            modifier = if (isLarge || isLargeFont) Modifier else Modifier.height((if (isLandscape) 48.dp else 50.dp) + statusBarInset),
             title = {
                 StandingsTitleRow(
                     isLarge = isLarge,
@@ -102,15 +106,27 @@ private fun StandingsTitleRow(
     selectedSeason: Int,
     onSeasonSelected: (Int) -> Unit,
 ) {
+    val isCompactTitle = !isLarge && (
+        LocalDensity.current.fontScale >= 1.5f ||
+            LocalWindowSizeProfile.current.widthDp < 340.dp
+        )
+    val titleStyle = when {
+        isLarge -> MaterialTheme.typography.headlineLarge
+        isCompactTitle -> MaterialTheme.typography.titleMedium
+        else -> MaterialTheme.typography.titleLarge
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = "Standings",
-            style = if (isLarge) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleLarge,
+            style = titleStyle,
             fontWeight = FontWeight.Black,
             letterSpacing = if (isLarge) 1.sp else (-0.5).sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
         )
         SeasonDropdownSelector(
             selectedSeason = selectedSeason,

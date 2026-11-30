@@ -33,21 +33,26 @@ Applies strictly to **`composeApp` / `androidApp` (Android Native)** and **`web`
   - Stable list keys: Always pass stable keys to `items(..., key = { it.id })`.
   - Use `kotlinx.collections.immutable.ImmutableList` / `ImmutableSet` for stable collections.
   - Defensive edge-to-edge system insets (`statusBarsPadding()`, `navigationBarsPadding()`, `safeDrawing`).
-  - Adaptive layouts adapting to `WindowWidthSizeClass` (Compact, Medium, Expanded) and the Device Matrix.
-  - Minimum **48.dp** touch targets (`Modifier.minimumInteractiveComponentSize()`).
-  - Meaningful `contentDescription` on interactive icons; `null` only for decorative icons.
+  - Window-centric adaptive layouts following Google Android 17 (API 37 / 2026) 5 Width (`Compact <600`, `Medium 600–839`, `Expanded 840–1199`, `Large 1200–1599`, `ExtraLarge >=1600`) × 3 Height (`Compact <480`, `Medium 480–899`, `Expanded >=900`) breakpoints via `LocalWindowSizeProfile` (`WindowSizeProfile`).
+  - Material 3 Adaptive navigation rule: Left Navigation Rail for `Medium (>=600.dp)` and above OR true Landscape (`Compact Height <480.dp && width >= 480.dp`); Bottom Floating Pill for `Compact Portrait (<600.dp && height >= 480.dp)` and Narrow Mini Cover (`width < 480.dp`).
+  - Accessibility stress tolerance up to **`fontScale = 2.0f` (200%)**, dynamic resize state continuity (`rememberSaveable`), minimum **48.dp** touch targets (`Modifier.minimumInteractiveComponentSize()`), and meaningful `contentDescription` on interactive icons (`null` only for decorative icons).
 
-### Device Form Factor & Responsive Layout Matrix
-| Form Factor / Device Type | Window Width Class | Width (`dp`) | Aspect Ratio & Form Factor Characteristics | Layout Strategy | Highlights Grid Columns | Fixtures Grid Columns | Filter Bar, Navigation & Sheets |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Compact Phone** | `Compact` | `< 600 dp` | Standard Vertical (`0.5 <= AR < 0.75`) | Single-column vertical list | 1 column | 1 column (`StandardMatchCard`) | Bottom Floating Pill Nav + Compact 2-row filters + Modal Bottom Sheets |
-| **Wide Portrait Phone** (e.g. Plus/Ultra/Max) | `Medium` | `600 dp - 839 dp` | Wide Vertical (`0.65 <= AR < 0.85`) | Multi-column Grid | 2 columns (`GridCells.Adaptive(minSize = 240.dp)`) | 2 columns (`GridCells.Adaptive(minSize = 320.dp)`) | Bottom Floating Pill Nav + Full horizontal filter bar + Modal Side Sheets |
-| **Z Fold / Next-Gen Foldable (Cover Screen)** | `Compact` | `< 600 dp` | Tall / Wider Cover Screen (20:9 or 21:9) | Single-column list + Inset Padding | 1 column | 1 column | Bottom Floating Pill Nav + Compact 2-row filters + Modal Bottom Sheets |
-| **Z Fold 8 / Next-Gen Foldable (Unfolded Main Canvas)** | `Medium` / `Expanded` | `>= 600 dp` | Unique Canvas (8"+ Near-Square 10:9 / 1:1 or 4:3) | Adaptive Dynamic Grid (`minSize` scaled) | 2–3 columns (`Adaptive(minSize = 220.dp)`) | 2 columns (`Adaptive(minSize = 300.dp)`) | Bottom Pill / Navigation Rail + Single-row filter bar + Modal Side Sheets |
-| **Flip Phone (Outer Cover Screen)** | `Compact` | `< 600 dp` | Small Outer Widget Screen | Compact single-column | 1 column | 1 column | Compact Pill Nav |
-| **Flip Phone (Unfolded Main Screen)** | `Compact` / `Medium` | `360 dp - 640 dp` | Tall Vertical (`0.45 <= AR < 0.6`) | Adaptive (1 col if <600dp; 2 cols if >=600dp) | 1–2 columns | 1–2 columns | Standard Bottom Pill Nav + Responsive filter bar + Bottom or Side Sheets |
-| **Tablet / Desktop / Large Display** | `Expanded` | `>= 840 dp` | Wide Canvas / Desktop (`AR > 1.25` or Width >= 840) | Web/Desktop Grid + Navigation Rail | 3–4 columns (`Adaptive(minSize = 260.dp)`) | 2–3 columns (`Adaptive(minSize = 400.dp)`) | Side Navigation Rail + Web Filter Bar + Modal Side Sheets |
-| **Landscape Phone / Flex Mode** | `Compact` / `Medium` | Any (`maxHeight < 500dp`) | Landscape (`maxHeight < 500dp`) | Dual-pane / Landscape Grid + Rail | PitchScope Split-Deck Dual Pane | PitchScope Dual Pane Control Desk | Left Navigation Rail + Modal Side Sheets |
+### Official Google Android 17 (2026) Adaptive Window Matrix (12 Canonical Profiles)
+| Canonical Window Profile | Width × Height (`dp`) | Width Class | Height Class | Highlights Columns | Fixtures Columns | Navigation, Filters & Sheets |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Compact Phone (Standard)** | `360 × 800` | `Compact (<600)` | `Medium (480–899)` | 1 column | 1 column | Bottom Floating Pill + Compact 2-row filters + Modal Bottom Sheet |
+| **Flagship Tall Phone (Ultra/Pro XL)** | `412 × 915` | `Compact (<600)` | `Expanded (>=900)` | 1 column | 1 column | Bottom Floating Pill + Compact 2-row filters + Modal Bottom Sheet |
+| **Fold Cover Screen (21:9 Narrow)** | `344 × 882` | `Compact (<600)` | `Medium (480–899)` | 1 column | 1 column | Bottom Floating Pill + Inset Padding + Modal Bottom Sheet |
+| **Flip Outer Cover / Mini Widget** | `300 × 320` | `Compact (<600)` | `Compact (<480)` | 1 column | 1 column | Bottom Floating Pill (`width < 480dp` preserves full `300dp` content width) + Modal Bottom Sheet (`width < 600dp`) |
+| **Multi-Window 1/3 Split-Screen** | `320 × 700` | `Compact (<600)` | `Medium (480–899)` | 1 column | 1 column | Bottom Floating Pill + Scrollable filters + Modal Bottom Sheet |
+| **Phone Landscape / Flex Mode** | `844 × 390` | `Expanded (840–1199)` | `Compact (<480)` | 2 columns (Dual-pane) | 2 columns | Left Navigation Rail + Compact horizontal filters + Modal Side Sheet |
+| **Desktop Freeform Window (Small)** | `500 × 600` | `Compact (<600)` | `Medium (480–899)` | 1 column | 1 column | Bottom Floating Pill + Scrollable filters + Modal Bottom Sheet |
+| **Unfolded Foldable (Near-Square)** | `717 × 841` | `Medium (600–839)` | `Medium (480–899)` | 2 columns (`Adaptive(minSize = 220.dp)`) | 2 columns (`Adaptive(minSize = 300.dp)`) | Left Navigation Rail (`>=600dp`) + Single-row filter bar + Modal Side Sheet |
+| **Tablet Portrait (10–11")** | `768 × 1024` | `Medium (600–839)` | `Expanded (>=900)` | 2 columns | 2 columns | Left Navigation Rail (`>=600dp`) + Single-row filter bar + Modal Side Sheet |
+| **Tablet Landscape (10–11")** | `1024 × 768` | `Expanded (840–1199)` | `Medium (480–899)` | 3 columns (`Adaptive(minSize = 260.dp)`) | 2–3 columns (`Adaptive(minSize = 400.dp)`) | Left Navigation Rail + Web Filter Bar + Modal Side Sheet |
+| **Large Tablet / Laptop (`Large`)** | `1280 × 800` | `Large (1200–1599)` | `Medium (480–899)` | 3–4 columns | 3 columns | Left Navigation Rail + Web Filter Bar + Modal Side Sheet |
+| **External Monitor / Desktop (`Extra-Large`)** | `1600 × 900` | `ExtraLarge (>=1600)` | `Expanded (>=900)` | 4 columns (`maxWidth 1520.dp`) | 3 columns (`maxWidth 1520.dp`) | Left Navigation Rail + Centered `widthIn(max = 1520.dp)` + Modal Side Sheet |
+| **Accessibility & Tier 3 Resize Stress** | `360×800` & `320×700` @ `fontScale = 2.0f`; `Compact -> Large` resize | Dynamic | Dynamic | Reflows without truncation | Reflows without truncation | Zero clipped CTAs at `2.0f`, `rememberSaveable` state preserved across resize |
 
 ---
 

@@ -19,7 +19,7 @@ import org.koin.dsl.module
 
 actual val platformModule: Module = module {
     single { PreferenceManager(androidContext(), getOrNull(), getOrNull(), getOrNull()) }
-    single<BillingManager> { AndroidBillingManager(androidContext()) }
+    single<BillingManager> { AndroidBillingManager(androidContext(), getOrNull()) }
     single { AdMobManager(androidContext(), getOrNull()) }
     single { VoiceCommentaryManager(androidContext()) }
     single<NotificationTopicManager> { AndroidNotificationTopicManager() }

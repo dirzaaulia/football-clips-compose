@@ -54,8 +54,7 @@ internal fun WasmHeroBanner() {
                 .background(
                     Brush.horizontalGradient(
                         colors = listOf(
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                            MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.25f),
+                            iconTint.copy(alpha = 0.12f),
                             MaterialTheme.colorScheme.surface,
                         ),
                     ),
@@ -69,14 +68,15 @@ internal fun WasmHeroBanner() {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                        color = iconTint.copy(alpha = 0.15f),
                         shape = CircleShape,
+                        border = BorderStroke(1.dp, iconTint.copy(alpha = 0.4f)),
                     ) {
                         Text(
                             text = "KNOWLEDGE HUB",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Black,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = iconTint,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                             letterSpacing = 1.5.sp,
                         )

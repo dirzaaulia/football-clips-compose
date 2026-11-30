@@ -58,7 +58,6 @@ fun HomeScreen(
     val isMerchandiseEnabled by viewModel.isMerchandiseEnabled.collectAsState()
     val profile by viewModel.currentUserProfile.collectAsState(null)
     val customerInfo by viewModel.customerInfo.collectAsState(null)
-    val showExternalHighlights by viewModel.showExternalHighlights.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
@@ -99,7 +98,7 @@ fun HomeScreen(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val isLandscape = maxHeight < 500.dp
+        val isLandscape = maxHeight < 480.dp && maxWidth >= 480.dp
         val isGrid = maxWidth >= 600.dp && !isLandscape
         val isScrolled by remember {
             derivedStateOf {
@@ -175,7 +174,10 @@ fun HomeScreen(
                         }
                     },
                     onShowMyClubs = { showMyClubsSheet = true },
-                    onShowPaywall = { showPaywall = true },
+                    onShowPaywall = {
+                        viewModel.appAnalytics.trackPaywallView("home_topbar")
+                        showPaywall = true
+                    },
                     onShowFilter = { showFilterSheet = true },
                     isMerchandiseEnabled = isMerchandiseEnabled,
                     onNavigateToStore = onNavigateToStore,
@@ -196,7 +198,6 @@ fun HomeScreen(
                     gridItems = items,
                     featuredHighlight = items.firstOrNull(),
                     isAdsRemoved = isAdsRemoved,
-                    showExternalHighlights = showExternalHighlights,
                     selectedLeagueId = selectedLeagueId,
                     isLandscape = isLandscape,
                     isGrid = isGrid,
@@ -238,6 +239,8 @@ fun HomeScreen(
         val isFilterSheetVisible by viewModel.showFilterSheet.collectAsState()
         val isMyClubsSheetVisible by viewModel.showMyClubsSheet.collectAsState()
 
+        val offeringsError by viewModel.offeringsError.collectAsState()
+
         HomeScreenDialogs(
             showPaywall = showPaywall,
             showFilterSheet = showFilterSheet || isFilterSheetVisible,
@@ -246,10 +249,10 @@ fun HomeScreen(
             profile = profile,
             customerInfo = customerInfo,
             offerings = offerings,
+            offeringsError = offeringsError,
             isBillingLoading = isBillingLoading,
             filterState = filterState,
             isLoadingMore = (uiState as? HomeState.Success)?.isLoadingMore == true,
-            showExternalHighlights = showExternalHighlights,
             isDebugPremium = isDebugPremium,
             isForceNonPremium = isForceNonPremium,
             viewModel = viewModel,
@@ -260,11 +263,13 @@ fun HomeScreen(
         )
 
         if (showMyClubsSheet || isMyClubsSheetVisible) {
+            val competitions by viewModel.competitions.collectAsState()
             MyClubsBottomSheet(
                 selectedClubIds = favoriteClubs,
                 onToggleClub = { viewModel.toggleFavoriteClub(it) },
                 onDismissRequest = { showMyClubsSheet = false; viewModel.setMyClubsSheetVisible(false) },
                 clubs = supportedClubs,
+                competitions = competitions,
             )
         }
 
@@ -279,6 +284,7 @@ fun HomeScreen(
                 onNavigateToSettings = onNavigateToSettings,
                 onNavigateToStore = onNavigateToStore,
                 onShowPaywall = {
+                    viewModel.appAnalytics.trackPaywallView("quick_hub")
                     showHubSheet = false
                     showPaywall = true
                 },

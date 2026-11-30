@@ -15,10 +15,8 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -113,7 +111,7 @@ private fun AccountAvatarAndDetails(
             val subtitle = if (profile != null) {
                 if (isPremium) "PRO Subscriber" else "Free Account"
             } else {
-                "Sign in to sync your favorite clubs"
+                "Sign in to sync your Pro entitlement"
             }
             Text(
                 text = subtitle,
@@ -141,15 +139,18 @@ private fun AccountActionButton(
             )
         }
     } else {
-        FilledTonalButton(
+        Surface(
             onClick = onSignIn,
-            shape = RoundedCornerShape(12.dp),
-            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
         ) {
             Text(
                 text = "Sign In",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             )
         }
     }

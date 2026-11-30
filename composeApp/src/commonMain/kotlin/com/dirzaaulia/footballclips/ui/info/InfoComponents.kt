@@ -23,12 +23,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,23 +53,22 @@ internal fun ExpressiveSupportCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val accentTint = MaterialTheme.colorScheme.secondary
+    val accentTint = MaterialTheme.colorScheme.primary
 
     Surface(
         onClick = onClick,
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                color = accentTint.copy(alpha = 0.2f),
+                color = accentTint.copy(alpha = 0.15f),
                 shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, accentTint.copy(alpha = 0.4f)),
                 modifier = Modifier.size(36.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -123,18 +122,18 @@ fun CollapsibleInfoCard(
     val rotation by animateFloatAsState(if (expanded) 180f else 0f)
     val iconTint = MaterialTheme.colorScheme.primary
 
-    OutlinedCard(
+    Card(
         onClick = { expanded = !expanded },
         modifier = modifier
             .fillMaxWidth()
             .animateContentSize(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.outlinedCardColors(
+        colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
         border = BorderStroke(
-            width = if (expanded) 1.5.dp else 1.dp,
-            color = if (expanded) iconTint.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+            width = 1.dp,
+            color = if (expanded) iconTint.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
         )
     ) {
         Column(
@@ -152,9 +151,8 @@ fun CollapsibleInfoCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     Surface(
-                        color = iconTint.copy(alpha = 0.2f),
+                        color = iconTint.copy(alpha = 0.15f),
                         shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, iconTint.copy(alpha = 0.4f)),
                         modifier = Modifier.size(40.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {

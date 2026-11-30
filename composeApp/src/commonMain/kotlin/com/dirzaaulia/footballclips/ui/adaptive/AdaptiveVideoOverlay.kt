@@ -17,8 +17,8 @@ import com.dirzaaulia.footballclips.ui.components.player.VideoPlayerSheet
 import com.dirzaaulia.footballclips.ui.home.HomeState
 import com.dirzaaulia.footballclips.ui.home.HomeViewModel
 import com.dirzaaulia.footballclips.ui.home.selectVideo
+import com.dirzaaulia.footballclips.ui.score.FixturesViewModel
 import com.dirzaaulia.footballclips.ui.score.ScoreState
-import com.dirzaaulia.footballclips.ui.score.ScoreViewModel
 import com.dirzaaulia.footballclips.util.extractVideoId
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -26,13 +26,13 @@ import com.dirzaaulia.footballclips.util.extractVideoId
 internal fun BoxScope.AdaptiveVideoOverlay(
     videoState: MobileVideoPlayerState,
     homeViewModel: HomeViewModel,
-    scoreViewModel: ScoreViewModel,
+    fixturesViewModel: FixturesViewModel,
     isLandscape: Boolean,
     bottomPadding: Dp,
 ) {
     if (!videoState.showVideoPlayer || videoState.selectedItem == null) return
 
-    val isSpoilerFreeMode by scoreViewModel.isSpoilerFreeMode.collectAsState()
+    val isSpoilerFreeMode by fixturesViewModel.isSpoilerFreeMode.collectAsState()
     val isMerchandiseEnabled by homeViewModel.isMerchandiseEnabled.collectAsState()
 
     if (videoState.isMinimized && videoState.selectedVideoHtml != null) {
@@ -60,26 +60,20 @@ internal fun BoxScope.AdaptiveVideoOverlay(
 
         val relatedItems = remember(selectedItem) {
             if (selectedItem == null) return@remember emptyList()
-            val leagueName = when (selectedItem) {
-                is HighlightUiItem.OracleMatch -> selectedItem.match.competitionName
-                is HighlightUiItem.Highlight -> selectedItem.highlight.leagueName
-                else -> ""
-            }
+            val leagueName = (selectedItem as? HighlightUiItem.OracleMatch)?.match?.competitionName.orEmpty()
             val h = (homeViewModel.uiState.value as? HomeState.Success)?.items ?: emptyList()
-            val s = (scoreViewModel.uiState.value as? ScoreState.Success)?.matches ?: emptyList()
+            val s = (fixturesViewModel.uiState.value as? ScoreState.Success)?.matches ?: emptyList()
             val allItems: List<HighlightUiItem> = h + s
             allItems.distinctBy {
                 when (it) {
                     is HighlightUiItem.OracleMatch -> it.match.id.toString()
-                    is HighlightUiItem.Highlight -> it.highlight.title
                     is HighlightUiItem.BannerAd -> it.hashCode().toString()
                 }
             }.filter {
                 it != selectedItem &&
-                    (it is HighlightUiItem.OracleMatch && it.match.competitionName == leagueName ||
-                        it is HighlightUiItem.Highlight && it.highlight.leagueName == leagueName) &&
-                    (it is HighlightUiItem.OracleMatch && it.match.highlightVideoId != null ||
-                        it is HighlightUiItem.Highlight && it.highlight.embedHtml.isNotEmpty())
+                    it is HighlightUiItem.OracleMatch &&
+                    it.match.competitionName == leagueName &&
+                    it.match.highlightVideoId != null
             }.take(10)
         }
 

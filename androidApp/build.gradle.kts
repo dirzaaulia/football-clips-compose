@@ -75,6 +75,7 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
 
         versionCode = buildNumber
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionName = when (targetTrack.lowercase()) {
             "production", "prod" -> "$major.$minor.$patch ($buildNumber)"
             "beta" -> "$major.$minor.$patch-beta.$buildNumber"
@@ -196,6 +197,13 @@ dependencies {
 
     debugImplementation(libs.chucker.library)
     debugImplementation(libs.compose.ui.tooling)
+    debugImplementation(libs.compose.ui.test.manifest)
     implementation(libs.compose.ui.tooling.preview)
     releaseImplementation(libs.chucker.library.no.op)
+
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.androidx.uiautomator)
+    androidTestImplementation(libs.compose.ui.test.junit4)
 }

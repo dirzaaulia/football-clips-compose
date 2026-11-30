@@ -5,6 +5,7 @@ import android.os.Build
 import com.dirzaaulia.footballclips.data.constants.DatabaseConstants
 import com.dirzaaulia.footballclips.util.getBuildConfigString
 import com.dirzaaulia.footballclips.util.getBuildConfigLong
+import com.dirzaaulia.footballclips.util.isProductionBuild
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -74,6 +75,7 @@ object AppCrashReporter {
         throwable: Throwable,
         isFatal: Boolean
     ) {
+        if (!isProductionBuild) return
         val sw = StringWriter()
         val pw = PrintWriter(sw)
         throwable.printStackTrace(pw)
