@@ -1,5 +1,8 @@
 package com.dirzaaulia.footballclips
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -41,6 +44,17 @@ class FootballClipsSmokeE2ETest {
         if (composeRule.onAllNodesWithText("Standings").fetchSemanticsNodes().isNotEmpty()) {
             composeRule.onNodeWithText("Standings").performClick()
             composeRule.waitForIdle()
+        }
+
+        if (composeRule.onAllNodesWithText("Shorts").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithText("Shorts").performClick()
+            composeRule.waitForIdle()
+        }
+
+        // Enforce zero circular spinners and zero raw Unicode emojis in live UI.
+        composeRule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertCountEquals(0)
+        listOf("\u26BD", "\uD83D\uDFE5", "\uD83D\uDFE8", "\uD83D\uDD04").forEach { emoji ->
+            composeRule.onAllNodesWithText(emoji, substring = true).assertCountEquals(0)
         }
 
         // Open Settings and verify Paywall opens cleanly if Settings tab/button is present.

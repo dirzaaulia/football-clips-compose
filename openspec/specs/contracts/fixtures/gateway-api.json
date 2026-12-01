@@ -1,0 +1,41 @@
+{
+  "analytics_event": {
+    "event_name": "highlight_play",
+    "user_id": "usr_sample_01",
+    "device_id": "dev_sample_01",
+    "platform": "android"
+  },
+  "app_crash": {
+    "device_id": "dev_sample_01",
+    "app_version": "3.0.1",
+    "version_code": 89832570,
+    "platform": "android",
+    "error_type": "IllegalStateException",
+    "error_message": "Simulated contract check crash",
+    "stack_trace": "at MainActivity.onCreate(MainActivity.kt:1)",
+    "device_model": "Pixel 9 Pro",
+    "os_version": "17"
+  },
+  "club_follow": {
+    "device_id": "dev_sample_01",
+    "club_id": 359,
+    "platform": "web",
+    "app_version": "web-2026"
+  },
+  "highlight_report": {
+    "match_id": 401841330,
+    "home_team_name": "Arsenal",
+    "away_team_name": "Chelsea",
+    "competition_name": "Premier League",
+    "reported_video_id": "dQw4w9WgXcQ",
+    "reason": "REGION_BLOCKED",
+    "note": "Blocked in Indonesia",
+    "device_id": "dev_sample_01"
+  },
+  "entitlement_status": {
+    "user_id": "usr_sample_01",
+    "email": "fan@example.com",
+    "is_premium": true,
+    "checked_at": "2026-11-28T18:35:00Z"
+  }
+}

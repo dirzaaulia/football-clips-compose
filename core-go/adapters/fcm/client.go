@@ -12,7 +12,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/dirzaaulia/footballclips/core-go/domain"
 	"github.com/dirzaaulia/footballclips/core-go/ports"
 )
 
@@ -171,88 +170,4 @@ func (c *Client) claimDedupKey(key string) bool {
 	}
 	c.sentKeys[key] = now.Add(24 * time.Hour)
 	return true
-}
-
-// NotifyMatchEvent broadcasts kickoff, goal score updates, and fulltime notifications.
-func (c *Client) NotifyMatchEvent(ctx context.Context, match domain.Match, eventType string, homeClubID, awayClubID int) error {
-	hScore, aScore := scoreInt(match.HomeScore), scoreInt(match.AwayScore)
-	dedupKey := fmt.Sprintf("%s:%d:%s:%d-%d", eventType, match.ID, match.Status, hScore, aScore)
-	if !c.claimDedupKey(dedupKey) {
-		return nil
-	}
-
-	title := fmt.Sprintf("%s vs %s", match.HomeTeamName, match.AwayTeamName)
-	body := buildMatchEventBody(eventType, match.Status, hScore, aScore)
-	data := map[string]string{
-		"match_id":   fmt.Sprintf("%d", match.ID),
-		"event_type": eventType,
-		"utc_date":   match.UTCDate.Format(time.RFC3339),
-		"status":     match.Status,
-		"home_team":  match.HomeTeamName,
-		"away_team":  match.AwayTeamName,
-		"home_id":    fmt.Sprintf("%d", homeClubID),
-		"away_id":    fmt.Sprintf("%d", awayClubID),
-		"score":      fmt.Sprintf("%d - %d", hScore, aScore),
-	}
-	for _, topic := range buildMatchTopics(match.ID, homeClubID, awayClubID) {
-		_ = c.SendTopic(ctx, topic, title, body, data)
-	}
-	return nil
-}
-
-// NotifyHighlightLinked broadcasts when an official highlight video is linked.
-func (c *Client) NotifyHighlightLinked(ctx context.Context, match domain.Match, videoID, title string, homeClubID, awayClubID int) error {
-	dedupKey := fmt.Sprintf("hl:%d:%s", match.ID, videoID)
-	if !c.claimDedupKey(dedupKey) {
-		return nil
-	}
-
-	notifTitle := fmt.Sprintf("Official Highlights: %s vs %s", match.HomeTeamName, match.AwayTeamName)
-	body := fmt.Sprintf("Highlights ready: %s", title)
-	data := map[string]string{
-		"match_id":         fmt.Sprintf("%d", match.ID),
-		"event_type":       "highlight",
-		"video_id":         videoID,
-		"youtube_video_id": videoID,
-		"utc_date":         match.UTCDate.Format(time.RFC3339),
-		"home_team":        match.HomeTeamName,
-		"away_team":        match.AwayTeamName,
-		"home_id":          fmt.Sprintf("%d", homeClubID),
-		"away_id":          fmt.Sprintf("%d", awayClubID),
-	}
-	for _, topic := range buildMatchTopics(match.ID, homeClubID, awayClubID) {
-		_ = c.SendTopic(ctx, topic, notifTitle, body, data)
-	}
-	return nil
-}
-
-func scoreInt(v *int) int {
-	if v == nil {
-		return 0
-	}
-	return *v
-}
-
-func buildMatchEventBody(eventType, status string, hScore, aScore int) string {
-	switch eventType {
-	case "kickoff":
-		return "Kickoff! The match is underway."
-	case "score":
-		return fmt.Sprintf("Score update: %d - %d", hScore, aScore)
-	case "fulltime":
-		return fmt.Sprintf("Full Time: %d - %d", hScore, aScore)
-	default:
-		return fmt.Sprintf("Match update: %s", status)
-	}
-}
-
-func buildMatchTopics(matchID int64, homeClubID, awayClubID int) []string {
-	var topics []string
-	if homeClubID > 0 {
-		topics = append(topics, fmt.Sprintf("club_%d", homeClubID))
-	}
-	if awayClubID > 0 {
-		topics = append(topics, fmt.Sprintf("club_%d", awayClubID))
-	}
-	return append(topics, fmt.Sprintf("match_%d", matchID))
 }

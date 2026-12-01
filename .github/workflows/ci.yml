@@ -1,121 +1,133 @@
-name: FootballClips Full-Stack CI
+name: FootballClips Industry-Grade CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      target:
-        description: "Select component to build / test / deploy:"
-        required: true
-        default: "all"
-        type: choice
-        options:
-          - "all"
-          - "backend-go"
-          - "web-suite"
-          - "android-kmp"
-          - "deploy-telemetry"
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  backend-go:
-    name: Golang Core Micro-Daemon Suite
+  eng-gate:
+    name: L0 Engineering Gate & OpenSpec
     runs-on: ubuntu-latest
-    if: |
-      github.event_name != 'workflow_dispatch' ||
-      inputs.target == 'all' ||
-      inputs.target == 'backend-go'
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache-dependency-path: core-go/go.sum
+      - name: Run eng-gate policy checks (SARIF)
+        working-directory: core-go
+        run: |
+          go run ./cmd/eng-gate sync-agents --check --root ..
+          go run ./cmd/eng-gate verify-openspec --root ..
+          go run ./cmd/eng-gate check --root .. --format sarif > ../eng-gate.sarif
+      - name: Upload eng-gate SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: eng-gate.sarif
+
+  backend-go:
+    name: L1-L2 Golang & PostgreSQL 16 Suite
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: footballclips_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d footballclips_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
     defaults:
       run:
         working-directory: core-go
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Go
-        uses: actions/setup-go@v5
+      - uses: actions/setup-go@v5
         with:
-          go-version: "1.22"
+          go-version: "1.23"
           cache-dependency-path: core-go/go.sum
-      - name: Run Core-Go Unit & Parity Tests
-        run: go test -v ./...
+      - name: Go vet and race-enabled unit/contract/replay tests
+        run: |
+          go vet ./...
+          go test -race -count=1 -coverprofile=coverage.out ./...
+      - name: GolangCI-Lint
+        uses: golangci/golangci-lint-action@v7
+        with:
+          version: v2.1.6
+          working-directory: core-go
+      - name: PostgreSQL 16 L2 integration tests (RLS + archive immutability)
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/footballclips_test?sslmode=disable
+        run: go test -v -tags=integration ./adapters/postgres/...
 
   web-suite:
-    name: Next.js 16 Web Suite & Build
+    name: L1-L4 Next.js Web Lint, Unit, Build, Budget, E2E & A11y
     runs-on: ubuntu-latest
-    if: |
-      github.event_name != 'workflow_dispatch' ||
-      inputs.target == 'all' ||
-      inputs.target == 'web-suite' ||
-      inputs.target == 'deploy-telemetry'
     defaults:
       run:
         working-directory: web
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Node.js 20
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: "20"
           cache: "npm"
           cache-dependency-path: web/package-lock.json
       - name: Install dependencies
         run: npm ci
-      - name: Run Web Vitest Suite
-        run: npm run test
-      - name: Verify Web Next.js Build
-        run: npm run build
-
-  deploy-telemetry:
-    name: Deploy Web / Telemetry to Firebase Hosting
-    needs: [web-suite]
-    runs-on: ubuntu-latest
-    if: |
-      github.event_name == 'workflow_dispatch' &&
-      (inputs.target == 'deploy-telemetry' || inputs.target == 'all')
-    defaults:
-      run:
-        working-directory: web
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: "npm"
-          cache-dependency-path: web/package-lock.json
-      - name: Install dependencies
-        run: npm ci
-      - name: Build Web Export
-        run: npm run build
-      - name: Deploy to Firebase Hosting
-        uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_HIGHLIGHTDATA }}
-          projectId: highlightdata
-          channelId: live
-        continue-on-error: true
+      - name: Lint, TypeCheck, Vitest & Build
+        run: |
+          npm run lint -- --max-warnings=0
+          npx tsc --noEmit --incremental false
+          npm run test
+          npm run build
+          npm run budget
+      - name: Run L4 Playwright + Axe Accessibility Smoke
+        run: |
+          npm install --no-save @playwright/test@1.51.1 @axe-core/playwright@4.10.2
+          npx playwright install --with-deps chromium
+          npx playwright test --project=chromium-desktop
+      - name: Run L4 Lighthouse CI Budgets
+        run: npx --yes @lhci/cli@0.14.0 autorun --config=./lighthouserc.json
 
   android-kmp:
-    name: Kotlin Multiplatform Compilation Check
+    name: L0-L4 Android/KMP Lint, Kover Coverage & Release Preflight
     runs-on: ubuntu-latest
-    if: |
-      github.event_name != 'workflow_dispatch' ||
-      inputs.target == 'all' ||
-      inputs.target == 'android-kmp'
     steps:
       - uses: actions/checkout@v4
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: "temurin"
           java-version: "21"
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
-      - name: Verify Android & Compose Multiplatform Compilation
-        run: ./gradlew :composeApp:compileAndroidMain --no-daemon
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run Gradle Quality, Unit, Semantics, Coverage & Release Preflight
+        run: >
+          ./gradlew checkLineBudget spotlessCheck detekt
+          :composeApp:testAndroidHostTest :androidApp:testDebugUnitTest
+          :composeApp:koverXmlReport :androidApp:compileReleaseKotlin
+          :androidApp:compileDebugAndroidTestKotlin --no-daemon
+      - name: Upload Kover XML Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kover-coverage-xml
+          path: composeApp/build/reports/kover/report.xml

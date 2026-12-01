@@ -1,0 +1,26 @@
+{
+  "id": 401841330,
+  "competition_id": "PL",
+  "competition_name": "Premier League",
+  "utc_date": "2026-11-28T15:00:00Z",
+  "status": "FINISHED",
+  "matchday": 13,
+  "home_team_id": 359,
+  "home_team": "Arsenal",
+  "home_team_name": "Arsenal",
+  "home_team_crest": "https://a.espncdn.com/i/teamlogos/soccer/500/359.png",
+  "away_team_id": 363,
+  "away_team": "Chelsea",
+  "away_team_name": "Chelsea",
+  "away_team_crest": "https://a.espncdn.com/i/teamlogos/soccer/500/363.png",
+  "home_score": 2,
+  "away_score": 1,
+  "highlight_video_id": "dQw4w9WgXcQ",
+  "youtube_region_info": {
+    "allowed": ["US", "GB", "ID"],
+    "blocked": []
+  },
+  "season": 2026,
+  "display_clock": "FT",
+  "updated_at": "2026-11-28T17:15:00Z"
+}

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.ReportDrawn
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.animation.doOnEnd
@@ -110,6 +111,7 @@ class MainActivity : ComponentActivity() {
                 initialMatchId = deepLinkMatchId,
                 onMatchConsumed = { deepLinkMatchId = null },
             )
+            ReportDrawn()
         }
     }
 

@@ -1,4 +1,14 @@
 pluginManagement {
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "com.diffplug.spotless") {
+                useModule("com.diffplug.spotless:spotless-plugin-gradle:8.10.4")
+            }
+            if (requested.id.id == "io.gitlab.arturbosch.detekt") {
+                useModule("io.gitlab.arturbosch.detekt:detekt-gradle-plugin:1.23.8")
+            }
+        }
+    }
     repositories {
         google {
             content {

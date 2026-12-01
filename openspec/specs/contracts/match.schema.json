@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Match",
+  "type": "object",
+  "required": ["id", "competition_id", "competition_name", "utc_date", "status", "home_team_name", "away_team_name", "season"],
+  "properties": {
+    "id": { "type": "integer" },
+    "competition_id": { "type": "string" },
+    "competition_name": { "type": "string" },
+    "utc_date": { "type": "string", "format": "date-time" },
+    "status": { "type": "string", "enum": ["TIMED", "SCHEDULED", "IN_PLAY", "PAUSED", "LIVE", "FINISHED", "POSTPONED", "CANCELLED", "AWARDED"] },
+    "matchday": { "type": ["integer", "null"] },
+    "home_team_id": { "type": ["integer", "null"] },
+    "home_team_name": { "type": "string" },
+    "home_team_crest": { "type": ["string", "null"] },
+    "away_team_id": { "type": ["integer", "null"] },
+    "away_team_name": { "type": "string" },
+    "away_team_crest": { "type": ["string", "null"] },
+    "home_score": { "type": ["integer", "null"] },
+    "away_score": { "type": ["integer", "null"] },
+    "highlight_video_id": { "type": ["string", "null"] },
+    "backup_highlight_video_id": { "type": ["string", "null"] },
+    "youtube_region_info": { "type": ["object", "null"] },
+    "backup_youtube_region_info": { "type": ["object", "null"] },
+    "season": { "type": "integer" },
+    "display_clock": { "type": ["string", "null"] },
+    "updated_at": { "type": "string", "format": "date-time" }
+  }
+}

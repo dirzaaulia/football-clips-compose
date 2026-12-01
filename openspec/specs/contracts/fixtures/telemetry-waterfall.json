@@ -1,0 +1,27 @@
+{
+  "match_id": 401841330,
+  "home_team": "Arsenal",
+  "away_team": "Chelsea",
+  "score": "2 - 1",
+  "competition": "PL",
+  "utc_date": "2026-11-28T15:00:00Z",
+  "started_at": "2026-11-28T17:05:00Z",
+  "duration_ms": 842,
+  "channels_searched": ["@arsenal", "@chelseafc", "@NBCSports"],
+  "candidates": [
+    {
+      "video_id": "dQw4w9WgXcQ",
+      "title": "Arsenal 2-1 Chelsea | Premier League Highlights",
+      "channel_handle": "@arsenal",
+      "duration_seconds": 195,
+      "is_embeddable": true,
+      "tier": 1,
+      "watchability_pct": 100.0,
+      "source": "RSS"
+    }
+  ],
+  "outcome": "LINKED",
+  "linked_video_id": "dQw4w9WgXcQ",
+  "global_watchability_pct": 100.0,
+  "quota_used": 1
+}

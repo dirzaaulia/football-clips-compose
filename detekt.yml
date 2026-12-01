@@ -1,0 +1,31 @@
+build:
+  maxIssues: 0
+
+style:
+  WildcardImport:
+    active: true
+  UnusedImports:
+    active: true
+  MaxLineLength:
+    active: false
+
+complexity:
+  LongMethod:
+    active: true
+    threshold: 45
+  LongParameterList:
+    active: true
+    functionThreshold: 12
+    constructorThreshold: 10
+  TooManyFunctions:
+    active: true
+    thresholdInFiles: 20
+    thresholdInClasses: 20
+
+naming:
+  FunctionNaming:
+    active: true
+    ignoreAnnotated:
+      - "Composable"
+      - "Preview"
+      - "Test"

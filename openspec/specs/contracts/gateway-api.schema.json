@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GatewayAPI",
+  "type": "object",
+  "required": ["analytics_event", "app_crash", "club_follow", "highlight_report", "entitlement_status"],
+  "properties": {
+    "analytics_event": {
+      "type": "object",
+      "required": ["event_name", "platform"]
+    },
+    "app_crash": {
+      "type": "object",
+      "required": ["app_version", "version_code", "platform", "error_type", "error_message", "stack_trace", "device_model", "os_version"]
+    },
+    "club_follow": {
+      "type": "object",
+      "required": ["device_id", "club_id", "platform"]
+    },
+    "highlight_report": {
+      "type": "object",
+      "required": ["match_id", "reported_video_id", "reason"]
+    },
+    "entitlement_status": {
+      "type": "object",
+      "required": ["user_id", "is_premium", "checked_at"]
+    }
+  }
+}

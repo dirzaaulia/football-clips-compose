@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.roborazzi)
+    alias(libs.plugins.kover)
 }
 
 val localProperties = Properties().apply {

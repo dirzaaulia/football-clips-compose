@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "budget": "node scripts/check-bundle-budget.mjs",
     "postbuild": "node -e \"const fs=require('fs'),path=require('path'); const src = fs.existsSync('out/telemetry.html') ? 'out/telemetry.html' : (fs.existsSync('web/out/telemetry.html') ? 'web/out/telemetry.html' : null); if(src){ const destDir = path.join(path.dirname(src), 'telemetry'); fs.mkdirSync(destDir, {recursive:true}); fs.copyFileSync(src, path.join(destDir, 'index.html')); }\"",
     "deploy": "next build && firebase deploy --only hosting"
   },

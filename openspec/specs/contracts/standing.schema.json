@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "StandingEntry",
+  "type": "object",
+  "required": ["id", "competition_code", "position", "team_id", "team_name", "played_games", "points", "season"],
+  "properties": {
+    "id": { "type": "string" },
+    "competition_code": { "type": "string" },
+    "position": { "type": "integer", "minimum": 1 },
+    "team_id": { "type": "integer" },
+    "team_name": { "type": "string" },
+    "team_short_name": { "type": ["string", "null"] },
+    "crest_url": { "type": ["string", "null"] },
+    "played_games": { "type": "integer", "minimum": 0 },
+    "won": { "type": "integer", "minimum": 0 },
+    "draw": { "type": "integer", "minimum": 0 },
+    "lost": { "type": "integer", "minimum": 0 },
+    "points": { "type": "integer", "minimum": 0 },
+    "goals_for": { "type": "integer", "minimum": 0 },
+    "goals_against": { "type": "integer", "minimum": 0 },
+    "goal_difference": { "type": "integer" },
+    "season": { "type": "integer" },
+    "form": { "type": ["string", "null"] },
+    "updated_at": { "type": "string", "format": "date-time" }
+  }
+}

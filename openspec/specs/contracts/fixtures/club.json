@@ -1,0 +1,16 @@
+{
+  "id": "pl_arsenal_359",
+  "team_id": 359,
+  "name": "Arsenal",
+  "short_name": "Arsenal",
+  "competition_code": "PL",
+  "competition_codes": ["PL", "CL", "FAC"],
+  "competition_name": "Premier League",
+  "crest_url": "https://a.espncdn.com/i/teamlogos/soccer/500/359.png",
+  "youtube_handle": "@arsenal",
+  "youtube_channel_id": "UCpryVRk_VDudG8SHXgWcG0w",
+  "channel_tier": 1,
+  "backup_channel_handle": "@NBCSports",
+  "aliases": ["Arsenal FC", "Gunners"],
+  "is_active": true
+}

@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics)
     alias(libs.plugins.triplet.play)
+    alias(libs.plugins.kover)
 }
 
 val localProperties = Properties().apply {
@@ -203,6 +204,7 @@ kotlin {
 
 dependencies {
     implementation(project(":composeApp"))
+    implementation(libs.androidx.profileinstaller)
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen)
@@ -225,11 +227,13 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     releaseImplementation(libs.chucker.library.no.op)
 
+    testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.uiautomator)
     androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
 }
 
 abstract class RequireReleaseKeystoreAction @javax.inject.Inject constructor() : Action<Task> {

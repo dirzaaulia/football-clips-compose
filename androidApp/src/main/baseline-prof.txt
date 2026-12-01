@@ -1,0 +1,11 @@
+Lcom/dirzaaulia/footballclips/Application;->onCreate()V
+Lcom/dirzaaulia/footballclips/MainActivity;->onCreate(Landroid/os/Bundle;)V
+Lcom/dirzaaulia/footballclips/ui/adaptive/AppKt;->App(Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+Lcom/dirzaaulia/footballclips/ui/home/HomeViewModel;-><init>**
+Lcom/dirzaaulia/footballclips/ui/score/FixturesViewModel;-><init>**
+Lcom/dirzaaulia/footballclips/ui/score/StandingsViewModel;-><init>**
+Lcom/dirzaaulia/footballclips/ui/shorts/ShortsViewModel;-><init>**
+Lcom/dirzaaulia/footballclips/data/repository/OracleVmRepositoryImpl;->getMatches**
+Lio/ktor/client/HttpClient;->**
+Lio/insert/koin/core/Koin;->**
+Lcoil3/ImageLoader;->**

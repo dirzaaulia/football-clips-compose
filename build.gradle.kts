@@ -14,11 +14,34 @@ plugins {
     alias(libs.plugins.firebase.crashlytics) apply false
     alias(libs.plugins.triplet.play) apply false
     alias(libs.plugins.roborazzi) apply false
+    alias(libs.plugins.kover) apply false
+    alias(libs.plugins.spotless) apply false
+    alias(libs.plugins.detekt) apply false
 }
 
 subprojects {
     tasks.withType<KotlinCompilationTask<*>>().configureEach {
         compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+    if (!gradle.startParameter.isOffline) {
+        apply(plugin = "com.diffplug.spotless")
+        apply(plugin = "io.gitlab.arturbosch.detekt")
+        extensions.configure<com.diffplug.gradle.spotless.SpotlessExtension>("spotless") {
+            kotlin {
+                target("src/**/*.kt")
+                ktlint("1.5.0").editorConfigOverride(
+                    mapOf(
+                        "ktlint_standard_function-naming" to "disabled",
+                        "ktlint_standard_no-wildcard-imports" to "enabled",
+                    ),
+                )
+            }
+        }
+        extensions.configure<io.gitlab.arturbosch.detekt.extensions.DetektExtension>("detekt") {
+            config.setFrom(rootProject.files("detekt.yml"))
+            buildUponDefaultConfig = true
+            parallel = true
+        }
     }
 }
 

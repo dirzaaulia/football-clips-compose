@@ -1,0 +1,21 @@
+{
+  "id": "PL_2026_359",
+  "competition_code": "PL",
+  "competition_name": "Premier League",
+  "position": 1,
+  "team_id": 359,
+  "team_name": "Arsenal",
+  "team_short_name": "ARS",
+  "crest_url": "https://a.espncdn.com/i/teamlogos/soccer/500/359.png",
+  "played_games": 13,
+  "won": 10,
+  "draw": 2,
+  "lost": 1,
+  "points": 32,
+  "goals_for": 29,
+  "goals_against": 10,
+  "goal_difference": 19,
+  "season": 2026,
+  "form": "WWDWW",
+  "updated_at": "2026-11-28T18:30:00Z"
+}
