@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "name": "zero-cost-enterprise-engineering-blueprint",
+  "cost_tier": "usd-0",
+  "entry_documents": {
+    "constitution": "blueprint/core/constitution.yaml",
+    "policy": "policy.yaml",
+    "agents_rules": "AGENTS.md",
+    "openspec_project": "openspec/project.yaml",
+    "openspec_config": "openspec/config.yaml",
+    "aria_standard": "blueprint/aria/ARIA_ENGINEERING_STANDARD.md",
+    "aria_skill": "blueprint/aria/SKILL.md"
+  },
+  "policy_engine": {
+    "binary_package": "core-go/cmd/eng-gate",
+    "commands": {
+      "check_text": "cd core-go && go run ./cmd/eng-gate check --root ..",
+      "check_sarif": "cd core-go && go run ./cmd/eng-gate check --format sarif --root ..",
+      "sync_agents": "cd core-go && go run ./cmd/eng-gate sync-agents --root ..",
+      "verify_openspec": "cd core-go && go run ./cmd/eng-gate verify-openspec --root .."
+    }
+  },
+  "starter_pack": {
+    "posix_bootstrap": "blueprint/starter-pack/init-blueprint.sh",
+    "windows_bootstrap": "blueprint/starter-pack/init-blueprint.ps1",
+    "templates_dir": "blueprint/starter-pack/templates"
+  },
+  "agent_mirrors": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".cursorrules",
+    ".github/copilot-instructions.md"
+  ],
+  "verification_gates": {
+    "L0_policy": "cd core-go && go run ./cmd/eng-gate check --root ..",
+    "L1_openspec": "cd core-go && go run ./cmd/eng-gate verify-openspec --root ..",
+    "L2_backend": "cd core-go && go vet ./... && go test -race -count=1 ./... && go build ./...",
+    "L3_web": "cd web && npm run lint -- --max-warnings=0 && npx tsc --noEmit --incremental false && npm run test",
+    "L3_android": "./gradlew :composeApp:testAndroidHostTest :androidApp:testDebugUnitTest :composeApp:koverXmlReport checkLineBudget",
+    "L4_web_budget": "cd web && npm run build && npm run budget"
+  }
+}

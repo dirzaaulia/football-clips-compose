@@ -197,19 +197,19 @@ Match fixtures, live scores, and verified video highlights are synchronized auto
 
 ---
 
-## 🛡️ Multi-Tier Android Backward Compatibility & Active Version Telemetry
+## 🛡️ Multi-Tier Endpoint Compatibility & Active Version Telemetry
 
-As of October 2026, because users update at different paces across Google Play, the system strictly mandates **100% backward compatibility** across all 3 historical endpoint tiers:
+All clients are unified on self-hosted **PostgreSQL 16 + PostgREST + Go API Gateway** on Oracle VM:
 
 | Tier | Target URL | Underlying Datastore | Status & Guardrails |
 | :--- | :--- | :--- | :--- |
-| **Legacy (Pre-migration)** | `https://eiomktvavndorazreyba.supabase.co` | Supabase Cloud | Synchronized with latest highlights to ensure un-upgraded devices view fresh matches |
 | **Transitional (v3.0.0)** | `https://fc-edge-proxy.dirzaaulia11.workers.dev` | PostgreSQL 16 (Oracle VM) | Sub-15ms Cloudflare Anycast edge caching with automatic cache invalidation |
 | **Modern (v3.0.1+)** | `https://edge.fc.dirzaaulia.com` | PostgreSQL 16 (Oracle VM) | Caddy TLS reverse proxy stripping JWT headers (`header_up -Authorization`) for `web_anon` |
+| **Write & Auth Gateway** | `https://api.fc.dirzaaulia.com` | Go 1.23+ API Gateway (`core-go`) | Rate-limited authenticated/write gateway (`/v1/auth/google`, `/v1/follows`, `/v1/analytics/events`, `/v1/crashes`, `/v1/admin/*`) |
 
 ### Effortless Active Version Tracking (Zero Play Console Overhead)
 To track what version number users are actively running without navigating the Google Play Console:
-1. **Lightweight App Session Telemetry**: Android clients send a fire-and-forget ping to `${SUPABASE_URL}/rest/v1/app_sessions` containing `app_version`, `version_code`, and `platform`.
+1. **Lightweight App Session Telemetry**: Android & Web clients send anonymized session telemetry through the Go API Gateway (`/v1/analytics/events`, consent-gated on Web) containing `app_version`, `version_code`, and `platform`.
 2. **Real-Time Distribution View**: The Mission Control Next.js Telemetry Dashboard (`https://fc.dirzaaulia.com/telemetry`) displays a live 7-day version distribution (e.g. `v3.0.1: 82%`, `v3.0.0: 12%`, `v2.x: 6%`), enabling safe, data-driven decisions before retiring legacy bridges.
 
 ---

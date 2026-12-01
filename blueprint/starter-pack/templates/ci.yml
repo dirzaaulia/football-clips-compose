@@ -1,0 +1,29 @@
+name: Enterprise Zero-Cost CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  policy-and-contracts:
+    name: L0 Policy & OpenSpec Contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate OpenSpec JSON Schemas
+        run: |
+          python3 -c "import glob, json; [json.load(open(p)) for p in glob.glob('openspec/specs/contracts/*.schema.json')]"
+      - name: Verify Agent Instruction Mirrors
+        run: |
+          cmp -s AGENTS.md CLAUDE.md
+          cmp -s AGENTS.md .cursorrules
+          cmp -s AGENTS.md .github/copilot-instructions.md

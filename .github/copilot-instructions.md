@@ -264,6 +264,17 @@ Applies strictly to both Web (Next.js OTT) and Android Native (CMP):
 - **Gaussian Density Heatmap Field**: Action heatmaps must use multi-stop radial Gaussian density fields (`#DFFF00` Volt hotspot -> `#F59E0B` -> team color -> `#38BDF8` -> transparent) rather than basic blurry circles.
 - **Analytical HUD & Territorial Tilt**: Always provide an analytical HUD inset displaying activity density calibration (`Low / Med / High`) and computed field territorial tilt percentage (`Home % - Away % Tilt`).
 
+---
+
+## 10. Enterprise Policy Engine (`eng-gate`) & ARIA Multi-Agent Blueprint
+- **Auto-Discovery**: `.agents/blueprint.json`, `policy.yaml`, and `blueprint/core/constitution.yaml` define this workspace's `$0` enterprise engineering standard for ARIA and coding assistants.
+- **Unified Policy CLI (`core-go/cmd/eng-gate`)**:
+  - `cd core-go && go run ./cmd/eng-gate check --root ..` (L0 file budgets, zero wildcards/spinners/emojis/legacy literals, OpenSpec & agent mirror checks)
+  - `cd core-go && go run ./cmd/eng-gate sync-agents --root ..` (synchronizes `AGENTS.md` -> `CLAUDE.md`, `.cursorrules`, `.github/copilot-instructions.md`)
+  - `cd core-go && go run ./cmd/eng-gate verify-openspec --root ..` (validates OpenSpec metadata, specs, and contract schemas/fixtures)
+- **Office / New Repo Bootstrap**: Use `blueprint/starter-pack/init-blueprint.ps1` (Windows) or `init-blueprint.sh` (POSIX).
+
+
 
 
 

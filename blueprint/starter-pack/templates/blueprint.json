@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "project": "{{PROJECT_NAME}}",
+  "stack": "{{STACK}}",
+  "cost_tier": "usd-0",
+  "entry_documents": {
+    "policy": "policy.yaml",
+    "agents_rules": "AGENTS.md",
+    "openspec_project": "openspec/project.yaml"
+  },
+  "agent_mirrors": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".cursorrules",
+    ".github/copilot-instructions.md"
+  ]
+}

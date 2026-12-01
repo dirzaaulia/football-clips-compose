@@ -1,0 +1,27 @@
+name: "FootballClips"
+version: "3.0.1"
+schema: "spec-driven"
+architecture: "polyglot-zero-cost-enterprise"
+
+pillars:
+  backend:
+    language: "go-1.23"
+    root: "core-go"
+    datastore: "postgresql-16-postgrest"
+    spec: "openspec/specs/backend/spec.md"
+  telemetry:
+    framework: "nextjs-16-static-export"
+    root: "web/src/app/telemetry"
+    spec: "openspec/specs/telemetry/spec.md"
+  android:
+    framework: "compose-multiplatform-sdk-37"
+    roots: ["composeApp", "androidApp"]
+    spec: "openspec/specs/android/spec.md"
+  web:
+    framework: "nextjs-16-react-19"
+    root: "web"
+    spec: "openspec/specs/web/spec.md"
+
+contracts:
+  schemas_dir: "openspec/specs/contracts"
+  fixtures_dir: "openspec/specs/contracts/fixtures"

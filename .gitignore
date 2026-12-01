@@ -58,3 +58,6 @@ worker/.venv/
 *.log
 .turbo/
 *.tsbuildinfo
+
+# Local assistant MCP configuration (use mcp.example.json for repository template)
+mcp.json

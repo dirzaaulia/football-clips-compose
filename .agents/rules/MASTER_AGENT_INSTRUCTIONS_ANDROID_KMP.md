@@ -1169,7 +1169,7 @@ commonMain/composeResources/
      - Step 2 `[CANDIDATES]`: Video candidate discovery per channel.
      - Step 3 `[AI GEMINI]`: Gemini AI evaluation and reranking.
      - Step 4 `[FALLBACK SELECT]`: Regex fallback if AI reaches quota limit or timeout.
-     - Step 5 `[LINKED]` or `[NOT FOUND]`: Final YouTube video ID linked and saved to Supabase, or marked as unavailable.
+     - Step 5 `[LINKED]` or `[NOT FOUND]`: Final YouTube video ID linked and saved to PostgreSQL 16 (Oracle VM), or marked as unavailable.
 4. **Dynamic Interval & YouTube Quota Tiering**:
    - Live matches: 1 minute (60s) tick for semi-live score and status updates.
    - Kickoff within 45 minutes: 30 minutes.

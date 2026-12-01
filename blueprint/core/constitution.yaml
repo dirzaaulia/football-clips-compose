@@ -1,0 +1,54 @@
+version: "1.0"
+name: "Zero-Cost Enterprise Engineering Constitution"
+cost_tier: "usd_0_only"
+compatible_assistants:
+  - "ARIA"
+  - "Antigravity"
+  - "Claude"
+  - "Cursor"
+  - "GitHub Copilot"
+
+principles:
+  architecture:
+    - "Clean / Hexagonal layering: pure domain core with zero framework, database, or transport imports."
+    - "Strict read/write separation: public catalogs read via least-privilege roles; mutations, auth verification, and admin actions route through a typed API Gateway."
+    - "Single-writer pipelines with database-level immutability triggers for historical or audit records."
+  budgets:
+    max_file_lines: 250
+    hard_ceiling_lines: 300
+    max_function_lines: 40
+    max_viewmodel_lines: 150
+    max_entrypoint_lines: 100
+  hygiene:
+    - "Zero wildcard imports across application source code."
+    - "Zero hardcoded IPs, secrets, service keys, or decommissioned host literals."
+    - "Zero raw Unicode emojis or circular progress spinners in production UI."
+    - "Zero untyped map[string]any or implicit any across domain/usecase boundaries."
+
+testing_pyramid:
+  L0_policy_static_analysis:
+    tools: ["eng-gate", "golangci-lint", "eslint --max-warnings=0", "tsc --noEmit", "spotless", "detekt"]
+    requirements:
+      - "SARIF export for GitHub Code Scanning."
+      - "PreToolUse assistant hooks enforcing file budgets and hygiene before writes."
+  L1_openspec_contracts:
+    requirements:
+      - "JSON Schema contracts and golden fixtures under openspec/specs/contracts/."
+      - "Every backend, web, and mobile target must deserialize identical golden fixtures cleanly."
+  L2_service_integration:
+    requirements:
+      - "Race-enabled unit & replay tests with coverage reporting."
+      - "Ephemeral PostgreSQL container tests verifying migrations, least-privilege RLS, and triggers."
+  L3_client_behavior_a11y:
+    requirements:
+      - "Unit, Flow/State, DI graph, accessibility semantics, and responsive matrix verification."
+  L4_e2e_performance:
+    requirements:
+      - "Static/browser smoke + axe-core WCAG AA checks + bundle size & Lighthouse budgets."
+
+ci_cd:
+  principles:
+    - "Least-privilege GITHUB_TOKEN permissions (contents: read default)."
+    - "Concurrency cancellation on PR branches; serialized production deploys."
+    - "Zero continue-on-error on production deployment jobs."
+    - "Weekly Gitleaks, Trivy, CodeQL, and dependency vulnerability audits."

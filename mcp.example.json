@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp"]
+    },
+    "figma": {
+      "command": "npx",
+      "args": ["-y", "@figma/mcp"]
+    },
+    "stitch": {
+      "command": "node",
+      "args": ["path/to/stitch-mcp/run-proxy.mjs", "proxy"],
+      "env": {
+        "GOOGLE_CLOUD_PROJECT": "${GOOGLE_CLOUD_PROJECT}"
+      }
+    }
+  }
+}

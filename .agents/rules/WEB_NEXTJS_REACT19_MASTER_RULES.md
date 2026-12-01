@@ -119,7 +119,7 @@ For the FootballClips web platform, use modern, production-tested web technologi
 | **UI Library** | **React 19** | Actions, `useTransition`, `useSyncExternalStore`, zero legacy lifecycles. |
 | **Styling** | **Tailwind CSS v4** | Modern `@theme` CSS layer, kinetic dark editorial palette. |
 | **Icons** | **Lucide React** | Lightweight, clean, accessible vector icon set. |
-| **Database & Auth** | **@supabase/supabase-js v2** | Direct Supabase PostgreSQL client for live matches, fixtures, and cached recaps. |
+| **Database & Auth** | **PostgreSQL 16 / PostgREST + Go API Gateway** | Read-only PostgREST catalog (`edge.fc.dirzaaulia.com`) and authenticated/write Go API Gateway (`/v1/*`). |
 | **AI / LLM** | **@google/genai (Gemini 3.8 Flash)** | Real-time tactical analysis with 3-second timeout and cascading fallback. |
 | **Monetization** | **Google AdSense + RevenueCat / Paddle** | Next-Gen native in-feed responsive ads + Web paywall subscription gating. |
 | **Media Player** | **YouTube Iframe API** | Responsive 16:9 HD modal and 70/30 match theater video playback. |
@@ -144,7 +144,7 @@ Enforce strict boundaries across web architectural layers:
                                │ implemented by
 ┌─────────────────────────────────────────────────────────────┐
 │                        Data Layer                           │
-│  (Supabase Client, Cloudflare Middleware, Gemini SDK, RSS)  │
+│  (PostgREST Client, Go API Gateway, Gemini SDK, ESPN, RSS) │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -155,7 +155,7 @@ Enforce strict boundaries across web architectural layers:
 2. **Domain Layer (`src/lib/constants.ts`, `src/lib/clubs.ts`)**:
    - Pure TypeScript functions for filtering (`isLeagueMatch`, `isMatchForFavoriteClubs`).
    - Free of DOM dependencies and browser-specific globals.
-3. **Data Layer (`src/lib/supabase.ts`, `src/lib/gemini.ts`, `src/lib/articles.ts`)**:
+3. **Data Layer (`src/lib/database.ts`, `src/lib/api-gateway.ts`, `src/lib/gemini.ts`, `src/lib/articles.ts`)**:
    - Encapsulates external APIs, error fallback cascades, caching layers, and DTO mappers.
 
 ---
@@ -165,7 +165,7 @@ Enforce strict boundaries across web architectural layers:
 External network contracts and database rows must never leak un-mapped into UI components:
 
 1. **ID Type Safety**:
-   - Supabase IDs are numeric (`number`).
+   - PostgreSQL match IDs are numeric (`number`) on the wire and normalized cleanly in UI types.
    - Cloudflare Worker middleware IDs are strings (`mw-12345`).
    - **Always** use `String(match.id)` before invoking string methods (e.g. `String(match.id).startsWith('mw-')`).
 2. **Explicit Mappers**:
@@ -222,7 +222,7 @@ web/
 │   │   ├── billing/            # PaywallModal
 │   │   └── player/             # YouTubeModal, SpoilerThumbnailBox
 │   ├── hooks/                  # Custom React 19 hooks
-│   └── lib/                    # Supabase, Gemini, Clubs, Constants, RevenueCat
+│   └── lib/                    # PostgREST, Go Gateway, Gemini, Clubs, RevenueCat
 ```
 
 ---
@@ -234,8 +234,8 @@ web/
    - Interactive icons must have explicit `aria-label` or `title` attributes.
    - Purely decorative icons must be accompanied by `aria-hidden="true"`.
 2. **Zero Hardcoded Secrets**:
-   - Never embed Supabase Service Role keys or Gemini API keys in client-side code.
-   - Read keys server-side via `process.env.*`.
+   - Never embed admin bearer tokens, service role keys, or Gemini API keys in client-side code.
+   - Read privileged keys server-side or via Go API Gateway (`API_GATEWAY_URL`).
 3. **AdSense Layout Hygiene**:
    - Native in-feed ads must match highlight card dimensions (`min-h-[280px]`) with smooth borders to eliminate Cumulative Layout Shift (CLS).
 
@@ -257,8 +257,7 @@ Dependencies must remain pinned to modern, stable releases:
 - `next`: `16.4.0+`
 - `react`: `19.3.0+`
 - `tailwindcss`: `^4.0.0`
-- `@supabase/supabase-js`: `^2.49.0`
-- `@google/genai`: `^0.1.1`
+- `@google/genai`: `^2.28.0`
 - `lucide-react`: `^1.16.0`
 
 ---
@@ -315,4 +314,4 @@ All padding and margins must adhere to an **8px / 4px baseline**:
 - Border radii: `rounded-xl` (12px), `rounded-2xl` (16px), `rounded-3xl` (24px).
 
 ### Zero Dummy Data Invariant:
-- Real Supabase matches, verified Cloudflare Worker highlights, live Gemini 3.8 analysis, and official sports RSS feeds. Mock or fake data is strictly prohibited.
+- Real PostgreSQL 16 / PostgREST matches, verified Cloudflare Worker highlights, live Gemini analysis, and official sports RSS feeds. Mock or fake data in production is strictly prohibited.

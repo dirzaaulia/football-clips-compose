@@ -1,0 +1,51 @@
+version: "1.0"
+project: "{{PROJECT_NAME}}"
+tier: "enterprise-zero-cost"
+
+budgets:
+  max_file_lines: 250
+  hard_ceiling_lines: 300
+  viewmodel_max_lines: 150
+  go_cmd_main_max_lines: 100
+
+scan_roots:
+  - "src"
+  - "backend"
+  - "web/src"
+  - "app/src"
+
+extensions:
+  - ".kt"
+  - ".go"
+  - ".ts"
+  - ".tsx"
+
+ignore_paths:
+  - "build/"
+  - ".next/"
+  - "out/"
+  - "node_modules/"
+  - ".gradle/"
+  - ".kotlin/"
+  - "generated/"
+  - "bin/"
+
+forbidden_literals:
+  - "hardcoded_secret_placeholder"
+
+forbidden_spinners:
+  - "CircularProgressIndicator"
+  - "animate-spin"
+
+agents_sync:
+  source: "AGENTS.md"
+  targets:
+    - "CLAUDE.md"
+    - ".cursorrules"
+    - ".github/copilot-instructions.md"
+
+openspec:
+  enabled: true
+  root: "openspec"
+  contracts_dir: "openspec/specs/contracts"
+  fixtures_dir: ""
