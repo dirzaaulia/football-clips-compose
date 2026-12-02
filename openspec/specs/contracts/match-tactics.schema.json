@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MatchTacticsResponse",
+  "type": "object",
+  "required": [
+    "match_id",
+    "competition_code",
+    "status",
+    "home_team",
+    "away_team",
+    "data_tier",
+    "xg_model_version",
+    "xg_summary",
+    "momentum_bins",
+    "shot_map",
+    "pass_network",
+    "zone_control",
+    "heatmap_points",
+    "team_stats",
+    "player_ratings",
+    "key_events",
+    "ai_tactical_brief",
+    "generated_at"
+  ],
+  "properties": {
+    "match_id": { "type": "integer", "minimum": 1 },
+    "competition_code": { "type": "string" },
+    "status": { "type": "string" },
+    "data_tier": { "type": "string", "enum": ["TIER_1_SPATIAL", "TIER_2_BOXSCORE", "TIER_3_BASIC"] },
+    "xg_model_version": { "type": "string" },
+    "home_team": {
+      "type": "object",
+      "required": ["id", "name", "color"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "short_name": { "type": "string" },
+        "crest": { "type": "string" },
+        "color": { "type": "string" },
+        "score": { "type": "integer", "minimum": 0 },
+        "formation": { "type": "string" }
+      }
+    },
+    "away_team": {
+      "type": "object",
+      "required": ["id", "name", "color"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "short_name": { "type": "string" },
+        "crest": { "type": "string" },
+        "color": { "type": "string" },
+        "score": { "type": "integer", "minimum": 0 },
+        "formation": { "type": "string" }
+      }
+    },
+    "xg_summary": {
+      "type": "object",
+      "required": ["home", "away", "home_shots", "away_shots", "is_estimated"],
+      "properties": {
+        "home": { "type": "number", "minimum": 0 },
+        "away": { "type": "number", "minimum": 0 },
+        "home_shots": { "type": "integer", "minimum": 0 },
+        "away_shots": { "type": "integer", "minimum": 0 },
+        "home_on_target": { "type": "integer", "minimum": 0 },
+        "away_on_target": { "type": "integer", "minimum": 0 },
+        "home_big_chances": { "type": "integer", "minimum": 0 },
+        "away_big_chances": { "type": "integer", "minimum": 0 },
+        "is_estimated": { "type": "boolean" }
+      }
+    },
+    "momentum_bins": { "type": "array" },
+    "shot_map": { "type": "array" },
+    "pass_network": {
+      "type": "object",
+      "required": ["home", "away"],
+      "properties": {
+        "home": { "type": "object", "required": ["available", "nodes", "links"] },
+        "away": { "type": "object", "required": ["available", "nodes", "links"] }
+      }
+    },
+    "zone_control": {
+      "type": "object",
+      "required": ["available", "zone14_home_pct", "zone14_away_pct", "field_tilt_home_pct", "cells"],
+      "properties": {
+        "available": { "type": "boolean" },
+        "zone14_home_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "zone14_away_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "field_tilt_home_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "final_third_entries_home": { "type": "integer", "minimum": 0 },
+        "final_third_entries_away": { "type": "integer", "minimum": 0 },
+        "cells": { "type": "array" }
+      }
+    },
+    "heatmap_points": { "type": "array" },
+    "team_stats": { "type": "array" },
+    "player_ratings": { "type": "array" },
+    "key_events": { "type": "array" },
+    "ai_tactical_brief": {
+      "type": "object",
+      "required": ["source", "headline", "summary", "key_points", "generated_at"],
+      "properties": {
+        "source": { "type": "string" },
+        "headline": { "type": "string" },
+        "summary": { "type": "string" },
+        "key_points": { "type": "array", "items": { "type": "string" } },
+        "generated_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "generated_at": { "type": "string", "format": "date-time" }
+  }
+}

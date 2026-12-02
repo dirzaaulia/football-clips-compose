@@ -205,10 +205,14 @@ kotlin {
 dependencies {
     implementation(project(":composeApp"))
     implementation(libs.androidx.profileinstaller)
+    implementation(libs.androidx.collection)
+    implementation(libs.androidx.collection.ktx)
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
     implementation(libs.admob.nextgen)
     implementation(libs.google.ump)
     implementation(libs.coil.core)

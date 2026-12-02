@@ -38,9 +38,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dirzaaulia.footballclips.domain.model.StarterPlayer
 
-private val PitchGrassDark = Color(0xFF0C381E)
-private val PitchGrassLight = Color(0xFF0E4023)
-private val PitchLineColor = Color.White.copy(alpha = 0.35f)
+private val PitchGrassDark = Color(0xFF0B0C10)
+private val PitchGrassLight = Color(0xFF111318)
+private val PitchLineColor = Color.White.copy(alpha = 0.22f)
 
 @Composable
 fun TacticalPitchView(

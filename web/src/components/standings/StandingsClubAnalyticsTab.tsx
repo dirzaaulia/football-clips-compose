@@ -46,6 +46,12 @@ export default function StandingsClubAnalyticsTab({
 
   return (
     <div className="space-y-6">
+      <div className="rounded-xl bg-[#16181D] border border-white/10 px-4 py-2.5 text-xs font-tech text-white/65 flex items-center justify-between gap-2">
+        <span>
+          Season attacking output, clean-sheet estimates, and Pythagorean xPTS are mathematically derived from official league standings.
+        </span>
+        <span className="text-[10px] uppercase font-bold text-[#DFFF00] shrink-0">Model-Derived</span>
+      </div>
       {/* Top 3 Club Telemetry Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {/* Attacking Output Leaders */}

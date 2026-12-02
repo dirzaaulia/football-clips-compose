@@ -2,6 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { MatchRecord } from '@/lib/database';
+import { MatchTacticsResponse } from '@/lib/tactics-client';
 import { ensureLegibleHex } from '@/lib/colors';
 import WidgetErrorBoundary from '@/components/common/WidgetErrorBoundary';
 import MatchMomentumChart from './MatchMomentumChart';
@@ -9,6 +10,7 @@ import { MiniGoalPitchMap } from './MiniGoalPitchMap';
 
 interface MatchStatsViewProps {
   match: MatchRecord;
+  tactics?: MatchTacticsResponse | null;
   homeName: string;
   awayName: string;
   isLive: boolean;
@@ -36,6 +38,7 @@ function formatStatDisplay(val: string, isPct?: boolean, key?: string) {
 
 export default function MatchStatsView({
   match,
+  tactics,
   homeName,
   awayName,
   isLive,
@@ -47,46 +50,14 @@ export default function MatchStatsView({
   const resolvedStats = useMemo(() => {
     const rawH = { ...(match.statistics?.home || {}) };
     const rawA = { ...(match.statistics?.away || {}) };
-    const evs = match.events || [];
-
-    if (Object.keys(rawH).length === 0 && Object.keys(rawA).length === 0) {
-      let hShots = match.home_score ?? 0;
-      let aShots = match.away_score ?? 0;
-      let hYC = 0;
-      let aYC = 0;
-      let hRC = 0;
-      let aRC = 0;
-
-      for (const e of evs) {
-        const t = (e.type || e.type_text || '').toLowerCase();
-        const isH = e.side !== 'away';
-        if (t.includes('shot') || t.includes('attempt') || e.scoring_play) {
-          if (isH) hShots++;
-          else aShots++;
-        } else if (t.includes('yellow')) {
-          if (isH) hYC++;
-          else aYC++;
-        } else if (t.includes('red')) {
-          if (isH) hRC++;
-          else aRC++;
-        }
-      }
-
-      rawH.possessionPct = '50';
-      rawA.possessionPct = '50';
-      rawH.totalShots = String(Math.max(hShots, match.home_score ?? 0));
-      rawA.totalShots = String(Math.max(aShots, match.away_score ?? 0));
-      rawH.shotsOnTarget = String(match.home_score ?? 0);
-      rawA.shotsOnTarget = String(match.away_score ?? 0);
-      rawH.yellowCards = String(hYC);
-      rawA.yellowCards = String(aYC);
-      if (hRC > 0 || aRC > 0) {
-        rawH.redCards = String(hRC);
-        rawA.redCards = String(aRC);
+    if (Object.keys(rawH).length === 0 && Object.keys(rawA).length === 0 && tactics?.team_stats?.length) {
+      for (const row of tactics.team_stats) {
+        rawH[row.key] = row.home_value;
+        rawA[row.key] = row.away_value;
       }
     }
     return { home: rawH, away: rawA };
-  }, [match.statistics, match.events, match.home_score, match.away_score]);
+  }, [match.statistics, tactics]);
 
   const goalEvents = useMemo(
     () =>
@@ -97,10 +68,10 @@ export default function MatchStatsView({
     [match.events],
   );
 
-  const rawPossHome = parseFloat(resolvedStats.home.possessionPct || '50');
-  const rawPossAway = parseFloat(resolvedStats.away.possessionPct || '50');
-  const possHome = isNaN(rawPossHome) ? 50 : Math.round(rawPossHome);
-  const possAway = isNaN(rawPossAway) ? 50 : Math.round(rawPossAway);
+  const hasPoss = resolvedStats.home.possessionPct !== undefined && resolvedStats.away.possessionPct !== undefined;
+  const possHome = Math.round(parseFloat(resolvedStats.home.possessionPct || '50') || 50);
+  const possAway = Math.round(parseFloat(resolvedStats.away.possessionPct || '50') || 50);
+  const hasAnyStats = Object.keys(resolvedStats.home).length > 0 || Object.keys(resolvedStats.away).length > 0;
 
   return (
     <div className="space-y-5 bg-[#121316] p-4 sm:p-5 select-none">
@@ -113,27 +84,38 @@ export default function MatchStatsView({
           homeColor={homeColor}
           awayColor={awayColor}
           events={match.events}
-          possHome={possHome}
+          possHome={hasPoss ? possHome : 50}
+          momentumBins={tactics?.momentum_bins}
         />
       </WidgetErrorBoundary>
 
-      <div className="space-y-2 p-4 rounded-xl bg-[#0A0A0C] border border-white/10">
-        <div className="flex items-center justify-between text-xs sm:text-sm font-tech">
-          <span className="font-bold uppercase tracking-wider text-white/80">Ball Possession</span>
-          <span className="text-[#DFFF00] font-mono text-xs font-black">{isLive ? 'LIVE MATCH' : 'FULL TIME'}</span>
+      {hasPoss && (
+        <div className="space-y-2 p-4 rounded-xl bg-[#0A0A0C] border border-white/10">
+          <div className="flex items-center justify-between text-xs sm:text-sm font-tech">
+            <span className="font-bold uppercase tracking-wider text-white/80">Ball Possession</span>
+            <span className="text-[#DFFF00] font-mono text-xs font-black">{isLive ? 'LIVE MATCH' : 'FULL TIME'}</span>
+          </div>
+          <div className="flex justify-between items-baseline font-scoreboard text-2xl sm:text-3xl text-white">
+            <span style={{ color: homeColor }}>{possHome}%</span>
+            <span className="font-tech text-xs text-white/70 uppercase font-bold tracking-widest">Possession Share</span>
+            <span style={{ color: awayColor }}>{possAway}%</span>
+          </div>
+          <div className="w-full h-2.5 rounded-full bg-[#1A1C22] overflow-hidden flex">
+            <div className="h-full transition-all duration-500" style={{ width: `${possHome}%`, backgroundColor: homeColor }} />
+            <div className="h-full transition-all duration-500" style={{ width: `${possAway}%`, backgroundColor: awayColor }} />
+          </div>
         </div>
-        <div className="flex justify-between items-baseline font-scoreboard text-2xl sm:text-3xl text-white">
-          <span style={{ color: homeColor }}>{possHome}%</span>
-          <span className="font-tech text-xs text-white/70 uppercase font-bold tracking-widest">Possession Share</span>
-          <span style={{ color: awayColor }}>{possAway}%</span>
-        </div>
-        <div className="w-full h-2.5 rounded-full bg-[#1A1C22] overflow-hidden flex">
-          <div className="h-full transition-all duration-500" style={{ width: `${possHome}%`, backgroundColor: homeColor }} />
-          <div className="h-full transition-all duration-500" style={{ width: `${possAway}%`, backgroundColor: awayColor }} />
-        </div>
-      </div>
+      )}
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+      {!hasAnyStats ? (
+        <div className="rounded-xl bg-[#0A0A0C] border border-white/10 p-6 text-center space-y-2 font-tech">
+          <p className="text-sm font-bold text-white/80">Boxscore statistics unavailable for this competition feed.</p>
+          <p className="text-xs text-white/45">
+            Official broadcaster feeds for this fixture do not publish detailed split statistics.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
         <div className="md:col-span-7 space-y-3">
           <div className="flex items-center justify-between text-xs sm:text-sm font-extrabold text-white px-1">
             <span style={{ color: homeColor }}>{homeName}</span>
@@ -183,6 +165,7 @@ export default function MatchStatsView({
           onOpenRadar={onOpenRadar}
         />
       </div>
+      )}
     </div>
   );
 }

@@ -4,6 +4,8 @@ import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
 import com.dirzaaulia.footballclips.data.analytics.AppAnalyticsImpl
 import com.dirzaaulia.footballclips.data.repository.EspnSummaryRepository
 import com.dirzaaulia.footballclips.data.repository.EspnSummaryRepositoryImpl
+import com.dirzaaulia.footballclips.data.repository.MatchTacticsRepository
+import com.dirzaaulia.footballclips.data.repository.MatchTacticsRepositoryImpl
 import com.dirzaaulia.footballclips.data.repository.OracleVmRepository
 import com.dirzaaulia.footballclips.data.repository.OracleVmRepositoryImpl
 import com.dirzaaulia.footballclips.data.repository.ProfilesRepository
@@ -25,6 +27,7 @@ val dataModule = module {
     single { DeviceTelemetrySync(get()) }
     single<AppAnalytics> { AppAnalyticsImpl(get()) }
     single<EspnSummaryRepository> { EspnSummaryRepositoryImpl(get()) }
+    single<MatchTacticsRepository> { MatchTacticsRepositoryImpl(get()) }
     single<OracleVmRepository> { OracleVmRepositoryImpl(get(), get()) }
     single<ProfilesRepository> { ProfilesRepositoryImpl(get(), get(), get(), getOrNull()) }
     single<ShortsRepository> { ShortsRepositoryImpl(get()) }

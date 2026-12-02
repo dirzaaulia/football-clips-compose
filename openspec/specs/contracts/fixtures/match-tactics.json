@@ -1,0 +1,172 @@
+{
+  "match_id": 401879255,
+  "competition_code": "PL",
+  "status": "FINISHED",
+  "data_tier": "TIER_1_SPATIAL",
+  "xg_model_version": "fc-spatial-logit-v1",
+  "home_team": {
+    "id": "359",
+    "name": "Arsenal",
+    "short_name": "ARS",
+    "crest": "https://a.espncdn.com/i/teamlogos/soccer/500/359.png",
+    "color": "#EF0107",
+    "score": 2,
+    "formation": "4-3-3"
+  },
+  "away_team": {
+    "id": "363",
+    "name": "Chelsea",
+    "short_name": "CHE",
+    "crest": "https://a.espncdn.com/i/teamlogos/soccer/500/363.png",
+    "color": "#034694",
+    "score": 1,
+    "formation": "4-2-3-1"
+  },
+  "xg_summary": {
+    "home": 2.14,
+    "away": 1.08,
+    "home_shots": 15,
+    "away_shots": 9,
+    "home_on_target": 6,
+    "away_on_target": 3,
+    "home_big_chances": 3,
+    "away_big_chances": 1,
+    "is_estimated": false
+  },
+  "momentum_bins": [
+    { "minute": 5, "label": "0-5'", "home_pressure": 0.62, "away_pressure": 0.28, "net": 0.34 },
+    { "minute": 15, "label": "10-15'", "home_pressure": 0.85, "away_pressure": 0.21, "net": 0.64 },
+    { "minute": 65, "label": "60-65'", "home_pressure": 0.78, "away_pressure": 0.44, "net": 0.34 }
+  ],
+  "shot_map": [
+    {
+      "id": "shot-1",
+      "minute": 14,
+      "clock": "14'",
+      "period": 1,
+      "side": "home",
+      "team_name": "Arsenal",
+      "player": "Martin Odegaard",
+      "assist": "Bukayo Saka",
+      "x": 81.4,
+      "y": 46.2,
+      "target_x": 100.0,
+      "target_y": 50.0,
+      "goal_y": 48.8,
+      "xg": 0.16,
+      "is_goal": false,
+      "is_on_target": true,
+      "is_big_chance": false,
+      "outcome": "saved",
+      "body_part": "left_foot"
+    },
+    {
+      "id": "shot-2",
+      "minute": 67,
+      "clock": "67'",
+      "period": 2,
+      "side": "home",
+      "team_name": "Arsenal",
+      "player": "Bukayo Saka",
+      "assist": "Declan Rice",
+      "x": 89.2,
+      "y": 38.5,
+      "target_x": 100.0,
+      "target_y": 47.4,
+      "goal_y": 47.4,
+      "xg": 0.31,
+      "is_goal": true,
+      "is_on_target": true,
+      "is_big_chance": true,
+      "outcome": "goal",
+      "body_part": "left_foot"
+    }
+  ],
+  "pass_network": {
+    "home": {
+      "available": true,
+      "total_passes_analyzed": 412,
+      "nodes": [
+        { "id": "p1", "name": "Martin Odegaard", "jersey": "8", "role": "AM", "x": 66.5, "y": 39.2, "touches": 74, "avg_xg_chain": 0.42 },
+        { "id": "p2", "name": "Bukayo Saka", "jersey": "7", "role": "RW", "x": 75.1, "y": 21.8, "touches": 63, "avg_xg_chain": 0.51 }
+      ],
+      "links": [
+        { "from_id": "p1", "to_id": "p2", "from_name": "Martin Odegaard", "to_name": "Bukayo Saka", "count": 14 }
+      ]
+    },
+    "away": {
+      "available": true,
+      "total_passes_analyzed": 368,
+      "nodes": [
+        { "id": "a1", "name": "Cole Palmer", "jersey": "20", "role": "AM", "x": 64.0, "y": 45.0, "touches": 68, "avg_xg_chain": 0.33 }
+      ],
+      "links": []
+    }
+  },
+  "zone_control": {
+    "available": true,
+    "zone14_home_pct": 63.4,
+    "zone14_away_pct": 36.6,
+    "field_tilt_home_pct": 61.2,
+    "final_third_entries_home": 54,
+    "final_third_entries_away": 31,
+    "cells": [
+      { "col": 4, "row": 1, "label": "Zone 14", "home_share": 63.4, "events_count": 41, "is_zone14": true }
+    ]
+  },
+  "heatmap_points": [
+    { "x": 71.6, "y": 48.2, "side": "home", "weight": 0.9, "minute": 14 },
+    { "x": 89.2, "y": 38.5, "side": "home", "weight": 1.0, "minute": 67 }
+  ],
+  "team_stats": [
+    { "key": "possessionPct", "label": "Possession", "home_value": "56%", "away_value": "44%", "home_numeric": 56, "away_numeric": 44 },
+    { "key": "totalShots", "label": "Total Shots", "home_value": "15", "away_value": "9", "home_numeric": 15, "away_numeric": 9 }
+  ],
+  "player_ratings": [
+    {
+      "id": "p2",
+      "name": "Bukayo Saka",
+      "jersey": "7",
+      "position": "RW",
+      "side": "home",
+      "starter": true,
+      "rating": 8.6,
+      "goals": 1,
+      "assists": 1,
+      "shots": 4,
+      "xg": 0.64,
+      "passes": 44,
+      "tackles": 2,
+      "yellow_cards": 0,
+      "red_cards": 0
+    }
+  ],
+  "key_events": [
+    {
+      "id": "shot-2",
+      "minute": 67,
+      "clock": "67'",
+      "period": 2,
+      "side": "home",
+      "type": "goal",
+      "type_text": "Goal",
+      "player": "Bukayo Saka",
+      "assist": "Declan Rice",
+      "text": "Goal! Arsenal 2, Chelsea 1. Bukayo Saka curls into the top corner!",
+      "x": 89.2,
+      "y": 38.5,
+      "xg": 0.31
+    }
+  ],
+  "ai_tactical_brief": {
+    "source": "deterministic_grounded",
+    "headline": "Arsenal control Zone 14 and outshoot Chelsea 2.14 to 1.08 xG",
+    "summary": "Arsenal generated 2.14 xG from 15 shots while owning 63.4% of Zone 14 touches and 61.2% field tilt.",
+    "key_points": [
+      "Zone 14 link-up led by Odegaard to Saka (14 passes).",
+      "Home pressure peaked between minutes 10-15 and 60-65."
+    ],
+    "generated_at": "2026-12-01T18:00:00Z"
+  },
+  "generated_at": "2026-12-01T18:00:00Z"
+}

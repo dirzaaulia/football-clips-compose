@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import Link from 'next/link';
 import { Network, Activity, Crosshair, Compass } from 'lucide-react';
 import { MatchRecord } from '@/lib/database';
 
@@ -9,60 +10,49 @@ interface AnalysisZone14CardProps {
 }
 
 interface TacticalPitchMetrics {
+  hasSpatial: boolean;
   infiltrations: number;
   passRetention: string;
   leftFlankPct: number;
   zone14Pct: number;
   rightFlankPct: number;
-  tiltHome: number;
-  tiltAway: number;
+  tiltHome: number | null;
+  tiltAway: number | null;
 }
 
 function computeMetrics(match: MatchRecord): TacticalPitchMetrics {
   const homeStats = match.statistics?.home || {};
+  const possRaw = parseFloat(homeStats['possessionPct'] || '');
+  const hasPoss = !Number.isNaN(possRaw);
 
-  const homePoss = parseFloat(homeStats['possessionPct'] || '50');
-  const homeShots = parseInt(homeStats['totalShots'] || '12', 10);
-  const homeSOT = parseInt(homeStats['shotsOnTarget'] || '5', 10);
-
-  // Infiltrations calculated from real events in final third or shots/corners
   let infiltrations = 0;
   let leftEvents = 0;
   let centralEvents = 0;
   let rightEvents = 0;
 
-  if (match.events && match.events.length > 0) {
-    for (const ev of match.events) {
-      if (ev.x_coord !== undefined && ev.x_coord !== null) {
-        if (ev.x_coord >= 60) infiltrations++;
-        if (ev.y_coord !== undefined && ev.y_coord !== null) {
-          if (ev.y_coord < 25) leftEvents++;
-          else if (ev.y_coord <= 43) centralEvents++;
-          else rightEvents++;
-        }
-      } else if (ev.scoring_play || (ev.type && ev.type.toLowerCase().includes('shot'))) {
-        infiltrations += 2;
-        centralEvents++;
-      }
+  for (const ev of match.events || []) {
+    if (ev.x_coord !== undefined && ev.x_coord !== null && ev.y_coord !== undefined && ev.y_coord !== null) {
+      if (ev.x_coord >= 66) infiltrations++;
+      if (ev.y_coord < 33) leftEvents++;
+      else if (ev.y_coord <= 66) centralEvents++;
+      else rightEvents++;
     }
   }
 
-  if (infiltrations === 0) {
-    infiltrations = Math.max(14, homeShots * 2 + homeSOT * 3);
-  }
-
   const totalEvents = leftEvents + centralEvents + rightEvents;
-  const leftFlankPct = totalEvents > 0 ? Math.round((leftEvents / totalEvents) * 100) : 31;
-  const zone14Pct = totalEvents > 0 ? Math.round((centralEvents / totalEvents) * 100) : 44;
-  const rightFlankPct = totalEvents > 0 ? Math.max(0, 100 - leftFlankPct - zone14Pct) : 25;
+  const hasSpatial = totalEvents >= 3;
+  const leftFlankPct = hasSpatial ? Math.round((leftEvents / totalEvents) * 100) : 0;
+  const zone14Pct = hasSpatial ? Math.round((centralEvents / totalEvents) * 100) : 0;
+  const rightFlankPct = hasSpatial ? Math.max(0, 100 - leftFlankPct - zone14Pct) : 0;
 
   const rawPassAccuracy = homeStats['passAccuracy'] || homeStats['passingAccuracy'];
-  const passRetention = rawPassAccuracy ? `${parseFloat(rawPassAccuracy).toFixed(1)}%` : `${Math.min(94, Math.max(76, 75 + Math.round(homePoss * 0.2)))}%`;
+  const passRetention = rawPassAccuracy ? `${parseFloat(rawPassAccuracy).toFixed(1)}%` : hasPoss ? `${Math.round(possRaw)}% Poss.` : 'N/A';
 
-  const tiltHome = Math.round(homePoss);
-  const tiltAway = Math.max(0, 100 - tiltHome);
+  const tiltHome = hasPoss ? Math.round(possRaw) : null;
+  const tiltAway = tiltHome !== null ? Math.max(0, 100 - tiltHome) : null;
 
   return {
+    hasSpatial,
     infiltrations,
     passRetention,
     leftFlankPct,
@@ -115,13 +105,23 @@ export default function AnalysisZone14Card({ match }: AnalysisZone14CardProps) {
             Attacking Spatial Flow &amp; Zone 14 Infiltration
           </h3>
         </div>
-        <span className="text-[10px] font-tech text-[#DFFF00] bg-[#DFFF00]/10 px-2.5 py-0.5 rounded-full border border-[#DFFF00]/30 font-bold uppercase">
-          OPTA SPATIAL GRID
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-tech text-[#DFFF00] bg-[#DFFF00]/10 px-2.5 py-0.5 rounded-full border border-[#DFFF00]/30 font-bold uppercase">
+            {metrics.hasSpatial ? 'SPATIAL TELEMETRY' : 'BOXSCORE TELEMETRY'}
+          </span>
+          <Link
+            href={`/match/${match.id}`}
+            className="text-[10px] font-tech text-sky-400 hover:text-white underline font-bold uppercase"
+          >
+            Open 2D Studio
+          </Link>
+        </div>
       </div>
 
       <p className="text-xs text-white/60 leading-relaxed font-tech">
-        Real-time territorial penetration into Zone 14 (central corridor directly outside 18-yard box) computed from {homeName}&apos;s attacking actions against {awayName}.
+        {metrics.hasSpatial
+          ? `Territorial penetration into Zone 14 computed from ${homeName} vs ${awayName} spatial play coordinates.`
+          : `Boxscore telemetry summary for ${homeName} vs ${awayName}; spatial Zone 14 percentages show once play coordinates load.`}
       </p>
 
       {/* 2D Obsidian Pitch Simulation Box */}
@@ -156,21 +156,31 @@ export default function AnalysisZone14Card({ match }: AnalysisZone14CardProps) {
         {/* Territorial Tilt HUD Indicator Top Left */}
         <div className="relative z-10 self-start bg-[#121316]/90 backdrop-blur px-2.5 py-1 rounded-md border border-white/10 text-[10px] font-tech flex items-center gap-1.5 text-white/70">
           <Compass className="w-3 h-3 text-[#DFFF00]" />
-          <span>Territorial Tilt:</span>
-          <span className="font-bold text-[#DFFF00]">{metrics.tiltHome}%</span>
-          <span className="text-white/40">-</span>
-          <span className="font-bold text-sky-400">{metrics.tiltAway}%</span>
+          <span>Possession Split:</span>
+          {metrics.tiltHome !== null && metrics.tiltAway !== null ? (
+            <>
+              <span className="font-bold text-[#DFFF00]">{metrics.tiltHome}%</span>
+              <span className="text-white/40">-</span>
+              <span className="font-bold text-sky-400">{metrics.tiltAway}%</span>
+            </>
+          ) : (
+            <span className="text-white/50">Pending</span>
+          )}
         </div>
 
         {/* Telemetry Metric Badges Center */}
         <div className="relative z-10 flex flex-wrap items-center justify-center gap-3 text-xs font-tech text-white">
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#121316]/90 backdrop-blur border border-[#DFFF00]/40 shadow-sm">
             <Crosshair className="w-3.5 h-3.5 text-[#DFFF00]" />
-            <span>{metrics.infiltrations} Central Infiltrations</span>
+            <span>
+              {metrics.hasSpatial
+                ? `${metrics.infiltrations} Final-Third Entries`
+                : 'Awaiting Spatial Coordinates'}
+            </span>
           </div>
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#121316]/90 backdrop-blur border border-white/10 shadow-sm">
             <Activity className="w-3.5 h-3.5 text-[#38BDF8]" />
-            <span>{metrics.passRetention} Pass Retention</span>
+            <span>{metrics.passRetention}</span>
           </div>
         </div>
 
@@ -179,12 +189,17 @@ export default function AnalysisZone14Card({ match }: AnalysisZone14CardProps) {
         </div>
       </div>
 
-      {/* Flank Attack Distribution */}
-      <PitchFlankDistribution
-        left={metrics.leftFlankPct}
-        center={metrics.zone14Pct}
-        right={metrics.rightFlankPct}
-      />
+      {metrics.hasSpatial ? (
+        <PitchFlankDistribution
+          left={metrics.leftFlankPct}
+          center={metrics.zone14Pct}
+          right={metrics.rightFlankPct}
+        />
+      ) : (
+        <div className="rounded-lg bg-[#121316] border border-white/5 px-3 py-2 text-[11px] font-tech text-white/55 text-center">
+          Open the Match 2D Pitch Studio for play-by-play shot maps and Zone 14 density.
+        </div>
+      )}
     </div>
   );
 }

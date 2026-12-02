@@ -59,7 +59,7 @@ export default function PlayerRadarSpiderChart({
       <div className="flex items-center justify-between border-b border-white/5 pb-2">
         <span className="text-xs font-bold uppercase tracking-wider text-white/70 flex items-center gap-1.5">
           <Target className="w-3.5 h-3.5 text-[#DFFF00]" />
-          Opta / FBref Player Radar Polygon
+          Player Profile Polygon
         </span>
         <div className="flex items-center gap-3 text-[10px] font-bold">
           <span className="text-[#DFFF00] flex items-center gap-1">

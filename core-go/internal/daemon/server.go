@@ -56,6 +56,7 @@ func startGatewayServer(
 		CFAccessAudience:   os.Getenv("CF_ACCESS_AUDIENCE"),
 		Repo:               deps.repo,
 		TaxonomyRepo:       deps.repo,
+		TacticsUC:          deps.tacticsUC,
 		Purger:             deps.purge,
 		WebSubHandler:      websubH,
 		RenewWebSub:        func(rctx context.Context) (int, error) { return renewWebSubLeases(rctx, deps) },

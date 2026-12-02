@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/ports"
+	"github.com/dirzaaulia/footballclips/core-go/usecases"
 )
 
 // CycleHealthSnapshot captures daemon cycle freshness and quota metrics for /readyz and /metrics.
@@ -38,6 +39,7 @@ type Config struct {
 	CFAccessAudience      string
 	Repo                  ports.GatewayRepository
 	TaxonomyRepo          ports.TaxonomyRepository
+	TacticsUC             *usecases.GetMatchTacticsUseCase
 	Purger                ports.CachePurger
 	WebSubHandler      http.Handler
 	RenewWebSub        func(ctx context.Context) (int, error)
@@ -115,6 +117,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /v1/webhooks/revenuecat", s.handleRevenueCatWebhook)
 	s.mux.HandleFunc("POST /v1/auth/google", s.handleGoogleAuth)
 	s.mux.HandleFunc("GET /v1/me/entitlement", s.handleGetEntitlement)
+	s.mux.HandleFunc("GET /v1/matches/{id}/tactics", s.handleGetMatchTactics)
 
 	s.mux.HandleFunc("POST /v1/reports", s.handleCreateReport)
 	s.mux.HandleFunc("POST /v1/follows", s.handleUpsertFollow)

@@ -49,7 +49,7 @@ export default function MatchDetailClient({
     return expectedId || null;
   }, [params?.id, pathname, expectedId]);
 
-  const { match, espnSummary, recapAnalysis, related, isLoading } = useMatchDetailData(
+  const { match, espnSummary, tactics, recapAnalysis, related, isLoading } = useMatchDetailData(
     initialMatch,
     initialRecap,
     initialRelated,
@@ -192,6 +192,7 @@ export default function MatchDetailClient({
                 <MatchTacticalBoxscore
                   match={match}
                   espnSummary={espnSummary}
+                  tactics={tactics}
                   recapAnalysis={recapAnalysis}
                   isScoreRevealed={isScoreRevealed}
                   onRevealScore={() => setIsScoreRevealed(true)}

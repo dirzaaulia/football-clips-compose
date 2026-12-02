@@ -47,6 +47,7 @@ type cycleDeps struct {
 	standings     *usecases.SyncStandingsUseCase
 	shortsUC      *usecases.IngestShortsUseCase
 	editorial     *usecases.GenerateEditorialArticleUseCase
+	tacticsUC     *usecases.GetMatchTacticsUseCase
 	fcmData       *fcm.DataClient
 	logger        *slog.Logger
 	lastSync      atomic.Int64

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { MatchRecord, getMatchById, getRelatedMatches } from '@/lib/database';
 import { fetchEspnMatchSummary, EspnSummaryResult } from '@/lib/espn';
 import { generateAlgorithmicTacticalRecap } from '@/lib/match-analysis';
+import { MatchTacticsResponse, fetchMatchTactics, buildClientFallbackTactics } from '@/lib/tactics-client';
 
 export function useMatchDetailData(
   initialMatch: MatchRecord | null,
@@ -13,6 +14,7 @@ export function useMatchDetailData(
 ) {
   const [match, setMatch] = useState<MatchRecord | null>(initialMatch);
   const [espnSummary, setEspnSummary] = useState<EspnSummaryResult | null>(null);
+  const [tactics, setTactics] = useState<MatchTacticsResponse | null>(null);
   const [recapAnalysis, setRecapAnalysis] = useState<string | null>(initialRecap || null);
   const [related, setRelated] = useState(
     initialRelated || { highlights: [], fixtures: [] },
@@ -36,12 +38,14 @@ export function useMatchDetailData(
         if (isCancelled) return;
 
         if (fetched) {
-          const [espnData, relatedData] = await Promise.all([
+          const isMatchLive = ['IN_PLAY', 'PAUSED', 'LIVE'].includes(fetched.status);
+          const [espnData, relatedData, remoteTactics] = await Promise.all([
             fetchEspnMatchSummary(fetched.id, fetched.competition_id).catch(() => null),
             getRelatedMatches(fetched.competition_id, fetched.id, 8).catch(() => ({
               highlights: [],
               fixtures: [],
             })),
+            fetchMatchTactics(fetched.id, fetched.competition_id, isMatchLive).catch(() => null),
           ]);
 
           if (isCancelled) return;
@@ -64,10 +68,12 @@ export function useMatchDetailData(
 
           const recap =
             mergedMatch.editorial_story ||
+            remoteTactics?.ai_tactical_brief?.summary ||
             generateAlgorithmicTacticalRecap(mergedMatch);
 
           setMatch(mergedMatch);
           setEspnSummary(espnData);
+          setTactics(remoteTactics || buildClientFallbackTactics(mergedMatch, espnData));
           setRecapAnalysis(recap);
           setRelated(relatedData);
         } else if (typeof window !== 'undefined') {
@@ -96,7 +102,10 @@ export function useMatchDetailData(
               highlight_video_id: vid,
             };
 
-            const espnData = await fetchEspnMatchSummary(targetId).catch(() => null);
+            const [espnData, remoteTactics] = await Promise.all([
+              fetchEspnMatchSummary(targetId).catch(() => null),
+              fetchMatchTactics(targetId).catch(() => null),
+            ]);
             if (espnData) {
               fallbackRecord.home_color = espnData.home_color;
               fallbackRecord.away_color = espnData.away_color;
@@ -114,6 +123,7 @@ export function useMatchDetailData(
               generateAlgorithmicTacticalRecap(fallbackRecord);
 
             setMatch(fallbackRecord);
+            setTactics(remoteTactics || buildClientFallbackTactics(fallbackRecord, espnData));
             setRecapAnalysis(recap);
           }
         }
@@ -143,17 +153,19 @@ export function useMatchDetailData(
     async function pollLiveUpdate() {
       if (!matchId) return;
       try {
-        const [freshMatch, espnData] = await Promise.all([
+        const [freshMatch, espnData, remoteTactics] = await Promise.all([
           getMatchById(String(matchId)).catch(() => null),
           fetchEspnMatchSummary(matchId, matchCompId, true).catch(() => null),
+          fetchMatchTactics(String(matchId), matchCompId).catch(() => null),
         ]);
-        if (isCancelled || (!freshMatch && !espnData)) return;
+        if (isCancelled || (!freshMatch && !espnData && !remoteTactics)) return;
         if (espnData) setEspnSummary(espnData);
+        if (remoteTactics) setTactics(remoteTactics);
 
         setMatch((prev) => {
           if (!prev) return null;
           const base = freshMatch || prev;
-          return {
+          const next = {
             ...base,
             status: espnData?.status || base.status || prev.status,
             display_clock: espnData?.display_clock || base.display_clock || prev.display_clock,
@@ -165,6 +177,10 @@ export function useMatchDetailData(
             editorial_headline: espnData?.editorial_headline || base.editorial_headline || prev.editorial_headline,
             editorial_story: espnData?.editorial_story || base.editorial_story || prev.editorial_story,
           };
+          if (!remoteTactics && espnData) {
+            setTactics(buildClientFallbackTactics(next, espnData));
+          }
+          return next;
         });
       } catch (err) {
         console.warn('[useMatchDetailData] Live poll error:', err);
@@ -179,5 +195,5 @@ export function useMatchDetailData(
     };
   }, [matchId, matchStatus, matchCompId]);
 
-  return { match, espnSummary, recapAnalysis, related, isLoading, refetch };
+  return { match, espnSummary, tactics, recapAnalysis, related, isLoading, refetch };
 }

@@ -5,6 +5,7 @@ import { normalizeMatch } from '@/lib/database';
 import type { StandingRecord } from '@/lib/database';
 import type { CrashReportPayload, EntitlementGatewayResponse } from '@/lib/api-gateway';
 import type { MatchWaterfall } from '@/app/telemetry/types';
+import type { MatchTacticsResponse } from '@/lib/tactics-client';
 
 function readJson<T>(dir: 'contracts' | 'fixtures', name: string): T {
   const base = path.resolve(__dirname, '..', '..', '..', 'openspec', 'specs', 'contracts');
@@ -54,5 +55,14 @@ describe('OpenSpec Frozen Contract Fixtures', () => {
 
     const trace = readJson<MatchWaterfall & { match_id?: number }>('fixtures', 'telemetry-waterfall.json');
     expect(trace.match_id).toBe(401841330);
+
+    const tacticsSchema = readJson<{ required: string[] }>('contracts', 'match-tactics.schema.json');
+    const tactics = readJson<MatchTacticsResponse>('fixtures', 'match-tactics.json');
+    for (const key of tacticsSchema.required) {
+      expect((tactics as unknown as Record<string, unknown>)[key], `match-tactics missing ${key}`).toBeDefined();
+    }
+    expect(tactics.data_tier).toBe('TIER_1_SPATIAL');
+    expect(tactics.shot_map.length).toBeGreaterThan(0);
+    expect(tactics.pass_network.home.available).toBe(true);
   });
 });

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { WebPitchPlay } from './WebPitchRadar';
+import type { PitchViewMode, WebPitchPlay } from './WebPitchRadar';
 import { calculateShotXg } from './WebPitchXgHelper';
 import { calculateShotDistanceMeters } from './WebPitchShotMapOverlay';
 import { Activity } from 'lucide-react';
@@ -12,7 +12,7 @@ interface WebPitchCanvasHUDProps {
   awayTeam: string;
   homeColor: string;
   awayColor: string;
-  viewMode: 'FORMATIONS' | 'SHOTS' | 'ZONES';
+  viewMode: PitchViewMode;
 }
 
 export default function WebPitchCanvasHUD({
@@ -39,7 +39,7 @@ export default function WebPitchCanvasHUD({
         ? p.team_name.toLowerCase().includes(homeTeam.toLowerCase())
         : (p.period !== 2);
 
-      const xg = calculateShotXg(p, isHome);
+      const xg = p.xg ?? calculateShotXg(p, isHome);
       const dist = calculateShotDistanceMeters(p.x_percent ?? 50, p.y_percent ?? 34, isHome);
 
       if (isHome) {
@@ -53,8 +53,8 @@ export default function WebPitchCanvasHUD({
       }
     });
 
-    const hAvgDist = hShots > 0 ? (hDistSum / hShots).toFixed(1) : '16.5';
-    const aAvgDist = aShots > 0 ? (aDistSum / aShots).toFixed(1) : '18.2';
+    const hAvgDist = hShots > 0 ? `${(hDistSum / hShots).toFixed(1)}m` : '--';
+    const aAvgDist = aShots > 0 ? `${(aDistSum / aShots).toFixed(1)}m` : '--';
 
     return {
       hXg: hXg.toFixed(2),
@@ -79,18 +79,18 @@ export default function WebPitchCanvasHUD({
             {stats.hXg} xG
           </span>
           <span className="text-white/80 hidden sm:inline font-medium">
-            ({stats.hShots} shots • avg {stats.hAvgDist}m)
+            ({stats.hShots} shots | avg {stats.hAvgDist})
           </span>
         </div>
 
         <div className="flex items-center gap-1.5 text-white/70 uppercase font-black tracking-widest text-xs">
           <Activity className="w-3.5 h-3.5 text-[#DFFF00]" />
-          <span>Opta Shot Dossier</span>
+          <span>Shot Telemetry</span>
         </div>
 
         <div className="flex items-center gap-2">
           <span className="text-white/80 hidden sm:inline font-medium">
-            (avg {stats.aAvgDist}m • {stats.aShots} shots)
+            (avg {stats.aAvgDist} | {stats.aShots} shots)
           </span>
           <span className="px-2 py-0.5 rounded bg-white/10 font-black text-sky-400">
             {stats.aXg} xG
@@ -100,7 +100,7 @@ export default function WebPitchCanvasHUD({
         </div>
       </div>
 
-      {/* Bottom-Left Opta Legend */}
+      {/* Bottom-Left Shot Outcome Legend */}
       <div className="absolute bottom-2.5 left-2.5 z-20 flex flex-wrap items-center gap-2.5 px-3 py-1.5 rounded-xl bg-[#0B0C10]/90 backdrop-blur-md border border-white/10 font-tech text-xs pointer-events-none text-white/85 shadow-lg font-bold">
         <span className="flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-[#DFFF00]" /> Goal

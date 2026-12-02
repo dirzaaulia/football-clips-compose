@@ -21,11 +21,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.dirzaaulia.footballclips.data.model.remote.MatchTacticsDto
 import com.dirzaaulia.footballclips.domain.model.Match
 import com.dirzaaulia.footballclips.util.toLegibleColor
 
 @Composable
-internal fun TacticalStatisticsTab(match: Match) {
+internal fun TacticalStatisticsTab(
+    match: Match,
+    tactics: MatchTacticsDto? = null,
+) {
     val stats = match.statistics ?: return
     val homeStats = stats["home"] ?: emptyMap()
     val awayStats = stats["away"] ?: emptyMap()
@@ -54,10 +58,9 @@ internal fun TacticalStatisticsTab(match: Match) {
         MatchMomentumCanvas(
             homeTeam = match.homeTeamName,
             awayTeam = match.awayTeamName,
-            homeScore = match.homeScore ?: 0,
-            awayScore = match.awayScore ?: 0,
             homeColor = homeColor,
             awayColor = awayColor,
+            momentumBins = tactics?.momentumBins.orEmpty(),
         )
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),

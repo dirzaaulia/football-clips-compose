@@ -137,7 +137,7 @@ export default function TacticalDuelsMomentum() {
         {isLoading ? (
           <div className="py-16 flex flex-col items-center justify-center gap-2 font-tech text-xs text-white/50 animate-pulse">
             <Activity className="w-5 h-5 text-[#DFFF00] animate-pulse" />
-            <span>Calibrating Opta-grade player telemetry...</span>
+            <span>Calibrating player telemetry...</span>
           </div>
         ) : playerA && playerB ? (
           <div className="p-5 rounded-xl bg-[#121316] border border-white/10 space-y-5 shadow-2xl">

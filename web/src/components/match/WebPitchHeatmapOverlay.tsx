@@ -159,7 +159,7 @@ export default function WebPitchHeatmapOverlay({
             ZONE 14
           </text>
           <text x="78.2" y="35.5" fontSize="1.6" textAnchor="middle" fill="#FFFFFF" fontWeight="bold">
-            {homeZ14Count} Entri • {homeZ14Shots} Tembakan
+            {homeZ14Count} Entries | {homeZ14Shots} Shots
           </text>
           <line x1="84.5" y1="34" x2="88" y2="34" stroke={homeColor} strokeWidth="0.6" markerEnd="url(#shotArrow)" />
         </g>
@@ -185,7 +185,7 @@ export default function WebPitchHeatmapOverlay({
             ZONE 14
           </text>
           <text x="26.7" y="35.5" fontSize="1.6" textAnchor="middle" fill="#FFFFFF" fontWeight="bold">
-            {awayZ14Count} Entri • {awayZ14Shots} Tembakan
+            {awayZ14Count} Entries | {awayZ14Shots} Shots
           </text>
           <line x1="20.5" y1="34" x2="17" y2="34" stroke={awayColor} strokeWidth="0.6" markerEnd="url(#shotArrow)" />
         </g>

@@ -5,6 +5,7 @@ import ReactMarkdown from 'react-markdown';
 import { BarChart3, Users, Newspaper, Shield, Crosshair, Swords, EyeOff, ChevronDown } from 'lucide-react';
 import { MatchRecord } from '@/lib/database';
 import { EspnSummaryResult } from '@/lib/espn';
+import { MatchTacticsResponse } from '@/lib/tactics-client';
 import { useSpoilerFree } from '@/hooks/useSpoilerFree';
 import MatchLineupsView from './MatchLineupsView';
 import MatchStatsView from './MatchStatsView';
@@ -15,6 +16,7 @@ import { derivePitchPlays } from './matchPlayHelper';
 interface MatchTacticalBoxscoreProps {
   match: MatchRecord;
   espnSummary?: EspnSummaryResult | null;
+  tactics?: MatchTacticsResponse | null;
   recapAnalysis?: string | null;
   isScoreRevealed?: boolean;
   onRevealScore?: () => void;
@@ -25,6 +27,7 @@ type TabKey = 'radar' | 'stats' | 'lineups' | 'h2h' | 'story';
 export default function MatchTacticalBoxscore({
   match,
   espnSummary,
+  tactics,
   recapAnalysis,
   isScoreRevealed = false,
   onRevealScore,
@@ -129,6 +132,7 @@ export default function MatchTacticalBoxscore({
             <div className="p-4 sm:p-5">
               <WebPitchRadar
                 plays={pitchPlays}
+                tactics={tactics}
                 homeTeam={match.home_team_name || match.home_team}
                 awayTeam={match.away_team_name || match.away_team}
                 isLive={isLive}
@@ -141,6 +145,7 @@ export default function MatchTacticalBoxscore({
           {activeTab === 'stats' && (
             <MatchStatsView
               match={match}
+              tactics={tactics}
               homeName={match.home_team_name || match.home_team}
               awayName={match.away_team_name || match.away_team}
               isLive={isLive}

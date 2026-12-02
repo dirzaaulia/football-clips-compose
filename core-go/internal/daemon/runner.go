@@ -93,6 +93,7 @@ func wireDependencies(
 		standings:     usecases.NewSyncStandingsUseCase(espnClient, repo, logger),
 		shortsUC:      usecases.NewIngestShortsUseCase(rssClient, repo, logger).WithProbe(shortsProbe).WithEnricher(ytClient),
 		editorial:     usecases.NewGenerateEditorialArticleUseCase(repo, aiClient, logger),
+		tacticsUC:     usecases.NewGetMatchTacticsUseCase(repo, espnClient, aiClient, logger),
 		fcmData:       fcmData,
 		logger:        logger,
 	}

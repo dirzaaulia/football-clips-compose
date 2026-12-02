@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import Link from 'next/link';
 import { Network, Sparkles, Filter } from 'lucide-react';
 import { ALL_SUPPORTED_COMPETITIONS, fetchLiveStandings } from '@/lib/tools-data';
 import Zone14TacticalCanvas, {
@@ -63,33 +64,40 @@ export default function TacticalZone14OverloadEngine() {
   const currentClub = useMemo(() => {
     return clubs.find((c) => c.id === selectedClubId) || clubs[0] || {
       id: 'default',
-      name: 'Top Tier Club',
+      name: 'Select Club',
       shortName: 'CLB',
       league: selectedComp,
-      zone14Infiltration: 45,
-      passRetention: '89.5%',
-      leftFlankPct: 32,
-      zone14Pct: 44,
-      rightFlankPct: 24,
-      xgCreated: '2.15 xG/90',
-      boxEntries: 32,
+      zone14Infiltration: 34,
+      passRetention: '52.0%',
+      leftFlankPct: 33,
+      zone14Pct: 34,
+      rightFlankPct: 33,
+      xgCreated: '1.40 xG/90',
+      boxEntries: 24,
     };
   }, [clubs, selectedClubId, selectedComp]);
 
   return (
     <div className="w-full bg-[#1A1C22] rounded-2xl border border-white/10 p-5 shadow-xl flex flex-col gap-4">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Network className="w-4 h-4 text-[#DFFF00]" />
           <h3 className="font-scoreboard text-lg sm:text-xl text-white uppercase tracking-wider">
-            Attacking Zones &amp; Final Third Breakdown
+            Season Attack Corridor Estimator
           </h3>
         </div>
-        <span className="text-[10px] font-tech text-[#DFFF00] bg-[#DFFF00]/10 px-2.5 py-0.5 rounded-full border border-[#DFFF00]/30 font-bold uppercase self-start sm:self-auto flex items-center gap-1">
-          <Sparkles className="w-3 h-3" />
-          OPTA SPATIAL GRID
-        </span>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <span className="text-[10px] font-tech text-[#DFFF00] bg-[#DFFF00]/10 px-2.5 py-0.5 rounded-full border border-[#DFFF00]/30 font-bold uppercase flex items-center gap-1">
+            <Sparkles className="w-3 h-3" />
+            STANDINGS-DERIVED MODEL
+          </span>
+          <Link
+            href="/fixtures"
+            className="text-[10px] font-tech text-sky-400 hover:text-white underline uppercase font-bold"
+          >
+            Live Match Centre &rarr;
+          </Link>
+        </div>
       </div>
 
       {/* League & Club Selection Bar */}

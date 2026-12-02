@@ -18,6 +18,7 @@ import {
 } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { MatchEvent } from '@/lib/database';
+import { MomentumBinDto } from '@/lib/tactics-client';
 
 registerEChartsComponents([
   LineChart,
@@ -38,6 +39,7 @@ interface MatchMomentumChartProps {
   awayColor?: string;
   events?: MatchEvent[] | null;
   possHome?: number;
+  momentumBins?: MomentumBinDto[];
 }
 
 function parseMinuteNumber(clock?: string): number {
@@ -59,12 +61,14 @@ export default function MatchMomentumChart({
   awayColor = '#38BDF8',
   events,
   possHome = 50,
+  momentumBins = [],
 }: MatchMomentumChartProps) {
   const chartRef = useRef<HTMLDivElement>(null);
+  const hasTelemetry = momentumBins.length > 0 || (events?.length ?? 0) > 0;
 
   useEffect(() => {
     const container = chartRef.current;
-    if (!container) return;
+    if (!container || !hasTelemetry) return;
 
     let chartInstance: ECharts | null = null;
     try {
@@ -75,30 +79,31 @@ export default function MatchMomentumChart({
       return;
     }
 
-    const minutes = Array.from({ length: 90 }, (_, i) => `${i + 1}'`);
-    const basePossBias = (possHome - 50) * 0.65;
-    const scoreBias = ((homeScore ?? 0) - (awayScore ?? 0)) * 5;
+    const useServerBins = momentumBins.length > 0;
+    const minutes = useServerBins
+      ? momentumBins.map((b) => b.label)
+      : Array.from({ length: 90 }, (_, i) => `${i + 1}'`);
 
-    // Build impulse map from real match events
     const impulses = new Array<number>(90).fill(0);
-    for (const ev of events || []) {
-      const mIdx = Math.min(89, Math.max(0, parseMinuteNumber(ev.clock) - 1));
-      const dir = ev.side === 'away' ? -1 : 1;
-      const t = (ev.type || ev.type_text || '').toLowerCase();
-      const weight = ev.scoring_play || t.includes('goal') ? 38 : t.includes('shot') ? 22 : t.includes('corner') ? 16 : 10;
-      for (let offset = -3; offset <= 3; offset++) {
-        const idx = mIdx + offset;
-        if (idx >= 0 && idx < 90) {
-          impulses[idx] += dir * weight * (1 - Math.abs(offset) / 4);
+    if (!useServerBins) {
+      for (const ev of events || []) {
+        const mIdx = Math.min(89, Math.max(0, parseMinuteNumber(ev.clock) - 1));
+        const dir = ev.side === 'away' ? -1 : 1;
+        const t = (ev.type || ev.type_text || '').toLowerCase();
+        const weight = ev.scoring_play || t.includes('goal') ? 45 : t.includes('shot') ? 26 : t.includes('corner') ? 16 : 10;
+        for (let offset = -3; offset <= 3; offset++) {
+          const idx = mIdx + offset;
+          if (idx >= 0 && idx < 90) {
+            impulses[idx] += dir * weight * (1 - Math.abs(offset) / 4);
+          }
         }
       }
     }
 
-    const momentumValues = Array.from({ length: 90 }, (_, i) => {
-      const rhythm = Math.sin((i + 1) / 5.5) * 16 + Math.cos((i + 1) / 3.2) * 10;
-      const val = basePossBias + scoreBias + rhythm + impulses[i];
-      return Math.round(Math.max(-85, Math.min(85, val)));
-    });
+    const baseBias = (possHome - 50) * 0.45 + ((homeScore ?? 0) - (awayScore ?? 0)) * 3;
+    const momentumValues = useServerBins
+      ? momentumBins.map((b) => Math.round(Math.max(-95, Math.min(95, b.net * 100))))
+      : Array.from({ length: 90 }, (_, i) => Math.round(Math.max(-95, Math.min(95, baseBias + impulses[i]))));
 
     const option: EChartsCoreOption = {
       backgroundColor: 'transparent',
@@ -183,22 +188,28 @@ export default function MatchMomentumChart({
         chartInstance.dispose();
       }
     };
-  }, [homeTeam, awayTeam, homeScore, awayScore, homeColor, awayColor, events, possHome]);
+  }, [homeTeam, awayTeam, homeScore, awayScore, homeColor, awayColor, events, possHome, momentumBins, hasTelemetry]);
 
   return (
     <div className="bg-[#0A0A0C] border border-white/10 rounded-xl p-4 shadow-inner">
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-bold truncate max-w-[140px]" style={{ color: homeColor }}>
-          ▲ {homeTeam}
+          &#9650; {homeTeam}
         </span>
         <span className="text-[10px] font-mono font-bold tracking-wider text-white/50 uppercase">
           Match Pressure &amp; Tempo
         </span>
         <span className="text-xs font-bold truncate max-w-[140px] text-right" style={{ color: awayColor }}>
-          {awayTeam} ▼
+          {awayTeam} &#9660;
         </span>
       </div>
-      <div ref={chartRef} className="w-full h-40" />
+      {hasTelemetry ? (
+        <div ref={chartRef} className="w-full h-40" />
+      ) : (
+        <div className="h-28 flex items-center justify-center text-xs text-white/45 font-tech text-center px-3">
+          Insufficient play-by-play events for live momentum curve.
+        </div>
+      )}
     </div>
   );
 }

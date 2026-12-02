@@ -4,6 +4,7 @@ import com.dirzaaulia.footballclips.data.model.remote.ClubDto
 import com.dirzaaulia.footballclips.data.model.remote.CompetitionDto
 import com.dirzaaulia.footballclips.data.model.remote.FootballShortDto
 import com.dirzaaulia.footballclips.data.model.remote.MatchDto
+import com.dirzaaulia.footballclips.data.model.remote.MatchTacticsDto
 import com.dirzaaulia.footballclips.data.model.remote.StandingDto
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -51,5 +52,12 @@ class ContractSerializationTest {
         val short = json.decodeFromString<FootballShortDto>(readFixture("short.json"))
         assertEquals("abc123XYZ89", short.youtubeVideoId)
         assertEquals(42, short.durationSeconds)
+
+        val tactics = json.decodeFromString<MatchTacticsDto>(readFixture("match-tactics.json"))
+        assertEquals(401879255L, tactics.matchId)
+        assertEquals("TIER_1_SPATIAL", tactics.dataTier)
+        assertEquals(2, tactics.shotMap.size)
+        assertTrue(tactics.zoneControl.available)
+        assertEquals("Bukayo Saka", tactics.playerRatings.first().name)
     }
 }

@@ -15,67 +15,50 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.cos
-import kotlin.math.sin
+import com.dirzaaulia.footballclips.data.model.remote.MomentumBinDto
 
 @Composable
 fun MatchMomentumCanvas(
     homeTeam: String,
     awayTeam: String,
-    homeScore: Int = 0,
-    awayScore: Int = 0,
-    homeColor: Color = Color(0xFF7098F8),
-    awayColor: Color = Color(0xFF4FC3F7),
+    homeColor: Color = Color(0xFFDFFF00),
+    awayColor: Color = Color(0xFF38BDF8),
+    momentumBins: List<MomentumBinDto> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
-    val points = remember(homeScore, awayScore) {
-        generateMomentumPoints(homeScore = homeScore, awayScore = awayScore)
-    }
-
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clipContainer()
-            .padding(12.dp),
+        modifier = modifier.fillMaxWidth().clipMomentumContainer().padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        MomentumHeader(
-            homeTeam = homeTeam,
-            awayTeam = awayTeam,
-            homeColor = homeColor,
-            awayColor = awayColor,
-        )
-        MomentumWave(
-            points = points,
-            homeColor = homeColor,
-            awayColor = awayColor,
-        )
-        MomentumTimeAxis()
+        MomentumHeader(homeTeam = homeTeam, awayTeam = awayTeam, homeColor = homeColor, awayColor = awayColor)
+        if (momentumBins.isNotEmpty()) {
+            MomentumBarsChart(bins = momentumBins, homeColor = homeColor, awayColor = awayColor)
+            MomentumTimeAxis()
+        } else {
+            Text(
+                text = "Insufficient play-by-play events for live momentum curve.",
+                color = Color(0xFF94A3B8),
+                fontSize = 11.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+            )
+        }
     }
 }
 
-private fun Modifier.clipContainer(): Modifier = this
-    .background(
-        color = Color(0xFF0F141C),
-        shape = RoundedCornerShape(12.dp),
-    )
-    .border(
-        width = 1.dp,
-        color = Color(0xFF263238),
-        shape = RoundedCornerShape(12.dp),
-    )
+private fun Modifier.clipMomentumContainer(): Modifier = this
+    .background(color = Color(0xFF0A0A0C), shape = RoundedCornerShape(12.dp))
+    .border(width = 1.dp, color = Color.White.copy(alpha = 0.1f), shape = RoundedCornerShape(12.dp))
 
 @Composable
 private fun MomentumHeader(
@@ -84,116 +67,73 @@ private fun MomentumHeader(
     homeColor: Color,
     awayColor: Color,
 ) {
-    Column(
+    Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "MATCH DOMINANCE & PRESSURE",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 10.sp,
-                letterSpacing = 1.sp,
-                color = Color(0xFF90A4AE),
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "▲ $homeTeam",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = homeColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(
-                text = "$awayTeam ▼",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = awayColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-        }
+        Text(
+            text = homeTeam,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = homeColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = "MATCH PRESSURE",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 10.sp,
+            letterSpacing = 0.8.sp,
+            color = Color(0xFF90A4AE),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = awayTeam,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = awayColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
     }
 }
 
 @Composable
-private fun MomentumWave(
-    points: List<Float>,
+private fun MomentumBarsChart(
+    bins: List<MomentumBinDto>,
     homeColor: Color,
     awayColor: Color,
 ) {
-    Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(72.dp),
-    ) {
-        val width = size.width
-        val height = size.height
-        val midY = height / 2f
-        val stepX = width / (points.size - 1)
+    Canvas(modifier = Modifier.fillMaxWidth().height(72.dp)) {
+        val midY = size.height / 2f
+        val barSlot = size.width / bins.size.coerceAtLeast(1)
+        val barWidth = (barSlot * 0.72f).coerceAtLeast(2.dp.toPx())
+        drawLine(color = Color.White.copy(alpha = 0.18f), start = Offset(0f, midY), end = Offset(size.width, midY), strokeWidth = 1f)
 
-        drawLine(
-            color = Color(0xFF37474F),
-            start = Offset(0f, midY),
-            end = Offset(width, midY),
-            strokeWidth = 1f,
-        )
-
-        val wavePath = Path().apply {
-            moveTo(0f, midY - (points[0] * midY * 0.85f))
-            for (i in 1 until points.size) {
-                val x = i * stepX
-                val y = midY - (points[i] * midY * 0.85f)
-                lineTo(x, y)
-            }
+        bins.forEachIndexed { idx, bin ->
+            val net = bin.net.toFloat().coerceIn(-1f, 1f)
+            val left = idx * barSlot + (barSlot - barWidth) / 2f
+            val h = (kotlin.math.abs(net) * midY * 0.88f).coerceAtLeast(2f)
+            val top = if (net >= 0f) midY - h else midY
+            drawRect(
+                color = if (net >= 0f) homeColor else awayColor,
+                topLeft = Offset(left, top),
+                size = Size(barWidth, h),
+            )
         }
-
-        drawPath(
-            path = wavePath,
-            brush = Brush.verticalGradient(
-                colors = listOf(homeColor, awayColor),
-            ),
-            style = Stroke(width = 2.5f),
-        )
     }
 }
 
 @Composable
 private fun MomentumTimeAxis() {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         listOf("1'", "15'", "30'", "HT", "60'", "75'", "90'").forEach { tick ->
-            Text(
-                text = tick,
-                style = MaterialTheme.typography.labelSmall,
-                fontSize = 9.sp,
-                color = Color(0xFF607D8B),
-            )
+            Text(text = tick, style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, color = Color(0xFF607D8B))
         }
-    }
-}
-
-private fun generateMomentumPoints(homeScore: Int, awayScore: Int): List<Float> {
-    val scoreBias = (homeScore - awayScore) * 0.12f
-    return List(45) { index ->
-        val t = index.toFloat()
-        val sineWave = (sin(t * 0.35f) * 0.45f + cos(t * 0.18f) * 0.25f)
-        (sineWave + scoreBias).coerceIn(-0.95f, 0.95f)
     }
 }

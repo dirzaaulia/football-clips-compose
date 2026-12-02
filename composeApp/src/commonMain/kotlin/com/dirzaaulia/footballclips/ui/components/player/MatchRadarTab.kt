@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.dirzaaulia.footballclips.data.model.remote.MatchTacticsDto
 import com.dirzaaulia.footballclips.domain.model.Match
 import com.dirzaaulia.footballclips.domain.model.MatchEvent
 import com.dirzaaulia.footballclips.domain.model.PitchPlay
@@ -18,14 +19,15 @@ import com.dirzaaulia.footballclips.util.toLegibleColor
 internal fun MatchRadarTab(
     match: Match,
     isLive: Boolean,
+    tactics: MatchTacticsDto? = null,
     modifier: Modifier = Modifier,
 ) {
     val plays = remember(match.events, match.status) {
         buildPitchPlays(match = match, isLive = isLive)
     }
 
-    val homeColor = match.homeColor.toLegibleColor(Color(0xFF7098F8))
-    val awayColor = match.awayColor.toLegibleColor(Color(0xFF4FC3F7))
+    val homeColor = match.homeColor.toLegibleColor(Color(0xFFDFFF00))
+    val awayColor = match.awayColor.toLegibleColor(Color(0xFF38BDF8))
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -36,6 +38,9 @@ internal fun MatchRadarTab(
             homeColor = homeColor,
             awayColor = awayColor,
             modifier = Modifier.fillMaxWidth(),
+            tactics = tactics,
+            homeTeam = match.homeTeamName,
+            awayTeam = match.awayTeamName,
         )
     }
 }
@@ -83,7 +88,7 @@ private fun MatchEvent.toPitchPlay(homeTeamName: String, awayTeamName: String): 
         period = period ?: 1,
         type = type ?: "event",
         typeText = typeText ?: (type ?: "Event"),
-        text = text.ifBlank { "${player} - ${typeText ?: type}" },
+        text = text.ifBlank { "$player - ${typeText ?: type}" },
         teamName = team,
         player = player,
         xPercent = xPos,
