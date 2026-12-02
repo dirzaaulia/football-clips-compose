@@ -17,7 +17,12 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 interface MatchPollRepository {
-    suspend fun getMatchPoll(matchId: Long, deviceId: String = ""): MatchPollDto
+    suspend fun getMatchPoll(
+        matchId: Long,
+        deviceId: String = "",
+        forceRefresh: Boolean = false,
+    ): MatchPollDto
+
     suspend fun voteMatchOutcome(matchId: Long, choice: String, deviceId: String = ""): MatchPollDto?
     suspend fun voteMatchMotm(
         matchId: Long,
@@ -29,13 +34,21 @@ interface MatchPollRepository {
 
 class MatchPollRepositoryImpl(
     private val client: HttpClient,
+    private val apiBaseUrl: String = DatabaseConstants.API_GATEWAY_URL,
 ) : MatchPollRepository {
 
     private val json = Json { ignoreUnknownKeys = true }
     private val cache = InMemorySwrCache<Long, MatchPollDto>(ttlMillis = 30_000L)
 
-    override suspend fun getMatchPoll(matchId: Long, deviceId: String): MatchPollDto {
-        val url = "${DatabaseConstants.API_GATEWAY_URL.trimEnd('/')}/v1/matches/$matchId/poll"
+    override suspend fun getMatchPoll(
+        matchId: Long,
+        deviceId: String,
+        forceRefresh: Boolean,
+    ): MatchPollDto {
+        if (!forceRefresh) {
+            cache.get(matchId)?.let { return it }
+        }
+        val url = "${apiBaseUrl.trimEnd('/')}/v1/matches/$matchId/poll"
         return try {
             val raw: String = client.get(url) {
                 if (deviceId.isNotBlank()) header("X-Device-Id", deviceId)
@@ -53,7 +66,7 @@ class MatchPollRepositoryImpl(
         choice: String,
         deviceId: String,
     ): MatchPollDto? {
-        val url = "${DatabaseConstants.API_GATEWAY_URL.trimEnd('/')}/v1/matches/$matchId/poll"
+        val url = "${apiBaseUrl.trimEnd('/')}/v1/matches/$matchId/poll"
         return try {
             val bodyJson = json.encodeToString(PollVoteRequestDto(choice = choice, deviceId = deviceId))
             val raw: String = client.post(url) {
@@ -75,7 +88,7 @@ class MatchPollRepositoryImpl(
         playerName: String,
         deviceId: String,
     ): MatchPollDto? {
-        val url = "${DatabaseConstants.API_GATEWAY_URL.trimEnd('/')}/v1/matches/$matchId/motm"
+        val url = "${apiBaseUrl.trimEnd('/')}/v1/matches/$matchId/motm"
         return try {
             val bodyJson = json.encodeToString(
                 MotmVoteRequestDto(playerId = playerId, playerName = playerName, deviceId = deviceId),

@@ -1,5 +1,6 @@
 package com.dirzaaulia.footballclips.data.telemetry
 
+import com.dirzaaulia.footballclips.data.admob.ConsentController
 import com.dirzaaulia.footballclips.data.analytics.AnalyticsEventDto
 import com.dirzaaulia.footballclips.data.constants.DatabaseConstants
 import com.dirzaaulia.footballclips.util.AppBuildConfigHolder
@@ -21,6 +22,7 @@ class DeviceTelemetrySync(
     private val client: HttpClient,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     private val apiBaseUrl: String = DatabaseConstants.API_GATEWAY_URL,
+    private val canCollectTelemetry: () -> Boolean = { ConsentController.canRequestAds.value },
 ) {
     fun syncDevice(
         deviceId: String,
@@ -32,7 +34,7 @@ class DeviceTelemetrySync(
         userId: String? = null,
         removedClubId: Int? = null,
     ) {
-        if (!isProductionBuild) return
+        if (!isProductionBuild || !canCollectTelemetry()) return
 
         scope.launch {
             try {

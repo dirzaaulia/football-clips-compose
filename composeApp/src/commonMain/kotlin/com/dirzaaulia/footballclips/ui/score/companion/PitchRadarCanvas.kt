@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -31,9 +32,11 @@ import androidx.compose.ui.unit.sp
 import com.dirzaaulia.footballclips.data.model.remote.HeatmapPointDto
 import com.dirzaaulia.footballclips.data.model.remote.MatchTacticsDto
 import com.dirzaaulia.footballclips.data.model.remote.PassNetworkSideDto
+import com.dirzaaulia.footballclips.data.model.remote.PassNodeDto
 import com.dirzaaulia.footballclips.data.model.remote.ShotEventDto
 import com.dirzaaulia.footballclips.domain.model.PitchPlay
-import kotlin.math.hypot
+
+private val REPLAY_TRAJECTORY_DASH = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
 
 @Composable
 internal fun PitchCanvas(
@@ -47,31 +50,56 @@ internal fun PitchCanvas(
     tacticsShots: List<ShotEventDto> = emptyList(),
     heatmapPoints: List<HeatmapPointDto> = emptyList(),
     passNetworkSide: String = "home",
+    selectedShot: ShotEventDto? = null,
+    onSelectShot: (ShotEventDto) -> Unit = {},
+    selectedPassNode: PassNodeDto? = null,
+    onSelectPassNode: (PassNodeDto) -> Unit = {},
+    homeTeamName: String = "",
+    awayTeamName: String = "",
+    isProLabUnlocked: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    val (pulseRadius, pulseAlpha, ballProgress) = rememberPitchPulseAnimations()
+    val replayAnim = if (viewMode == PitchViewMode.REPLAY) rememberPitchPulseAnimations() else Triple(0f, 0f, 0f)
     val hColor = homeColor ?: Color(0xFFDFFF00)
     val aColor = awayColor ?: Color(0xFF38BDF8)
-    val network = resolveSelectedPassNetwork(tactics = tactics, side = passNetworkSide)
+    val network = if (passNetworkSide == "away") {
+        tactics?.passNetwork?.away ?: PassNetworkSideDto()
+    } else {
+        tactics?.passNetwork?.home ?: PassNetworkSideDto()
+    }
+    val tapRadiusPx = with(LocalDensity.current) { 48.dp.toPx() }
 
     Box(modifier = modifier) {
         Canvas(
-            modifier = Modifier.fillMaxSize().pointerInput(plays) {
+            modifier = Modifier.fillMaxSize().pointerInput(viewMode, plays, tacticsShots, network, tapRadiusPx) {
                 detectTapGestures { tap ->
-                    findClosestPlay(plays, tap.x, tap.y, size.width.toFloat(), size.height.toFloat())
-                        ?.let(onSelectPlay)
+                    handlePitchTap(
+                        viewMode = viewMode,
+                        tap = tap,
+                        width = size.width.toFloat(),
+                        height = size.height.toFloat(),
+                        tapRadiusPx = tapRadiusPx,
+                        plays = plays,
+                        shots = tacticsShots,
+                        nodes = network.nodes,
+                        onSelectPlay = onSelectPlay,
+                        onSelectShot = onSelectShot,
+                        onSelectPassNode = onSelectPassNode,
+                    )
                 }
             },
         ) {
             drawFmPitchMarkings()
             when (viewMode) {
-                PitchViewMode.SHOTS -> drawShotMap(plays, selectedPlay, hColor, aColor, tacticsShots)
+                PitchViewMode.SHOTS -> drawShotMap(plays, selectedPlay, hColor, aColor, tacticsShots, selectedShot?.id)
                 PitchViewMode.HEATMAP -> drawHeatmap(plays, hColor, aColor, heatmapPoints)
-                PitchViewMode.PASSES -> drawPassNetwork(network, if (passNetworkSide == "away") aColor else hColor)
+                PitchViewMode.PASSES -> if (isProLabUnlocked) {
+                    drawPassNetwork(network, if (passNetworkSide == "away") aColor else hColor, selectedPassNode?.name)
+                }
                 PitchViewMode.CONTROL -> tactics?.zoneControl?.let { drawZoneControlGrid(it, hColor, aColor) }
                 PitchViewMode.REPLAY -> {
-                    drawPlayNodes(plays, selectedPlay, hColor, aColor)
-                    drawSelectedFmPlay(selectedPlay, pulseRadius, pulseAlpha, ballProgress, hColor, aColor)
+                    drawPlayNodes(plays, selectedPlay, hColor, aColor, homeTeamName, awayTeamName)
+                    drawSelectedFmPlay(selectedPlay, replayAnim.first, replayAnim.second, replayAnim.third, hColor, aColor, homeTeamName, awayTeamName)
                 }
             }
         }
@@ -79,6 +107,7 @@ internal fun PitchCanvas(
             viewMode = viewMode,
             network = network,
             zoneControlAvailable = tactics?.zoneControl?.available == true,
+            isProLabUnlocked = isProLabUnlocked,
             modifier = Modifier.align(Alignment.Center),
         )
     }
@@ -110,9 +139,12 @@ private fun PitchEmptyStateOverlay(
     viewMode: PitchViewMode,
     network: PassNetworkSideDto,
     zoneControlAvailable: Boolean,
+    isProLabUnlocked: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val message = when {
+        viewMode == PitchViewMode.PASSES && !isProLabUnlocked ->
+            "Pass Network Pro unlocks via FootballClips Pro or 1-match Rewarded preview below."
         viewMode == PitchViewMode.PASSES && (!network.available || network.nodes.isEmpty()) ->
             "Pass network unavailable: upstream feed omits sufficient passing coordinates."
         viewMode == PitchViewMode.CONTROL && !zoneControlAvailable ->
@@ -135,48 +167,21 @@ private fun PitchEmptyStateOverlay(
     }
 }
 
-private fun resolveSelectedPassNetwork(tactics: MatchTacticsDto?, side: String): PassNetworkSideDto {
-    if (tactics == null) return PassNetworkSideDto()
-    return if (side == "away") tactics.passNetwork.away else tactics.passNetwork.home
-}
-
-private fun findClosestPlay(
-    plays: List<PitchPlay>,
-    tapX: Float,
-    tapY: Float,
-    width: Float,
-    height: Float,
-): PitchPlay? {
-    var closest: PitchPlay? = null
-    var minDist = Float.MAX_VALUE
-    plays.forEach { p ->
-        val px = (p.xPercent ?: 50f) / 100f * width
-        val py = (p.yPercent ?: 50f) / 100f * height
-        val dist = hypot(px - tapX, py - tapY)
-        if (dist < minDist) {
-            minDist = dist
-            closest = p
-        }
-    }
-    return if (minDist < 80f) closest else null
-}
-
 private fun DrawScope.drawPlayNodes(
     plays: List<PitchPlay>,
     selected: PitchPlay?,
     homeColor: Color,
     awayColor: Color,
+    homeTeamName: String,
+    awayTeamName: String,
 ) {
     for (p in plays) {
         if (p.id == selected?.id) continue
-        val px = p.xPercent ?: continue
-        val py = p.yPercent ?: continue
-        val isGk = (px < 12f || px > 88f) && (py in 25f..45f)
-        drawSquadKitJersey(
-            center = Offset((px / 100f) * size.width, (py / 100f) * size.height),
-            color = if (isGk) Color(0xFFF59E0B) else if (px < 50f) homeColor else awayColor,
-            scale = 0.75f,
-        )
+        val px = (p.xPercent ?: continue).coerceIn(4f, 96f)
+        val py = (p.yPercent ?: continue).coerceIn(4f, 96f)
+        val isGk = (px < 12f || px > 88f) && (py in 25f..75f)
+        val col = if (isGk) Color(0xFFF59E0B) else resolvePlayTeamColor(p, homeTeamName, awayTeamName, homeColor, awayColor, px)
+        drawSquadKitJersey(center = Offset((px / 100f) * size.width, (py / 100f) * size.height), color = col, scale = 0.75f)
     }
 }
 
@@ -187,28 +192,24 @@ private fun DrawScope.drawSelectedFmPlay(
     ballProgress: Float,
     homeColor: Color,
     awayColor: Color,
+    homeTeamName: String,
+    awayTeamName: String,
 ) {
     play ?: return
-    val px = (play.xPercent ?: return).coerceIn(6.5f, 95.5f)
-    val py = (play.yPercent ?: return).coerceIn(5.5f, 62.5f)
+    val px = (play.xPercent ?: return).coerceIn(4f, 96f)
+    val py = (play.yPercent ?: return).coerceIn(4f, 96f)
     val cx = (px / 100f) * size.width
     val cy = (py / 100f) * size.height
     val ringColor = resolveMarkerColor(play)
-    val tokenColor = if (cx <= size.width / 2f) homeColor else awayColor
-    val tx = (play.targetXPercent ?: if (play.isShot || play.isGoal) (if (cx <= size.width / 2f) 97f else 3f) else null)?.coerceIn(3f, 97f)
-    val ty = play.targetYPercent?.coerceIn(16f, 52f) ?: if (play.isShot || play.isGoal) 50f else null
+    val tokenColor = resolvePlayTeamColor(play, homeTeamName, awayTeamName, homeColor, awayColor, px)
+    val tx = (play.targetXPercent ?: if (play.isShot || play.isGoal) (if (px <= 50f) 97f else 3f) else null)?.coerceIn(3f, 97f)
+    val ty = play.targetYPercent?.coerceIn(4f, 96f) ?: if (play.isShot || play.isGoal) 50f else null
 
     if (tx != null && ty != null) {
         val targetX = (tx / 100f) * size.width
         val targetY = (ty / 100f) * size.height
         if (play.isShot || play.isGoal) drawShootingDangerCone(cx, cy, targetX)
-        drawLine(
-            color = ringColor.copy(alpha = 0.8f),
-            start = Offset(cx, cy),
-            end = Offset(targetX, targetY),
-            strokeWidth = 2.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)),
-        )
+        drawLine(color = ringColor.copy(alpha = 0.8f), start = Offset(cx, cy), end = Offset(targetX, targetY), strokeWidth = 2.dp.toPx(), pathEffect = REPLAY_TRAJECTORY_DASH)
         drawAnimatedBall(cx + (targetX - cx) * ballProgress, cy + (targetY - cy) * ballProgress)
     }
     drawCircle(color = tokenColor.copy(alpha = pulseAlpha), radius = pulseRadius * density, center = Offset(cx, cy))

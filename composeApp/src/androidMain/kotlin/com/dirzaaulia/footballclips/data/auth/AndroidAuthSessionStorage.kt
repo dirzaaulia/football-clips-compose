@@ -20,13 +20,12 @@ class AndroidAuthSessionStorage(
     override suspend fun load(): StoredAuthSession? {
         return try {
             val raw = context.authSessionDataStore.data.first()[sessionJsonKey] ?: return null
-            val isLegacyPlaintext = !raw.startsWith(ENCRYPTED_PREFIX)
-            val decrypted = AuthSessionCipher.decrypt(raw) ?: return null
-            val session = json.decodeFromString(StoredAuthSession.serializer(), decrypted)
-            if (isLegacyPlaintext) {
-                save(session)
+            if (!raw.startsWith(ENCRYPTED_PREFIX)) {
+                clear()
+                return null
             }
-            session
+            val decrypted = AuthSessionCipher.decrypt(raw) ?: return null
+            json.decodeFromString(StoredAuthSession.serializer(), decrypted)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -37,7 +36,10 @@ class AndroidAuthSessionStorage(
     override suspend fun save(session: StoredAuthSession) {
         try {
             val encoded = json.encodeToString(StoredAuthSession.serializer(), session)
-            val encrypted = AuthSessionCipher.encrypt(encoded)
+            val encrypted = AuthSessionCipher.encrypt(encoded) ?: run {
+                clear()
+                return
+            }
             context.authSessionDataStore.edit { prefs ->
                 prefs[sessionJsonKey] = encrypted
             }

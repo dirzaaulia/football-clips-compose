@@ -3,6 +3,8 @@ package com.dirzaaulia.footballclips.ui.components.player
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,12 +22,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dirzaaulia.footballclips.data.model.remote.MomentumBinDto
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Composable
 fun MatchMomentumCanvas(
@@ -34,15 +39,29 @@ fun MatchMomentumCanvas(
     homeColor: Color = Color(0xFFDFFF00),
     awayColor: Color = Color(0xFF38BDF8),
     momentumBins: List<MomentumBinDto> = emptyList(),
+    selectedMinute: Int? = null,
+    onMinuteSelected: ((Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier.fillMaxWidth().clipMomentumContainer().padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        MomentumHeader(homeTeam = homeTeam, awayTeam = awayTeam, homeColor = homeColor, awayColor = awayColor)
+        MomentumHeader(
+            homeTeam = homeTeam,
+            awayTeam = awayTeam,
+            homeColor = homeColor,
+            awayColor = awayColor,
+            selectedMinute = selectedMinute,
+        )
         if (momentumBins.isNotEmpty()) {
-            MomentumBarsChart(bins = momentumBins, homeColor = homeColor, awayColor = awayColor)
+            MomentumBarsChart(
+                bins = momentumBins,
+                homeColor = homeColor,
+                awayColor = awayColor,
+                selectedMinute = selectedMinute,
+                onMinuteSelected = onMinuteSelected,
+            )
             MomentumTimeAxis()
         } else {
             Text(
@@ -66,6 +85,7 @@ private fun MomentumHeader(
     awayTeam: String,
     homeColor: Color,
     awayColor: Color,
+    selectedMinute: Int?,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -83,7 +103,7 @@ private fun MomentumHeader(
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = "MATCH PRESSURE",
+            text = if (selectedMinute != null && selectedMinute < 120) "MOMENTUM ${selectedMinute}'" else "MATCH PRESSURE",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 10.sp,
@@ -108,8 +128,26 @@ private fun MomentumBarsChart(
     bins: List<MomentumBinDto>,
     homeColor: Color,
     awayColor: Color,
+    selectedMinute: Int?,
+    onMinuteSelected: ((Int) -> Unit)?,
 ) {
-    Canvas(modifier = Modifier.fillMaxWidth().height(72.dp)) {
+    val gestureModifier = if (onMinuteSelected != null) {
+        Modifier
+            .pointerInput(bins) {
+                detectTapGestures { offset ->
+                    mapXToMomentumMinute(offset.x, size.width.toFloat(), bins)?.let(onMinuteSelected)
+                }
+            }
+            .pointerInput(bins) {
+                detectHorizontalDragGestures { change, _ ->
+                    mapXToMomentumMinute(change.position.x, size.width.toFloat(), bins)?.let(onMinuteSelected)
+                }
+            }
+    } else {
+        Modifier
+    }
+
+    Canvas(modifier = Modifier.fillMaxWidth().height(76.dp).then(gestureModifier)) {
         val midY = size.height / 2f
         val barSlot = size.width / bins.size.coerceAtLeast(1)
         val barWidth = (barSlot * 0.72f).coerceAtLeast(2.dp.toPx())
@@ -118,15 +156,27 @@ private fun MomentumBarsChart(
         bins.forEachIndexed { idx, bin ->
             val net = bin.net.toFloat().coerceIn(-1f, 1f)
             val left = idx * barSlot + (barSlot - barWidth) / 2f
-            val h = (kotlin.math.abs(net) * midY * 0.88f).coerceAtLeast(2f)
+            val h = (abs(net) * midY * 0.88f).coerceAtLeast(2f)
             val top = if (net >= 0f) midY - h else midY
-            drawRect(
-                color = if (net >= 0f) homeColor else awayColor,
-                topLeft = Offset(left, top),
-                size = Size(barWidth, h),
-            )
+            val isHighlighted = selectedMinute != null && abs(bin.minute - selectedMinute) <= 2
+            val barColor = when {
+                isHighlighted -> Color(0xFFDFFF00)
+                net >= 0f -> homeColor
+                else -> awayColor
+            }
+            drawRect(color = barColor, topLeft = Offset(left, top), size = Size(barWidth, h))
         }
     }
+}
+
+private fun mapXToMomentumMinute(
+    tapX: Float,
+    width: Float,
+    bins: List<MomentumBinDto>,
+): Int? {
+    if (bins.isEmpty() || width <= 0f) return null
+    val idx = ((tapX / width) * bins.size).roundToInt().coerceIn(0, bins.lastIndex)
+    return bins[idx].minute.coerceIn(0, 120)
 }
 
 @Composable

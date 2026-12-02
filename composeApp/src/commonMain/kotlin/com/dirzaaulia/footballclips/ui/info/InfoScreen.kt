@@ -35,16 +35,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
 import com.dirzaaulia.footballclips.data.local.PreferenceManager
-import com.dirzaaulia.footballclips.ui.components.common.MyClubsBottomSheet
-import com.dirzaaulia.footballclips.ui.components.paywall.PaywallBottomSheet
 import com.dirzaaulia.footballclips.ui.home.HomeViewModel
-import com.dirzaaulia.footballclips.ui.home.purchasePackage
-import com.dirzaaulia.footballclips.ui.home.restorePurchases
-import com.dirzaaulia.footballclips.ui.home.retryOfferings
 import com.dirzaaulia.footballclips.ui.home.setDarkMode
 import com.dirzaaulia.footballclips.ui.home.signIn
 import com.dirzaaulia.footballclips.ui.home.signOut
-import com.dirzaaulia.footballclips.ui.home.toggleFavoriteClub
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -215,35 +209,20 @@ fun InfoScreen(
             }
         }
 
-        if (showMyClubsSheet) {
-            MyClubsBottomSheet(
-                selectedClubIds = favoriteClubs,
-                onToggleClub = { clubId ->
-                    val isFollowed = !favoriteClubs.contains(clubId)
-                    analytics?.trackClubFollow(clubId, followed = isFollowed)
-                    homeViewModel?.toggleFavoriteClub(clubId)
-                },
-                onDismissRequest = { showMyClubsSheet = false },
-                clubs = supportedClubs,
-            )
-        }
-
-        if (showPaywall) {
-            val offeringsError = homeViewModel?.offeringsError?.collectAsStateWithLifecycle()?.value
-            PaywallBottomSheet(
-                isPremium = isPremium,
-                profile = profile,
-                customerInfo = customerInfo,
-                offerings = offerings,
-                offeringsError = offeringsError,
-                isLoading = isBillingLoading,
-                onSignInClick = { homeViewModel?.signIn() },
-                onPurchaseClick = { pkg -> homeViewModel?.purchasePackage(pkg) },
-                onRestoreClick = { homeViewModel?.restorePurchases() },
-                onRetryOfferings = { homeViewModel?.retryOfferings() },
-                onSignOutClick = { homeViewModel?.signOut() },
-                onDismiss = { showPaywall = false },
-            )
-        }
+        InfoScreenSheets(
+            showMyClubsSheet = showMyClubsSheet,
+            showPaywall = showPaywall,
+            favoriteClubs = favoriteClubs,
+            supportedClubs = supportedClubs,
+            analytics = analytics,
+            homeViewModel = homeViewModel,
+            isPremium = isPremium,
+            profile = profile,
+            customerInfo = customerInfo,
+            offerings = offerings,
+            isBillingLoading = isBillingLoading,
+            onDismissMyClubs = { showMyClubsSheet = false },
+            onDismissPaywall = { showPaywall = false },
+        )
     }
 }

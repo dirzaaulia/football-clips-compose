@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dirzaaulia.footballclips.data.admob.ConsentController
 import com.dirzaaulia.footballclips.data.model.remote.Profile
 
 @Composable
@@ -35,6 +38,7 @@ internal fun InfoSettingsPortraitLayout(
     onCheckUpdates: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val showPrivacyOptions by ConsentController.isPrivacyOptionsRequired.collectAsStateWithLifecycle()
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -62,6 +66,9 @@ internal fun InfoSettingsPortraitLayout(
             onOpenMyClubs = onOpenMyClubs,
         )
         NotificationSettingsCard()
+        if (showPrivacyOptions) {
+            AdPrivacySettingsCard()
+        }
         AppUpdatesCard(onCheckUpdates = onCheckUpdates)
         MerchandiseSettingsCard(
             isEnabled = isMerchandiseEnabled,

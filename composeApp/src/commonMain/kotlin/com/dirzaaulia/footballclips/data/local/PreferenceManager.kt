@@ -42,4 +42,6 @@ expect class PreferenceManager {
 
     val unlockedProPreviewMatches: Flow<Set<String>>
     suspend fun unlockProPreviewForMatch(matchId: Long)
+
+    suspend fun getStableVoterHash(): String
 }

@@ -14,6 +14,8 @@ import androidx.compose.ui.test.performScrollTo
 import com.dirzaaulia.footballclips.matrix.CanonicalWindowProfile
 import com.dirzaaulia.footballclips.matrix.MatrixTestHost
 import com.dirzaaulia.footballclips.matrix.UiTestFixtureFactory
+import com.dirzaaulia.footballclips.ui.components.paywall.OfferingDisplayInfo
+import com.dirzaaulia.footballclips.ui.components.paywall.OfferingPackageOption
 import com.dirzaaulia.footballclips.ui.components.paywall.PaywallBottomSheet
 import com.dirzaaulia.footballclips.ui.components.paywall.PaywallSheetContent
 import com.dirzaaulia.footballclips.ui.components.paywall.PaywallState
@@ -158,5 +160,54 @@ class PaywallBillingUiTest {
             composeRule.onNodeWithText("Upgrade for Rp 29.000").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithText("Restore Purchases").performScrollTo().assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun recurringTierSelection_displaysRenewalDisclosureLegalLinksAndInlineStatus() {
+        val packages = listOf(
+            OfferingPackageOption(
+                id = "monthly_pro",
+                label = "Monthly",
+                price = "$1.99",
+                rcPackage = "pkg_monthly",
+                isRecurring = true,
+                billingDisclosure = "Renews monthly on Google Play until cancelled. Cancel anytime in Play Store.",
+            ),
+            OfferingPackageOption(
+                id = "lifetime_pro",
+                label = "Lifetime",
+                price = "$9.99",
+                badge = "One-Time",
+                rcPackage = "pkg_lifetime",
+                isRecurring = false,
+                billingDisclosure = "One-time lifetime unlock on Google Play. No recurring charge.",
+            ),
+        )
+        composeRule.setContent {
+            MatrixTestHost(profile = CanonicalWindowProfile.COMPACT_PHONE) {
+                PaywallSheetContent(
+                    isSideSheet = false,
+                    isWasm = false,
+                    paywallState = PaywallState.NON_PREMIUM,
+                    displayInfo = OfferingDisplayInfo(price = "$1.99", rcPackage = "pkg_monthly", packages = packages),
+                    billingStatusMessage = "Purchase failed: Payment declined",
+                    profile = null,
+                    customerInfo = null,
+                    isLoading = false,
+                    onSignInClick = {},
+                    onPurchaseClick = {},
+                    onRestoreClick = {},
+                    onSignOutClick = {},
+                    onDismiss = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Renews monthly on Google Play", substring = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Terms").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Privacy Policy").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Purchase failed: Payment declined").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Lifetime").performScrollTo().performClick()
+        composeRule.onNodeWithText("One-time lifetime unlock on Google Play", substring = true).performScrollTo().assertIsDisplayed()
     }
 }

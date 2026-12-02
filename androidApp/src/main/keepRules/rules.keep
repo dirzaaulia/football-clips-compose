@@ -1,5 +1,5 @@
 # Preserve WebView JavaScript Interface for YouTube IFrame API callbacks
--keepclassmembers class * {
+-keepclassmembers class com.dirzaaulia.footballclips.** {
     @android.webkit.JavascriptInterface <methods>;
 }
 

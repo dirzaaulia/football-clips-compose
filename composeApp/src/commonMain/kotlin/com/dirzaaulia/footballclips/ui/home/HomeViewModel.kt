@@ -46,6 +46,8 @@ class HomeViewModel(
 
     val offerings: StateFlow<Any?> = billingManager.offerings
     val offeringsError: StateFlow<String?> = billingManager.offeringsError
+    internal val _billingStatusMessage = MutableStateFlow<String?>(null)
+    val billingStatusMessage: StateFlow<String?> = _billingStatusMessage.asStateFlow()
     internal val _errorMessage = MutableSharedFlow<String>()
     val errorMessage: SharedFlow<String> = _errorMessage.asSharedFlow()
 

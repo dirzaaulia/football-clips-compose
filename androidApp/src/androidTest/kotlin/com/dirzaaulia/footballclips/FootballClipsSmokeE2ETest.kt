@@ -4,7 +4,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -30,7 +29,7 @@ class FootballClipsSmokeE2ETest {
         dismissOnboardingIfPresent()
         navigatePrimaryTabs()
         assertUiHygieneInvariants()
-        openSettingsIfPresent()
+        openSettingsAndVerifyLegalLinks()
         verifyOrientationAndRecreation(device)
     }
 
@@ -43,11 +42,9 @@ class FootballClipsSmokeE2ETest {
 
     private fun navigatePrimaryTabs() {
         composeRule.onNodeWithText("Highlights").assertIsDisplayed()
-        listOf("Fixtures", "Standings", "Shorts").forEach { tab ->
-            if (composeRule.onAllNodesWithText(tab).fetchSemanticsNodes().isNotEmpty()) {
-                composeRule.onNodeWithText(tab).performClick()
-                composeRule.waitForIdle()
-            }
+        listOf("Fixtures", "Shorts", "Standings").forEach { tab ->
+            composeRule.onNodeWithText(tab).assertIsDisplayed().performClick()
+            composeRule.waitForIdle()
         }
     }
 
@@ -60,14 +57,10 @@ class FootballClipsSmokeE2ETest {
         }
     }
 
-    private fun openSettingsIfPresent() {
-        val settingsNodes = composeRule.onAllNodes(
-            hasContentDescription("Settings"),
-        ).fetchSemanticsNodes()
-        if (settingsNodes.isNotEmpty()) {
-            composeRule.onNodeWithContentDescription("Settings").performClick()
-            composeRule.waitForIdle()
-        }
+    private fun openSettingsAndVerifyLegalLinks() {
+        composeRule.onNodeWithContentDescription("Settings").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Privacy Policy & Terms").assertIsDisplayed()
     }
 
     private fun verifyOrientationAndRecreation(device: UiDevice) {

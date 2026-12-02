@@ -25,10 +25,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -124,7 +129,14 @@ internal fun TacticalBoxscoreTabRow(
                         MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                     },
                 ),
-                modifier = Modifier.clip(RoundedCornerShape(20.dp)).clickable { onSelectTab(index) },
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .clip(RoundedCornerShape(20.dp))
+                    .semantics {
+                        role = Role.Tab
+                        selected = isSelected
+                    }
+                    .clickable { onSelectTab(index) },
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),

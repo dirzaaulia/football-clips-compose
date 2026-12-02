@@ -20,6 +20,9 @@ internal fun MatchRadarTab(
     match: Match,
     isLive: Boolean,
     tactics: MatchTacticsDto? = null,
+    isProLabUnlocked: Boolean = true,
+    onMinuteSelected: ((Int) -> Unit)? = null,
+    selectedMinuteOverride: Int? = null,
     modifier: Modifier = Modifier,
 ) {
     val plays = remember(match.events, match.status) {
@@ -41,6 +44,9 @@ internal fun MatchRadarTab(
             tactics = tactics,
             homeTeam = match.homeTeamName,
             awayTeam = match.awayTeamName,
+            isProLabUnlocked = isProLabUnlocked,
+            selectedMinuteOverride = selectedMinuteOverride,
+            onMinuteChange = onMinuteSelected,
         )
         MatchFanPollCard(
             matchId = match.id,

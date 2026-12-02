@@ -7,6 +7,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -17,12 +18,14 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.dirzaaulia.footballclips.matrix.CanonicalWindowProfile
 import com.dirzaaulia.footballclips.matrix.MatrixTestHost
 import com.dirzaaulia.footballclips.matrix.UiTestFixtureFactory
 import com.dirzaaulia.footballclips.ui.components.common.FloatingPillNavigationBar
 import com.dirzaaulia.footballclips.ui.components.filter.BigLeaguesQuickFilterBar
+import com.dirzaaulia.footballclips.ui.components.player.MatchTacticalBoxscore
 import com.dirzaaulia.footballclips.ui.score.components.MatchCard
 import org.junit.Rule
 import org.junit.Test
@@ -77,6 +80,26 @@ class ComposeSemanticsA11yTest {
             }
         }
         composeRule.onAllNodesWithText("3 - 2", substring = true).assertCountIsZero()
+    }
+
+    @Test
+    fun boxscoreTabs_exposeTabRoleTouchTargetsAndSurviveFontScale200() {
+        val match = UiTestFixtureFactory.sampleFinishedHighlightMatch().copy(
+            statistics = mapOf(
+                "home" to mapOf("possessionPct" to "61%", "totalShots" to "14"),
+                "away" to mapOf("possessionPct" to "39%", "totalShots" to "6"),
+            ),
+        )
+        composeRule.setContent {
+            MatrixTestHost(profile = CanonicalWindowProfile.COMPACT_PHONE, fontScale = 2.0f) {
+                MatchTacticalBoxscore(match = match, isSpoilerFree = false)
+            }
+        }
+        composeRule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+            .fetchSemanticsNodes()
+            .also { assert(it.size >= 2) { "Expected >= 2 Role.Tab pills" } }
+        composeRule.onNodeWithText("Statistics").assertHeightIsAtLeast(48.dp).performClick()
+        composeRule.onNodeWithText("61%").assertIsDisplayed()
     }
 
     private fun androidx.compose.ui.test.SemanticsNodeInteractionCollection.assertCountIsZero() {

@@ -21,6 +21,7 @@ class LiveScoresWidgetFormatterTest {
                 displayClock = "68'",
             ),
         )
+        assertEquals(1L, row.matchId)
         assertEquals("PL", row.leagueCode)
         assertEquals("2 - 1", row.scoreText)
         assertEquals("68'", row.badgeText)
@@ -38,9 +39,29 @@ class LiveScoresWidgetFormatterTest {
                 status = "TIMED",
             ),
         )
+        assertEquals(2L, row.matchId)
         assertEquals("CL", row.leagueCode)
         assertEquals("vs", row.scoreText)
         assertEquals("UPCOMING", row.badgeText)
         assertFalse(row.isLive)
+    }
+
+    @Test
+    fun buildSortedWidgetRows_prioritizesLiveMatchesAndHandlesMalformedJson() {
+        val raw = """
+            [
+              {"id":10,"competition_id":"PD","home_team_name":"Barcelona","away_team_name":"Sevilla","home_score":2,"away_score":0,"status":"FINISHED"},
+              {"id":20,"competition_id":"PL","home_team_name":"Arsenal","away_team_name":"Chelsea","home_score":1,"away_score":1,"status":"IN_PLAY","display_clock":"54'"},
+              {"id":30,"competition_id":"CL","home_team_name":"Inter","away_team_name":"Milan","home_score":0,"away_score":0,"status":"PAUSED","display_clock":"HT"}
+            ]
+        """.trimIndent()
+        val sorted = buildSortedWidgetRows(raw, limit = 2)
+        assertEquals(2, sorted.size)
+        assertTrue(sorted[0].isLive)
+        assertEquals(20L, sorted[0].matchId)
+        assertTrue(sorted[1].isLive)
+        assertEquals(30L, sorted[1].matchId)
+        assertTrue(buildSortedWidgetRows("not-json").isEmpty())
+        assertTrue(buildSortedWidgetRows("").isEmpty())
     }
 }

@@ -71,6 +71,7 @@ class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Co
                 admobNativeId = BuildConfig.ADMOB_NATIVE_ID,
                 admobInterstitialId = BuildConfig.ADMOB_INTERSTITIAL_ID,
                 admobAppOpenId = BuildConfig.ADMOB_APP_OPEN_ID,
+                admobRewardedId = BuildConfig.ADMOB_REWARDED_ID,
             ),
         )
 
@@ -81,6 +82,9 @@ class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Co
                 setCustomKey("version_code", BuildConfig.VERSION_CODE)
             }
         }
+
+        // Sync cached UMP consent before telemetry flush or AdMob warmup
+        val cachedConsent = runCatching { ConsentController.syncFromCache(this) }.getOrDefault(false)
 
         // Install real-time Crashlytics telemetry stream to Go API Gateway
         try {
@@ -116,7 +120,7 @@ class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Co
 
         // Initialize AdMob only if prior user consent already allows ad requests
         try {
-            if (ConsentController.syncFromCache(this)) {
+            if (cachedConsent) {
                 AdMobInitializer.initialize(this)
             }
         } catch (t: Throwable) {

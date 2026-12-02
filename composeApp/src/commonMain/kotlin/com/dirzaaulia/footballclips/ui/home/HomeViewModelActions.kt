@@ -1,14 +1,10 @@
 package com.dirzaaulia.footballclips.ui.home
 
 import androidx.lifecycle.viewModelScope
-import com.dirzaaulia.footballclips.data.billing.BillingManager
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import com.dirzaaulia.footballclips.data.model.uniqueId
-import com.dirzaaulia.footballclips.data.repository.ProfilesRepository
 import com.dirzaaulia.footballclips.domain.model.toMatch
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -158,16 +154,6 @@ fun HomeViewModel.applyFilters() {
     triggerScrollToTop()
 }
 
-fun HomeViewModel.signIn() = viewModelScope.launch { profilesRepository.signInWithGoogle() }
-
-fun HomeViewModel.signOut() = viewModelScope.launch { profilesRepository.signOut() }
-
-fun HomeViewModel.purchasePackage(pkg: Any) = handlePurchasePackage(viewModelScope, pkg, billingManager, profilesRepository)
-
-fun HomeViewModel.retryOfferings() = billingManager.retryLoadOfferings()
-
-fun HomeViewModel.restorePurchases() = handleRestorePurchases(viewModelScope, billingManager, profilesRepository) { viewModelScope.launch { _errorMessage.emit(it) } }
-
 fun HomeViewModel.showInterstitial(onDismiss: () -> Unit) =
     if (isAdsRemoved.value) onDismiss() else adMobManager.showInterstitial(onDismiss)
 
@@ -179,44 +165,6 @@ fun HomeViewModel.consumePendingInterstitial() {
     if (_isPendingInterstitial.value) {
         _isPendingInterstitial.value = false
         showInterstitial {}
-    }
-}
-
-internal fun handlePurchasePackage(
-    scope: CoroutineScope,
-    packageToPurchase: Any,
-    billingManager: BillingManager,
-    profilesRepository: ProfilesRepository,
-) {
-    billingManager.purchasePackage(packageToPurchase) { isSuccess ->
-        if (isSuccess) {
-            scope.launch {
-                val profile = profilesRepository.profile.firstOrNull()
-                if (profile != null) {
-                    profilesRepository.updatePremiumStatus(true)
-                }
-            }
-        }
-    }
-}
-
-internal fun handleRestorePurchases(
-    scope: CoroutineScope,
-    billingManager: BillingManager,
-    profilesRepository: ProfilesRepository,
-    onError: suspend (String) -> Unit,
-) {
-    billingManager.restorePurchases { isRestoredPremium ->
-        if (isRestoredPremium) {
-            scope.launch {
-                val profile = profilesRepository.profile.firstOrNull()
-                if (profile != null) {
-                    profilesRepository.updatePremiumStatus(true)
-                } else {
-                    onError("Purchases restored on Google Play! Sign in with Google to sync your Premium status across all platforms.")
-                }
-            }
-        }
     }
 }
 

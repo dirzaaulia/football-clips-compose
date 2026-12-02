@@ -4,14 +4,12 @@ import androidx.lifecycle.viewModelScope
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import com.dirzaaulia.footballclips.data.model.NetworkResult
 import com.dirzaaulia.footballclips.data.model.remote.BigLeague
-import com.dirzaaulia.footballclips.data.model.remote.MatchDto
 import com.dirzaaulia.footballclips.data.model.uniqueId
 import com.dirzaaulia.footballclips.data.repository.OracleVmRepository
 import com.dirzaaulia.footballclips.domain.model.Match
 import com.dirzaaulia.footballclips.domain.model.toMatch
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 internal suspend fun fetchOracleMatches(
@@ -22,10 +20,7 @@ internal suspend fun fetchOracleMatches(
     season: Int? = null,
     query: String? = null,
 ): NetworkResult<Pair<List<Match>, Boolean>> {
-    var attempt = 0
-    var lastFailure: NetworkResult<List<MatchDto>>? = null
-    while (attempt < 3) {
-        attempt++
+    return when (
         val res = oracleVmRepository.getMatches(
             competitionId = competitionId,
             hasHighlight = true,
@@ -35,17 +30,13 @@ internal suspend fun fetchOracleMatches(
             season = season,
             query = query,
         )
-        if (res is NetworkResult.Success) {
+    ) {
+        is NetworkResult.Success -> {
             val newM = res.data.map { it.toMatch(oracleVmRepository.getCompetitionEmblem(it.competitionId)) }
-            return NetworkResult.Success(Pair(newM, newM.size >= limit))
+            NetworkResult.Success(Pair(newM, newM.size >= limit))
         }
-        lastFailure = res
-        if (attempt < 3) delay(500L * attempt)
-    }
-    return when (val err = lastFailure) {
-        is NetworkResult.Error -> NetworkResult.Error(err.code, err.message)
-        is NetworkResult.Exception -> NetworkResult.Exception(err.e)
-        is NetworkResult.Success<*>, null -> NetworkResult.Error(500, "Failed to load matches from server")
+        is NetworkResult.Error -> NetworkResult.Error(res.code, res.message)
+        is NetworkResult.Exception -> NetworkResult.Exception(res.e)
     }
 }
 
@@ -93,29 +84,29 @@ internal suspend fun HomeViewModel.fetchRelatedHighlights(compId: String?, curre
 }
 
 internal suspend fun HomeViewModel.getOracleHighlights(isRefresh: Boolean = true) {
-    if (isRefresh) {
-        oracleOffset = 0
-        oracleMatches.clear()
-        hasMoreOracle = true
-    }
-    if (!hasMoreOracle) return
+    if (!isRefresh && !hasMoreOracle) return
 
     if (oracleVmRepository.competitions.value.isEmpty()) {
         oracleVmRepository.refreshCompetitions()
     }
 
+    val requestOffset = if (isRefresh) 0 else oracleOffset
     when (
         val fetchResult = fetchOracleMatches(
             oracleVmRepository = oracleVmRepository,
             competitionId = _selectedCompetitionId.value,
             limit = oracleLimit,
-            offset = oracleOffset,
+            offset = requestOffset,
             season = selectedSeason.value,
             query = searchQuery,
         )
     ) {
         is NetworkResult.Success -> {
             val (newM, hasMore) = fetchResult.data
+            if (isRefresh) {
+                oracleMatches.clear()
+                oracleOffset = 0
+            }
             val exIds = oracleMatches.map { it.id }.toSet()
             val exVideos = oracleMatches.mapNotNull { it.highlightVideoId }.toSet()
             val deduplicated = newM.filter {
@@ -123,14 +114,14 @@ internal suspend fun HomeViewModel.getOracleHighlights(isRefresh: Boolean = true
             }
             oracleMatches.addAll(deduplicated)
             hasMoreOracle = hasMore && newM.isNotEmpty()
-            oracleOffset += oracleLimit
+            oracleOffset = requestOffset + oracleLimit
         }
         is NetworkResult.Error -> {
-            hasMoreOracle = false
+            if (!isRefresh) hasMoreOracle = false
             handleNetworkError(isRefresh = isRefresh, message = fetchResult.message)
         }
         is NetworkResult.Exception -> {
-            hasMoreOracle = false
+            if (!isRefresh) hasMoreOracle = false
             handleNetworkError(
                 isRefresh = isRefresh,
                 message = fetchResult.e.message ?: "Network error loading highlights",

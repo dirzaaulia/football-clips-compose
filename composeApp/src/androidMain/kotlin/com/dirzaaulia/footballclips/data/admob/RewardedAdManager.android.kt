@@ -24,11 +24,29 @@ actual class RewardedAdManager(
     private val _isRewardedReady = MutableStateFlow(false)
     actual val isRewardedReady: StateFlow<Boolean> = _isRewardedReady.asStateFlow()
 
+    actual val isConfigured: Boolean
+        get() = resolveUnitId().isNotBlank()
+
     private var rewardedAd: RewardedAd? = null
     private var isLoading = false
 
+    init {
+        ConsentController.registerOnRevokedListener { clear() }
+        ConsentController.registerOnGrantedListener { preload() }
+    }
+
+    fun clear() {
+        rewardedAd = null
+        isLoading = false
+        _isRewardedReady.value = false
+    }
+
     actual fun preload() {
-        if (!ConsentController.canRequestAds.value || isLoading || rewardedAd != null) return
+        if (!ConsentController.canRequestAds.value) {
+            clear()
+            return
+        }
+        if (isLoading || rewardedAd != null) return
         val unitId = resolveUnitId().ifBlank { return }
         isLoading = true
         AdMobInitializer.runWhenInitialized(context) {
@@ -84,7 +102,6 @@ actual class RewardedAdManager(
 
     private fun resolveUnitId(): String {
         if (isDebugBuild) return AdConfiguration.TEST_REWARDED_AD_UNIT_ID
-        return AppBuildConfigHolder.current.admobRewardedId
-            .ifBlank { AdConfiguration.TEST_REWARDED_AD_UNIT_ID }
+        return AppBuildConfigHolder.current.admobRewardedId.trim()
     }
 }

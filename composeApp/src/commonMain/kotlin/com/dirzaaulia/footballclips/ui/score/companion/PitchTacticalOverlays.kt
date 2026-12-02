@@ -14,6 +14,8 @@ import com.dirzaaulia.footballclips.data.model.remote.ZoneCellDto
 import com.dirzaaulia.footballclips.data.model.remote.ZoneControlDto
 import kotlin.math.abs
 
+private val ZONE_CELL_DASH_EFFECT = PathEffect.dashPathEffect(floatArrayOf(6f, 4f))
+
 internal fun DrawScope.drawPassNetwork(
     network: PassNetworkSideDto,
     teamColor: Color,
@@ -150,7 +152,7 @@ private fun DrawScope.drawSingleZoneCell(
         topLeft = Offset(left, top),
         size = Size(colW, rowH),
         style = if (cell.isZone14) {
-            Stroke(width = 1.4.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 4f)))
+            Stroke(width = 1.4.dp.toPx(), pathEffect = ZONE_CELL_DASH_EFFECT)
         } else {
             Stroke(width = 0.6.dp.toPx())
         },

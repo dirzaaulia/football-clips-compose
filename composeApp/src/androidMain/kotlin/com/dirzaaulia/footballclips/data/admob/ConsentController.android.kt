@@ -10,6 +10,7 @@ import com.google.android.ump.UserMessagingPlatform
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.atomic.AtomicBoolean
 
 private const val TAG_CONSENT = "UMP_Consent"
@@ -23,6 +24,20 @@ actual object ConsentController {
     actual val isPrivacyOptionsRequired: StateFlow<Boolean> = _isPrivacyOptionsRequired.asStateFlow()
 
     private val isGathering = AtomicBoolean(false)
+    private val revokedListeners = CopyOnWriteArraySet<() -> Unit>()
+    private val grantedListeners = CopyOnWriteArraySet<() -> Unit>()
+
+    actual fun registerOnRevokedListener(listener: () -> Unit) {
+        revokedListeners.add(listener)
+    }
+
+    actual fun unregisterOnRevokedListener(listener: () -> Unit) {
+        revokedListeners.remove(listener)
+    }
+
+    internal fun registerOnGrantedListener(listener: () -> Unit) {
+        grantedListeners.add(listener)
+    }
 
     fun syncFromCache(context: Context): Boolean {
         val allowed = runCatching {
@@ -30,7 +45,7 @@ actual object ConsentController {
             updatePrivacyRequirement(info)
             info.canRequestAds()
         }.getOrDefault(false)
-        _canRequestAds.value = allowed
+        updateCanRequestAds(allowed)
         return allowed
     }
 
@@ -51,7 +66,7 @@ actual object ConsentController {
         }.getOrElse { err ->
             Log.w(TAG_CONSENT, "ConsentInformation unavailable: ${err.message}")
             isGathering.set(false)
-            _canRequestAds.value = false
+            updateCanRequestAds(false)
             onComplete(false)
             return
         }
@@ -109,8 +124,18 @@ actual object ConsentController {
     private fun refreshStates(info: ConsentInformation): Boolean {
         updatePrivacyRequirement(info)
         val allowed = info.canRequestAds()
-        _canRequestAds.value = allowed
+        updateCanRequestAds(allowed)
         return allowed
+    }
+
+    private fun updateCanRequestAds(allowed: Boolean) {
+        val previous = _canRequestAds.value
+        _canRequestAds.value = allowed
+        if (previous && !allowed) {
+            revokedListeners.forEach { listener -> runCatching { listener() } }
+        } else if (!previous && allowed) {
+            grantedListeners.forEach { listener -> runCatching { listener() } }
+        }
     }
 
     private fun updatePrivacyRequirement(info: ConsentInformation) {

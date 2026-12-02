@@ -1,6 +1,8 @@
 package com.dirzaaulia.footballclips.notification
 
+import androidx.glance.appwidget.updateAll
 import com.dirzaaulia.footballclips.data.local.PreferenceManager
+import com.dirzaaulia.footballclips.widget.LiveScoresGlanceWidget
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import kotlinx.coroutines.CoroutineScope
@@ -65,6 +67,10 @@ class FootballClipsFirebaseMessagingService : FirebaseMessagingService() {
             // In-app Goal celebration banner: STRICTLY for user's favorite "My Clubs" only!
             val isFavoriteClubMatch = (homeId.isNotBlank() && favoriteClubs.contains(homeId)) ||
                 (awayId.isNotBlank() && favoriteClubs.contains(awayId))
+
+            if (eventType in setOf("score", "kickoff", "fulltime")) {
+                runCatching { LiveScoresGlanceWidget().updateAll(applicationContext) }
+            }
 
             if (eventType == "score" && isFavoriteClubMatch) {
                 InAppNotificationBus.postGoalEvent(

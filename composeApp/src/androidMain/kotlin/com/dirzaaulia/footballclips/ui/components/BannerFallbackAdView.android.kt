@@ -9,13 +9,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dirzaaulia.footballclips.data.admob.AdBlockerDetector
 import com.dirzaaulia.footballclips.data.admob.AdMobDiagnostics
 import com.dirzaaulia.footballclips.data.admob.AdMobInitializer
+import com.dirzaaulia.footballclips.data.admob.ConsentController
 import com.dirzaaulia.footballclips.data.admob.formatAdError
 import com.dirzaaulia.footballclips.data.constants.AdConfiguration
 import com.dirzaaulia.footballclips.util.AppBuildConfigHolder
@@ -26,6 +30,7 @@ import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd
 import com.google.android.libraries.ads.mobile.sdk.banner.BannerAdRequest
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import org.koin.core.context.GlobalContext
 
 private const val TAG = "AdMob_Banner"
 
@@ -37,12 +42,20 @@ internal fun BannerFallbackAdView(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val canRequestAds by ConsentController.canRequestAds.collectAsStateWithLifecycle()
     val bannerUnitId = remember {
         if (isDebugBuild) {
             AdConfiguration.TEST_BANNER_AD_UNIT_ID
         } else {
             AppBuildConfigHolder.current.admobBannerId
         }
+    }
+
+    if (!canRequestAds) {
+        LaunchedEffect(Unit) {
+            onAdFailed("CONSENT_DENIED")
+        }
+        return
     }
 
     if (bannerUnitId.isBlank()) {
@@ -115,6 +128,11 @@ private fun loadBannerIntoAdView(
     onAdLoaded: () -> Unit,
     onAdFailed: (String) -> Unit,
 ) {
+    if (!ConsentController.canRequestAds.value) {
+        onAdFailed("CONSENT_DENIED")
+        return
+    }
+    val detector = GlobalContext.getOrNull()?.runCatching { get<AdBlockerDetector>() }?.getOrNull()
     AdMobInitializer.runWhenInitialized(context) {
         val request = BannerAdRequest.Builder(adUnitId, adSize).build()
         val sizeLabel = if (adSize == AdSize.MEDIUM_RECTANGLE) "300x250" else "adaptive"
@@ -124,12 +142,16 @@ private fun loadBannerIntoAdView(
             object : AdLoadCallback<BannerAd> {
                 override fun onAdLoaded(ad: BannerAd) {
                     Log.d(TAG, "FALLBACK BANNER LOADED ($sizeLabel) for $placement")
+                    detector?.recordAdLoaded()
                     AdMobDiagnostics.recordBannerFallback(placement, sizeLabel)
                     onAdLoaded()
                 }
 
                 override fun onAdFailedToLoad(adError: LoadAdError) {
                     Log.e(TAG, formatAdError(adError, "BANNER FALLBACK ($placement)"))
+                    if (adError.code == LoadAdError.ErrorCode.NETWORK_ERROR) {
+                        detector?.recordAdNetworkFailure()
+                    }
                     AdMobDiagnostics.recordAdLoadFailure("banner_fallback", placement, adUnitId, adError.code, adError.message)
                     onAdFailed(adError.message)
                 }

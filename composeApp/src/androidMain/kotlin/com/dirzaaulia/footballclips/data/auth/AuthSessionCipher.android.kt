@@ -18,8 +18,8 @@ internal const val ENCRYPTED_PREFIX = "enc_v1:"
 
 internal object AuthSessionCipher {
 
-    fun encrypt(plainText: String): String {
-        val secretKey = getOrCreateKey() ?: return plainText
+    fun encrypt(plainText: String): String? {
+        val secretKey = getOrCreateKey() ?: return null
         return runCatching {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, secretKey)
@@ -29,12 +29,12 @@ internal object AuthSessionCipher {
             System.arraycopy(iv, 0, combined, 0, iv.size)
             System.arraycopy(cipherBytes, 0, combined, iv.size, cipherBytes.size)
             ENCRYPTED_PREFIX + Base64.encodeToString(combined, Base64.NO_WRAP)
-        }.getOrDefault(plainText)
+        }.getOrNull()
     }
 
     fun decrypt(payload: String): String? {
         if (!payload.startsWith(ENCRYPTED_PREFIX)) {
-            return payload
+            return null
         }
         val secretKey = getOrCreateKey() ?: return null
         return runCatching {

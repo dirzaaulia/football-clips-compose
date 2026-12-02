@@ -85,3 +85,11 @@ internal suspend fun dispatchTelemetrySync(
     } catch (_: Exception) {
     }
 }
+
+internal suspend fun getStableVoterHashFromStorage(context: Context): String {
+    val rawId = runCatching { getOrCreateDeviceId(context) }.getOrNull().orEmpty()
+    if (rawId.isBlank()) return ""
+    val digest = java.security.MessageDigest.getInstance("SHA-256")
+        .digest("fc_poll_$rawId".toByteArray(Charsets.UTF_8))
+    return digest.take(16).joinToString("") { "%02x".format(it) }
+}

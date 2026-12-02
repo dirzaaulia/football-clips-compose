@@ -208,6 +208,8 @@ actual class PreferenceManager(
         safeWritePref { it[PreferenceKeys.unlockedProPreviews] = updated }
     }
 
+    actual suspend fun getStableVoterHash(): String = getStableVoterHashFromStorage(context)
+
     private fun boolPref(key: Preferences.Key<Boolean>, default: Boolean): Flow<Boolean> =
         context.settingsDataStore.data.map { it[key] ?: default }
 

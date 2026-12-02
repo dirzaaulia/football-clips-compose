@@ -139,6 +139,7 @@ android {
         buildConfigField("String", "ADMOB_NATIVE_ID", "\"${getSecret("ADMOB_NATIVE_ID")}\"")
         buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"${getSecret("ADMOB_INTERSTITIAL_ID")}\"")
         buildConfigField("String", "ADMOB_APP_OPEN_ID", "\"${getSecret("ADMOB_APP_OPEN_ID")}\"")
+        buildConfigField("String", "ADMOB_REWARDED_ID", "\"${getSecret("ADMOB_REWARDED_ID")}\"")
         buildConfigField("String", "RELEASE_TRACK", "\"${targetTrack.lowercase()}\"")
         buildConfigField("String", "VERSION_NAME", "\"$versionName\"")
         androidResources {
@@ -225,6 +226,7 @@ dependencies {
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.messaging)
     implementation(libs.play.app.update)
+    implementation(libs.kotlinx.serialization.json)
 
     debugImplementation(libs.chucker.library)
     debugImplementation(libs.compose.ui.tooling)
@@ -254,6 +256,28 @@ abstract class RequireReleaseKeystoreAction @javax.inject.Inject constructor() :
     }
 }
 
+abstract class RequireReleaseSecretsAction @javax.inject.Inject constructor() : Action<Task> {
+    @get:Input
+    abstract val missingSecrets: ListProperty<String>
+
+    override fun execute(task: Task) {
+        val missing = missingSecrets.get()
+        if (missing.isNotEmpty()) {
+            throw GradleException("Missing required release secrets: ${missing.joinToString(", ")}")
+        }
+    }
+}
+
+val requiredReleaseSecretKeys = listOf(
+    "REVENUECAT_API_KEY",
+    "GOOGLE_WEB_CLIENT_ID",
+    "ADMOB_APP_ID",
+    "ADMOB_BANNER_ID",
+    "ADMOB_NATIVE_ID",
+    "ADMOB_INTERSTITIAL_ID",
+    "ADMOB_APP_OPEN_ID",
+)
+val missingReleaseSecrets = requiredReleaseSecretKeys.filter { getSecret(it).isBlank() }
 val releaseKeystoreReady = hasReleaseKeystore
 tasks.configureEach {
     val isReleasePackagingTask = name == "packageRelease" ||
@@ -265,5 +289,8 @@ tasks.configureEach {
         val guard = objects.newInstance(RequireReleaseKeystoreAction::class.java)
         guard.configured.set(releaseKeystoreReady)
         doFirst(guard)
+        val secretGuard = objects.newInstance(RequireReleaseSecretsAction::class.java)
+        secretGuard.missingSecrets.set(missingReleaseSecrets)
+        doFirst(secretGuard)
     }
 }

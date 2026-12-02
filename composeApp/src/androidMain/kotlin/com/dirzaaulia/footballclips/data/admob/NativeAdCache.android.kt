@@ -7,6 +7,7 @@ import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoader
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoaderCallback
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest
+import org.koin.core.context.GlobalContext
 import java.util.Queue
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -90,8 +91,12 @@ object NativeAdCache {
     }
 
     fun preloadAd(context: Context, adUnitId: String) {
+        if (!ConsentController.canRequestAds.value) {
+            clear()
+            return
+        }
         if (isInCooldown(adUnitId)) {
-            Log.d(TAG_NATIVE, "⏳ PRELOAD SKIPPED: Native unit in 60s NO_FILL cooldown")
+            Log.d(TAG_NATIVE, "PRELOAD SKIPPED: Native unit in 60s NO_FILL cooldown")
             return
         }
         AdMobInitializer.runWhenInitialized(context) {
@@ -110,6 +115,7 @@ object NativeAdCache {
                     override fun onNativeAdLoaded(nativeAd: NativeAd) {
                         Log.d(TAG_NATIVE, "PRELOAD SUCCESS: NativeAd '${nativeAd.headline}' pre-fetched into pool")
                         noFillCooldownUntil.remove(adUnitId)
+                        GlobalContext.getOrNull()?.runCatching { get<AdBlockerDetector>() }?.getOrNull()?.recordAdLoaded()
                         putAd(adUnitId, nativeAd)
                     }
 
@@ -117,6 +123,8 @@ object NativeAdCache {
                         Log.e(TAG_NATIVE, formatAdError(adError, "NATIVE PRELOAD"))
                         if (adError.code == LoadAdError.ErrorCode.NO_FILL) {
                             markNoFillCooldown(adUnitId)
+                        } else if (adError.code == LoadAdError.ErrorCode.NETWORK_ERROR) {
+                            GlobalContext.getOrNull()?.runCatching { get<AdBlockerDetector>() }?.getOrNull()?.recordAdNetworkFailure()
                         }
                         AdMobDiagnostics.recordAdLoadFailure("native", "preload", adUnitId, adError.code, adError.message)
                     }
@@ -138,6 +146,11 @@ object NativeAdCache {
         onAdLoaded: (NativeAd) -> Unit,
         onAdFailed: (String) -> Unit,
     ) {
+        if (!ConsentController.canRequestAds.value) {
+            clear()
+            onAdFailed("CONSENT_DENIED")
+            return
+        }
         val cachedAd = getAd(adUnitId)
         if (cachedAd != null) {
             Log.d(TAG_NATIVE, "FETCH HIT: Serving preloaded NativeAd '${cachedAd.headline}'")
@@ -148,7 +161,7 @@ object NativeAdCache {
         }
 
         if (isInCooldown(adUnitId)) {
-            Log.d(TAG_NATIVE, "⏳ FETCH BYPASSED: Native unit in NO_FILL cooldown, routing $placement to Banner fallback")
+            Log.d(TAG_NATIVE, "FETCH BYPASSED: Native unit in NO_FILL cooldown, routing $placement to Banner fallback")
             onAdFailed("NO_FILL_COOLDOWN")
             return
         }
@@ -173,6 +186,7 @@ object NativeAdCache {
                 override fun onNativeAdLoaded(nativeAd: NativeAd) {
                     Log.d(TAG_NATIVE, "DIRECT NATIVE LOAD SUCCESS: NativeAd '${nativeAd.headline}' loaded")
                     noFillCooldownUntil.remove(adUnitId)
+                    GlobalContext.getOrNull()?.runCatching { get<AdBlockerDetector>() }?.getOrNull()?.recordAdLoaded()
                     AdMobDiagnostics.recordNativeFill(placement)
                     onAdLoaded(nativeAd)
                 }
@@ -181,6 +195,8 @@ object NativeAdCache {
                     Log.e(TAG_NATIVE, formatAdError(adError, "DIRECT NATIVE LOAD ($adUnitId)"))
                     if (adError.code == LoadAdError.ErrorCode.NO_FILL) {
                         markNoFillCooldown(adUnitId)
+                    } else if (adError.code == LoadAdError.ErrorCode.NETWORK_ERROR) {
+                        GlobalContext.getOrNull()?.runCatching { get<AdBlockerDetector>() }?.getOrNull()?.recordAdNetworkFailure()
                     }
                     AdMobDiagnostics.recordAdLoadFailure("native", placement, adUnitId, adError.code, adError.message)
                     onAdFailed(adError.message)
@@ -192,6 +208,8 @@ object NativeAdCache {
             onAdFailed(t.message ?: "Native ad load exception")
         }
     }
+
+    fun clearAll() = clear()
 
     fun clear() {
         cache.values.forEach { queue ->

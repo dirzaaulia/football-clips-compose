@@ -27,6 +27,7 @@ fun PaywallBottomSheet(
     customerInfo: CustomerInfoModel?,
     offerings: Any?,
     offeringsError: String? = null,
+    billingStatusMessage: String? = null,
     isLoading: Boolean = false,
     onSignInClick: () -> Unit,
     onPurchaseClick: (Any) -> Unit,
@@ -58,6 +59,7 @@ fun PaywallBottomSheet(
                 paywallState = paywallState,
                 displayInfo = displayInfo,
                 offeringsError = offeringsError,
+                billingStatusMessage = billingStatusMessage,
                 profile = profile,
                 customerInfo = customerInfo,
                 isLoading = isLoading,
@@ -82,6 +84,7 @@ fun PaywallBottomSheet(
                 paywallState = paywallState,
                 displayInfo = displayInfo,
                 offeringsError = offeringsError,
+                billingStatusMessage = billingStatusMessage,
                 profile = profile,
                 customerInfo = customerInfo,
                 isLoading = isLoading,
@@ -90,7 +93,7 @@ fun PaywallBottomSheet(
                 onRestoreClick = onRestoreClick,
                 onRetryOfferings = onRetryOfferings,
                 onSignOutClick = onSignOutClick,
-                onDismiss = onDismiss
+                onDismiss = onDismiss,
             )
         }
     }
@@ -102,6 +105,8 @@ data class OfferingPackageOption(
     val price: String,
     val badge: String? = null,
     val rcPackage: Any,
+    val isRecurring: Boolean = false,
+    val billingDisclosure: String = "One-time lifetime unlock on Google Play. No recurring charge.",
 )
 
 data class OfferingDisplayInfo(

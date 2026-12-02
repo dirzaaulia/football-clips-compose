@@ -26,6 +26,7 @@ import com.dirzaaulia.footballclips.update.InAppUpdateManager
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.FirebaseAnalytics.ConsentStatus
 import com.google.firebase.analytics.FirebaseAnalytics.ConsentType
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -161,7 +162,8 @@ class MainActivity : ComponentActivity() {
     private fun applyFirebaseConsent(granted: Boolean) {
         val status = if (granted) ConsentStatus.GRANTED else ConsentStatus.DENIED
         runCatching {
-            FirebaseAnalytics.getInstance(this).setConsent(
+            val analytics = FirebaseAnalytics.getInstance(this)
+            analytics.setConsent(
                 mapOf(
                     ConsentType.AD_STORAGE to status,
                     ConsentType.ANALYTICS_STORAGE to status,
@@ -169,6 +171,10 @@ class MainActivity : ComponentActivity() {
                     ConsentType.AD_PERSONALIZATION to status,
                 ),
             )
+            analytics.setAnalyticsCollectionEnabled(granted)
+        }
+        runCatching {
+            FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = granted
         }
     }
 

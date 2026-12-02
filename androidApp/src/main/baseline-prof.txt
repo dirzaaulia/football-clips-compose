@@ -1,4 +1,4 @@
-HSPLcom/dirzaaulia/footballclips/Application;->onCreate()V
+HSPLcom/dirzaaulia/footballclips/FootballClipsApplication;->onCreate()V
 HSPLcom/dirzaaulia/footballclips/MainActivity;->onCreate(Landroid/os/Bundle;)V
 Lcom/dirzaaulia/footballclips/ui/adaptive/AppKt;
 HSPLcom/dirzaaulia/footballclips/ui/home/HomeViewModel;-><init>(**)V

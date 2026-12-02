@@ -49,7 +49,12 @@ internal fun HomeViewModel.observeAdsRemoved() {
 }
 
 internal fun HomeViewModel.observeBillingErrors() {
-    merge(billingManager.errorEvent, billingManager.messageEvent).onEach { _errorMessage.emit(it) }.launchIn(viewModelScope)
+    merge(billingManager.errorEvent, billingManager.messageEvent)
+        .onEach { message ->
+            _billingStatusMessage.value = message
+            _errorMessage.emit(message)
+        }
+        .launchIn(viewModelScope)
 }
 
 internal fun HomeViewModel.updateUiState(removed: Boolean? = null) {

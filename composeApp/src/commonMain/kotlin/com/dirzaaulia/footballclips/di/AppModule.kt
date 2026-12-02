@@ -1,5 +1,7 @@
 package com.dirzaaulia.footballclips.di
 
+import com.dirzaaulia.footballclips.data.affiliate.AffiliateOfferRepository
+import com.dirzaaulia.footballclips.data.affiliate.AffiliateOfferRepositoryImpl
 import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
 import com.dirzaaulia.footballclips.data.analytics.AppAnalyticsImpl
 import com.dirzaaulia.footballclips.data.repository.EspnSummaryRepository
@@ -28,6 +30,7 @@ expect val platformModule: Module
 val dataModule = module {
     single { DeviceTelemetrySync(get()) }
     single<AppAnalytics> { AppAnalyticsImpl(get()) }
+    single<AffiliateOfferRepository> { AffiliateOfferRepositoryImpl(get()) }
     single<EspnSummaryRepository> { EspnSummaryRepositoryImpl(get()) }
     single<MatchPollRepository> { MatchPollRepositoryImpl(get()) }
     single<MatchTacticsRepository> { MatchTacticsRepositoryImpl(get()) }

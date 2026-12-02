@@ -1,5 +1,6 @@
 package com.dirzaaulia.footballclips.contract
 
+import com.dirzaaulia.footballclips.data.affiliate.AffiliateOfferDto
 import com.dirzaaulia.footballclips.data.model.remote.ClubDto
 import com.dirzaaulia.footballclips.data.model.remote.CompetitionDto
 import com.dirzaaulia.footballclips.data.model.remote.FootballShortDto
@@ -65,5 +66,11 @@ class ContractSerializationTest {
         assertEquals(401879255L, poll.matchId)
         assertEquals(1000, poll.totalVotes)
         assertEquals("Bukayo Saka", poll.motmCandidates.first().playerName)
+
+        val offer = json.decodeFromString<AffiliateOfferDto>(readFixture("affiliate-offer.json"))
+        assertEquals("amazon", offer.network)
+        assertEquals("Shop Gear", offer.cta)
+        assertEquals("US", offer.countryCode)
+        assertTrue(offer.isSponsored)
     }
 }

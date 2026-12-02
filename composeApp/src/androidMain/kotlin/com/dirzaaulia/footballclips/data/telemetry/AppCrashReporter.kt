@@ -2,6 +2,7 @@ package com.dirzaaulia.footballclips.data.telemetry
 
 import android.content.Context
 import android.os.Build
+import com.dirzaaulia.footballclips.data.admob.ConsentController
 import com.dirzaaulia.footballclips.data.constants.DatabaseConstants
 import com.dirzaaulia.footballclips.util.AppBuildConfigHolder
 import com.dirzaaulia.footballclips.util.isProductionBuild
@@ -50,6 +51,7 @@ object AppCrashReporter {
     private var installed = false
 
     internal var isProductionProvider: () -> Boolean = { isProductionBuild }
+    internal var consentProvider: () -> Boolean = { ConsentController.canRequestAds.value }
     internal var apiBaseUrlProvider: () -> String = { DatabaseConstants.API_GATEWAY_URL }
     internal var crashlyticsRecorder: (Throwable) -> Unit = { throwable ->
         runCatching { FirebaseCrashlytics.getInstance().recordException(throwable) }
@@ -67,11 +69,19 @@ object AppCrashReporter {
                 handleUncaught(throwable)
                 previousHandler?.uncaughtException(thread, throwable)
             }
+            ConsentController.registerOnGrantedListener { flushPendingIfConsented() }
         }
-        scope.launch { flushPendingCrash() }
+        flushPendingIfConsented()
+    }
+
+    fun flushPendingIfConsented() {
+        if (consentProvider()) {
+            scope.launch { flushPendingCrash() }
+        }
     }
 
     fun recordException(throwable: Throwable, customMessage: String? = null) {
+        if (!consentProvider()) return
         crashlyticsRecorder(throwable)
         if (!isProductionProvider()) return
         val payload = buildPayload(throwable, customMessage)
@@ -81,6 +91,7 @@ object AppCrashReporter {
     internal suspend fun flushPendingCrash() {
         val file = crashFile ?: return
         if (!file.exists()) return
+        if (!consentProvider()) return
         val payload = runCatching {
             json.decodeFromString(AppCrashPayload.serializer(), file.readText())
         }.getOrNull()
@@ -99,6 +110,7 @@ object AppCrashReporter {
         httpClient = null
         crashFile = null
         isProductionProvider = { isProductionBuild }
+        consentProvider = { ConsentController.canRequestAds.value }
         apiBaseUrlProvider = { DatabaseConstants.API_GATEWAY_URL }
         crashlyticsRecorder = { throwable ->
             runCatching { FirebaseCrashlytics.getInstance().recordException(throwable) }
@@ -106,6 +118,7 @@ object AppCrashReporter {
     }
 
     internal fun handleUncaught(throwable: Throwable) {
+        if (!consentProvider()) return
         val file = crashFile ?: return
         val payload = buildPayload(throwable, null)
         runCatching {

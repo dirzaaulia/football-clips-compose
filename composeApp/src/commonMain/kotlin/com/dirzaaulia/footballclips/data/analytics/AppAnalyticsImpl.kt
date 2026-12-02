@@ -1,5 +1,6 @@
 package com.dirzaaulia.footballclips.data.analytics
 
+import com.dirzaaulia.footballclips.data.admob.ConsentController
 import com.dirzaaulia.footballclips.data.constants.DatabaseConstants
 import com.dirzaaulia.footballclips.util.AppBuildConfigHolder
 import com.dirzaaulia.footballclips.util.isProductionBuild
@@ -21,6 +22,8 @@ class AppAnalyticsImpl(
     private val client: HttpClient,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     private val apiBaseUrl: String = DatabaseConstants.API_GATEWAY_URL,
+    private val canCollectAnalytics: () -> Boolean = { ConsentController.canRequestAds.value },
+    private val isTelemetryEnabledBuild: () -> Boolean = { isProductionBuild },
 ) : AppAnalytics {
 
     private var cachedDeviceId: String? = null
@@ -36,7 +39,7 @@ class AppAnalyticsImpl(
         properties: Map<String, String>,
         userId: String?,
     ) {
-        if (!isProductionBuild) return
+        if (!isTelemetryEnabledBuild() || !canCollectAnalytics()) return
         scope.launch {
             try {
                 val fullProps = properties.toMutableMap().apply { put("session_id", sessionId) }
@@ -121,7 +124,7 @@ class AppAnalyticsImpl(
     }
 
     override fun trackSignIn(userId: String?, email: String?) {
-        val props = buildMap { email?.let { put("email", it) } }
+        val props = mapOf("has_email" to (!email.isNullOrBlank()).toString())
         trackEvent(name = "sign_in", properties = props, userId = userId)
     }
 

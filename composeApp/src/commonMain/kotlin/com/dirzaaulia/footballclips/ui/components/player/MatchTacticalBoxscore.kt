@@ -10,6 +10,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -21,11 +22,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dirzaaulia.footballclips.data.billing.BillingManager
+import com.dirzaaulia.footballclips.data.local.PreferenceManager
 import com.dirzaaulia.footballclips.data.model.remote.MatchTacticsDto
 import com.dirzaaulia.footballclips.data.repository.MatchTacticsRepository
 import com.dirzaaulia.footballclips.data.repository.buildFallbackTactics
 import com.dirzaaulia.footballclips.domain.model.Match
 import com.dirzaaulia.footballclips.util.toLegibleColor
+import kotlinx.coroutines.flow.flowOf
 import org.koin.core.context.GlobalContext
 
 @Composable
@@ -47,8 +51,7 @@ fun MatchTacticalBoxscore(
                 .getOrElse { buildFallbackTactics(match) }
         }
     }
-
-    val isLive = match.isLive
+    val isProLabUnlocked = rememberIsProLabUnlocked(match.id)
     val hasEvents = !match.events.isNullOrEmpty()
     val hasStats = !match.statistics.isNullOrEmpty()
     val hasLineups = match.formations?.home?.starters?.isNotEmpty() == true ||
@@ -58,22 +61,25 @@ fun MatchTacticalBoxscore(
         it.shotMap.isNotEmpty() || it.teamStats.isNotEmpty() || it.playerRatings.isNotEmpty()
     } == true
 
-    if (!hasEvents && !hasStats && !hasLineups && !hasStory && !isLive && !hasTactics) return
+    if (!hasEvents && !hasStats && !hasLineups && !hasStory && !match.isLive && !hasTactics) return
 
-    var isRevealed by rememberSaveable(match.id) { mutableStateOf(!isSpoilerFree || isLive) }
-    var selectedTabIndex by rememberSaveable(match.id) { mutableStateOf(0) }
-    val tabs = remember(hasEvents, hasStats, hasLineups, hasStory, isLive, hasTactics) {
+    var isRevealed by rememberSaveable(match.id) { mutableStateOf(!isSpoilerFree || match.isLive) }
+    val tabs = remember(hasEvents, hasStats, hasLineups, hasStory, match.isLive, hasTactics) {
         buildList {
             if (hasEvents) add("TIMELINE")
-            if (hasEvents || isLive || hasTactics) add("PITCH RADAR")
+            if (hasEvents || match.isLive || hasTactics) add("PITCH RADAR")
             if (hasStats) add("STATISTICS")
             if (hasLineups) add("LINEUPS")
             if (hasStory) add("REPORT")
-            if (isEmpty() && isLive) add("LIVE TELEMETRY")
+            if (isEmpty() && match.isLive) add("LIVE TELEMETRY")
         }
     }
+    var selectedTabKey by rememberSaveable(match.id) { mutableStateOf("") }
+    var syncedMinute by rememberSaveable(match.id) { mutableStateOf(120) }
+    val activeTab = tabs.firstOrNull { it == selectedTabKey } ?: tabs.firstOrNull().orEmpty()
+    val selectedTabIndex = tabs.indexOf(activeTab).coerceAtLeast(0)
 
-    if (isSpoilerFree && !isRevealed && !isLive) {
+    if (isSpoilerFree && !isRevealed && !match.isLive) {
         TacticalSpoilerGuardCard(onReveal = { isRevealed = true }, modifier = modifier)
         return
     }
@@ -83,42 +89,55 @@ fun MatchTacticalBoxscore(
         shape = RoundedCornerShape(14.dp),
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (tabs.size > 1) {
                 TacticalBoxscoreTabRow(
                     tabs = tabs,
                     selectedTabIndex = selectedTabIndex,
-                    onSelectTab = { selectedTabIndex = it },
+                    onSelectTab = { idx -> tabs.getOrNull(idx)?.let { selectedTabKey = it } },
                 )
             } else {
                 Text(
-                    text = tabs.firstOrNull() ?: "Tactical Data",
+                    text = activeTab.ifBlank { "Tactical Data" },
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.primary,
                     letterSpacing = 0.5.sp,
                 )
             }
-
             RenderTacticalBoxscoreContent(
-                currentTab = tabs.getOrNull(selectedTabIndex) ?: tabs.firstOrNull(),
+                currentTab = activeTab,
                 match = match,
-                isLive = isLive,
+                isLive = match.isLive,
                 tactics = tactics,
+                isProLabUnlocked = isProLabUnlocked,
+                syncedMinute = syncedMinute,
+                onMinuteChange = { syncedMinute = it },
             )
         }
     }
 }
 
 @Composable
+private fun rememberIsProLabUnlocked(matchId: Long): Boolean {
+    val prefs = remember { GlobalContext.getOrNull()?.runCatching { get<PreferenceManager>() }?.getOrNull() }
+    val billing = remember { GlobalContext.getOrNull()?.runCatching { get<BillingManager>() }?.getOrNull() }
+    if (prefs == null && billing == null) return true
+    val isAdsRemoved by (prefs?.isAdsRemoved ?: flowOf(false)).collectAsState(initial = false)
+    val unlockedSet by (prefs?.unlockedProPreviewMatches ?: flowOf(emptySet())).collectAsState(initial = emptySet())
+    val isPremium by (billing?.isPremium ?: flowOf(false)).collectAsState(initial = false)
+    return isPremium || isAdsRemoved || unlockedSet.contains(matchId.toString())
+}
+
+@Composable
 private fun RenderTacticalBoxscoreContent(
-    currentTab: String?,
+    currentTab: String,
     match: Match,
     isLive: Boolean,
     tactics: MatchTacticsDto?,
+    isProLabUnlocked: Boolean,
+    syncedMinute: Int,
+    onMinuteChange: (Int) -> Unit,
 ) {
     when (currentTab) {
         "TIMELINE" -> {
@@ -134,11 +153,23 @@ private fun RenderTacticalBoxscoreContent(
             )
         }
         "PITCH RADAR" -> {
-            MatchRadarTab(match = match, isLive = isLive, tactics = tactics)
+            MatchRadarTab(
+                match = match,
+                isLive = isLive,
+                tactics = tactics,
+                isProLabUnlocked = isProLabUnlocked,
+                selectedMinuteOverride = syncedMinute,
+                onMinuteSelected = onMinuteChange,
+            )
             ProLabPreviewBanner(matchId = match.id)
         }
-        "STATISTICS" -> TacticalStatisticsTab(match = match, tactics = tactics)
-        "LINEUPS" -> TacticalLineupsTab(match = match)
+        "STATISTICS" -> TacticalStatisticsTab(
+            match = match,
+            tactics = tactics,
+            selectedMinute = syncedMinute,
+            onMinuteSelected = onMinuteChange,
+        )
+        "LINEUPS" -> TacticalLineupsTab(match = match, tactics = tactics)
         "REPORT" -> TacticalReportTab(match = match)
         "LIVE TELEMETRY" -> LiveMatchTelemetryTab(match = match)
     }

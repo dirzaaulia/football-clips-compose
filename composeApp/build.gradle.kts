@@ -114,3 +114,13 @@ kotlin {
         }
     }
 }
+
+kover {
+    reports {
+        verify {
+            rule("minimum-composeapp-line-and-instruction-floor") {
+                minBound(30)
+            }
+        }
+    }
+}

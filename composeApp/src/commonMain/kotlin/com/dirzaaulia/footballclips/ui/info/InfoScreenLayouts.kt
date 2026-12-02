@@ -17,10 +17,13 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dirzaaulia.footballclips.data.admob.ConsentController
 import com.dirzaaulia.footballclips.data.model.remote.Profile
 
 @Composable
@@ -42,6 +45,7 @@ internal fun InfoSettingsLandscapeGrid(
     onCheckUpdates: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val showPrivacyOptions by ConsentController.isPrivacyOptionsRequired.collectAsStateWithLifecycle()
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         modifier = modifier.fillMaxSize(),
@@ -69,6 +73,9 @@ internal fun InfoSettingsLandscapeGrid(
         item { DataSourceCard(initialExpanded = false) }
         item { AccountPurchasesCard(initialExpanded = false) }
         item(span = { GridItemSpan(maxLineSpan) }) { NotificationSettingsCard() }
+        if (showPrivacyOptions) {
+            item(span = { GridItemSpan(maxLineSpan) }) { AdPrivacySettingsCard() }
+        }
         item(span = { GridItemSpan(maxLineSpan) }) { AppUpdatesCard(onCheckUpdates = onCheckUpdates) }
         if (isMerchandiseEnabled) {
             item { AmazonAffiliateDisclosureCard(initialExpanded = false) }
@@ -99,6 +106,7 @@ internal fun InfoSettingsWideLayout(
     onCheckUpdates: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val showPrivacyOptions by ConsentController.isPrivacyOptionsRequired.collectAsStateWithLifecycle()
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -131,6 +139,9 @@ internal fun InfoSettingsWideLayout(
                 modifier = Modifier.weight(1f).widthIn(min = 280.dp),
             )
             NotificationSettingsCard(modifier = Modifier.fillMaxWidth())
+            if (showPrivacyOptions) {
+                AdPrivacySettingsCard(modifier = Modifier.fillMaxWidth())
+            }
             AppUpdatesCard(onCheckUpdates = onCheckUpdates, modifier = Modifier.fillMaxWidth())
             MerchandiseSettingsCard(
                 isEnabled = isMerchandiseEnabled,

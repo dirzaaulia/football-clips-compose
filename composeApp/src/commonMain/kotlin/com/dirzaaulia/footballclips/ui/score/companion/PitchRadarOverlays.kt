@@ -12,6 +12,9 @@ import com.dirzaaulia.footballclips.data.model.remote.HeatmapPointDto
 import com.dirzaaulia.footballclips.data.model.remote.ShotEventDto
 import com.dirzaaulia.footballclips.domain.model.PitchPlay
 
+private val ZONE14_DASH_EFFECT = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
+private val SHOT_RAY_DASH_EFFECT = PathEffect.dashPathEffect(floatArrayOf(7f, 5f))
+
 internal fun resolveMarkerColor(play: PitchPlay): Color = when {
     play.isGoal -> Color(0xFFDFFF00)
     play.isShot -> Color(0xFF38BDF8)
@@ -64,7 +67,7 @@ private fun DrawScope.drawPitchLinesAndZone14(w: Float, h: Float) {
         color = Color(0xFFDFFF00).copy(alpha = 0.32f),
         topLeft = Offset(z14Left, z14Top),
         size = Size(z14W, z14H),
-        style = Stroke(width = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))),
+        style = Stroke(width = 1.dp.toPx(), pathEffect = ZONE14_DASH_EFFECT),
     )
 }
 
@@ -74,9 +77,10 @@ internal fun DrawScope.drawShotMap(
     homeColor: Color? = null,
     awayColor: Color? = null,
     tacticsShots: List<ShotEventDto> = emptyList(),
+    selectedShotId: String? = null,
 ) {
     if (tacticsShots.isNotEmpty()) {
-        drawTacticalShotEvents(shots = tacticsShots, selectedId = selected?.id)
+        drawTacticalShotEvents(shots = tacticsShots, selectedId = selectedShotId ?: selected?.id)
         return
     }
     val hColor = homeColor ?: Color(0xFFDFFF00)
@@ -122,7 +126,7 @@ private fun DrawScope.drawShotGlyph(
         start = Offset(sx, sy),
         end = Offset(tx, ty),
         strokeWidth = if (selected) 2.dp.toPx() else 1.1.dp.toPx(),
-        pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 5f)),
+        pathEffect = SHOT_RAY_DASH_EFFECT,
     )
     val r = radiusDp.dp.toPx()
     drawCircle(color = color.copy(alpha = 0.25f), radius = r * 1.45f, center = Offset(sx, sy))

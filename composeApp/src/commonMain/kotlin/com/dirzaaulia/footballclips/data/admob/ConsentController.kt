@@ -8,5 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 expect object ConsentController {
     val canRequestAds: StateFlow<Boolean>
     val isPrivacyOptionsRequired: StateFlow<Boolean>
+    fun registerOnRevokedListener(listener: () -> Unit)
+    fun unregisterOnRevokedListener(listener: () -> Unit)
     fun showPrivacyOptionsForm(onDismissed: () -> Unit = {})
 }

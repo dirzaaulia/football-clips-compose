@@ -32,7 +32,18 @@ internal class AppOpenAdManager(private val context: Context) {
         return AppBuildConfigHolder.current.admobAppOpenId
     }
 
+    fun clear() {
+        appOpenAd = null
+        loadTimeMs = 0L
+        isLoading = false
+        isShowing = false
+    }
+
     fun preload() {
+        if (!ConsentController.canRequestAds.value) {
+            clear()
+            return
+        }
         val unitId = resolveUnitId()
         if (unitId.isBlank() || isLoading || isAdValid()) return
         isLoading = true
@@ -58,6 +69,11 @@ internal class AppOpenAdManager(private val context: Context) {
     }
 
     fun showIfAvailable(activity: Activity, onDone: () -> Unit = {}) {
+        if (!ConsentController.canRequestAds.value) {
+            clear()
+            onDone()
+            return
+        }
         val cooldownPassed = System.currentTimeMillis() - lastShownMs >= showCooldownMs
         val ad = appOpenAd
         if (isShowing || !cooldownPassed || ad == null || !isAdValid()) {

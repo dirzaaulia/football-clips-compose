@@ -33,6 +33,13 @@ actual class AdMobManager(
 
     init {
         AdMobDiagnostics.attachAnalytics(analytics)
+        ConsentController.registerOnRevokedListener { clearCachedAds() }
+        ConsentController.registerOnGrantedListener { warmUpAdsIfConsented() }
+        warmUpAdsIfConsented()
+    }
+
+    private fun warmUpAdsIfConsented() {
+        if (!ConsentController.canRequestAds.value) return
         AdMobInitializer.initialize(context) {
             loadInterstitial()
             preloadNativeAd()
@@ -40,7 +47,18 @@ actual class AdMobManager(
         }
     }
 
+    private fun clearCachedAds() {
+        interstitialAd = null
+        interstitialCooldownUntilMs = 0L
+        NativeAdCache.clearAll()
+        appOpenAdManager.clear()
+    }
+
     private fun loadInterstitial() {
+        if (!ConsentController.canRequestAds.value) {
+            clearCachedAds()
+            return
+        }
         if (System.currentTimeMillis() < interstitialCooldownUntilMs) return
         AdMobInitializer.runWhenInitialized(context) {
             val interstitialId = if (isDebugBuild) {
@@ -73,6 +91,7 @@ actual class AdMobManager(
     }
 
     private fun preloadNativeAd() {
+        if (!ConsentController.canRequestAds.value) return
         val nativeAdUnitId = if (isDebugBuild) {
             AdConfiguration.TEST_NATIVE_AD_UNIT_ID
         } else {
@@ -93,6 +112,11 @@ actual class AdMobManager(
     }
 
     fun showInterstitial(activity: Activity, onAdDismissed: () -> Unit) {
+        if (!ConsentController.canRequestAds.value) {
+            clearCachedAds()
+            onAdDismissed()
+            return
+        }
         val currentTime = System.currentTimeMillis()
         val cooldownPassed = currentTime - lastInterstitialTime >= interstitialCooldown
         val canShowAd = interstitialAd != null && cooldownPassed
@@ -100,22 +124,7 @@ actual class AdMobManager(
         Log.d(TAG_INTERSTITIAL, "SHOW REQUEST: Ad Available = ${interstitialAd != null}, Cooldown Passed = $cooldownPassed (${(currentTime - lastInterstitialTime) / 1000}s / ${interstitialCooldown / 1000}s)")
 
         if (canShowAd) {
-            interstitialAd?.adEventCallback = object : InterstitialAdEventCallback {
-                override fun onAdDismissedFullScreenContent() {
-                    Log.d(TAG_INTERSTITIAL, "INTERSTITIAL DISMISSED")
-                    interstitialAd = null
-                    lastInterstitialTime = System.currentTimeMillis()
-                    loadInterstitial()
-                    onAdDismissed()
-                }
-
-                override fun onAdFailedToShowFullScreenContent(fullScreenContentError: FullScreenContentError) {
-                    Log.e(TAG_INTERSTITIAL, "INTERSTITIAL SHOW FAILED: ${fullScreenContentError.message} (Code: ${fullScreenContentError.code})")
-                    interstitialAd = null
-                    loadInterstitial()
-                    onAdDismissed()
-                }
-            }
+            interstitialAd?.let { attachInterstitialCallbacks(it, onAdDismissed) }
             interstitialAd?.show(activity)
             AdMobDiagnostics.recordInterstitialState("Shown", shown = true)
         } else {
@@ -123,13 +132,40 @@ actual class AdMobManager(
                 Log.d(TAG_INTERSTITIAL, "INTERSTITIAL NOT READY: Fetching new ad for next time")
                 loadInterstitial()
             } else if (!cooldownPassed) {
-                Log.d(TAG_INTERSTITIAL, "⏳ COOLDOWN ACTIVE: Skipping ad display until cooldown expires")
+                Log.d(TAG_INTERSTITIAL, "COOLDOWN ACTIVE: Skipping ad display until cooldown expires")
             }
             onAdDismissed()
         }
     }
 
+    private fun attachInterstitialCallbacks(
+        ad: InterstitialAd,
+        onAdDismissed: () -> Unit,
+    ) {
+        ad.adEventCallback = object : InterstitialAdEventCallback {
+            override fun onAdDismissedFullScreenContent() {
+                Log.d(TAG_INTERSTITIAL, "INTERSTITIAL DISMISSED")
+                interstitialAd = null
+                lastInterstitialTime = System.currentTimeMillis()
+                loadInterstitial()
+                onAdDismissed()
+            }
+
+            override fun onAdFailedToShowFullScreenContent(fullScreenContentError: FullScreenContentError) {
+                Log.e(TAG_INTERSTITIAL, "INTERSTITIAL SHOW FAILED: ${fullScreenContentError.message} (Code: ${fullScreenContentError.code})")
+                interstitialAd = null
+                loadInterstitial()
+                onAdDismissed()
+            }
+        }
+    }
+
     fun showAppOpenIfAvailable(activity: Activity, onDone: () -> Unit = {}) {
+        if (!ConsentController.canRequestAds.value) {
+            clearCachedAds()
+            onDone()
+            return
+        }
         appOpenAdManager.showIfAvailable(activity, onDone)
     }
 

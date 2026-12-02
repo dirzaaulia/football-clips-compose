@@ -1,6 +1,8 @@
 package com.dirzaaulia.footballclips.ui.home
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dirzaaulia.footballclips.data.billing.CustomerInfoModel
 import com.dirzaaulia.footballclips.data.model.remote.Profile
 import com.dirzaaulia.footballclips.ui.components.developer.DeveloperOptionsBottomSheet
@@ -29,19 +31,24 @@ internal fun HomeScreenDialogs(
     onDismissDev: () -> Unit
 ) {
     if (showPaywall) {
+        val billingStatusMessage by viewModel.billingStatusMessage.collectAsStateWithLifecycle()
         PaywallBottomSheet(
             isPremium = isPremium,
             profile = profile,
             customerInfo = customerInfo,
             offerings = offerings,
             offeringsError = offeringsError,
+            billingStatusMessage = billingStatusMessage,
             isLoading = isBillingLoading,
             onSignInClick = onSignIn,
             onPurchaseClick = { rcPackage -> viewModel.purchasePackage(rcPackage) },
             onRestoreClick = { viewModel.restorePurchases() },
             onRetryOfferings = { viewModel.retryOfferings() },
             onSignOutClick = { viewModel.signOut() },
-            onDismiss = onDismissPaywall
+            onDismiss = {
+                viewModel.clearBillingStatus()
+                onDismissPaywall()
+            },
         )
     }
 
