@@ -32,9 +32,13 @@ jobs:
         run: |
           go vet ./...
           go test -race -count=1 ./...
-      - name: Cross-compile ARM64 daemon
+      - name: Cross-compile ARM64 daemon with stamped build metadata
         run: |
-          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o fc-daemon-linux-arm64 ./cmd/fc-daemon
+          BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          SHORT_SHA="${GITHUB_SHA::8}"
+          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath \
+            -ldflags="-s -w -X main.version=${GITHUB_REF_NAME} -X main.commit=${SHORT_SHA} -X main.buildDate=${BUILD_DATE}" \
+            -o fc-daemon-linux-arm64 ./cmd/fc-daemon
           sha256sum fc-daemon-linux-arm64 > fc-daemon-linux-arm64.sha256
       - uses: actions/upload-artifact@v4
         with:
@@ -44,24 +48,57 @@ jobs:
             core-go/fc-daemon-linux-arm64.sha256
 
   deploy-oracle:
-    name: Deploy to Oracle VM
+    name: Atomic Deploy & Health-Verified Rollback on Oracle VM
     needs: [build-and-verify]
     if: ${{ inputs.deploy == true }}
     runs-on: ubuntu-latest
     environment: production
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: fc-daemon-arm64
-      - name: Upload & Restart systemd service
+      - name: Verify checksum, run migrations, flip symlink & probe /readyz
         env:
           ORACLE_HOST: ${{ secrets.ORACLE_SSH_HOST }}
           ORACLE_USER: ${{ secrets.ORACLE_SSH_USER }}
           ORACLE_KEY: ${{ secrets.ORACLE_SSH_KEY }}
+          ORACLE_KNOWN_HOSTS: ${{ secrets.ORACLE_SSH_KNOWN_HOSTS }}
         run: |
+          sha256sum -c fc-daemon-linux-arm64.sha256
           install -d -m 700 ~/.ssh
           printf '%s\n' "$ORACLE_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H "$ORACLE_HOST" >> ~/.ssh/known_hosts
-          scp fc-daemon-linux-arm64 "$ORACLE_USER@$ORACLE_HOST:/tmp/fc-daemon-linux-arm64"
-          ssh "$ORACLE_USER@$ORACLE_HOST" "sudo install -m 755 /tmp/fc-daemon-linux-arm64 /usr/local/bin/fc-daemon && sudo systemctl restart fc-daemon && sudo systemctl is-active fc-daemon"
+          printf '%s\n' "$ORACLE_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          RELEASE_DIR="/opt/fc/releases/${GITHUB_SHA::12}"
+          scp fc-daemon-linux-arm64 fc-daemon-linux-arm64.sha256 "$ORACLE_USER@$ORACLE_HOST:/tmp/"
+          scp -r oracle/migrations "$ORACLE_USER@$ORACLE_HOST:/tmp/fc-migrations"
+          ssh "$ORACLE_USER@$ORACLE_HOST" bash -s -- "$RELEASE_DIR" <<'EOF'
+            set -euo pipefail
+            RELEASE_DIR="$1"
+            PREV_TARGET="$(readlink -f /opt/fc/current || true)"
+            cd /tmp && sha256sum -c fc-daemon-linux-arm64.sha256
+            sudo mkdir -p "$RELEASE_DIR" /opt/fc/oracle/migrations
+            sudo install -m 755 /tmp/fc-daemon-linux-arm64 "$RELEASE_DIR/fc-daemon"
+            sudo cp -a /tmp/fc-migrations/. /opt/fc/oracle/migrations/
+            if command -v goose >/dev/null 2>&1 && [ -f /opt/fc/.env ]; then
+              set -a && source /opt/fc/.env && set +a
+              goose -dir /opt/fc/oracle/migrations postgres "${DATABASE_URL}" up
+            fi
+            sudo ln -sfn "$RELEASE_DIR" /opt/fc/current
+            sudo systemctl restart fc-daemon
+            for _ in $(seq 1 15); do
+              if curl -fsS http://127.0.0.1:8094/readyz >/dev/null 2>&1; then
+                echo "Oracle daemon readyz verified on $RELEASE_DIR"
+                exit 0
+              fi
+              sleep 1
+            done
+            echo "ERROR: /readyz failed; rolling back symlink" >&2
+            if [ -n "$PREV_TARGET" ] && [ -d "$PREV_TARGET" ]; then
+              sudo ln -sfn "$PREV_TARGET" /opt/fc/current
+              sudo systemctl restart fc-daemon
+            fi
+            exit 1
+          EOF

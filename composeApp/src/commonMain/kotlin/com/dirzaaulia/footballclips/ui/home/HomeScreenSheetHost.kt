@@ -1,8 +1,8 @@
 package com.dirzaaulia.footballclips.ui.home
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dirzaaulia.footballclips.data.billing.CustomerInfoModel
 import com.dirzaaulia.footballclips.data.model.remote.Profile
 import com.dirzaaulia.footballclips.data.model.remote.SupportedClub
@@ -62,7 +62,7 @@ internal fun HomeScreenSheetHost(
     )
 
     if (showMyClubsSheet) {
-        val competitions by viewModel.competitions.collectAsState()
+        val competitions by viewModel.competitions.collectAsStateWithLifecycle()
         MyClubsBottomSheet(
             selectedClubIds = favoriteClubs,
             onToggleClub = { viewModel.toggleFavoriteClub(it) },
@@ -73,7 +73,7 @@ internal fun HomeScreenSheetHost(
     }
 
     if (showHubSheet) {
-        val isDark by viewModel.isDarkMode.collectAsState()
+        val isDark by viewModel.isDarkMode.collectAsStateWithLifecycle()
         QuickActionHubSheet(
             isPremium = isPremium,
             profile = profile,

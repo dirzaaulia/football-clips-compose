@@ -25,7 +25,6 @@ import com.dirzaaulia.footballclips.domain.model.toMatch
 import com.dirzaaulia.footballclips.ui.adaptive.LocalIsBigScreen
 import com.dirzaaulia.footballclips.ui.components.common.ModalSideSheet
 import com.dirzaaulia.footballclips.util.extractVideoId
-import com.dirzaaulia.footballclips.util.isWasmTarget
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -49,7 +48,7 @@ fun VideoPlayerSheet(
 ) {
     val videoId = html?.let { extractVideoId(it) }
     val isBigScreen = LocalIsBigScreen.current
-    val shouldUseSideSheet = isWasmTarget && isBigScreen
+    val shouldUseSideSheet = isBigScreen
 
     if (shouldUseSideSheet) {
         ModalSideSheet(

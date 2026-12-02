@@ -106,6 +106,18 @@ fun HomeViewModel.toggleFavoriteClub(clubId: String) {
     viewModelScope.launch { preferenceManager.toggleFavoriteClub(clubId) }
 }
 
+fun HomeViewModel.setFavoriteClubs(clubs: Set<String>) {
+    clubs.forEach { clubId ->
+        val clubName = supportedClubs.value.find { it.id == clubId }?.name ?: clubId
+        appAnalytics.trackClubFavorite(
+            clubId = clubId,
+            clubName = clubName,
+            action = "add",
+        )
+    }
+    viewModelScope.launch { preferenceManager.setFavoriteClubs(clubs) }
+}
+
 fun HomeViewModel.setMerchandiseEnabled(enabled: Boolean) {
     viewModelScope.launch { preferenceManager.setMerchandiseEnabled(enabled) }
 }

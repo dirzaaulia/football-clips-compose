@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import com.dirzaaulia.footballclips.data.model.NetworkResult
 import com.dirzaaulia.footballclips.data.model.remote.BigLeague
+import com.dirzaaulia.footballclips.data.model.remote.MatchDto
 import com.dirzaaulia.footballclips.data.model.uniqueId
 import com.dirzaaulia.footballclips.data.repository.OracleVmRepository
 import com.dirzaaulia.footballclips.domain.model.Match
@@ -20,8 +21,9 @@ internal suspend fun fetchOracleMatches(
     offset: Int,
     season: Int? = null,
     query: String? = null,
-): Pair<List<Match>, Boolean> {
+): NetworkResult<Pair<List<Match>, Boolean>> {
     var attempt = 0
+    var lastFailure: NetworkResult<List<MatchDto>>? = null
     while (attempt < 3) {
         attempt++
         val res = oracleVmRepository.getMatches(
@@ -35,11 +37,16 @@ internal suspend fun fetchOracleMatches(
         )
         if (res is NetworkResult.Success) {
             val newM = res.data.map { it.toMatch(oracleVmRepository.getCompetitionEmblem(it.competitionId)) }
-            return Pair(newM, newM.size >= limit)
+            return NetworkResult.Success(Pair(newM, newM.size >= limit))
         }
+        lastFailure = res
         if (attempt < 3) delay(500L * attempt)
     }
-    return Pair(emptyList(), false)
+    return when (val err = lastFailure) {
+        is NetworkResult.Error -> NetworkResult.Error(err.code, err.message)
+        is NetworkResult.Exception -> NetworkResult.Exception(err.e)
+        is NetworkResult.Success<*>, null -> NetworkResult.Error(500, "Failed to load matches from server")
+    }
 }
 
 internal suspend fun HomeViewModel.fetchLeagueFixtures(compId: String) {
@@ -97,21 +104,39 @@ internal suspend fun HomeViewModel.getOracleHighlights(isRefresh: Boolean = true
         oracleVmRepository.refreshCompetitions()
     }
 
-    val (newM, hasMore) = fetchOracleMatches(
-        oracleVmRepository = oracleVmRepository,
-        competitionId = _selectedCompetitionId.value,
-        limit = oracleLimit,
-        offset = oracleOffset,
-        season = selectedSeason.value,
-        query = searchQuery,
-    )
-
-    val exIds = oracleMatches.map { it.id }.toSet()
-    val exVideos = oracleMatches.mapNotNull { it.highlightVideoId }.toSet()
-    val deduplicated = newM.filter { it.id !in exIds && (it.highlightVideoId == null || it.highlightVideoId !in exVideos) }
-    oracleMatches.addAll(deduplicated)
-    hasMoreOracle = hasMore && newM.isNotEmpty()
-    oracleOffset += oracleLimit
+    when (
+        val fetchResult = fetchOracleMatches(
+            oracleVmRepository = oracleVmRepository,
+            competitionId = _selectedCompetitionId.value,
+            limit = oracleLimit,
+            offset = oracleOffset,
+            season = selectedSeason.value,
+            query = searchQuery,
+        )
+    ) {
+        is NetworkResult.Success -> {
+            val (newM, hasMore) = fetchResult.data
+            val exIds = oracleMatches.map { it.id }.toSet()
+            val exVideos = oracleMatches.mapNotNull { it.highlightVideoId }.toSet()
+            val deduplicated = newM.filter {
+                it.id !in exIds && (it.highlightVideoId == null || it.highlightVideoId !in exVideos)
+            }
+            oracleMatches.addAll(deduplicated)
+            hasMoreOracle = hasMore && newM.isNotEmpty()
+            oracleOffset += oracleLimit
+        }
+        is NetworkResult.Error -> {
+            hasMoreOracle = false
+            handleNetworkError(isRefresh = isRefresh, message = fetchResult.message)
+        }
+        is NetworkResult.Exception -> {
+            hasMoreOracle = false
+            handleNetworkError(
+                isRefresh = isRefresh,
+                message = fetchResult.e.message ?: "Network error loading highlights",
+            )
+        }
+    }
 }
 
 internal fun HomeViewModel.handleNetworkError(isRefresh: Boolean, message: String) {

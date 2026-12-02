@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -37,8 +38,8 @@ fun ColumnScope.LeagueStandingsTable(
             description = "Standings data is currently unavailable for this league.",
         )
     } else {
-        var sortCol by remember { mutableStateOf("POS") }
-        var isAsc by remember { mutableStateOf(true) }
+        var sortCol by rememberSaveable { mutableStateOf("POS") }
+        var isAsc by rememberSaveable { mutableStateOf(true) }
         val isLargeFont = LocalDensity.current.fontScale >= 1.5f
         val showDetailedStats = LocalWindowSizeProfile.current.widthDp >= 360.dp && !isLargeFont
 

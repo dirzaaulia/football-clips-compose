@@ -62,6 +62,7 @@ val viewModelModule = module {
             repository = get(),
             billingManager = get(),
             preferenceManager = get(),
+            profilesRepository = get(),
             appAnalytics = getOrNull(),
         )
     }

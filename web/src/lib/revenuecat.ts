@@ -2,18 +2,20 @@
 
 import { Purchases } from '@revenuecat/purchases-js';
 
-// RevenueCat + Paddle Web Configuration
+// RevenueCat + Paddle Web Configuration (uses Web Billing rcb_ key)
 export const REVENUECAT_API_KEY =
-  process.env.NEXT_PUBLIC_REVENUECAT_API_KEY || 'goog_gHDMIAwmoTGZQkfkTZDyjnfetoK';
+  process.env.NEXT_PUBLIC_REVENUECAT_WEB_API_KEY ||
+  process.env.NEXT_PUBLIC_REVENUECAT_API_KEY ||
+  '';
 
-// RevenueCat Paddle Checkout Sandbox / Live URL
+// RevenueCat Paddle Checkout URL
 export const PADDLE_PAYWALL_URL =
   process.env.NEXT_PUBLIC_PADDLE_PAYWALL_URL || 'https://pay.rev.cat/ppwchgbfqppzavxg';
 
 let purchasesInitialized = false;
 
 export async function getRevenueCatClient(userId?: string) {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined' || !REVENUECAT_API_KEY) return null;
 
   try {
     if (!purchasesInitialized) {

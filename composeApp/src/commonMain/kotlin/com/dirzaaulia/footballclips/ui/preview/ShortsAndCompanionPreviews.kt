@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.dirzaaulia.footballclips.domain.model.FootballShort
 import com.dirzaaulia.footballclips.domain.model.PitchPlay
-import com.dirzaaulia.footballclips.ui.score.companion.MatchReactionOverlay
 import com.dirzaaulia.footballclips.ui.score.companion.PitchRadarDeck
 import com.dirzaaulia.footballclips.ui.shorts.ShortsOverlayControls
 
@@ -73,7 +72,6 @@ fun LiveCompanionPreviewContent(deviceLabel: String) {
             ) {
                 PitchRadarDeck(plays = previewMockPitchPlays)
             }
-            MatchReactionOverlay(modifier = Modifier.fillMaxSize())
         }
     }
 }

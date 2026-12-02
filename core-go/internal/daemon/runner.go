@@ -75,26 +75,29 @@ func wireDependencies(
 	}
 	taxonomy.StartAutoRefresh(ctx, repo, 15*time.Minute)
 
-	ytClient := youtube.NewClient(os.Getenv("YOUTUBE_API_KEY"), rssClient, taxonomy)
+	ytClient := youtube.NewClient(os.Getenv("YOUTUBE_API_KEY"), rssClient, taxonomy).WithQuotaStore(repo)
+	shortsProbe := youtube.NewShortsProbe()
 	aiClient := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))
 	purgeClient := edge.NewPurgeClient(os.Getenv("EDGE_PURGE_URL"))
 	discordClient := discord.NewClient(os.Getenv("DISCORD_BOT_TOKEN"), os.Getenv("DISCORD_CHANNEL_ID"))
+	websubRenewer := websub.NewRenewer(os.Getenv("WEBSUB_CALLBACK_URL"), os.Getenv("WEBSUB_HMAC_SECRET"))
 
 	deps := &cycleDeps{
-		repo:      repo,
-		ytClient:  ytClient,
-		purge:     purgeClient,
-		discord:   discordClient,
-		syncUC:    usecases.NewSyncScoresUseCase(espnClient, repo, logger, isShadow).WithFCM(fcmClient),
-		hlUC:      usecases.NewFindHighlightUseCase(ytClient, aiClient, repo, logger, isShadow).WithFCM(fcmClient),
-		standings: usecases.NewSyncStandingsUseCase(espnClient, repo, logger),
-		shortsUC:  usecases.NewIngestShortsUseCase(rssClient, repo, logger).WithProbe(youtube.NewShortsProbe()).WithEnricher(ytClient),
-		editorial: usecases.NewGenerateEditorialArticleUseCase(repo, aiClient, logger),
-		fcmData:   fcmData,
-		logger:    logger,
+		repo:          repo,
+		ytClient:      ytClient,
+		purge:         purgeClient,
+		discord:       discordClient,
+		websubRenewer: websubRenewer,
+		syncUC:        usecases.NewSyncScoresUseCase(espnClient, repo, logger, isShadow).WithFCM(fcmClient),
+		hlUC:          usecases.NewFindHighlightUseCase(ytClient, aiClient, repo, logger, isShadow).WithFCM(fcmClient).WithEmbedProbe(shortsProbe),
+		standings:     usecases.NewSyncStandingsUseCase(espnClient, repo, logger),
+		shortsUC:      usecases.NewIngestShortsUseCase(rssClient, repo, logger).WithProbe(shortsProbe).WithEnricher(ytClient),
+		editorial:     usecases.NewGenerateEditorialArticleUseCase(repo, aiClient, logger),
+		fcmData:       fcmData,
+		logger:        logger,
 	}
 
-	websubH := newWebSubHandler(ctx, deps, hlLock)
+	websubH := newWebSubHandler(ctx, deps, hlLock, isShadow)
 	discordH := discord.NewInteractionsHandler(os.Getenv("DISCORD_PUBLIC_KEY"), discordClient, repo, deps.hlUC, purgeClient, logger)
 	return deps, websubH, discordH
 }

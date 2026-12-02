@@ -20,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +32,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
 import com.dirzaaulia.footballclips.data.local.PreferenceManager
 import com.dirzaaulia.footballclips.ui.components.common.MyClubsBottomSheet
@@ -55,25 +55,26 @@ fun InfoScreen(
     onNavigateToStore: () -> Unit = {},
     onBack: () -> Unit = {},
     modifier: Modifier = Modifier,
+    sharedHomeViewModel: HomeViewModel? = null,
 ) {
     val isPreview = LocalInspectionMode.current
     val uriHandler = LocalUriHandler.current
     val scrollState = rememberScrollState()
     val preferenceManager: PreferenceManager? = if (!isPreview) koinInject() else null
-    val homeViewModel: HomeViewModel? = if (!isPreview) koinViewModel() else null
+    val homeViewModel: HomeViewModel? = sharedHomeViewModel ?: if (!isPreview) koinViewModel() else null
     val analytics: AppAnalytics? = if (!isPreview) koinInject() else null
-    val isPremium = homeViewModel?.isPremium?.collectAsState()?.value ?: true
-    val isMerchandiseEnabled = homeViewModel?.isMerchandiseEnabled?.collectAsState()?.value
-        ?: (preferenceManager?.isMerchandiseEnabled?.collectAsState(initial = true)?.value ?: true)
-    val isDarkMode = homeViewModel?.isDarkMode?.collectAsState()?.value ?: true
-    val isSpoilerFree = homeViewModel?.isSpoilerFreeMode?.collectAsState()?.value
-        ?: (preferenceManager?.isSpoilerFreeMode?.collectAsState(initial = false)?.value ?: false)
-    val favoriteClubs = homeViewModel?.favoriteClubs?.collectAsState()?.value ?: emptySet()
-    val supportedClubs = homeViewModel?.supportedClubs?.collectAsState()?.value ?: emptyList()
-    val profile = homeViewModel?.currentUserProfile?.collectAsState(initial = null)?.value
-    val customerInfo = homeViewModel?.customerInfo?.collectAsState(initial = null)?.value
-    val offerings = homeViewModel?.offerings?.collectAsState()?.value
-    val isBillingLoading = homeViewModel?.isBillingLoading?.collectAsState()?.value ?: false
+    val isPremium = homeViewModel?.isPremium?.collectAsStateWithLifecycle()?.value ?: true
+    val isMerchandiseEnabled = homeViewModel?.isMerchandiseEnabled?.collectAsStateWithLifecycle()?.value
+        ?: (preferenceManager?.isMerchandiseEnabled?.collectAsStateWithLifecycle(initialValue = true)?.value ?: true)
+    val isDarkMode = homeViewModel?.isDarkMode?.collectAsStateWithLifecycle()?.value ?: true
+    val isSpoilerFree = homeViewModel?.isSpoilerFreeMode?.collectAsStateWithLifecycle()?.value
+        ?: (preferenceManager?.isSpoilerFreeMode?.collectAsStateWithLifecycle(initialValue = false)?.value ?: false)
+    val favoriteClubs = homeViewModel?.favoriteClubs?.collectAsStateWithLifecycle()?.value ?: emptySet()
+    val supportedClubs = homeViewModel?.supportedClubs?.collectAsStateWithLifecycle()?.value ?: emptyList()
+    val profile = homeViewModel?.currentUserProfile?.collectAsStateWithLifecycle(initialValue = null)?.value
+    val customerInfo = homeViewModel?.customerInfo?.collectAsStateWithLifecycle(initialValue = null)?.value
+    val offerings = homeViewModel?.offerings?.collectAsStateWithLifecycle()?.value
+    val isBillingLoading = homeViewModel?.isBillingLoading?.collectAsStateWithLifecycle()?.value ?: false
     var showPaywall by remember { mutableStateOf(false) }
     var showMyClubsSheet by remember { mutableStateOf(false) }
 
@@ -228,7 +229,7 @@ fun InfoScreen(
         }
 
         if (showPaywall) {
-            val offeringsError = homeViewModel?.offeringsError?.collectAsState()?.value
+            val offeringsError = homeViewModel?.offeringsError?.collectAsStateWithLifecycle()?.value
             PaywallBottomSheet(
                 isPremium = isPremium,
                 profile = profile,

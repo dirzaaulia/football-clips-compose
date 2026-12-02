@@ -13,10 +13,14 @@ ExecStart=/opt/fc/current/fc-daemon
 Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=20s
+WatchdogSec=60s
+MemoryMax=1G
+CPUQuota=150%
 LimitNOFILE=65536
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full
+ProtectHome=read-only
 
 [Install]
 WantedBy=multi-user.target

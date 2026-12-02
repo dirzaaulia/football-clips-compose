@@ -51,74 +51,57 @@ internal fun populateIcon(iconView: ImageView, nativeAd: NativeAd) {
 internal fun createHeroAdView(ctx: Context, nativeView: NativeAdView, nativeAd: NativeAd) {
     nativeView.layoutParams = FrameLayout.LayoutParams(
         FrameLayout.LayoutParams.MATCH_PARENT,
-        FrameLayout.LayoutParams.MATCH_PARENT
+        FrameLayout.LayoutParams.MATCH_PARENT,
     )
 
-    val rootLayout = FrameLayout(ctx).apply {
+    val rootLayout = LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
         layoutParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.MATCH_PARENT
+            FrameLayout.LayoutParams.MATCH_PARENT,
         )
         setBackgroundColor(AndroidColor.parseColor("#161618"))
+    }
+
+    val mediaContainer = FrameLayout(ctx).apply {
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            0,
+            1f,
+        )
+        minimumHeight = 120.dpToPx(ctx)
+        minimumWidth = 120.dpToPx(ctx)
+        setBackgroundColor(AndroidColor.parseColor("#0B0C10"))
     }
 
     val mediaView = MediaView(ctx).apply {
         layoutParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT,
-            Gravity.CENTER
+            Gravity.CENTER,
         )
+        minimumHeight = 120.dpToPx(ctx)
+        minimumWidth = 120.dpToPx(ctx)
         imageScaleType = ImageView.ScaleType.FIT_CENTER
     }
     mediaView.mediaContent = nativeAd.mediaContent
-    rootLayout.addView(mediaView)
+    mediaContainer.addView(mediaView)
+    rootLayout.addView(mediaContainer)
 
-    val adBadgeDrawable = GradientDrawable().apply {
-        setColor(AndroidColor.parseColor("#CC0B0C10"))
-        setStroke(1.dpToPx(ctx), AndroidColor.parseColor("#DFFF00"))
-        cornerRadius = 8.dpToPx(ctx).toFloat()
-    }
-    val adBadgeView = TextView(ctx).apply {
-        text = "Sponsored"
-        setTextColor(AndroidColor.parseColor("#DFFF00"))
-        textSize = 10f
-        setTypeface(null, Typeface.BOLD)
-        background = adBadgeDrawable
-        setPadding(12.dpToPx(ctx), 4.dpToPx(ctx), 12.dpToPx(ctx), 4.dpToPx(ctx))
-        layoutParams = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            setMargins(16.dpToPx(ctx), 16.dpToPx(ctx), 0, 0)
-        }
-    }
-    rootLayout.addView(adBadgeView)
-
-    val footerBackground = GradientDrawable(
-        GradientDrawable.Orientation.TOP_BOTTOM,
-        intArrayOf(
-            AndroidColor.TRANSPARENT,
-            AndroidColor.parseColor("#CC121214"),
-            AndroidColor.parseColor("#F2121214")
-        )
-    )
     val footerLayout = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        background = footerBackground
-        setPadding(16.dpToPx(ctx), 20.dpToPx(ctx), 16.dpToPx(ctx), 14.dpToPx(ctx))
-        layoutParams = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            gravity = Gravity.BOTTOM
-        }
+        setBackgroundColor(AndroidColor.parseColor("#121214"))
+        setPadding(12.dpToPx(ctx), 10.dpToPx(ctx), 12.dpToPx(ctx), 10.dpToPx(ctx))
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        )
     }
 
     val iconView = ImageView(ctx).apply {
-        layoutParams = LinearLayout.LayoutParams(64.dpToPx(ctx), 64.dpToPx(ctx)).apply {
-            setMargins(0, 0, 12.dpToPx(ctx), 0)
+        layoutParams = LinearLayout.LayoutParams(44.dpToPx(ctx), 44.dpToPx(ctx)).apply {
+            setMargins(0, 0, 10.dpToPx(ctx), 0)
         }
     }
     footerLayout.addView(iconView)
@@ -127,13 +110,34 @@ internal fun createHeroAdView(ctx: Context, nativeView: NativeAdView, nativeAd: 
     val textColumn = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-            setMargins(0, 0, 12.dpToPx(ctx), 0)
+            setMargins(0, 0, 10.dpToPx(ctx), 0)
         }
     }
 
+    val adBadgeDrawable = GradientDrawable().apply {
+        setColor(AndroidColor.parseColor("#1C1E24"))
+        setStroke(1.dpToPx(ctx), AndroidColor.parseColor("#DFFF00"))
+        cornerRadius = 6.dpToPx(ctx).toFloat()
+    }
+    val adBadgeView = TextView(ctx).apply {
+        text = "Sponsored"
+        setTextColor(AndroidColor.parseColor("#DFFF00"))
+        textSize = 9f
+        setTypeface(null, Typeface.BOLD)
+        background = adBadgeDrawable
+        setPadding(6.dpToPx(ctx), 2.dpToPx(ctx), 6.dpToPx(ctx), 2.dpToPx(ctx))
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply {
+            setMargins(0, 0, 0, 3.dpToPx(ctx))
+        }
+    }
+    textColumn.addView(adBadgeView)
+
     val headlineView = TextView(ctx).apply {
         setTextColor(AndroidColor.WHITE)
-        textSize = 15f
+        textSize = 14f
         setTypeface(null, Typeface.BOLD)
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
@@ -144,7 +148,7 @@ internal fun createHeroAdView(ctx: Context, nativeView: NativeAdView, nativeAd: 
     val bodyView = TextView(ctx).apply {
         setTextColor(AndroidColor.LTGRAY)
         textSize = 11f
-        maxLines = 2
+        maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
     }
     textColumn.addView(bodyView)
@@ -154,7 +158,7 @@ internal fun createHeroAdView(ctx: Context, nativeView: NativeAdView, nativeAd: 
 
     val ctaDrawable = GradientDrawable().apply {
         setColor(AndroidColor.parseColor("#DFFF00"))
-        cornerRadius = 12.dpToPx(ctx).toFloat()
+        cornerRadius = 10.dpToPx(ctx).toFloat()
     }
     val ctaView = TextView(ctx).apply {
         text = nativeAd.callToAction ?: "Open"
@@ -163,7 +167,7 @@ internal fun createHeroAdView(ctx: Context, nativeView: NativeAdView, nativeAd: 
         setTypeface(null, Typeface.BOLD)
         background = ctaDrawable
         gravity = Gravity.CENTER
-        setPadding(16.dpToPx(ctx), 8.dpToPx(ctx), 16.dpToPx(ctx), 8.dpToPx(ctx))
+        setPadding(14.dpToPx(ctx), 8.dpToPx(ctx), 14.dpToPx(ctx), 8.dpToPx(ctx))
     }
     footerLayout.addView(ctaView)
     nativeView.callToActionView = ctaView

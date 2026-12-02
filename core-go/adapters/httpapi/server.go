@@ -39,12 +39,13 @@ type Config struct {
 	Repo                  ports.GatewayRepository
 	TaxonomyRepo          ports.TaxonomyRepository
 	Purger                ports.CachePurger
-	WebSubHandler         http.Handler
-	DiscordHandler        http.Handler
-	MetricsSnapshot       func() CycleHealthSnapshot
-	GoogleVerifier        GoogleTokenVerifier
-	Logger                *slog.Logger
-	RateLimitPerMin       int
+	WebSubHandler      http.Handler
+	RenewWebSub        func(ctx context.Context) (int, error)
+	DiscordHandler     http.Handler
+	MetricsSnapshot    func() CycleHealthSnapshot
+	GoogleVerifier     GoogleTokenVerifier
+	Logger             *slog.Logger
+	RateLimitPerMin    int
 }
 
 type apiError struct {
@@ -59,6 +60,8 @@ type Server struct {
 	logger         *slog.Logger
 	mux            *http.ServeMux
 	limiter        *ipRateLimiter
+	reportLimiter  *ipRateLimiter
+	followLimiter  *ipRateLimiter
 	httpRequests   atomic.Int64
 	httpErrors     atomic.Int64
 	googleVerifier GoogleTokenVerifier
@@ -89,6 +92,8 @@ func NewServer(cfg Config) *Server {
 		logger:         cfg.Logger,
 		mux:            http.NewServeMux(),
 		limiter:        newIPRateLimiter(cfg.RateLimitPerMin),
+		reportLimiter:  newIPRateLimiter(15),
+		followLimiter:  newIPRateLimiter(30),
 		googleVerifier: verifier,
 		cfVerifier:     cfVerifier,
 	}
@@ -195,21 +200,6 @@ func (s *Server) snapshotMetrics() CycleHealthSnapshot {
 		return CycleHealthSnapshot{}
 	}
 	return s.cfg.MetricsSnapshot()
-}
-
-func (s *Server) withMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		reqID := newRequestID()
-		w.Header().Set("X-Request-Id", reqID)
-		r = r.WithContext(context.WithValue(r.Context(), reqIDKey{}, reqID))
-		if !s.limiter.allow(clientIP(r)) {
-			s.httpErrors.Add(1)
-			writeError(w, r, http.StatusTooManyRequests, "RATE_LIMITED", "too many requests")
-			return
-		}
-		s.httpRequests.Add(1)
-		next.ServeHTTP(w, r)
-	})
 }
 
 type reqIDKey struct{}

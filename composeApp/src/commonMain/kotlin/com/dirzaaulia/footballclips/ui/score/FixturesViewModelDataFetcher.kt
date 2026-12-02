@@ -29,9 +29,11 @@ fun FixturesViewModel.selectDate(date: String?) {
     getMatches()
 }
 
-fun FixturesViewModel.getMatches() {
-    viewModelScope.launch {
+fun FixturesViewModel.getMatches(silent: Boolean = false) {
+    if (!silent) {
         _uiState.value = ScoreState.Loading
+    }
+    viewModelScope.launch {
         try {
             val currSeason = selectedSeason.value
             val isArchiveSeason = currSeason != 2026
@@ -164,7 +166,7 @@ fun FixturesViewModel.startLiveSyncTicker() {
         while (isActive) {
             delay(30_000L)
             val isToday = selectedDate.value == availableDates.firstOrNull { it.isToday }?.date
-            if (isToday || isLiveOnlyFilterActive.value) getMatches()
+            if (isToday || isLiveOnlyFilterActive.value) getMatches(silent = true)
         }
     }
 }

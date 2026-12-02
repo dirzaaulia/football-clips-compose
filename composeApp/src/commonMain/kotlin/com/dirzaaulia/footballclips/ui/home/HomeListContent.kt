@@ -17,8 +17,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -44,12 +44,12 @@ internal fun HomeListContent(
     onResetFilters: () -> Unit,
     viewModel: HomeViewModel,
 ) {
-    val liveMatches by viewModel.liveMatches.collectAsState()
-    val favoriteClubs by viewModel.favoriteClubs.collectAsState()
-    val supportedClubs by viewModel.supportedClubs.collectAsState()
-    val competitions by viewModel.competitions.collectAsState()
-    val selectedCompetitionId by viewModel.selectedCompetitionId.collectAsState()
-    val selectedLeagueId by viewModel.selectedLeagueId.collectAsState()
+    val liveMatches by viewModel.liveMatches.collectAsStateWithLifecycle()
+    val favoriteClubs by viewModel.favoriteClubs.collectAsStateWithLifecycle()
+    val supportedClubs by viewModel.supportedClubs.collectAsStateWithLifecycle()
+    val competitions by viewModel.competitions.collectAsStateWithLifecycle()
+    val selectedCompetitionId by viewModel.selectedCompetitionId.collectAsStateWithLifecycle()
+    val selectedLeagueId by viewModel.selectedLeagueId.collectAsStateWithLifecycle()
 
     LazyColumn(
         state = listState,

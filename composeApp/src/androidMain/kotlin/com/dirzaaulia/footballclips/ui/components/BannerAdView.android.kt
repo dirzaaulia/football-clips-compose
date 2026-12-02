@@ -3,6 +3,7 @@ package com.dirzaaulia.footballclips.ui.components.ad
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,13 @@ actual fun BannerAdView(
     var nativeAdState by remember { mutableStateOf<NativeAd?>(null) }
     var isNativeLoaded by remember { mutableStateOf(false) }
     var useBannerFallback by remember { mutableStateOf(false) }
+
+    DisposableEffect(nativeAdState) {
+        val currentAd = nativeAdState
+        onDispose {
+            currentAd?.destroy()
+        }
+    }
 
     LaunchedEffect(style) {
         val appContext = activity?.applicationContext ?: context.applicationContext

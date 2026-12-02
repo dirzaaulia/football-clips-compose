@@ -16,6 +16,7 @@ type FindHighlightUseCase struct {
 	aiGateway    ports.AIGateway
 	matchRepo    ports.MatchRepository
 	fcmClient    ports.FCMClient
+	embedProbe   ports.ShortsProbe
 	logger       *slog.Logger
 	isShadowMode bool
 }
@@ -43,6 +44,12 @@ func NewFindHighlightUseCase(
 // WithFCM sets the FCM client for topic-based alert dispatches.
 func (uc *FindHighlightUseCase) WithFCM(fcmClient ports.FCMClient) *FindHighlightUseCase {
 	uc.fcmClient = fcmClient
+	return uc
+}
+
+// WithEmbedProbe sets a lightweight YouTube /embed/ probe to filter unplayable partner videos.
+func (uc *FindHighlightUseCase) WithEmbedProbe(probe ports.ShortsProbe) *FindHighlightUseCase {
+	uc.embedProbe = probe
 	return uc
 }
 
@@ -114,6 +121,7 @@ func (uc *FindHighlightUseCase) discoverAndEnrich(
 	if len(candidates) > 0 {
 		candidates, _ = uc.discovery.EnrichCandidateDetails(ctx, candidates)
 		applyChannelTiers(candidates, channelTiers)
+		candidates = uc.filterPlayableEmbeds(ctx, candidates)
 	}
 	return candidates, nil
 }

@@ -46,8 +46,9 @@ func (c *Client) FetchStandings(ctx context.Context, compCode string, season int
 		return nil, fmt.Errorf("unknown competition code: %s", compCode)
 	}
 
+	activeSeason := domain.ActiveSeason(time.Now().UTC())
 	url := fmt.Sprintf("https://site.api.espn.com/apis/v2/sports/soccer/%s/standings", comp.Slug)
-	if season > 0 && season != 2026 {
+	if season > 0 && season != activeSeason {
 		url = fmt.Sprintf("%s?season=%d", url, season)
 	}
 
@@ -82,7 +83,7 @@ func (c *Client) FetchStandings(ctx context.Context, compCode string, season int
 	}
 
 	if season == 0 {
-		season = 2026
+		season = activeSeason
 	}
 	now := time.Now().UTC()
 
@@ -116,7 +117,7 @@ func (c *Client) FetchStandings(ctx context.Context, compCode string, season int
 		}
 
 		rowID := fmt.Sprintf("%s_%d", compCode, teamID)
-		if season != 2026 {
+		if season != activeSeason {
 			rowID = fmt.Sprintf("%s_%d_%d", compCode, season, teamID)
 		}
 

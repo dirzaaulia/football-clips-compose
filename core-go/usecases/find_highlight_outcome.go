@@ -67,6 +67,25 @@ func (uc *FindHighlightUseCase) dispatchNotification(ctx context.Context, match 
 	_ = uc.fcmClient.NotifyHighlightLinked(ctx, match, videoID, title, derefTeamID(match.HomeTeamID), derefTeamID(match.AwayTeamID))
 }
 
+func (uc *FindHighlightUseCase) filterPlayableEmbeds(
+	ctx context.Context,
+	candidates []domain.VideoCandidate,
+) []domain.VideoCandidate {
+	if uc.embedProbe == nil || len(candidates) == 0 {
+		return candidates
+	}
+	playable := make([]domain.VideoCandidate, 0, len(candidates))
+	for _, c := range candidates {
+		if !c.IsEmbeddable {
+			continue
+		}
+		if uc.embedProbe.IsEmbedPagePlayable(ctx, c.VideoID) {
+			playable = append(playable, c)
+		}
+	}
+	return playable
+}
+
 func (uc *FindHighlightUseCase) handleNotFound(
 	ctx context.Context,
 	match domain.Match,

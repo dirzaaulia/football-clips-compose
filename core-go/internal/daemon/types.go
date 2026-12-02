@@ -10,6 +10,7 @@ import (
 	"github.com/dirzaaulia/footballclips/core-go/adapters/fcm"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/httpapi"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/postgres"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/websub"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/youtube"
 	"github.com/dirzaaulia/footballclips/core-go/usecases"
 )
@@ -36,20 +37,21 @@ func ParseLogLevel(raw string) slog.Level {
 }
 
 type cycleDeps struct {
-	repo      *postgres.Repository
-	ytClient  *youtube.Client
-	purge     *edge.PurgeClient
-	discord   *discord.Client
-	syncUC    *usecases.SyncScoresUseCase
-	hlUC      *usecases.FindHighlightUseCase
-	standings *usecases.SyncStandingsUseCase
-	shortsUC  *usecases.IngestShortsUseCase
-	editorial *usecases.GenerateEditorialArticleUseCase
-	fcmData   *fcm.DataClient
-	logger    *slog.Logger
-	lastSync  atomic.Int64
-	cycleRuns atomic.Int64
-	cycleErrs atomic.Int64
+	repo          *postgres.Repository
+	ytClient      *youtube.Client
+	purge         *edge.PurgeClient
+	discord       *discord.Client
+	websubRenewer *websub.Renewer
+	syncUC        *usecases.SyncScoresUseCase
+	hlUC          *usecases.FindHighlightUseCase
+	standings     *usecases.SyncStandingsUseCase
+	shortsUC      *usecases.IngestShortsUseCase
+	editorial     *usecases.GenerateEditorialArticleUseCase
+	fcmData       *fcm.DataClient
+	logger        *slog.Logger
+	lastSync      atomic.Int64
+	cycleRuns     atomic.Int64
+	cycleErrs     atomic.Int64
 }
 
 func (d *cycleDeps) metricsSnapshot() httpapi.CycleHealthSnapshot {

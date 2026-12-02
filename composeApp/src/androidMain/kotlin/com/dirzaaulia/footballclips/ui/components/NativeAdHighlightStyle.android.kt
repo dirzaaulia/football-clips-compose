@@ -35,6 +35,8 @@ internal fun createHighlightAdView(ctx: Context, nativeView: NativeAdView, nativ
             0,
             1f,
         )
+        minimumHeight = 120.dpToPx(ctx)
+        minimumWidth = 120.dpToPx(ctx)
         setBackgroundColor(AndroidColor.parseColor("#0B0C10"))
     }
 
@@ -43,33 +45,33 @@ internal fun createHighlightAdView(ctx: Context, nativeView: NativeAdView, nativ
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT,
         )
+        minimumHeight = 120.dpToPx(ctx)
+        minimumWidth = 120.dpToPx(ctx)
         imageScaleType = ImageView.ScaleType.FIT_CENTER
     }
     mediaView.mediaContent = nativeAd.mediaContent
     mediaContainer.addView(mediaView)
+    rootLayout.addView(mediaContainer)
 
     val badgeDrawable = GradientDrawable().apply {
-        setColor(AndroidColor.parseColor("#CC0B0C10"))
+        setColor(AndroidColor.parseColor("#1C1E24"))
         setStroke(1.dpToPx(ctx), AndroidColor.parseColor("#DFFF00"))
-        cornerRadius = 10.dpToPx(ctx).toFloat()
+        cornerRadius = 8.dpToPx(ctx).toFloat()
     }
     val adBadgeView = TextView(ctx).apply {
         text = "Sponsored"
         setTextColor(AndroidColor.parseColor("#DFFF00"))
-        textSize = 10f
+        textSize = 9f
         setTypeface(null, Typeface.BOLD)
         background = badgeDrawable
-        setPadding(8.dpToPx(ctx), 3.dpToPx(ctx), 8.dpToPx(ctx), 3.dpToPx(ctx))
-        layoutParams = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT,
+        setPadding(6.dpToPx(ctx), 2.dpToPx(ctx), 6.dpToPx(ctx), 2.dpToPx(ctx))
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
         ).apply {
-            gravity = Gravity.TOP or Gravity.END
-            setMargins(0, 10.dpToPx(ctx), 10.dpToPx(ctx), 0)
+            setMargins(0, 0, 8.dpToPx(ctx), 0)
         }
     }
-    mediaContainer.addView(adBadgeView)
-    rootLayout.addView(mediaContainer)
 
     val footerRow = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -87,6 +89,7 @@ internal fun createHighlightAdView(ctx: Context, nativeView: NativeAdView, nativ
         }
     }
     footerRow.addView(iconView)
+    footerRow.addView(adBadgeView)
     nativeView.iconView = iconView
 
     val headlineView = TextView(ctx).apply {

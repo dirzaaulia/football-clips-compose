@@ -111,11 +111,13 @@ class OracleVmRepositoryImpl(
                 endDate?.let { parameters.append("utc_date", "lte.$it") }
                 if (hasHighlight) parameters.append("highlight_video_id", "not.is.null")
                 query?.takeIf { it.isNotBlank() }?.let { q ->
-                    val clean = q.trim()
-                    parameters.append(
-                        "or",
-                        "(home_team_name.ilike.*$clean*,away_team_name.ilike.*$clean*,competition_name.ilike.*$clean*)",
-                    )
+                    val clean = q.trim().replace(Regex("[,()\"\\\\*]"), "")
+                    if (clean.isNotBlank()) {
+                        parameters.append(
+                            "or",
+                            "(home_team_name.ilike.*$clean*,away_team_name.ilike.*$clean*,competition_name.ilike.*$clean*)",
+                        )
+                    }
                 }
             }
         }
@@ -143,7 +145,15 @@ class OracleVmRepositoryImpl(
         season: Int,
         cursor: String?,
         query: String,
-    ): NetworkResult<CatalogPageDto> = fetchHighlightFeedPage(client, competition, season, cursor, query)
+    ): NetworkResult<CatalogPageDto> = fetchHighlightFeedPage(
+        client = client,
+        databaseUrl = databaseUrl,
+        apiKey = databaseApiKey,
+        competition = competition,
+        season = season,
+        cursor = cursor,
+        query = query,
+    )
 
     override suspend fun getStandings(competitionId: String, season: Int?): NetworkResult<List<StandingDto>> =
         fetchStandingsCatalog(client, databaseUrl, databaseApiKey, competitionId, season)

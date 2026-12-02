@@ -58,16 +58,20 @@ func startGatewayServer(
 		TaxonomyRepo:       deps.repo,
 		Purger:             deps.purge,
 		WebSubHandler:      websubH,
+		RenewWebSub:        func(rctx context.Context) (int, error) { return renewWebSubLeases(rctx, deps) },
 		DiscordHandler:     discHandler,
 		MetricsSnapshot:    deps.metricsSnapshot,
 		Logger:             logger,
 	})
 	port := firstNonEmpty(os.Getenv("PORT"), "8094")
 	srv := &http.Server{
-		Addr:         ":" + port,
-		Handler:      gw.Handler(),
-		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 15 * time.Second,
+		Addr:              ":" + port,
+		Handler:           gw.Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    1 << 20,
 	}
 	go func() {
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
@@ -78,7 +82,7 @@ func startGatewayServer(
 	return srv
 }
 
-func newWebSubHandler(ctx context.Context, deps *cycleDeps, hlLock *atomic.Bool) *websub.Handler {
+func newWebSubHandler(ctx context.Context, deps *cycleDeps, hlLock *atomic.Bool, isShadow bool) *websub.Handler {
 	return websub.NewHandler(deps.logger, func(n websub.Notification) {
 		deps.logger.Info("[WEBSUB_PUSH_TRIGGER] Instant match highlight sweep",
 			slog.String("video_id", n.VideoID),
@@ -88,7 +92,7 @@ func newWebSubHandler(ctx context.Context, deps *cycleDeps, hlLock *atomic.Bool)
 			defer hlLock.Store(false)
 			runHighlightCycle(ctx, deps)
 		}
-	}).WithSecret(os.Getenv("WEBSUB_HMAC_SECRET"))
+	}).WithSecret(os.Getenv("WEBSUB_HMAC_SECRET")).RequireSecret(!isShadow)
 }
 
 func startSingleflightTicker(
@@ -125,11 +129,34 @@ func startSingleflightTicker(
 	}()
 }
 
+func startAdaptiveSyncScheduler(
+	ctx context.Context,
+	wg *sync.WaitGroup,
+	deps *cycleDeps,
+	fallbackComps []string,
+) {
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for {
+			nextWait := runSyncCycle(ctx, deps, fallbackComps)
+			timer := time.NewTimer(nextWait)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return
+			case <-timer.C:
+			}
+		}
+	}()
+}
+
 func startSchedulers(ctx context.Context, wg *sync.WaitGroup, deps *cycleDeps, hlLock *atomic.Bool) {
 	fallbackComps := defaultTargetComps()
 	standingsComps := defaultStandingsComps()
 
-	startSingleflightTicker(ctx, wg, 60*time.Second, true, func() { runSyncCycle(ctx, deps, fallbackComps) })
+	startAdaptiveSyncScheduler(ctx, wg, deps, fallbackComps)
+	startSingleflightTicker(ctx, wg, 2*time.Hour, true, func() { runUpcomingFixturesCycle(ctx, deps, fallbackComps) })
 	startSingleflightTicker(ctx, wg, 2*time.Minute, true, func() {
 		if hlLock.CompareAndSwap(false, true) {
 			defer hlLock.Store(false)
@@ -144,6 +171,7 @@ func startSchedulers(ctx context.Context, wg *sync.WaitGroup, deps *cycleDeps, h
 	startSingleflightTicker(ctx, wg, 12*time.Hour, true, func() { runEditorialCycle(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 30*time.Second, true, func() { runHighlightReportCycle(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 24*time.Hour, true, func() { runFCMDailySync(ctx, deps) })
+	startSingleflightTicker(ctx, wg, 72*time.Hour, false, func() { _, _ = renewWebSubLeases(ctx, deps) })
 }
 
 func firstNonEmpty(vals ...string) string {

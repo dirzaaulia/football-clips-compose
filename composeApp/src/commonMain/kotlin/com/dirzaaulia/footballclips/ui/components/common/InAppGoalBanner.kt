@@ -28,7 +28,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dirzaaulia.footballclips.notification.InAppGoalEvent
 import com.dirzaaulia.footballclips.notification.InAppNotificationBus
 import kotlinx.coroutines.delay
@@ -49,7 +49,7 @@ fun InAppGoalBannerOverlay(
     modifier: Modifier = Modifier,
     onNavigateToMatch: ((String) -> Unit)? = null,
 ) {
-    val goalEvent by InAppNotificationBus.goalEvent.collectAsState()
+    val goalEvent by InAppNotificationBus.goalEvent.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
 
     LaunchedEffect(goalEvent) {

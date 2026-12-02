@@ -19,13 +19,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import com.dirzaaulia.footballclips.data.model.uniqueId
+import com.dirzaaulia.footballclips.ui.adaptive.AppWindowWidthClass
+import com.dirzaaulia.footballclips.ui.adaptive.LocalWindowSizeProfile
 import com.dirzaaulia.footballclips.ui.components.card.HeroCarousel
 import com.dirzaaulia.footballclips.ui.components.common.EmptyState
 import com.dirzaaulia.footballclips.ui.components.common.ExpressiveLoadingIndicator
@@ -49,16 +51,37 @@ internal fun HomeGridContent(
     viewModel: HomeViewModel,
     modifier: Modifier = Modifier,
 ) {
-    val competitions by viewModel.competitions.collectAsState()
+    val competitions by viewModel.competitions.collectAsStateWithLifecycle()
+    val liveMatches by viewModel.liveMatches.collectAsStateWithLifecycle()
+    val favoriteClubs by viewModel.favoriteClubs.collectAsStateWithLifecycle()
+    val supportedClubs by viewModel.supportedClubs.collectAsStateWithLifecycle()
+    val sizeProfile = LocalWindowSizeProfile.current
+    val minCellSize = if (sizeProfile.widthClass == AppWindowWidthClass.Medium) 220.dp else 260.dp
 
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 280.dp),
+        columns = GridCells.Adaptive(minSize = minCellSize),
         state = gridState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 90.dp, start = 16.dp, end = 16.dp, top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        if (liveMatches.isNotEmpty()) {
+            item(key = "home-grid-live-matches-strip", span = { GridItemSpan(maxLineSpan) }) {
+                HomeLiveMatchSection(
+                    liveMatches = liveMatches,
+                    favoriteClubs = favoriteClubs,
+                    supportedClubs = supportedClubs,
+                    onMatchClick = { selectedItem ->
+                        onVideoClick(selectedItem) { isJumping ->
+                            viewModel.setPendingInterstitial(true)
+                            if (!isJumping) viewModel.consumePendingInterstitial()
+                        }
+                    },
+                    onSeeAllClick = onSeeAllLiveMatches,
+                )
+            }
+        }
         if (featuredHighlight != null) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 HeroCarousel(

@@ -11,10 +11,11 @@ import (
 
 type revenueCatWebhookPayload struct {
 	Event struct {
-		ID                 string `json:"id"`
-		Type               string `json:"type"`
-		AppUserID          string `json:"app_user_id"`
-		OriginalAppUserID  string `json:"original_app_user_id"`
+		ID                string `json:"id"`
+		Type              string `json:"type"`
+		AppUserID         string `json:"app_user_id"`
+		OriginalAppUserID string `json:"original_app_user_id"`
+		CancelReason      string `json:"cancel_reason"`
 	} `json:"event"`
 }
 
@@ -55,34 +56,35 @@ func (s *Server) processRevenueCatEvent(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 
-	alreadyProcessed, err := s.cfg.Repo.ClaimWebhookEvent(r.Context(), ev.ID, ev.Type, userID)
+	isPremium, shouldUpdate := mapRevenueCatEntitlement(ev.Type, ev.CancelReason)
+	alreadyProcessed, err := s.cfg.Repo.ProcessRevenueCatEventTx(
+		r.Context(), ev.ID, ev.Type, userID, isPremium, shouldUpdate,
+	)
 	if err != nil {
-		s.logger.Error("[RC_WEBHOOK_ERR]", slog.String("err", err.Error()))
-		writeError(w, r, http.StatusInternalServerError, "DB_ERROR", "failed to persist idempotency record")
+		s.logger.Error("[RC_WEBHOOK_TX_ERR]", slog.String("user_id", userID), slog.String("err", err.Error()))
+		writeError(w, r, http.StatusInternalServerError, "DB_ERROR", "failed to process webhook transaction")
 		return
 	}
 	if alreadyProcessed {
 		writeJSON(w, http.StatusOK, map[string]any{"received": true, "deduplicated": true})
 		return
 	}
-
-	isPremium, shouldUpdate := mapRevenueCatEntitlement(ev.Type)
-	if shouldUpdate {
-		if err := s.cfg.Repo.UpsertProfilePremium(r.Context(), userID, isPremium); err != nil {
-			s.logger.Error("[RC_PREMIUM_ERR]", slog.String("user_id", userID), slog.String("err", err.Error()))
-			writeError(w, r, http.StatusInternalServerError, "DB_ERROR", "failed to update entitlement")
-			return
-		}
-	}
 	writeJSON(w, http.StatusOK, map[string]any{"received": true, "user_id": userID, "updated": shouldUpdate})
 }
 
-func mapRevenueCatEntitlement(eventType string) (isPremium bool, shouldUpdate bool) {
-	switch strings.ToUpper(eventType) {
+func mapRevenueCatEntitlement(eventType, cancelReason string) (isPremium bool, shouldUpdate bool) {
+	switch strings.ToUpper(strings.TrimSpace(eventType)) {
 	case "INITIAL_PURCHASE", "RENEWAL", "UNCANCELLATION", "NON_RENEWING_PURCHASE", "PRODUCT_CHANGE":
 		return true, true
-	case "EXPIRATION", "CANCELLATION", "BILLING_ISSUE":
+	case "EXPIRATION", "REFUND":
 		return false, true
+	case "CANCELLATION":
+		if strings.EqualFold(strings.TrimSpace(cancelReason), "CUSTOMER_SUPPORT") {
+			return false, true
+		}
+		return true, false
+	case "BILLING_ISSUE":
+		return true, false
 	default:
 		return false, false
 	}

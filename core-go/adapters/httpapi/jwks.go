@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"math/big"
 	"net/http"
@@ -63,6 +64,9 @@ func (v *jwksVerifier) getPublicKey(ctx context.Context, kid string) (*rsa.Publi
 		return pub, nil
 	}
 	if err := v.refreshKeys(ctx); err != nil {
+		if pub != nil {
+			return pub, nil
+		}
 		return nil, err
 	}
 	v.mu.RLock()
@@ -84,6 +88,9 @@ func (v *jwksVerifier) refreshKeys(ctx context.Context) error {
 		return err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("jwks endpoint status %d", resp.StatusCode)
+	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 256<<10))
 	if err != nil {
 		return err
@@ -103,6 +110,9 @@ func (v *jwksVerifier) refreshKeys(ctx context.Context) error {
 		if pub, err := jwkToRSAPublicKey(k.N, k.E); err == nil {
 			nextKeys[k.Kid] = pub
 		}
+	}
+	if len(nextKeys) == 0 {
+		return errors.New("jwks returned zero valid keys")
 	}
 	v.mu.Lock()
 	v.keys = nextKeys

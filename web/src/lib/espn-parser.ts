@@ -84,6 +84,32 @@ function normalizeColor(raw: unknown): string | null {
   return s.startsWith('#') ? s : `#${s}`;
 }
 
+function findBySide(items: any[], side: 'home' | 'away', teamId: string, fallbackIdx: number) {
+  if (!Array.isArray(items) || items.length === 0) return undefined;
+  return (
+    items.find(
+      (item) =>
+        item?.homeAway === side ||
+        (teamId && String(item?.team?.id || item?.id || '') === teamId),
+    ) ?? items[fallbackIdx]
+  );
+}
+
+function normalizeEspnStatus(state?: string, detail?: string): string {
+  const s = String(state || '').toUpperCase();
+  const d = String(detail || '').toUpperCase();
+  if (s === 'POST') return 'FINISHED';
+  if (s === 'IN') return d.includes('HT') || d.includes('HALF') ? 'PAUSED' : 'IN_PLAY';
+  if (s === 'PRE') return 'TIMED';
+  return 'SCHEDULED';
+}
+
+function parseOptionalScore(raw: unknown): number | null {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 export function parseEspnSummaryPayload(data: any): EspnSummaryResult {
   const comp = data.header?.competitions?.[0];
   const competitors: any[] = comp?.competitors || [];
@@ -96,14 +122,22 @@ export function parseEspnSummaryPayload(data: any): EspnSummaryResult {
   const awayName = String(awayComp?.team?.displayName || data.boxscore?.teams?.[1]?.team?.displayName || '');
 
   const teams = data.boxscore?.teams || [];
-  const homeTeamBox =
-    teams.find((t: any) => t.homeAway === 'home' || (homeId && String(t.team?.id) === homeId)) || teams[0];
-  const awayTeamBox =
-    teams.find((t: any) => t.homeAway === 'away' || (awayId && String(t.team?.id) === awayId)) || teams[1];
+  const homeTeamBox = findBySide(teams, 'home', homeId, 0);
+  const awayTeamBox = findBySide(teams, 'away', awayId, 1);
 
   const statsHome = extractTeamStats(homeTeamBox);
   const statsAway = extractTeamStats(awayTeamBox);
   const rosters = data.rosters || [];
+  const homeRoster = findBySide(rosters, 'home', homeId, 0);
+  const awayRoster = findBySide(rosters, 'away', awayId, 1);
+  const lastFiveGames = data.lastFiveGames || [];
+  const homeLastFive = findBySide(lastFiveGames, 'home', homeId, 0);
+  const awayLastFive = findBySide(lastFiveGames, 'away', awayId, 1);
+  const rawLeaders = data.leaders || [];
+  const homeLeaders = findBySide(rawLeaders, 'home', homeId, 0);
+  const awayLeaders = findBySide(rawLeaders, 'away', awayId, 1);
+
+  const statusObj = comp?.status;
   const gameInfo: EspnGameInfo = {
     venueName: data.gameInfo?.venue?.fullName,
     city: data.gameInfo?.venue?.address?.city,
@@ -135,6 +169,10 @@ export function parseEspnSummaryPayload(data: any): EspnSummaryResult {
   const events = parseEspnEvents(rawEvents, homeId, awayId, homeName, awayName);
 
   return {
+    status: normalizeEspnStatus(statusObj?.type?.state, statusObj?.type?.detail),
+    home_score: parseOptionalScore(homeComp?.score),
+    away_score: parseOptionalScore(awayComp?.score),
+    display_clock: statusObj?.displayClock || statusObj?.type?.shortDetail || null,
     home_color: normalizeColor(homeComp?.team?.color || homeTeamBox?.team?.color),
     away_color: normalizeColor(awayComp?.team?.color || awayTeamBox?.team?.color),
     home_alternate_color: normalizeColor(homeComp?.team?.alternateColor || homeTeamBox?.team?.alternateColor),
@@ -143,7 +181,7 @@ export function parseEspnSummaryPayload(data: any): EspnSummaryResult {
       Object.keys(statsHome).length > 0 || Object.keys(statsAway).length > 0
         ? { home: statsHome, away: statsAway }
         : null,
-    formations: rosters.length >= 2 ? { home: mapRoster(rosters[0]), away: mapRoster(rosters[1]) } : null,
+    formations: rosters.length >= 2 ? { home: mapRoster(homeRoster), away: mapRoster(awayRoster) } : null,
     editorial_headline: data.article?.headline || null,
     editorial_story: data.article?.story ? stripHtml(data.article.story) : null,
     editorial_source: data.article?.source || 'ESPN Match Report',
@@ -154,10 +192,10 @@ export function parseEspnSummaryPayload(data: any): EspnSummaryResult {
         ? { summary: series?.summary, seriesScore: series?.seriesScore, matches: h2hMatches }
         : null,
     lastFive:
-      data.lastFiveGames?.length >= 2
-        ? { home: mapLastFive(data.lastFiveGames[0]), away: mapLastFive(data.lastFiveGames[1]) }
+      lastFiveGames.length >= 2
+        ? { home: mapLastFive(homeLastFive), away: mapLastFive(awayLastFive) }
         : null,
     leaders:
-      data.leaders?.length >= 2 ? { home: mapLeaders(data.leaders[0]), away: mapLeaders(data.leaders[1]) } : null,
+      rawLeaders.length >= 2 ? { home: mapLeaders(homeLeaders), away: mapLeaders(awayLeaders) } : null,
   };
 }

@@ -2,9 +2,6 @@
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
--keep class com.dirzaaulia.footballclips.ui.player.YouTubePlayerBridge {
-    *;
-}
 
 # Preserve AnalyticsEventDto for kotlinx.serialization
 -keep class com.dirzaaulia.footballclips.data.analytics.AnalyticsEventDto { *; }

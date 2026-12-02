@@ -20,12 +20,28 @@ internal fun createLandscapeHeroAdView(ctx: Context, nativeView: NativeAdView, n
         FrameLayout.LayoutParams.MATCH_PARENT,
     )
 
-    val rootLayout = FrameLayout(ctx).apply {
+    val rootLayout = LinearLayout(ctx).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
         layoutParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT,
         )
         setBackgroundColor(AndroidColor.parseColor("#161618"))
+        setPadding(10.dpToPx(ctx), 8.dpToPx(ctx), 12.dpToPx(ctx), 8.dpToPx(ctx))
+    }
+
+    val mediaContainer = FrameLayout(ctx).apply {
+        layoutParams = LinearLayout.LayoutParams(
+            0,
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            1.1f,
+        ).apply {
+            setMargins(0, 0, 12.dpToPx(ctx), 0)
+        }
+        minimumWidth = 120.dpToPx(ctx)
+        minimumHeight = 120.dpToPx(ctx)
+        setBackgroundColor(AndroidColor.parseColor("#0B0C10"))
     }
 
     val mediaView = MediaView(ctx).apply {
@@ -34,14 +50,27 @@ internal fun createLandscapeHeroAdView(ctx: Context, nativeView: NativeAdView, n
             FrameLayout.LayoutParams.MATCH_PARENT,
             Gravity.CENTER,
         )
+        minimumWidth = 120.dpToPx(ctx)
+        minimumHeight = 120.dpToPx(ctx)
         imageScaleType = ImageView.ScaleType.FIT_CENTER
     }
     mediaView.mediaContent = nativeAd.mediaContent
-    rootLayout.addView(mediaView)
+    mediaContainer.addView(mediaView)
+    rootLayout.addView(mediaContainer)
+
+    val infoColumn = LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_VERTICAL
+        layoutParams = LinearLayout.LayoutParams(
+            0,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            1f,
+        )
+    }
 
     val adBadgeDrawable = GradientDrawable().apply {
-        setColor(AndroidColor.TRANSPARENT)
-        setStroke(2, AndroidColor.parseColor("#D4AF37"))
+        setColor(AndroidColor.parseColor("#1C1E24"))
+        setStroke(1.dpToPx(ctx), AndroidColor.parseColor("#D4AF37"))
         cornerRadius = 6.dpToPx(ctx).toFloat()
     }
     val adBadgeView = TextView(ctx).apply {
@@ -51,55 +80,40 @@ internal fun createLandscapeHeroAdView(ctx: Context, nativeView: NativeAdView, n
         setTypeface(null, Typeface.BOLD)
         background = adBadgeDrawable
         setPadding(8.dpToPx(ctx), 2.dpToPx(ctx), 8.dpToPx(ctx), 2.dpToPx(ctx))
-        layoutParams = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT,
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
         ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            setMargins(10.dpToPx(ctx), 10.dpToPx(ctx), 0, 0)
+            setMargins(0, 0, 0, 6.dpToPx(ctx))
         }
     }
-    rootLayout.addView(adBadgeView)
+    infoColumn.addView(adBadgeView)
 
-    val footerBackground = GradientDrawable(
-        GradientDrawable.Orientation.TOP_BOTTOM,
-        intArrayOf(
-            AndroidColor.TRANSPARENT,
-            AndroidColor.parseColor("#DD121214"),
-            AndroidColor.parseColor("#F4121214"),
-        ),
-    )
-    val footerLayout = LinearLayout(ctx).apply {
+    val brandRow = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        background = footerBackground
-        setPadding(10.dpToPx(ctx), 8.dpToPx(ctx), 10.dpToPx(ctx), 8.dpToPx(ctx))
-        layoutParams = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-        ).apply {
-            gravity = Gravity.BOTTOM
-        }
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        )
     }
 
     val iconView = ImageView(ctx).apply {
-        layoutParams = LinearLayout.LayoutParams(36.dpToPx(ctx), 36.dpToPx(ctx)).apply {
+        layoutParams = LinearLayout.LayoutParams(32.dpToPx(ctx), 32.dpToPx(ctx)).apply {
             setMargins(0, 0, 8.dpToPx(ctx), 0)
         }
     }
-    footerLayout.addView(iconView)
+    brandRow.addView(iconView)
     nativeView.iconView = iconView
 
     val textColumn = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
-        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-            setMargins(0, 0, 8.dpToPx(ctx), 0)
-        }
+        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
     }
 
     val headlineView = TextView(ctx).apply {
         setTextColor(AndroidColor.WHITE)
-        textSize = 12f
+        textSize = 13f
         setTypeface(null, Typeface.BOLD)
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
@@ -109,14 +123,15 @@ internal fun createLandscapeHeroAdView(ctx: Context, nativeView: NativeAdView, n
 
     val bodyView = TextView(ctx).apply {
         setTextColor(AndroidColor.LTGRAY)
-        textSize = 10f
-        maxLines = 1
+        textSize = 11f
+        maxLines = 2
         ellipsize = TextUtils.TruncateAt.END
     }
     textColumn.addView(bodyView)
     nativeView.bodyView = bodyView
 
-    footerLayout.addView(textColumn)
+    brandRow.addView(textColumn)
+    infoColumn.addView(brandRow)
 
     val ctaDrawable = GradientDrawable().apply {
         setColor(AndroidColor.TRANSPARENT)
@@ -126,16 +141,22 @@ internal fun createLandscapeHeroAdView(ctx: Context, nativeView: NativeAdView, n
     val ctaView = TextView(ctx).apply {
         text = nativeAd.callToAction ?: "Open"
         setTextColor(AndroidColor.parseColor("#D4AF37"))
-        textSize = 10f
+        textSize = 11f
         setTypeface(null, Typeface.BOLD)
         background = ctaDrawable
         gravity = Gravity.CENTER
-        setPadding(10.dpToPx(ctx), 4.dpToPx(ctx), 10.dpToPx(ctx), 4.dpToPx(ctx))
+        setPadding(12.dpToPx(ctx), 5.dpToPx(ctx), 12.dpToPx(ctx), 5.dpToPx(ctx))
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply {
+            setMargins(0, 8.dpToPx(ctx), 0, 0)
+        }
     }
-    footerLayout.addView(ctaView)
+    infoColumn.addView(ctaView)
     nativeView.callToActionView = ctaView
 
-    rootLayout.addView(footerLayout)
+    rootLayout.addView(infoColumn)
 
     headlineView.text = nativeAd.headline ?: "Promoted Partner"
     bodyView.text = nativeAd.body ?: nativeAd.advertiser ?: "Featured offer"

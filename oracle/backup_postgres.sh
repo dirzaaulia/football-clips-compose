@@ -13,6 +13,7 @@ BACKUP_DIR="${BACKUP_DIR:-/home/ubuntu/jarvis/storage/backups}"
 TIMESTAMP="$(date -u +%Y%m%d_%H%M%S)"
 TMP_FILE="${BACKUP_DIR}/.footballclips_${TIMESTAMP}.sql.gz.tmp"
 BACKUP_FILE="${BACKUP_DIR}/footballclips_${TIMESTAMP}.sql.gz"
+GLOBALS_FILE="${BACKUP_DIR}/footballclips_globals_${TIMESTAMP}.sql.gz"
 CHECKSUM_FILE="${BACKUP_FILE}.sha256"
 LATEST_LINK="${BACKUP_DIR}/footballclips_latest.sql.gz"
 
@@ -29,6 +30,9 @@ trap 'rm -f "${TMP_FILE}"; notify_discord "FAILED at line ${LINENO}"' ERR
 
 mkdir -p "${BACKUP_DIR}"
 echo "[$(date -u +'%Y-%m-%d %H:%M:%SZ')] Starting verified PostgreSQL 16 backup..."
+
+docker exec jarvis-postgres pg_dumpall --globals-only -U postgres \
+    | gzip -9 -c > "${GLOBALS_FILE}"
 
 docker exec jarvis-postgres pg_dump -U postgres -d footballclips --no-owner --no-privileges \
     | gzip -9 -c > "${TMP_FILE}"
@@ -69,4 +73,6 @@ if command -v rclone >/dev/null 2>&1 && [ -n "${B2_DB_KEY_ID:-}" ] && [ -n "${B2
 fi
 
 find "${BACKUP_DIR}" -name "footballclips_*.sql.gz*" -type f -mtime +14 -delete
-echo "[$(date -u +'%Y-%m-%d %H:%M:%SZ')] Backup verified and persisted: $(basename "${BACKUP_FILE}")"
+SIZE_MB="$(du -m "${BACKUP_FILE}" | cut -f1)"
+echo "[$(date -u +'%Y-%m-%d %H:%M:%SZ')] Backup verified and persisted: $(basename "${BACKUP_FILE}") (${SIZE_MB}MB)"
+notify_discord "OK $(basename "${BACKUP_FILE}") (${SIZE_MB}MB + globals)"

@@ -1,0 +1,162 @@
+package daemon
+
+import (
+	"context"
+	"log/slog"
+	"time"
+
+	"github.com/dirzaaulia/footballclips/core-go/adapters/websub"
+	"github.com/dirzaaulia/footballclips/core-go/domain"
+)
+
+func runSyncCycle(ctx context.Context, d *cycleDeps, fallbackComps []string) time.Duration {
+	cycleCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	defer cancel()
+	d.cycleRuns.Add(1)
+
+	comps := resolveTargetComps(cycleCtx, d, fallbackComps)
+	now := time.Now().UTC()
+	yesterday := now.AddDate(0, 0, -1).Format("2006-01-02")
+	today := now.Format("2006-01-02")
+
+	report, err := d.syncUC.Execute(cycleCtx, comps, yesterday, today)
+	if err != nil {
+		d.cycleErrs.Add(1)
+		d.logger.Error("[SYNC_CYCLE_ERROR] Cycle execution failed", slog.String("err", err.Error()))
+		_ = d.repo.RecordEvent(cycleCtx, domain.EventRecord{
+			CreatedAt: now, Pipeline: "SYNC", Service: "fc-daemon",
+			Level: "ERROR", Message: err.Error(),
+		})
+		return 60 * time.Second
+	}
+
+	d.lastSync.Store(now.Unix())
+	if report.LiveMatches > 0 && d.purge != nil {
+		d.purge.PurgeMatchesCache(cycleCtx)
+	}
+	persistTelemetrySnapshot(cycleCtx, d, "SYNC", report.TotalIngested, 0)
+	d.logger.Info("[SYNC_CYCLE_OK]",
+		slog.Int("total", report.TotalIngested),
+		slog.Int("live", report.LiveMatches),
+		slog.Int64("duration_ms", report.DurationMs),
+	)
+	return computeNextSyncInterval(cycleCtx, d, now, report.LiveMatches)
+}
+
+func runUpcomingFixturesCycle(ctx context.Context, d *cycleDeps, fallbackComps []string) {
+	cycleCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	defer cancel()
+	comps := resolveTargetComps(cycleCtx, d, fallbackComps)
+	now := time.Now().UTC()
+	from := now.Format("2006-01-02")
+	to := now.AddDate(0, 0, 14).Format("2006-01-02")
+	report, err := d.syncUC.Execute(cycleCtx, comps, from, to)
+	if err != nil {
+		d.logger.Warn("[UPCOMING_SYNC_WARN]", slog.String("err", err.Error()))
+		return
+	}
+	d.logger.Info("[UPCOMING_SYNC_OK]", slog.Int("total", report.TotalIngested))
+}
+
+func resolveTargetComps(ctx context.Context, d *cycleDeps, fallbackComps []string) []string {
+	if dbComps, err := d.repo.GetActiveCompetitionIDs(ctx); err == nil && len(dbComps) > 0 {
+		return dbComps
+	}
+	return fallbackComps
+}
+
+func computeNextSyncInterval(ctx context.Context, d *cycleDeps, now time.Time, liveCount int) time.Duration {
+	if liveCount > 0 {
+		return 60 * time.Second
+	}
+	upcoming, err := d.repo.GetMatchesForSync(ctx, now.Add(-30*time.Minute), now.Add(2*time.Hour))
+	if err != nil {
+		return 30 * time.Minute
+	}
+	var earliestKickoff time.Time
+	for _, m := range upcoming {
+		if m.IsLive() {
+			return 60 * time.Second
+		}
+		if m.Status == "TIMED" || m.Status == "SCHEDULED" {
+			if earliestKickoff.IsZero() || m.UTCDate.Before(earliestKickoff) {
+				earliestKickoff = m.UTCDate
+			}
+		}
+	}
+	if !earliestKickoff.IsZero() {
+		wait := time.Until(earliestKickoff)
+		if wait <= 45*time.Minute {
+			if wait < 60*time.Second {
+				return 60 * time.Second
+			}
+			if wait < 30*time.Minute {
+				return wait
+			}
+			return 30 * time.Minute
+		}
+		if wait < 2*time.Hour {
+			return wait
+		}
+	}
+	return 2 * time.Hour
+}
+
+func persistTelemetrySnapshot(ctx context.Context, d *cycleDeps, pipeline string, items, errs int) {
+	now := time.Now().UTC()
+	used := d.ytClient.GetQuotaUsed()
+	resetsAt := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, time.UTC)
+	payload := domain.CycleTelemetryPayload{
+		CycleID:   now.Format("20060102-150405"),
+		StartedAt: now,
+		EndedAt:   &now,
+		Quota: domain.QuotaMetrics{
+			UsedToday:      used,
+			DailyLimit:     60000,
+			PercentageUsed: float64(used) / 600.0,
+			ResetsAt:       &resetsAt,
+		},
+		Pipelines: []domain.PipelineStatus{
+			{Name: pipeline, Status: "IDLE", LastRun: &now, ItemsProcessed: items, ErrorsCount: errs},
+		},
+	}
+	_ = d.repo.SaveTelemetryState(ctx, payload)
+}
+
+func renewWebSubLeases(ctx context.Context, d *cycleDeps) (int, error) {
+	if d.websubRenewer == nil {
+		return 0, nil
+	}
+	channels := collectWebSubChannelIDs(ctx, d)
+	if len(channels) == 0 {
+		return 0, nil
+	}
+	return d.websubRenewer.RenewChannels(ctx, channels)
+}
+
+func collectWebSubChannelIDs(ctx context.Context, d *cycleDeps) []string {
+	seen := make(map[string]struct{})
+	var ids []string
+	add := func(cid string) {
+		if cid == "" {
+			return
+		}
+		if _, ok := seen[cid]; !ok {
+			seen[cid] = struct{}{}
+			ids = append(ids, cid)
+		}
+	}
+	if clubs, err := d.repo.GetActiveClubChannels(ctx, 150); err == nil {
+		for _, c := range clubs {
+			add(c.ChannelID)
+		}
+	}
+	if leagues, err := d.repo.GetBroadcasterAndLeagueChannels(ctx); err == nil {
+		for _, l := range leagues {
+			add(l.ChannelID)
+		}
+	}
+	return ids
+}
+
+var _ = websub.NewRenewer

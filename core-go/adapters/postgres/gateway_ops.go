@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -68,6 +69,37 @@ func (r *Repository) InsertAnalyticsEvent(ctx context.Context, ev domain.Analyti
 	)
 	if err != nil {
 		return fmt.Errorf("insert analytics event: %w", err)
+	}
+	return nil
+}
+
+// UpsertAppSession updates app_sessions when a device reports session launch telemetry.
+func (r *Repository) UpsertAppSession(ctx context.Context, deviceID, platform string, payload []byte) error {
+	if strings.TrimSpace(deviceID) == "" {
+		return nil
+	}
+	var meta struct {
+		AppVersion  string `json:"app_version"`
+		VersionCode int    `json:"version_code"`
+	}
+	if len(payload) > 0 {
+		_ = json.Unmarshal(payload, &meta)
+	}
+	if meta.AppVersion == "" {
+		meta.AppVersion = "unknown"
+	}
+	_, err := r.pool.Exec(ctx, `
+		INSERT INTO public.app_sessions (device_id, app_version, version_code, platform, last_active, created_at)
+		VALUES ($1, $2, $3, $4, NOW(), NOW())
+		ON CONFLICT (device_id) DO UPDATE SET
+			app_version = COALESCE(NULLIF(EXCLUDED.app_version, 'unknown'), app_sessions.app_version),
+			version_code = CASE WHEN EXCLUDED.version_code > 0 THEN EXCLUDED.version_code ELSE app_sessions.version_code END,
+			platform = EXCLUDED.platform,
+			last_active = NOW()`,
+		deviceID, meta.AppVersion, meta.VersionCode, platform,
+	)
+	if err != nil {
+		return fmt.Errorf("upsert app session: %w", err)
 	}
 	return nil
 }

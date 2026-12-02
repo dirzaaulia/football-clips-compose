@@ -52,6 +52,48 @@ func (r *Repository) ClaimWebhookEvent(ctx context.Context, eventID, eventType, 
 	return false, nil
 }
 
+// ProcessRevenueCatEventTx atomically claims the webhook event and updates profile premium state.
+func (r *Repository) ProcessRevenueCatEventTx(
+	ctx context.Context,
+	eventID, eventType, appUserID string,
+	isPremium, shouldUpdate bool,
+) (bool, error) {
+	tx, err := r.pool.BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		return false, fmt.Errorf("begin webhook tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	tag, err := tx.Exec(ctx, `
+		INSERT INTO public.processed_webhook_events (event_id, event_type, app_user_id)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (event_id) DO NOTHING`,
+		eventID, eventType, appUserID,
+	)
+	if err != nil {
+		return false, fmt.Errorf("claim webhook in tx: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return true, nil
+	}
+	if shouldUpdate {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO public.profiles (id, is_premium, created_at, updated_at)
+			VALUES ($1, $2, NOW(), NOW())
+			ON CONFLICT (id) DO UPDATE SET
+				is_premium = EXCLUDED.is_premium,
+				updated_at = NOW()`,
+			appUserID, isPremium,
+		); err != nil {
+			return false, fmt.Errorf("upsert profile in tx: %w", err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return false, fmt.Errorf("commit webhook tx: %w", err)
+	}
+	return false, nil
+}
+
 // UpsertProfilePremium sets authoritative premium entitlement on profiles.
 func (r *Repository) UpsertProfilePremium(ctx context.Context, userID string, isPremium bool) error {
 	_, err := r.pool.Exec(ctx, `

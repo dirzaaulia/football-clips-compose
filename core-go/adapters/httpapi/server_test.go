@@ -46,6 +46,23 @@ func (s *stubGatewayRepo) UpsertProfilePremium(_ context.Context, userID string,
 	s.profile = &domain.ProfileRecord{ID: userID, IsPremium: isPremium}
 	return nil
 }
+func (s *stubGatewayRepo) ProcessRevenueCatEventTx(
+	_ context.Context,
+	eventID, _, appUserID string,
+	isPremium, shouldUpdate bool,
+) (bool, error) {
+	if s.claimedIDs == nil {
+		s.claimedIDs = map[string]bool{}
+	}
+	if s.claimedIDs[eventID] {
+		return true, nil
+	}
+	s.claimedIDs[eventID] = true
+	if shouldUpdate {
+		s.profile = &domain.ProfileRecord{ID: appUserID, IsPremium: isPremium}
+	}
+	return false, nil
+}
 func (s *stubGatewayRepo) UpsertGoogleProfile(_ context.Context, profile domain.ProfileRecord) (*domain.ProfileRecord, error) {
 	s.profile = &profile
 	return &profile, nil
@@ -66,6 +83,9 @@ func (s *stubGatewayRepo) DeleteClubFollow(_ context.Context, _ string, clubID i
 }
 func (s *stubGatewayRepo) InsertAnalyticsEvent(_ context.Context, ev domain.AnalyticsEventInput) error {
 	s.analytics = append(s.analytics, ev)
+	return nil
+}
+func (s *stubGatewayRepo) UpsertAppSession(context.Context, string, string, []byte) error {
 	return nil
 }
 func (s *stubGatewayRepo) InsertAppCrash(_ context.Context, crash domain.AppCrashInput) error {

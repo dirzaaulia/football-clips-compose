@@ -21,9 +21,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -51,12 +51,12 @@ internal fun HomeLandscapeContent(
     viewModel: HomeViewModel,
     modifier: Modifier = Modifier,
 ) {
-    val competitions by viewModel.competitions.collectAsState()
-    val liveMatches by viewModel.liveMatches.collectAsState()
-    val favoriteClubs by viewModel.favoriteClubs.collectAsState()
-    val supportedClubs by viewModel.supportedClubs.collectAsState()
+    val competitions by viewModel.competitions.collectAsStateWithLifecycle()
+    val liveMatches by viewModel.liveMatches.collectAsStateWithLifecycle()
+    val favoriteClubs by viewModel.favoriteClubs.collectAsStateWithLifecycle()
+    val supportedClubs by viewModel.supportedClubs.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
-    val selectedCompetitionId by viewModel.selectedCompetitionId.collectAsState()
+    val selectedCompetitionId by viewModel.selectedCompetitionId.collectAsStateWithLifecycle()
     val gridState = rememberLazyGridState()
 
     Row(modifier = modifier.fillMaxSize()) {

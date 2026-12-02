@@ -210,6 +210,7 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.work.runtime)
     implementation(libs.admob.nextgen)
+    implementation(libs.google.ump)
     implementation(libs.coil.core)
     implementation(libs.coil.svg)
     implementation(libs.koin.core)

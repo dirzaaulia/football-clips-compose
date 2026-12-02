@@ -17,6 +17,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,6 +66,8 @@ fun HeroAdCard(
     isLandscape: Boolean = false,
 ) {
     val shape = RoundedCornerShape(14.dp)
+    var isAdFailed by remember { mutableStateOf(false) }
+    if (isAdFailed) return
 
     BoxWithConstraints(modifier = modifier) {
         val landscapeMode = isLandscape || (maxHeight < 300.dp && maxHeight != Dp.Infinity)
@@ -83,8 +89,8 @@ fun HeroAdCard(
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 BannerAdView(
-                    onAdLoaded = {},
-                    onAdFailed = {},
+                    onAdLoaded = { isAdFailed = false },
+                    onAdFailed = { isAdFailed = true },
                     style = if (landscapeMode) NativeAdStyle.HERO_LANDSCAPE else NativeAdStyle.HERO,
                     modifier = Modifier
                         .fillMaxSize()

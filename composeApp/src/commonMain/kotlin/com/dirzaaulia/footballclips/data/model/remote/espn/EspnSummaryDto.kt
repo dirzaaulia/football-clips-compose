@@ -72,11 +72,21 @@ data class EspnSummaryResponseDto(
 
     fun toStatisticsMap(): Map<String, Map<String, String>>? {
         val teams = boxscore?.teams ?: return null
+        val competitors = header?.competitions?.firstOrNull()?.competitors.orEmpty()
+        val homeTeamId = competitors.firstOrNull { it.homeAway.equals("home", ignoreCase = true) }?.team?.id
+        val awayTeamId = competitors.firstOrNull { it.homeAway.equals("away", ignoreCase = true) }?.team?.id
         val homeStats = mutableMapOf<String, String>()
         val awayStats = mutableMapOf<String, String>()
 
         for ((idx, teamObj) in teams.withIndex()) {
-            val targetMap = if (idx == 0) homeStats else awayStats
+            val isHomeTeam = when {
+                teamObj.homeAway.equals("home", ignoreCase = true) -> true
+                teamObj.homeAway.equals("away", ignoreCase = true) -> false
+                homeTeamId != null && teamObj.team?.id == homeTeamId -> true
+                awayTeamId != null && teamObj.team?.id == awayTeamId -> false
+                else -> idx == 0
+            }
+            val targetMap = if (isHomeTeam) homeStats else awayStats
             for (stat in teamObj.statistics.orEmpty()) {
                 val name = stat.name ?: stat.label ?: continue
                 val value = stat.displayValue ?: continue
@@ -139,6 +149,7 @@ data class EspnBoxscoreDto(@SerialName("teams") val teams: List<EspnBoxscoreTeam
 
 @Serializable
 data class EspnBoxscoreTeamDto(
+    @SerialName("homeAway") val homeAway: String? = null,
     @SerialName("team") val team: EspnTeamRefDto? = null,
     @SerialName("statistics") val statistics: List<EspnStatItemDto>? = null,
 )
@@ -189,55 +200,3 @@ data class EspnPlayDto(
     @SerialName("fieldPosition2X") val fieldPosition2X: Float? = null,
     @SerialName("fieldPosition2Y") val fieldPosition2Y: Float? = null,
 )
-
-private fun EspnCommentaryDto.toPitchPlay(homeTeamName: String, awayTeamName: String): PitchPlay? {
-    val p = play ?: return null
-    val pType = (p.type?.type ?: p.type?.text ?: "").lowercase()
-    val isShot = pType.contains("shot") || pType.contains("attempt")
-    val isCorner = pType.contains("corner")
-    val isGoal = pType.contains("goal")
-    val isCard = pType.contains("card")
-    val isSub = pType.contains("sub")
-    if (!isShot && !isCorner && !isGoal && !isCard && !isSub) return null
-
-    val isHome = p.team?.displayName?.equals(homeTeamName, ignoreCase = true) == true
-    val sideName = if (isHome) homeTeamName else awayTeamName
-    val clockStr = p.clock?.displayValue ?: time?.displayValue ?: "0'"
-    val (fx, fy) = resolvePlayCoords(p, isHome, isShot, isCorner, isGoal)
-
-    return PitchPlay(
-        id = p.id ?: "${clockStr}_${pType}",
-        clock = clockStr,
-        period = p.period?.number ?: 1,
-        type = if (isShot) "shot" else if (isCorner) "corner" else if (isGoal) "goal" else pType,
-        typeText = p.type?.text ?: pType.replaceFirstChar { it.uppercase() },
-        text = text ?: p.text ?: "$sideName $pType",
-        teamName = sideName,
-        player = p.participants?.firstOrNull()?.athlete?.displayName,
-        assistPlayer = p.participants?.getOrNull(1)?.athlete?.displayName,
-        xPercent = fx,
-        yPercent = fy,
-        targetXPercent = p.fieldPosition2X?.times(100f) ?: if (isShot) (if (isHome) 100f else 0f) else null,
-        targetYPercent = p.fieldPosition2Y?.times(100f) ?: if (isShot) 50f else null,
-    )
-}
-
-private fun resolvePlayCoords(
-    p: EspnPlayDto,
-    isHome: Boolean,
-    isShot: Boolean,
-    isCorner: Boolean,
-    isGoal: Boolean,
-): Pair<Float, Float> {
-    val rawX = p.fieldPositionX?.times(100f)
-    val rawY = p.fieldPositionY?.times(100f)
-    if (rawX != null && rawY != null) return Pair(rawX, rawY)
-
-    val defX = when {
-        isGoal -> if (isHome) 92f else 8f
-        isShot -> if (isHome) 80f else 20f
-        isCorner -> if (isHome) 98f else 2f
-        else -> if (isHome) 58f else 42f
-    }
-    return Pair(defX, if (isCorner) 6f else 50f)
-}

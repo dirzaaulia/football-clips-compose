@@ -1,15 +1,40 @@
 'use client';
 
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
 import Script from 'next/script';
 import { usePathname } from 'next/navigation';
+import { hasAnalyticsConsent } from '@/lib/analytics';
+import { useProStatus } from '@/hooks/useProStatus';
+
+function subscribeConsent(callback: () => void) {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener('fc-consent-changed', callback);
+  window.addEventListener('storage', callback);
+  return () => {
+    window.removeEventListener('fc-consent-changed', callback);
+    window.removeEventListener('storage', callback);
+  };
+}
+
+function getConsentSnapshot(): boolean {
+  return hasAnalyticsConsent();
+}
+
+function getServerConsentSnapshot(): boolean {
+  return false;
+}
 
 export default function AdSenseScript() {
   const pathname = usePathname();
   const isTelemetry = pathname?.startsWith('/telemetry') ?? false;
+  const isPro = useProStatus();
+  const hasConsent = useSyncExternalStore(
+    subscribeConsent,
+    getConsentSnapshot,
+    getServerConsentSnapshot,
+  );
 
-  // Never load Google AdSense on internal operations & telemetry dashboard
-  if (isTelemetry) {
+  if (isTelemetry || isPro || !hasConsent) {
     return null;
   }
 

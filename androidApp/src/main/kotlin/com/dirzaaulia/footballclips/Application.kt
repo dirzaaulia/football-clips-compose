@@ -11,6 +11,7 @@ import coil3.SingletonImageLoader
 import coil3.svg.SvgDecoder
 import com.dirzaaulia.footballclips.di.appModules
 import com.dirzaaulia.footballclips.data.admob.AdMobInitializer
+import com.dirzaaulia.footballclips.data.admob.ConsentController
 import com.dirzaaulia.footballclips.data.telemetry.AppCrashReporter
 import com.dirzaaulia.footballclips.util.AppBuildConfig
 import com.dirzaaulia.footballclips.util.AppBuildConfigHolder
@@ -113,9 +114,11 @@ class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Co
             Log.e("FootballClipsApp", "REVENUECAT_API_KEY is empty! Skipping RevenueCat initialization to prevent crash.")
         }
 
-        // Initialize AdMob MobileAds eagerly on Application startup
+        // Initialize AdMob only if prior user consent already allows ad requests
         try {
-            AdMobInitializer.initialize(this)
+            if (ConsentController.syncFromCache(this)) {
+                AdMobInitializer.initialize(this)
+            }
         } catch (t: Throwable) {
             Log.e("FootballClipsApp", "MobileAds initialization error in Application: ${t.message}")
         }

@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,8 +61,8 @@ fun MatchTacticalBoxscore(
 
     if (!hasEvents && !hasStats && !hasLineups && !hasStory && !isLive) return
 
-    var isRevealed by remember { mutableStateOf(!isSpoilerFree || isLive) }
-    var selectedTabIndex by remember { mutableStateOf(0) }
+    var isRevealed by rememberSaveable(match.id) { mutableStateOf(!isSpoilerFree || isLive) }
+    var selectedTabIndex by rememberSaveable(match.id) { mutableStateOf(0) }
 
     val tabs = remember(hasEvents, hasStats, hasLineups, hasStory, isLive) {
         buildList {

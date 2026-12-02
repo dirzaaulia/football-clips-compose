@@ -17,8 +17,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.dirzaaulia.footballclips.data.admob.ConsentController
 import com.dirzaaulia.footballclips.ui.adaptive.App
 import com.dirzaaulia.footballclips.update.InAppUpdateManager
+import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.FirebaseAnalytics.ConsentStatus
+import com.google.firebase.analytics.FirebaseAnalytics.ConsentType
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -83,6 +91,18 @@ class MainActivity : ComponentActivity() {
             },
         )
 
+        // Gather GDPR / EEA / UK user consent (Google UMP) before initializing ads
+        ConsentController.gatherConsent(this) { canRequestAds ->
+            applyFirebaseConsent(canRequestAds)
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                ConsentController.canRequestAds.collect { canRequestAds ->
+                    applyFirebaseConsent(canRequestAds)
+                }
+            }
+        }
+
         // Handle Deep Link if activity is created via URL
         deepLinkMatchId = extractMatchId(intent)
 
@@ -135,6 +155,20 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
         if (::inAppUpdateManager.isInitialized) {
             inAppUpdateManager.onDestroy()
+        }
+    }
+
+    private fun applyFirebaseConsent(granted: Boolean) {
+        val status = if (granted) ConsentStatus.GRANTED else ConsentStatus.DENIED
+        runCatching {
+            FirebaseAnalytics.getInstance(this).setConsent(
+                mapOf(
+                    ConsentType.AD_STORAGE to status,
+                    ConsentType.ANALYTICS_STORAGE to status,
+                    ConsentType.AD_USER_DATA to status,
+                    ConsentType.AD_PERSONALIZATION to status,
+                ),
+            )
         }
     }
 

@@ -5,9 +5,12 @@ import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetCredentialResponse
+import androidx.credentials.exceptions.NoCredentialException
 import com.dirzaaulia.footballclips.data.constants.DatabaseConstants
 import com.dirzaaulia.footballclips.util.ActivityHolder
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.CancellationException
 
@@ -22,33 +25,43 @@ class AndroidGoogleSignInGateway(
         if (serverClientId.isBlank()) {
             return Result.failure(IllegalStateException("Google client ID is not configured"))
         }
+        val credentialManager = CredentialManager.create(activity)
         return try {
             val googleIdOption = GetGoogleIdOption.Builder()
                 .setFilterByAuthorizedAccounts(false)
                 .setServerClientId(serverClientId)
                 .setAutoSelectEnabled(false)
                 .build()
-            val request = GetCredentialRequest.Builder()
+            val primaryRequest = GetCredentialRequest.Builder()
                 .addCredentialOption(googleIdOption)
                 .build()
-            val result = CredentialManager.create(activity).getCredential(
-                context = activity,
-                request = request,
-            )
-            val custom = result.credential as? CustomCredential
-            if (custom?.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                return Result.failure(IllegalStateException("Unexpected credential type"))
+            val response = try {
+                credentialManager.getCredential(context = activity, request = primaryRequest)
+            } catch (_: NoCredentialException) {
+                val explicitSignInOption = GetSignInWithGoogleOption.Builder(serverClientId).build()
+                val fallbackRequest = GetCredentialRequest.Builder()
+                    .addCredentialOption(explicitSignInOption)
+                    .build()
+                credentialManager.getCredential(context = activity, request = fallbackRequest)
             }
-            val token = GoogleIdTokenCredential.createFrom(custom.data).idToken
-            if (token.isBlank()) {
-                Result.failure(IllegalStateException("Empty Google ID token"))
-            } else {
-                Result.success(token)
-            }
+            extractGoogleIdToken(response)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    private fun extractGoogleIdToken(result: GetCredentialResponse): Result<String> {
+        val custom = result.credential as? CustomCredential
+        if (custom?.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+            return Result.failure(IllegalStateException("Unexpected credential type"))
+        }
+        val token = GoogleIdTokenCredential.createFrom(custom.data).idToken
+        return if (token.isBlank()) {
+            Result.failure(IllegalStateException("Empty Google ID token"))
+        } else {
+            Result.success(token)
         }
     }
 

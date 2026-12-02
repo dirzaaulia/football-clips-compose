@@ -10,13 +10,13 @@ import (
 )
 
 // ResyncMatch forces a fresh highlight discovery for a reported match, bypassing cooldowns
-// and excluding previously reported bad video IDs. Guards archive seasons (< 2026).
+// and excluding previously reported bad video IDs. Guards immutable archive seasons (< 2026).
 func (uc *FindHighlightUseCase) ResyncMatch(
 	ctx context.Context,
 	match domain.Match,
 	excludedIDs []string,
 ) (*domain.MatchWaterfallTrace, error) {
-	if match.Season < 2026 {
+	if domain.IsArchiveSeason(match.Season) {
 		return nil, fmt.Errorf("archive immutability: season %d is read-only", match.Season)
 	}
 

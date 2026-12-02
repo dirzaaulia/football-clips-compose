@@ -20,11 +20,23 @@ internal fun createShortsAdView(ctx: Context, nativeView: NativeAdView, nativeAd
         FrameLayout.LayoutParams.MATCH_PARENT,
     )
 
-    val rootFrame = FrameLayout(ctx).apply {
+    val rootLayout = LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
         layoutParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT,
         )
+        setBackgroundColor(AndroidColor.parseColor("#050608"))
+    }
+
+    val mediaContainer = FrameLayout(ctx).apply {
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            0,
+            1f,
+        )
+        minimumHeight = 120.dpToPx(ctx)
+        minimumWidth = 120.dpToPx(ctx)
         setBackgroundColor(AndroidColor.parseColor("#050608"))
     }
 
@@ -34,51 +46,44 @@ internal fun createShortsAdView(ctx: Context, nativeView: NativeAdView, nativeAd
             FrameLayout.LayoutParams.MATCH_PARENT,
             Gravity.CENTER,
         )
+        minimumHeight = 120.dpToPx(ctx)
+        minimumWidth = 120.dpToPx(ctx)
         imageScaleType = ImageView.ScaleType.FIT_CENTER
     }
     mediaView.mediaContent = nativeAd.mediaContent
-    rootFrame.addView(mediaView)
+    mediaContainer.addView(mediaView)
+    rootLayout.addView(mediaContainer)
+
+    val footerCard = LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
+        setBackgroundColor(AndroidColor.parseColor("#111318"))
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        )
+        setPadding(16.dpToPx(ctx), 14.dpToPx(ctx), 16.dpToPx(ctx), 96.dpToPx(ctx))
+    }
 
     val badgeDrawable = GradientDrawable().apply {
-        setColor(AndroidColor.parseColor("#B30B0C10"))
+        setColor(AndroidColor.parseColor("#1C1E24"))
         setStroke(1.dpToPx(ctx), AndroidColor.parseColor("#DFFF00"))
-        cornerRadius = 12.dpToPx(ctx).toFloat()
+        cornerRadius = 10.dpToPx(ctx).toFloat()
     }
     val adBadgeView = TextView(ctx).apply {
         text = "Sponsored"
         setTextColor(AndroidColor.parseColor("#DFFF00"))
-        textSize = 11f
+        textSize = 10f
         setTypeface(null, Typeface.BOLD)
         background = badgeDrawable
-        setPadding(10.dpToPx(ctx), 4.dpToPx(ctx), 10.dpToPx(ctx), 4.dpToPx(ctx))
-        layoutParams = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT,
+        setPadding(8.dpToPx(ctx), 3.dpToPx(ctx), 8.dpToPx(ctx), 3.dpToPx(ctx))
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
         ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            setMargins(16.dpToPx(ctx), 16.dpToPx(ctx), 0, 0)
+            setMargins(0, 0, 0, 10.dpToPx(ctx))
         }
     }
-    rootFrame.addView(adBadgeView)
-
-    val scrimDrawable = GradientDrawable(
-        GradientDrawable.Orientation.TOP_BOTTOM,
-        intArrayOf(
-            AndroidColor.TRANSPARENT,
-            AndroidColor.parseColor("#B3050608"),
-            AndroidColor.parseColor("#EA050608"),
-        ),
-    )
-    val bottomOverlay = LinearLayout(ctx).apply {
-        orientation = LinearLayout.VERTICAL
-        background = scrimDrawable
-        layoutParams = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-            Gravity.BOTTOM,
-        )
-        setPadding(16.dpToPx(ctx), 44.dpToPx(ctx), 16.dpToPx(ctx), 108.dpToPx(ctx))
-    }
+    footerCard.addView(adBadgeView)
 
     val infoRow = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -143,7 +148,7 @@ internal fun createShortsAdView(ctx: Context, nativeView: NativeAdView, nativeAd
     }
 
     infoRow.addView(textCol)
-    bottomOverlay.addView(infoRow)
+    footerCard.addView(infoRow)
 
     val ctaBg = GradientDrawable().apply {
         setColor(AndroidColor.parseColor("#DFFF00"))
@@ -162,11 +167,11 @@ internal fun createShortsAdView(ctx: Context, nativeView: NativeAdView, nativeAd
             LinearLayout.LayoutParams.WRAP_CONTENT,
         )
     }
-    bottomOverlay.addView(ctaView)
+    footerCard.addView(ctaView)
     nativeView.callToActionView = ctaView
 
-    rootFrame.addView(bottomOverlay)
-    nativeView.addView(rootFrame)
+    rootLayout.addView(footerCard)
+    nativeView.addView(rootLayout)
 
     populateIcon(iconView, nativeAd)
     nativeView.registerNativeAd(nativeAd, mediaView)

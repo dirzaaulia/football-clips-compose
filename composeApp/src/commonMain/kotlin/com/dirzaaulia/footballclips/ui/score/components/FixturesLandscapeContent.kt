@@ -25,7 +25,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import com.dirzaaulia.footballclips.data.model.remote.SupportedClub
 import com.dirzaaulia.footballclips.ui.components.filter.LeagueDropdownSelector
@@ -61,11 +61,11 @@ fun FixturesLandscapeContent(
     onVideoClick: (HighlightUiItem, (Boolean) -> Unit) -> Unit,
     viewModel: FixturesViewModel,
 ) {
-    val selectedSeason by viewModel.selectedSeason.collectAsState()
-    val dynamicCompetitions by viewModel.competitions.collectAsState()
-    val selectedStatusFilter by viewModel.selectedStatusFilter.collectAsState()
-    val isLiveOnlyActive by viewModel.isLiveOnlyFilterActive.collectAsState()
-    val liveMatchCount by viewModel.liveMatchCount.collectAsState()
+    val selectedSeason by viewModel.selectedSeason.collectAsStateWithLifecycle()
+    val dynamicCompetitions by viewModel.competitions.collectAsStateWithLifecycle()
+    val selectedStatusFilter by viewModel.selectedStatusFilter.collectAsStateWithLifecycle()
+    val isLiveOnlyActive by viewModel.isLiveOnlyFilterActive.collectAsStateWithLifecycle()
+    val liveMatchCount by viewModel.liveMatchCount.collectAsStateWithLifecycle()
     val dateRowState = rememberLazyListState()
 
     LaunchedEffect(selectedDate) {

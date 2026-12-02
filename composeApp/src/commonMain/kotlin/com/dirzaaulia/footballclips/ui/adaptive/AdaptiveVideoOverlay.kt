@@ -4,13 +4,13 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import com.dirzaaulia.footballclips.ui.components.player.FloatingMiniPlayer
 import com.dirzaaulia.footballclips.ui.components.player.VideoPlayerSheet
@@ -32,8 +32,8 @@ internal fun BoxScope.AdaptiveVideoOverlay(
 ) {
     if (!videoState.showVideoPlayer || videoState.selectedItem == null) return
 
-    val isSpoilerFreeMode by fixturesViewModel.isSpoilerFreeMode.collectAsState()
-    val isMerchandiseEnabled by homeViewModel.isMerchandiseEnabled.collectAsState()
+    val isSpoilerFreeMode by fixturesViewModel.isSpoilerFreeMode.collectAsStateWithLifecycle()
+    val isMerchandiseEnabled by homeViewModel.isMerchandiseEnabled.collectAsStateWithLifecycle()
 
     if (videoState.isMinimized && videoState.selectedVideoHtml != null) {
         val miniVideoId = extractVideoId(videoState.selectedVideoHtml!!)
@@ -54,9 +54,9 @@ internal fun BoxScope.AdaptiveVideoOverlay(
         }
     } else {
         val selectedItem = videoState.selectedItem
-        val relatedHighlights by homeViewModel.relatedHighlights.collectAsState()
-        val relatedFixturesFinished by homeViewModel.relatedFixturesFinished.collectAsState()
-        val relatedFixturesUpcoming by homeViewModel.relatedFixturesUpcoming.collectAsState()
+        val relatedHighlights by homeViewModel.relatedHighlights.collectAsStateWithLifecycle()
+        val relatedFixturesFinished by homeViewModel.relatedFixturesFinished.collectAsStateWithLifecycle()
+        val relatedFixturesUpcoming by homeViewModel.relatedFixturesUpcoming.collectAsStateWithLifecycle()
 
         val relatedItems = remember(selectedItem) {
             if (selectedItem == null) return@remember emptyList()

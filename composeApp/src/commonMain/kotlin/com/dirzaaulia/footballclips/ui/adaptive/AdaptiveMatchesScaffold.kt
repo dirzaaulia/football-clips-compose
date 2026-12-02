@@ -15,14 +15,15 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -31,6 +32,7 @@ import com.dirzaaulia.footballclips.ui.home.HomeViewModel
 import com.dirzaaulia.footballclips.ui.home.selectVideo
 import com.dirzaaulia.footballclips.ui.home.selectVideoById
 import com.dirzaaulia.footballclips.ui.home.setDarkMode
+import com.dirzaaulia.footballclips.ui.home.setFavoriteClubs
 import com.dirzaaulia.footballclips.ui.home.setSpoilerFreePreference
 import com.dirzaaulia.footballclips.ui.home.toggleFavoriteClub
 import com.dirzaaulia.footballclips.ui.navigation.NavDestination
@@ -55,7 +57,7 @@ fun AdaptiveMatchesScaffold(
     val homeViewModel: HomeViewModel = koinViewModel()
     val shortsViewModel: ShortsViewModel = koinViewModel()
 
-    val vmSelectedItem by homeViewModel.selectedItem.collectAsState()
+    val vmSelectedItem by homeViewModel.selectedItem.collectAsStateWithLifecycle()
     LaunchedEffect(vmSelectedItem) {
         val item = vmSelectedItem
         if (item != null && videoState.selectedItem != item) {
@@ -70,33 +72,9 @@ fun AdaptiveMatchesScaffold(
         }
     }
 
-    val navigateToTab: (String) -> Unit = remember(navController) {
-        { route ->
-            val currRoute = navController.currentBackStackEntry?.destination?.route
-            if (currRoute == NavDestination.Store.route || currRoute == NavDestination.Info.route) {
-                navController.popBackStack(NavDestination.Home.route, inclusive = false)
-                if (route != NavDestination.Home.route) {
-                    navController.navigate(route) {
-                        popUpTo(navController.graph.findStartDestination().id) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                }
-            } else {
-                navController.navigate(route) {
-                    popUpTo(navController.graph.findStartDestination().id) {
-                        saveState = true
-                    }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            }
-        }
-    }
+    val navigateToTab = rememberAdaptiveTabNavigator(navController)
 
-    val isMerchandiseEnabled by homeViewModel.isMerchandiseEnabled.collectAsState()
+    val isMerchandiseEnabled by homeViewModel.isMerchandiseEnabled.collectAsStateWithLifecycle()
     val navItems = remember(isMerchandiseEnabled) {
         if (isMerchandiseEnabled) bottomNavItems else bottomNavItems.filter { it != NavDestination.Store }
     }
@@ -116,9 +94,10 @@ fun AdaptiveMatchesScaffold(
         }
     }
 
-    val isSpoilerFreeConfigured by homeViewModel.isSpoilerFreeConfigured.collectAsState()
-    val supportedClubs by homeViewModel.supportedClubs.collectAsState()
-    val isDarkMode by homeViewModel.isDarkMode.collectAsState()
+    val isSpoilerFreeConfigured by homeViewModel.isSpoilerFreeConfigured.collectAsStateWithLifecycle()
+    val supportedClubs by homeViewModel.supportedClubs.collectAsStateWithLifecycle()
+    val isDarkMode by homeViewModel.isDarkMode.collectAsStateWithLifecycle()
+    var pendingNotificationPrompt by rememberSaveable { mutableStateOf(false) }
 
     if (isSpoilerFreeConfigured == false) {
         OnboardingScreen(
@@ -127,7 +106,8 @@ fun AdaptiveMatchesScaffold(
             onComplete = { isSpoilerFree, isDark, selectedClubs ->
                 homeViewModel.setSpoilerFreePreference(isSpoilerFree)
                 homeViewModel.setDarkMode(isDark)
-                selectedClubs.forEach { homeViewModel.toggleFavoriteClub(it) }
+                homeViewModel.setFavoriteClubs(selectedClubs)
+                pendingNotificationPrompt = true
             },
         )
         return
@@ -146,10 +126,10 @@ fun AdaptiveMatchesScaffold(
             Modifier.fillMaxSize()
         }
 
-        val favoriteClubs by homeViewModel.favoriteClubs.collectAsState()
-        val isSpoilerFreeMode by homeViewModel.isSpoilerFreeMode.collectAsState()
-        val selectedSeason by homeViewModel.selectedSeason.collectAsState()
-        val isPremium by homeViewModel.isPremium.collectAsState()
+        val favoriteClubs by homeViewModel.favoriteClubs.collectAsStateWithLifecycle()
+        val isSpoilerFreeMode by homeViewModel.isSpoilerFreeMode.collectAsStateWithLifecycle()
+        val selectedSeason by homeViewModel.selectedSeason.collectAsStateWithLifecycle()
+        val isPremium by homeViewModel.isPremium.collectAsStateWithLifecycle()
         var showMyClubsSheet by remember { mutableStateOf(false) }
 
         Row(modifier = Modifier.fillMaxSize()) {
@@ -199,9 +179,9 @@ fun AdaptiveMatchesScaffold(
                 )
 
                 if (!shouldUseNavRail) {
-                    val hasLiveMatch by fixturesViewModel.hasLiveMatch.collectAsState()
-                    val isHomeScrolled by homeViewModel.showScrollToTop.collectAsState()
-                    val isFixturesScrolled by fixturesViewModel.showScrollToTop.collectAsState()
+                    val hasLiveMatch by fixturesViewModel.hasLiveMatch.collectAsStateWithLifecycle()
+                    val isHomeScrolled by homeViewModel.showScrollToTop.collectAsStateWithLifecycle()
+                    val isFixturesScrolled by fixturesViewModel.showScrollToTop.collectAsStateWithLifecycle()
 
                     AdaptiveBottomFloatingDock(
                         currentDestination = currentDestination,
@@ -222,8 +202,8 @@ fun AdaptiveMatchesScaffold(
             }
         }
 
-        val isScoreMyClubsSheetVisible by fixturesViewModel.showMyClubsSheet.collectAsState()
-        val competitions by homeViewModel.competitions.collectAsState()
+        val isScoreMyClubsSheetVisible by fixturesViewModel.showMyClubsSheet.collectAsStateWithLifecycle()
+        val competitions by homeViewModel.competitions.collectAsStateWithLifecycle()
         if (showMyClubsSheet || isScoreMyClubsSheetVisible) {
             MyClubsBottomSheet(
                 selectedClubIds = favoriteClubs,
@@ -236,6 +216,11 @@ fun AdaptiveMatchesScaffold(
                 competitions = competitions,
             )
         }
+
+        OnboardingNotificationPrompt(
+            visible = pendingNotificationPrompt,
+            onDismiss = { pendingNotificationPrompt = false },
+        )
 
         AdaptiveVideoOverlay(
             videoState = videoState,

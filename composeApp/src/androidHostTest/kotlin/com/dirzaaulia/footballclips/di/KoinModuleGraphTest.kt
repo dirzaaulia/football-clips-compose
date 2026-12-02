@@ -5,8 +5,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.dirzaaulia.footballclips.data.auth.AuthSessionStorage
 import com.dirzaaulia.footballclips.data.auth.GoogleSignInGateway
 import com.dirzaaulia.footballclips.data.auth.StoredAuthSession
-import com.dirzaaulia.footballclips.data.notification.NoOpNotificationTopicManager
-import com.dirzaaulia.footballclips.data.notification.NotificationTopicManager
 import com.dirzaaulia.footballclips.data.repository.EspnSummaryRepository
 import com.dirzaaulia.footballclips.data.repository.OracleVmRepository
 import com.dirzaaulia.footballclips.data.repository.ProfilesRepository
@@ -31,7 +29,6 @@ class KoinModuleGraphTest {
     fun appModules_resolveCoreRepositoriesAndGraphCleanly() {
         val context: Context = ApplicationProvider.getApplicationContext()
         val testOverrides = module {
-            single<NotificationTopicManager> { NoOpNotificationTopicManager() }
             single<GoogleSignInGateway> {
                 object : GoogleSignInGateway {
                     override suspend fun signIn(): Result<String> = Result.failure(IllegalStateException("Stub"))

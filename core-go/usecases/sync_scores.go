@@ -72,6 +72,7 @@ func (uc *SyncScoresUseCase) Execute(ctx context.Context, compCodes []string, da
 	}
 
 	prevByID := uc.loadPreviousStates(ctx)
+	matches = uc.filterRegressions(prevByID, matches)
 	if err := uc.matchRepo.UpsertMatches(ctx, matches); err != nil {
 		return nil, fmt.Errorf("upsert matches: %w", err)
 	}
@@ -106,9 +107,6 @@ func (uc *SyncScoresUseCase) finishShadowSync(
 
 func (uc *SyncScoresUseCase) loadPreviousStates(ctx context.Context) map[int64]domain.Match {
 	prev := make(map[int64]domain.Match)
-	if uc.fcmClient == nil {
-		return prev
-	}
 	now := time.Now().UTC()
 	existing, err := uc.matchRepo.GetMatchesForSync(ctx, now.Add(-48*time.Hour), now.Add(48*time.Hour))
 	if err != nil {
@@ -118,6 +116,31 @@ func (uc *SyncScoresUseCase) loadPreviousStates(ctx context.Context) map[int64]d
 		prev[m.ID] = m
 	}
 	return prev
+}
+
+func (uc *SyncScoresUseCase) filterRegressions(
+	prevByID map[int64]domain.Match,
+	incoming []domain.Match,
+) []domain.Match {
+	for i := range incoming {
+		prev, ok := prevByID[incoming[i].ID]
+		if !ok || prev.Status != "FINISHED" {
+			continue
+		}
+		switch incoming[i].Status {
+		case "IN_PLAY", "PAUSED", "TIMED", "SCHEDULED":
+			uc.logger.Warn("[REGRESSION BLOCKED]",
+				slog.Int64("match_id", incoming[i].ID),
+				slog.String("prev_status", prev.Status),
+				slog.String("blocked_status", incoming[i].Status),
+			)
+			incoming[i].Status = prev.Status
+			incoming[i].HomeScore = prev.HomeScore
+			incoming[i].AwayScore = prev.AwayScore
+			incoming[i].DisplayClock = prev.DisplayClock
+		}
+	}
+	return incoming
 }
 
 func (uc *SyncScoresUseCase) dispatchFCM(ctx context.Context, matches []domain.Match, prevByID map[int64]domain.Match) {
@@ -139,7 +162,7 @@ func detectMatchNotificationEvent(m domain.Match, prevByID map[int64]domain.Matc
 		if hadPrev && prev.Status != "IN_PLAY" && prev.Status != "PAUSED" && scoreVal(m.HomeScore)+scoreVal(m.AwayScore) == 0 {
 			return "kickoff"
 		}
-		if !hadPrev || scoreChanged(prev, m) {
+		if hadPrev && scoreChanged(prev, m) {
 			return "score"
 		}
 		return ""

@@ -6,6 +6,7 @@ import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
 import com.dirzaaulia.footballclips.data.billing.BillingManager
 import com.dirzaaulia.footballclips.data.local.PreferenceManager
 import com.dirzaaulia.footballclips.data.model.NetworkResult
+import com.dirzaaulia.footballclips.data.repository.ProfilesRepository
 import com.dirzaaulia.footballclips.data.repository.ShortsRepository
 import com.dirzaaulia.footballclips.domain.model.FootballShort
 import com.dirzaaulia.footballclips.domain.usecase.LoadShortsFeedUseCase
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -25,6 +27,7 @@ class ShortsViewModel(
     private val repository: ShortsRepository,
     private val billingManager: BillingManager,
     private val preferenceManager: PreferenceManager? = null,
+    private val profilesRepository: ProfilesRepository? = null,
     internal val appAnalytics: AppAnalytics? = null,
     internal val loadShortsFeed: LoadShortsFeedUseCase = LoadShortsFeedUseCase(repository),
     private val resolvePremiumState: ResolvePremiumStateUseCase = ResolvePremiumStateUseCase(),
@@ -47,8 +50,9 @@ class ShortsViewModel(
             preferenceManager.isAdsRemoved,
             preferenceManager.isDebugPremium,
             preferenceManager.isForceNonPremium,
-        ) { premium, removed, debugPremium, forceFree ->
-            val effectivePremium = resolvePremiumState(premium, null, null, debugPremium, forceFree)
+            profilesRepository?.profile ?: flowOf(null),
+        ) { premium, removed, debugPremium, forceFree, profile ->
+            val effectivePremium = resolvePremiumState(premium, null, profile, debugPremium, forceFree)
             resolvePremiumState.isAdsRemoved(removed, effectivePremium, forceFree)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     } else {

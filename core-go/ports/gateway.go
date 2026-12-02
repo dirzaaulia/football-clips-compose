@@ -21,12 +21,18 @@ type GatewayRepository interface {
 	PoolStats() PoolMetrics
 	ClaimWebhookEvent(ctx context.Context, eventID, eventType, appUserID string) (alreadyProcessed bool, err error)
 	UpsertProfilePremium(ctx context.Context, userID string, isPremium bool) error
+	ProcessRevenueCatEventTx(
+		ctx context.Context,
+		eventID, eventType, appUserID string,
+		isPremium, shouldUpdate bool,
+	) (alreadyProcessed bool, err error)
 	UpsertGoogleProfile(ctx context.Context, profile domain.ProfileRecord) (*domain.ProfileRecord, error)
 	GetProfileByID(ctx context.Context, userID string) (*domain.ProfileRecord, error)
 	InsertHighlightReport(ctx context.Context, report domain.HighlightReportInput) (int64, error)
 	UpsertClubFollow(ctx context.Context, follow domain.ClubFollowInput) error
 	DeleteClubFollow(ctx context.Context, deviceID string, clubID int) error
 	InsertAnalyticsEvent(ctx context.Context, ev domain.AnalyticsEventInput) error
+	UpsertAppSession(ctx context.Context, deviceID, platform string, payload []byte) error
 	InsertAppCrash(ctx context.Context, crash domain.AppCrashInput) error
 	OverrideMatchHighlight(ctx context.Context, matchID int64, videoID string) error
 	ListRecentAnalytics(ctx context.Context, limit int) ([]domain.AnalyticsRow, error)

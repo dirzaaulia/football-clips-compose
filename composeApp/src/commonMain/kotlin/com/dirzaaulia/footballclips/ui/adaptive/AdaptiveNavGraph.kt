@@ -6,9 +6,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -57,6 +57,7 @@ internal fun AdaptiveNavGraph(
         )
         addSecondaryNavRoutes(
             navController = navController,
+            homeViewModel = homeViewModel,
         )
     }
 }
@@ -92,15 +93,16 @@ private fun NavGraphBuilder.addPrimaryNavRoutes(
 
 private fun NavGraphBuilder.addSecondaryNavRoutes(
     navController: NavHostController,
+    homeViewModel: HomeViewModel,
 ) {
     composable(NavDestination.Standings.route) {
         val standingsViewModel: StandingsViewModel = koinViewModel()
-        val standingsState by standingsViewModel.standingsState.collectAsState()
-        val dynamicCompetitions by standingsViewModel.competitions.collectAsState()
-        val selectedCompetitionId by standingsViewModel.selectedCompetitionId.collectAsState()
-        val selectedSeason by standingsViewModel.selectedSeason.collectAsState()
-        val isAdsRemoved by standingsViewModel.isAdsRemoved.collectAsState()
-        val favoriteClubs by standingsViewModel.favoriteClubs.collectAsState()
+        val standingsState by standingsViewModel.standingsState.collectAsStateWithLifecycle()
+        val dynamicCompetitions by standingsViewModel.competitions.collectAsStateWithLifecycle()
+        val selectedCompetitionId by standingsViewModel.selectedCompetitionId.collectAsStateWithLifecycle()
+        val selectedSeason by standingsViewModel.selectedSeason.collectAsStateWithLifecycle()
+        val isAdsRemoved by standingsViewModel.isAdsRemoved.collectAsStateWithLifecycle()
+        val favoriteClubs by standingsViewModel.favoriteClubs.collectAsStateWithLifecycle()
         StandingsScreen(
             state = standingsState,
             isAdsRemoved = isAdsRemoved,
@@ -120,6 +122,7 @@ private fun NavGraphBuilder.addSecondaryNavRoutes(
     }
     composable(NavDestination.Info.route) {
         InfoScreen(
+            sharedHomeViewModel = homeViewModel,
             onNavigateToStore = { navController.navigate(NavDestination.Store.route) },
             onBack = { navController.popBackStack() },
         )

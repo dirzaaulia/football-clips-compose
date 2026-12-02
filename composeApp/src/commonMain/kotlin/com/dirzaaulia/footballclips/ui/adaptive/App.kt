@@ -8,11 +8,15 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dirzaaulia.footballclips.data.local.PreferenceManager
+import com.dirzaaulia.footballclips.ui.components.common.InAppGoalBannerOverlay
 import com.dirzaaulia.footballclips.ui.theme.FootballClipsTheme
 import org.koin.compose.koinInject
 
@@ -26,7 +30,8 @@ fun App(
     onMatchConsumed: (() -> Unit)? = null,
 ) {
     val preferenceManager: PreferenceManager = koinInject()
-    val isDarkMode by preferenceManager.isDarkMode.collectAsState(initial = true)
+    val isDarkMode by preferenceManager.isDarkMode.collectAsStateWithLifecycle(initialValue = true)
+    var pendingGoalMatchId by rememberSaveable { mutableStateOf<String?>(null) }
 
     FootballClipsTheme(darkTheme = isDarkMode) {
         Surface(
@@ -50,10 +55,18 @@ fun App(
                     LocalWindowSizeProfile provides sizeProfile,
                 ) {
                     AdaptiveMatchesScaffold(
-                        initialMatchId = initialMatchId,
-                        onMatchConsumed = onMatchConsumed,
+                        initialMatchId = pendingGoalMatchId ?: initialMatchId,
+                        onMatchConsumed = {
+                            if (pendingGoalMatchId != null) {
+                                pendingGoalMatchId = null
+                            } else {
+                                onMatchConsumed?.invoke()
+                            }
+                        },
                     )
-                    com.dirzaaulia.footballclips.ui.components.common.InAppGoalBannerOverlay()
+                    InAppGoalBannerOverlay(
+                        onNavigateToMatch = { matchId -> pendingGoalMatchId = matchId },
+                    )
                 }
             }
         }

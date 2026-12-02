@@ -10,10 +10,13 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
 )
+
+var validTopicRx = regexp.MustCompile(`^https://www\.youtube\.com/xml/feeds/videos\.xml\?channel_id=UC[A-Za-z0-9_-]{1,40}$`)
 
 // Notification represents a parsed YouTube push notification.
 type Notification struct {
@@ -29,12 +32,13 @@ type OnNotificationFunc func(n Notification)
 
 // Handler processes YouTube WebSub (PubSubHubbub) handshakes and push events.
 type Handler struct {
-	logger   *slog.Logger
-	secret   string
-	onNotify OnNotificationFunc
-	queue    chan Notification
-	wg       sync.WaitGroup
-	once     sync.Once
+	logger        *slog.Logger
+	secret        string
+	requireSecret bool
+	onNotify      OnNotificationFunc
+	queue         chan Notification
+	wg            sync.WaitGroup
+	once          sync.Once
 }
 
 // NewHandler constructs a WebSub HTTP handler with bounded background worker pool.
@@ -54,6 +58,12 @@ func NewHandler(logger *slog.Logger, onNotify OnNotificationFunc) *Handler {
 // WithSecret enables HMAC signature verification on POST notifications.
 func (h *Handler) WithSecret(secret string) *Handler {
 	h.secret = strings.TrimSpace(secret)
+	return h
+}
+
+// RequireSecret enforces mandatory HMAC signatures in production mode.
+func (h *Handler) RequireSecret(required bool) *Handler {
+	h.requireSecret = required
 	return h
 }
 
@@ -95,8 +105,8 @@ func (h *Handler) handleVerification(w http.ResponseWriter, r *http.Request) {
 	mode := query.Get("hub.mode")
 	challenge := query.Get("hub.challenge")
 	topic := query.Get("hub.topic")
-	if mode == "" || challenge == "" {
-		h.logger.Warn("[WEBSUB] Missing mode or challenge", slog.String("topic", topic))
+	if mode == "" || challenge == "" || !validTopicRx.MatchString(topic) {
+		h.logger.Warn("[WEBSUB] Rejected verification request", slog.String("mode", mode), slog.String("topic", topic))
 		http.Error(w, "Bad Request", http.StatusBadRequest)
 		return
 	}
@@ -135,6 +145,11 @@ func (h *Handler) handlePush(w http.ResponseWriter, r *http.Request) {
 	}
 	defer r.Body.Close()
 
+	if h.requireSecret && h.secret == "" {
+		h.logger.Error("[WEBSUB] Rejected notification: WEBSUB_HMAC_SECRET is required")
+		http.Error(w, "Webhook secret misconfigured", http.StatusServiceUnavailable)
+		return
+	}
 	if h.secret != "" && !verifyHubSignature(h.secret, r.Header, body) {
 		h.logger.Warn("[WEBSUB] Rejected request with invalid HMAC signature")
 		http.Error(w, "Invalid signature", http.StatusUnauthorized)

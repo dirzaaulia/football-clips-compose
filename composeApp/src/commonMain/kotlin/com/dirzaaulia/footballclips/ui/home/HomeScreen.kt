@@ -16,7 +16,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
@@ -45,13 +45,13 @@ fun HomeScreen(
     onNavigateToSettings: () -> Unit = {},
     onVideoClick: (HighlightUiItem, onDismiss: (Boolean) -> Unit) -> Unit,
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val offerings by viewModel.offerings.collectAsState()
-    val isPremium by viewModel.isPremium.collectAsState()
-    val isAdsRemoved by viewModel.isAdsRemoved.collectAsState()
-    val isMerchandiseEnabled by viewModel.isMerchandiseEnabled.collectAsState()
-    val profile by viewModel.currentUserProfile.collectAsState(null)
-    val customerInfo by viewModel.customerInfo.collectAsState(null)
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val offerings by viewModel.offerings.collectAsStateWithLifecycle()
+    val isPremium by viewModel.isPremium.collectAsStateWithLifecycle()
+    val isAdsRemoved by viewModel.isAdsRemoved.collectAsStateWithLifecycle()
+    val isMerchandiseEnabled by viewModel.isMerchandiseEnabled.collectAsStateWithLifecycle()
+    val profile by viewModel.currentUserProfile.collectAsStateWithLifecycle(initialValue = null)
+    val customerInfo by viewModel.customerInfo.collectAsStateWithLifecycle(initialValue = null)
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
@@ -59,12 +59,12 @@ fun HomeScreen(
         viewModel.appAnalytics.trackSessionStart()
     }
 
-    val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val isSpoilerFreeMode by viewModel.isSpoilerFreeMode.collectAsState()
-    val isSpoilerFreeConfigured by viewModel.isSpoilerFreeConfigured.collectAsState()
-    val isDebugPremium by viewModel.isDebugPremium.collectAsState()
-    val isForceNonPremium by viewModel.isForceNonPremium.collectAsState()
-    val isBillingLoading by viewModel.isBillingLoading.collectAsState()
+    val isDarkMode by viewModel.isDarkMode.collectAsStateWithLifecycle()
+    val isSpoilerFreeMode by viewModel.isSpoilerFreeMode.collectAsStateWithLifecycle()
+    val isSpoilerFreeConfigured by viewModel.isSpoilerFreeConfigured.collectAsStateWithLifecycle()
+    val isDebugPremium by viewModel.isDebugPremium.collectAsStateWithLifecycle()
+    val isForceNonPremium by viewModel.isForceNonPremium.collectAsStateWithLifecycle()
+    val isBillingLoading by viewModel.isBillingLoading.collectAsStateWithLifecycle()
 
     var revealedItemIds by remember { mutableStateOf(emptySet<String>()) }
     var titleTapCount by remember { mutableStateOf(0) }
@@ -73,12 +73,12 @@ fun HomeScreen(
 
     var showPaywall by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
-    val filterState by viewModel.filterState.collectAsState()
-    val selectedLeagueId by viewModel.selectedLeagueId.collectAsState()
-    val selectedSeason by viewModel.selectedSeason.collectAsState()
-    val favoriteClubs by viewModel.favoriteClubs.collectAsState()
-    val supportedClubs by viewModel.supportedClubs.collectAsState()
-    val liveMatches by viewModel.liveMatches.collectAsState()
+    val filterState by viewModel.filterState.collectAsStateWithLifecycle()
+    val selectedLeagueId by viewModel.selectedLeagueId.collectAsStateWithLifecycle()
+    val selectedSeason by viewModel.selectedSeason.collectAsStateWithLifecycle()
+    val favoriteClubs by viewModel.favoriteClubs.collectAsStateWithLifecycle()
+    val supportedClubs by viewModel.supportedClubs.collectAsStateWithLifecycle()
+    val liveMatches by viewModel.liveMatches.collectAsStateWithLifecycle()
     var showMyClubsSheet by remember { mutableStateOf(false) }
     var showHubSheet by remember { mutableStateOf(false) }
 
@@ -207,10 +207,10 @@ fun HomeScreen(
             }
         }
 
-        val isFilterSheetVisible by viewModel.showFilterSheet.collectAsState()
-        val isMyClubsSheetVisible by viewModel.showMyClubsSheet.collectAsState()
+        val isFilterSheetVisible by viewModel.showFilterSheet.collectAsStateWithLifecycle()
+        val isMyClubsSheetVisible by viewModel.showMyClubsSheet.collectAsStateWithLifecycle()
 
-        val offeringsError by viewModel.offeringsError.collectAsState()
+        val offeringsError by viewModel.offeringsError.collectAsStateWithLifecycle()
 
         HomeScreenSheetHost(
             showPaywall = showPaywall,

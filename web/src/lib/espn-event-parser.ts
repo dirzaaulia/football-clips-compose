@@ -54,12 +54,17 @@ function derivePitchCoords(
   const rawEndY = p.fieldPosition2Y;
   const rawGoalY = p.goalPositionY;
 
-  if (typeof rawX === 'number' && typeof rawY === 'number' && rawX > 0 && rawY > 0) {
+  if (typeof rawX === 'number' && typeof rawY === 'number' && (rawX > 0 || rawY > 0)) {
+    const isUnitScale = rawX <= 1.0 && rawY <= 1.0;
+    const pctX = isUnitScale ? rawX * 100 : rawX;
+    const pctY = isUnitScale ? rawY * 100 : rawY;
     const isAway = side === 'away';
-    const normX = isAway ? (100 - rawX) / 100 : rawX / 100;
-    const normY = isAway ? (100 - rawY) / 100 : rawY / 100;
-    const tx = typeof rawEndX === 'number' ? (isAway ? (100 - rawEndX) / 100 : rawEndX / 100) : null;
-    const ty = typeof rawEndY === 'number' ? (isAway ? (100 - rawEndY) / 100 : rawEndY / 100) : null;
+    const normX = isAway ? (100 - pctX) / 100 : pctX / 100;
+    const normY = isAway ? (100 - pctY) / 100 : pctY / 100;
+    const pctEndX = typeof rawEndX === 'number' ? (isUnitScale && rawEndX <= 1.0 ? rawEndX * 100 : rawEndX) : null;
+    const pctEndY = typeof rawEndY === 'number' ? (isUnitScale && rawEndY <= 1.0 ? rawEndY * 100 : rawEndY) : null;
+    const tx = pctEndX != null ? (isAway ? (100 - pctEndX) / 100 : pctEndX / 100) : null;
+    const ty = pctEndY != null ? (isAway ? (100 - pctEndY) / 100 : pctEndY / 100) : null;
     return {
       x: Math.max(0.02, Math.min(0.98, normX)),
       y: Math.max(0.04, Math.min(0.96, normY)),
@@ -100,7 +105,7 @@ export function parseEspnEvents(
   homeName: string,
   awayName: string,
 ): MatchEvent[] {
-  return rawEvents.slice(0, 110).map((ev: any, idx: number) => {
+  return rawEvents.map((ev: any, idx: number) => {
     const typeText = String(ev.play?.type?.text || ev.type?.text || 'Event');
     const isScoring = Boolean(
       ev.play?.scoringPlay ||

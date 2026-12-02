@@ -63,12 +63,22 @@ func (r *Repository) RecordEvent(ctx context.Context, event domain.EventRecord) 
 	return nil
 }
 
-// PruneOldWorkerNoise deletes non-trace debug rows older than 14 days while preserving WATERFALL_TRACE.
+// PruneOldWorkerNoise enforces TTL retention across worker events and operational telemetry tables.
 func (r *Repository) PruneOldWorkerNoise(ctx context.Context) (int64, error) {
-	query := `DELETE FROM worker_events WHERE action <> 'WATERFALL_TRACE' AND timestamp < NOW() - INTERVAL '14 days'`
-	tag, err := r.pool.Exec(ctx, query)
-	if err != nil {
-		return 0, fmt.Errorf("prune old worker noise: %w", err)
+	queries := []string{
+		`DELETE FROM public.worker_events WHERE timestamp < NOW() - INTERVAL '14 days'`,
+		`DELETE FROM public.user_analytics_events WHERE created_at < NOW() - INTERVAL '30 days'`,
+		`DELETE FROM public.app_crashes WHERE created_at < NOW() - INTERVAL '60 days'`,
+		`DELETE FROM public.highlight_reports WHERE status <> 'pending' AND created_at < NOW() - INTERVAL '60 days'`,
+		`DELETE FROM public.processed_webhook_events WHERE processed_at < NOW() - INTERVAL '90 days'`,
 	}
-	return tag.RowsAffected(), nil
+	var total int64
+	for _, q := range queries {
+		tag, err := r.pool.Exec(ctx, q)
+		if err != nil {
+			return total, fmt.Errorf("prune telemetry retention: %w", err)
+		}
+		total += tag.RowsAffected()
+	}
+	return total, nil
 }

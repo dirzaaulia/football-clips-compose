@@ -1,0 +1,10 @@
+[Unit]
+Description=FootballClips Daily Verified PostgreSQL Backup & Restore Check
+After=docker.service
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+ExecStart=/opt/fc/oracle/backup_postgres.sh
+ExecStartPost=/opt/fc/oracle/verify_backup_restore.sh

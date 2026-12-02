@@ -21,15 +21,21 @@ object AdMobInitializer {
     private val isInitializing = AtomicBoolean(false)
     private val pendingCallbacks = ConcurrentLinkedQueue<() -> Unit>()
 
+    private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     fun isInitialized(): Boolean = isInitialized.get()
 
     fun initialize(context: Context, onInitialized: (() -> Unit)? = null) {
         if (isInitialized.get()) {
-            onInitialized?.invoke()
+            onInitialized?.let { mainScope.launch { it() } }
             return
         }
 
         onInitialized?.let { pendingCallbacks.add(it) }
+
+        if (!ConsentController.syncFromCache(context)) {
+            return
+        }
 
         if (!isInitializing.compareAndSet(false, true)) {
             return
@@ -51,12 +57,15 @@ object AdMobInitializer {
                 } else {
                     AppBuildConfigHolder.current.admobAppId
                 }
-                if (admobAppId.isBlank()) return@launch
+                if (admobAppId.isBlank()) {
+                    isInitializing.set(false)
+                    return@launch
+                }
                 Log.d(TAG, "INITIALIZING ADMOB SDK (App ID configured)")
 
                 MobileAds.initialize(
                     context.applicationContext,
-                    InitializationConfig.Builder(admobAppId).build()
+                    InitializationConfig.Builder(admobAppId).build(),
                 ) {
                     // Next-Gen SDK requires initialization before other MobileAds calls.
                     // Configure requests before releasing any queued ad loads.
@@ -65,11 +74,13 @@ object AdMobInitializer {
                     isInitializing.set(false)
                     Log.d(TAG, "ADMOB SDK INITIALIZED SUCCESSFULLY")
 
-                    while (pendingCallbacks.isNotEmpty()) {
-                        try {
-                            pendingCallbacks.poll()?.invoke()
-                        } catch (t: Throwable) {
-                            Log.e(TAG, "ERROR IN PENDING INITIALIZATION CALLBACK: ${t.message}", t)
+                    mainScope.launch {
+                        while (pendingCallbacks.isNotEmpty()) {
+                            try {
+                                pendingCallbacks.poll()?.invoke()
+                            } catch (t: Throwable) {
+                                Log.e(TAG, "ERROR IN PENDING INITIALIZATION CALLBACK: ${t.message}", t)
+                            }
                         }
                     }
                 }

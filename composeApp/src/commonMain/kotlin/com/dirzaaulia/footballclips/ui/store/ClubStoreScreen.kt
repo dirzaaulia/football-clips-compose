@@ -34,11 +34,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -70,8 +71,8 @@ fun ClubStoreScreen(
     val repository: OracleVmRepository = koinInject()
     val preferenceManager: PreferenceManager = koinInject()
 
-    val allClubs by repository.supportedClubs.collectAsState()
-    val favoriteClubs by preferenceManager.favoriteClubs.collectAsState(initial = emptySet())
+    val allClubs by repository.supportedClubs.collectAsStateWithLifecycle()
+    val favoriteClubs by preferenceManager.favoriteClubs.collectAsStateWithLifecycle(initialValue = emptySet())
     val deviceCountry = runCatching { getDeviceCountryCode() }.getOrNull()
     val marketplace = AffiliateConfiguration.resolveMarketplace(deviceCountry)
 
@@ -93,8 +94,8 @@ fun ClubStoreContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedLeague by remember { mutableStateOf("ALL") }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedLeague by rememberSaveable { mutableStateOf("ALL") }
 
     val filteredClubs = remember(allClubs, searchQuery, selectedLeague) {
         allClubs.filter { club ->

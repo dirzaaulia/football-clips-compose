@@ -105,6 +105,9 @@ func (s *Server) handleTrackEvent(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, http.StatusInternalServerError, "DB_ERROR", "failed to store event")
 		return
 	}
+	if ev.EventName == "app_session" && ev.DeviceID != "" {
+		_ = s.cfg.Repo.UpsertAppSession(r.Context(), ev.DeviceID, ev.Platform, ev.Payload)
+	}
 	writeJSON(w, http.StatusAccepted, map[string]bool{"accepted": true})
 }
 

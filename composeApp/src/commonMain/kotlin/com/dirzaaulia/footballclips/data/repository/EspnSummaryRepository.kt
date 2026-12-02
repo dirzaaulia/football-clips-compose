@@ -67,7 +67,51 @@ class EspnSummaryRepositoryImpl(
         }
     }
 
-    private fun resolveDefaultSlug(code: String): String {
-        return code.lowercase().trim()
+    private fun resolveDefaultSlug(code: String): String =
+        ESPN_COMPETITION_SLUGS[code.uppercase().trim()] ?: code.lowercase().trim()
+
+    companion object {
+        private val ESPN_COMPETITION_SLUGS = mapOf(
+            "PL" to "eng.1",
+            "PD" to "esp.1",
+            "SA" to "ita.1",
+            "BL1" to "ger.1",
+            "FL1" to "fra.1",
+            "CL" to "uefa.champions",
+            "EL" to "uefa.europa",
+            "ECL" to "uefa.europa.conf",
+            "FAC" to "eng.fa",
+            "EFL" to "eng.league_cup",
+            "CDR" to "esp.copa_del_rey",
+            "DFB" to "ger.dfb_pokal",
+            "CIT" to "ita.coppa_italia",
+            "CI" to "ita.coppa_italia",
+            "CDF" to "fra.coupe_de_france",
+            "SPL" to "ksa.1",
+            "MLS" to "usa.1",
+            "DED" to "ned.1",
+            "PPL" to "por.1",
+            "IDN" to "idn.1",
+            "ACL" to "afc.champions",
+            "ACL2" to "afc.cup",
+            "ENG2" to "eng.2",
+            "JPN1" to "jpn.1",
+            "TUR1" to "tur.1",
+            "MEX1" to "mex.1",
+            "BEL1" to "bel.1",
+            "BRA" to "bra.1",
+            "ARG" to "arg.1",
+            "LIB" to "conmebol.libertadores",
+            "SUD" to "conmebol.sudamericana",
+            "REC" to "conmebol.recopa",
+            "UNL" to "uefa.nations",
+            "CNL" to "concacaf.nations.league",
+            "WCQ_CONMEBOL" to "fifa.worldq.conmebol",
+            "WCQ_AFC" to "fifa.worldq.afc",
+            "WCQ_UEFA" to "fifa.worldq.uefa",
+            "WCQ_CONCACAF" to "fifa.worldq.concacaf",
+            "WCQ_CAF" to "fifa.worldq.caf",
+            "FRI" to "fifa.friendly",
+        )
     }
 }

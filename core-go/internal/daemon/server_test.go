@@ -43,7 +43,7 @@ func TestFirstNonEmpty(t *testing.T) {
 func TestNewWebSubHandlerConfiguresRoute(t *testing.T) {
 	deps := &cycleDeps{}
 	var lock atomic.Bool
-	h := newWebSubHandler(context.Background(), deps, &lock)
+	h := newWebSubHandler(context.Background(), deps, &lock, false)
 	if h == nil {
 		t.Fatal("expected non-nil websub handler")
 	}

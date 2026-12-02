@@ -50,15 +50,26 @@ jobs:
           ./gradlew checkLineBudget
           :composeApp:testAndroidHostTest :androidApp:testDebugUnitTest
           :androidApp:compileReleaseKotlin --no-daemon
+      - name: Decode release keystore and Play Console credentials
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          PLAY_JSON_B64: ${{ secrets.PLAY_SERVICE_ACCOUNT_B64 }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          printf '%s' "$PLAY_JSON_B64" | base64 --decode > "$RUNNER_TEMP/play-service-account.json"
+          chmod 600 "$RUNNER_TEMP/release.keystore" "$RUNNER_TEMP/play-service-account.json"
       - name: Publish Release Bundle via Gradle Play Publisher
         env:
-          KEYSTORE_FILE: ${{ secrets.ANDROID_KEYSTORE_PATH }}
+          KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          PLAY_SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT_PATH }}
+          PLAY_SERVICE_ACCOUNT: ${{ runner.temp }}/play-service-account.json
         run: >
           ./gradlew :androidApp:publishReleaseBundle
           -Ptrack=${{ inputs.track }}
           -PupdatePriority=${{ inputs.update_priority }}
           --no-daemon
+      - name: Clean temporary signing secrets
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore" "$RUNNER_TEMP/play-service-account.json"

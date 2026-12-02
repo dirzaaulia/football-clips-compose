@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -32,7 +32,7 @@ internal fun FixturesLandscapeGrid(
     onVideoClick: (HighlightUiItem, (Boolean) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val selectedCompetitionId by viewModel.selectedCompetitionId.collectAsState()
+    val selectedCompetitionId by viewModel.selectedCompetitionId.collectAsStateWithLifecycle()
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         when (uiState) {
             is ScoreState.Loading -> FixturesListSkeleton(modifier = Modifier.fillMaxSize())

@@ -15,15 +15,17 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import com.dirzaaulia.footballclips.data.notification.rememberNotificationPermissionState
 import com.dirzaaulia.footballclips.ui.components.common.EmptyState
@@ -45,22 +47,24 @@ fun MatchesAndHighlightsScreen(
     listState: LazyListState = rememberLazyListState(),
     gridState: LazyGridState = rememberLazyGridState(),
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val dynamicCompetitions by viewModel.competitions.collectAsState()
-    val selectedCompetitionId by viewModel.selectedCompetitionId.collectAsState()
-    val selectedDate by viewModel.selectedDate.collectAsState()
-    val isSpoilerFreeMode by viewModel.isSpoilerFreeMode.collectAsState()
-    var revealedMatchIds by remember { mutableStateOf(emptySet<Long>()) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val dynamicCompetitions by viewModel.competitions.collectAsStateWithLifecycle()
+    val selectedCompetitionId by viewModel.selectedCompetitionId.collectAsStateWithLifecycle()
+    val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
+    val isSpoilerFreeMode by viewModel.isSpoilerFreeMode.collectAsStateWithLifecycle()
+    var revealedMatchIds by rememberSaveable(
+        stateSaver = listSaver(save = { it.toList() }, restore = { it.toSet() }),
+    ) { mutableStateOf(emptySet<Long>()) }
 
-    val favoriteClubs by viewModel.favoriteClubs.collectAsState()
-    val supportedClubs by viewModel.supportedClubs.collectAsState()
-    val isMyClubsActive by viewModel.isMyClubsFilterActive.collectAsState()
-    val isLiveOnlyActive by viewModel.isLiveOnlyFilterActive.collectAsState()
-    val selectedStatusFilter by viewModel.selectedStatusFilter.collectAsState()
-    val liveMatchCount by viewModel.liveMatchCount.collectAsState()
-    val selectedSeason by viewModel.selectedSeason.collectAsState()
-    val isFiltersExpanded by viewModel.isFiltersExpanded.collectAsState()
-    val isMyClubsSheetVisible by viewModel.showMyClubsSheet.collectAsState()
+    val favoriteClubs by viewModel.favoriteClubs.collectAsStateWithLifecycle()
+    val supportedClubs by viewModel.supportedClubs.collectAsStateWithLifecycle()
+    val isMyClubsActive by viewModel.isMyClubsFilterActive.collectAsStateWithLifecycle()
+    val isLiveOnlyActive by viewModel.isLiveOnlyFilterActive.collectAsStateWithLifecycle()
+    val selectedStatusFilter by viewModel.selectedStatusFilter.collectAsStateWithLifecycle()
+    val liveMatchCount by viewModel.liveMatchCount.collectAsStateWithLifecycle()
+    val selectedSeason by viewModel.selectedSeason.collectAsStateWithLifecycle()
+    val isFiltersExpanded by viewModel.isFiltersExpanded.collectAsStateWithLifecycle()
+    val isMyClubsSheetVisible by viewModel.showMyClubsSheet.collectAsStateWithLifecycle()
     var showMyClubsSheet by remember { mutableStateOf(false) }
     val permissionState = rememberNotificationPermissionState()
     var showNotificationRationale by remember { mutableStateOf(false) }

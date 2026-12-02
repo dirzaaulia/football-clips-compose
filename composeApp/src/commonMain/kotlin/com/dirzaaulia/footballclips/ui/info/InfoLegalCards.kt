@@ -12,9 +12,12 @@ import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dirzaaulia.footballclips.data.admob.ConsentController
 
 @Composable
 internal fun DisclaimerCard(
@@ -41,6 +44,7 @@ internal fun PrivacyPolicyCard(
     modifier: Modifier = Modifier,
 ) {
     val uriHandler = LocalUriHandler.current
+    val showPrivacyOptions by ConsentController.isPrivacyOptionsRequired.collectAsStateWithLifecycle()
 
     CollapsibleInfoCard(
         title = "Privacy Policy & Terms",
@@ -74,6 +78,17 @@ internal fun PrivacyPolicyCard(
                 icon = Icons.Default.Gavel,
                 onClick = { uriHandler.openUri("https://fc.dirzaaulia.com/tnc") },
                 modifier = Modifier.weight(1f),
+            )
+        }
+
+        if (showPrivacyOptions) {
+            Spacer(Modifier.height(8.dp))
+            ExpressiveSupportCard(
+                title = "Ad Privacy Settings",
+                subtitle = "Manage EEA / UK consent preferences",
+                icon = Icons.Default.PrivacyTip,
+                onClick = { ConsentController.showPrivacyOptionsForm() },
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }

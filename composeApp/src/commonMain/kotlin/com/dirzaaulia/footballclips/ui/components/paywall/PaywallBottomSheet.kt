@@ -42,8 +42,7 @@ fun PaywallBottomSheet(
 
     val paywallState = when {
         isLoading -> PaywallState.VERIFYING
-        customerInfo != null && !customerInfo.isActive -> PaywallState.NON_PREMIUM
-        isPremium -> PaywallState.PREMIUM_ACTIVE
+        isPremium || (customerInfo?.isActive == true) -> PaywallState.PREMIUM_ACTIVE
         else -> PaywallState.NON_PREMIUM
     }
 

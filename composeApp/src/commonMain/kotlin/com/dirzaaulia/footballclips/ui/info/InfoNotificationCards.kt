@@ -23,12 +23,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -46,11 +46,11 @@ internal fun NotificationSettingsCard(
     val preferenceManager: PreferenceManager? = if (!isPreview) koinInject() else null
     val coroutineScope = rememberCoroutineScope()
 
-    val highlightsReady by (preferenceManager?.notifyHighlights?.collectAsState(initial = true)
+    val highlightsReady by (preferenceManager?.notifyHighlights?.collectAsStateWithLifecycle(initialValue = true)
         ?: remember { mutableStateOf(true) })
-    val kickoffAndWhistle by (preferenceManager?.notifyKickoffWhistle?.collectAsState(initial = true)
+    val kickoffAndWhistle by (preferenceManager?.notifyKickoffWhistle?.collectAsStateWithLifecycle(initialValue = true)
         ?: remember { mutableStateOf(true) })
-    val goalAlerts by (preferenceManager?.notifyLiveGoals?.collectAsState(initial = true)
+    val goalAlerts by (preferenceManager?.notifyLiveGoals?.collectAsStateWithLifecycle(initialValue = true)
         ?: remember { mutableStateOf(true) })
 
     Card(

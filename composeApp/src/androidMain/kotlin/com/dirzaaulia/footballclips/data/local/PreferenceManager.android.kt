@@ -109,8 +109,21 @@ actual class PreferenceManager(
     ) { d, m -> m ?: d }
 
     actual suspend fun setFavoriteClubs(clubs: Set<String>) {
+        val current = _inMemoryFavoriteClubs.value
+            ?: context.settingsDataStore.data.first()[PreferenceKeys.favoriteClubs]
+            ?: emptySet()
         _inMemoryFavoriteClubs.value = clubs
         writePref { it[PreferenceKeys.favoriteClubs] = clubs }
+        val added = clubs - current
+        val removed = current - clubs
+        if (added.isNotEmpty() || removed.isNotEmpty()) {
+            runCatching {
+                val fcm = FirebaseMessaging.getInstance()
+                added.forEach { fcm.subscribeToTopic("club_$it") }
+                removed.forEach { fcm.unsubscribeFromTopic("club_$it") }
+            }
+            syncTelemetry(clubs, removedClubId = removed.singleOrNull()?.toIntOrNull())
+        }
     }
 
     actual suspend fun toggleFavoriteClub(clubId: String) {
@@ -119,7 +132,8 @@ actual class PreferenceManager(
             ?: emptySet()
         val isAdding = !current.contains(clubId)
         val updated = if (isAdding) current + clubId else current - clubId
-        setFavoriteClubs(updated)
+        _inMemoryFavoriteClubs.value = updated
+        writePref { it[PreferenceKeys.favoriteClubs] = updated }
         runCatching {
             val fcm = FirebaseMessaging.getInstance()
             if (isAdding) fcm.subscribeToTopic("club_$clubId") else fcm.unsubscribeFromTopic("club_$clubId")
@@ -129,9 +143,9 @@ actual class PreferenceManager(
     }
 
     actual val selectedSeason: Flow<Int> = combine(
-        context.settingsDataStore.data.map { (it[PreferenceKeys.selectedSeason] ?: 2026).coerceAtLeast(2026) },
+        context.settingsDataStore.data.map { it[PreferenceKeys.selectedSeason] ?: 2026 },
         _inMemorySelectedSeason,
-    ) { d, m -> (m ?: d).coerceAtLeast(2026) }
+    ) { d, m -> m ?: d }
 
     actual suspend fun setSelectedSeason(season: Int) {
         _inMemorySelectedSeason.value = season

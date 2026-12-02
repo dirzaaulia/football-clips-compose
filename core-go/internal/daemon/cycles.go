@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -26,33 +27,6 @@ func defaultStandingsComps() []string {
 		"ACL", "ACL2", "ENG2", "JPN1", "TUR1", "MEX1", "BEL1",
 		"UNL", "CNL", "WCQ_CONMEBOL",
 	}
-}
-
-func runSyncCycle(ctx context.Context, d *cycleDeps, fallbackComps []string) {
-	cycleCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
-	defer cancel()
-	d.cycleRuns.Add(1)
-
-	comps := fallbackComps
-	if dbComps, err := d.repo.GetActiveCompetitionIDs(cycleCtx); err == nil && len(dbComps) > 0 {
-		comps = dbComps
-	}
-	today := time.Now().UTC().Format("2006-01-02")
-	report, err := d.syncUC.Execute(cycleCtx, comps, today, today)
-	if err != nil {
-		d.cycleErrs.Add(1)
-		d.logger.Error("[SYNC_CYCLE_ERROR] Cycle execution failed", slog.String("err", err.Error()))
-		return
-	}
-	d.lastSync.Store(time.Now().UTC().Unix())
-	if report.LiveMatches > 0 && d.purge != nil {
-		d.purge.PurgeMatchesCache(cycleCtx)
-	}
-	d.logger.Info("[SYNC_CYCLE_OK]",
-		slog.Int("total", report.TotalIngested),
-		slog.Int("live", report.LiveMatches),
-		slog.Int64("duration_ms", report.DurationMs),
-	)
 }
 
 func runHighlightCycle(ctx context.Context, d *cycleDeps) {
@@ -88,6 +62,7 @@ func runHighlightCycle(ctx context.Context, d *cycleDeps) {
 	if linked > 0 && d.purge != nil {
 		d.purge.PurgeMatchesCache(cycleCtx)
 	}
+	persistTelemetrySnapshot(cycleCtx, d, "HIGHLIGHT", linked, 0)
 }
 
 func runShortsCycle(ctx context.Context, d *cycleDeps) {
@@ -106,12 +81,13 @@ func runShortsCycle(ctx context.Context, d *cycleDeps) {
 func runStandingsCycle(ctx context.Context, d *cycleDeps, comps []string) {
 	cycleCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
-	total, err := d.standings.Execute(cycleCtx, comps, 2026)
+	season := domain.ActiveSeason(time.Now().UTC())
+	total, err := d.standings.Execute(cycleCtx, comps, season)
 	if err != nil {
 		d.logger.Warn("[STANDINGS_CYCLE_WARN]", slog.String("err", err.Error()))
 		return
 	}
-	d.logger.Info("[STANDINGS_CYCLE_OK]", slog.Int("total_clubs", total))
+	d.logger.Info("[STANDINGS_CYCLE_OK]", slog.Int("season", season), slog.Int("total_clubs", total))
 }
 
 func runEditorialCycle(ctx context.Context, d *cycleDeps) {
@@ -148,12 +124,19 @@ func runHighlightReportCycle(ctx context.Context, d *cycleDeps) {
 		d.logger.Warn("[REPORT_CYCLE_WARN]", slog.String("err", err.Error()))
 		return
 	}
+	sentKeys := make(map[string]string)
 	for _, rep := range reports {
+		key := fmt.Sprintf("%d:%s", rep.MatchID, rep.ReportedVideoID)
+		if existingMsgID, dup := sentKeys[key]; dup {
+			_ = d.repo.MarkHighlightReportNotified(cycleCtx, rep.ID, existingMsgID)
+			continue
+		}
 		msgID, err := d.discord.SendHighlightReport(cycleCtx, rep)
 		if err != nil {
 			d.logger.Warn("[REPORT_FORWARD_ERR]", slog.Int64("report_id", rep.ID), slog.String("err", err.Error()))
 			continue
 		}
+		sentKeys[key] = msgID
 		if err := d.repo.MarkHighlightReportNotified(cycleCtx, rep.ID, msgID); err != nil {
 			d.logger.Warn("[REPORT_MARK_ERR]", slog.Int64("report_id", rep.ID), slog.String("err", err.Error()))
 		}

@@ -17,6 +17,7 @@ type Client struct {
 	rssClient      *RSSClient
 	taxonomy       *TaxonomyRegistry
 	httpClient     *http.Client
+	quotaStore     QuotaStore
 	quotaMu        sync.Mutex
 	quotaUsedToday int
 	quotaDateUTC   string
@@ -59,37 +60,6 @@ func (c *Client) SetTaxonomy(t *TaxonomyRegistry) {
 // SetIgnoreAgeGuard allows historical backfill tools to run API search for older matches.
 func (c *Client) SetIgnoreAgeGuard(ignore bool) {
 	c.ignoreAgeGuard = ignore
-}
-
-func (c *Client) ensureCurrentQuotaDayLocked() {
-	today := time.Now().UTC().Format("2006-01-02")
-	if c.quotaDateUTC != today {
-		c.quotaDateUTC = today
-		c.quotaUsedToday = 0
-	}
-}
-
-// GetQuotaUsed returns YouTube API quota units consumed on the current UTC day.
-func (c *Client) GetQuotaUsed() int {
-	c.quotaMu.Lock()
-	defer c.quotaMu.Unlock()
-	c.ensureCurrentQuotaDayLocked()
-	return c.quotaUsedToday
-}
-
-// GetRemainingQuota returns available quota units for the current UTC day.
-func (c *Client) GetRemainingQuota() int {
-	c.quotaMu.Lock()
-	defer c.quotaMu.Unlock()
-	c.ensureCurrentQuotaDayLocked()
-	return c.dailyLimit - c.quotaUsedToday
-}
-
-func (c *Client) recordQuota(units int) {
-	c.quotaMu.Lock()
-	defer c.quotaMu.Unlock()
-	c.ensureCurrentQuotaDayLocked()
-	c.quotaUsedToday += units
 }
 
 // DiscoverCandidates searches YouTube for highlight candidates via RSS first, then API.

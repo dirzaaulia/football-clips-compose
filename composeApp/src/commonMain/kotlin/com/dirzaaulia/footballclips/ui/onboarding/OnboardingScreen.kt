@@ -26,7 +26,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,10 +43,12 @@ fun OnboardingScreen(
     onComplete: (isSpoilerFree: Boolean, isDarkMode: Boolean, selectedClubs: Set<String>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var step by remember { mutableStateOf(OnboardingStep.WELCOME) }
-    var isSpoilerFree by remember { mutableStateOf(false) }
-    var isDarkMode by remember { mutableStateOf(initialDarkMode) }
-    var selectedClubs by remember { mutableStateOf(emptySet<String>()) }
+    var step by rememberSaveable { mutableStateOf(OnboardingStep.WELCOME) }
+    var isSpoilerFree by rememberSaveable { mutableStateOf(false) }
+    var isDarkMode by rememberSaveable { mutableStateOf(initialDarkMode) }
+    var selectedClubs by rememberSaveable(
+        stateSaver = listSaver(save = { it.toList() }, restore = { it.toSet() }),
+    ) { mutableStateOf(emptySet<String>()) }
 
     Scaffold(
         modifier = modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),

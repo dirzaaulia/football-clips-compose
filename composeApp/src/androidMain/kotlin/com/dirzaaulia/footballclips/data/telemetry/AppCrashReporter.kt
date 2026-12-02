@@ -7,23 +7,24 @@ import com.dirzaaulia.footballclips.util.AppBuildConfigHolder
 import com.dirzaaulia.footballclips.util.isProductionBuild
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import io.ktor.client.HttpClient
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
-import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
+import java.net.HttpURLConnection
+import java.net.URL
 
 @Serializable
 data class AppCrashPayload(
@@ -57,7 +58,7 @@ object AppCrashReporter {
     fun install(context: Context, client: HttpClient? = null) {
         val appContext = context.applicationContext
         crashFile = File(appContext.filesDir, CRASH_FILE_NAME)
-        httpClient = client ?: createFallbackClient()
+        httpClient = client
 
         if (!installed) {
             installed = true
@@ -105,7 +106,6 @@ object AppCrashReporter {
     }
 
     internal fun handleUncaught(throwable: Throwable) {
-        crashlyticsRecorder(throwable)
         val file = crashFile ?: return
         val payload = buildPayload(throwable, null)
         runCatching {
@@ -130,23 +130,42 @@ object AppCrashReporter {
     }
 
     private suspend fun postCrashPayload(payload: AppCrashPayload): Boolean {
-        return try {
-            val client = httpClient ?: return false
-            val response = client.post("${apiBaseUrlProvider().trimEnd('/')}/v1/crashes") {
-                contentType(ContentType.Application.Json)
-                setBody(payload)
+        val url = "${apiBaseUrlProvider().trimEnd('/')}/v1/crashes"
+        val client = httpClient
+        if (client != null) {
+            return try {
+                val response = client.post(url) {
+                    contentType(ContentType.Application.Json)
+                    setBody(payload)
+                }
+                response.status.value in 200..299
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
             }
-            response.status.value in 200..299
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            false
         }
-    }
-
-    private fun createFallbackClient(): HttpClient = HttpClient {
-        install(ContentNegotiation) {
-            json(json)
+        return withContext(Dispatchers.IO) {
+            var connection: HttpURLConnection? = null
+            try {
+                val bodyBytes = json.encodeToString(AppCrashPayload.serializer(), payload).toByteArray(Charsets.UTF_8)
+                connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 5_000
+                    readTimeout = 5_000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json")
+                    setFixedLengthStreamingMode(bodyBytes.size)
+                }
+                connection.outputStream.use { it.write(bodyBytes) }
+                connection.responseCode in 200..299
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            } finally {
+                connection?.disconnect()
+            }
         }
     }
 }

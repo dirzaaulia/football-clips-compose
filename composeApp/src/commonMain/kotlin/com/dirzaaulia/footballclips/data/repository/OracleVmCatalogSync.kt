@@ -17,6 +17,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonObject
 
 internal fun HttpRequestBuilder.optionalPostgrestAuth(apiKey: String) {
     if (apiKey.isNotBlank()) {
@@ -75,21 +76,43 @@ private suspend fun enrichTactics(
 
 internal suspend fun fetchHighlightFeedPage(
     client: HttpClient,
+    databaseUrl: String,
+    apiKey: String,
     competition: String?,
     season: Int,
     cursor: String?,
     query: String,
 ): NetworkResult<CatalogPageDto> = try {
-    val response = client.get("https://fc-edge-proxy.dirzaaulia11.workers.dev/api/v2/feed") {
-        parameter("limit", 20)
-        if (query.isNotBlank()) parameter("q", query)
-        parameter("season", season)
-        competition?.let { parameter("competition", it) }
-        cursor?.let { parameter("cursor", it) }
-        parameter("include_unavailable", "true")
+    val offset = cursor?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+    val cleanQuery = query.trim().replace(Regex("[,()\"\\\\*]"), "")
+    val response = client.get("${databaseUrl.trimEnd('/')}/rest/v1/matches") {
+        optionalPostgrestAuth(apiKey)
+        url {
+            parameters.append("order", "utc_date.desc,id.desc")
+            parameters.append("limit", "21")
+            parameters.append("offset", offset.toString())
+            parameters.append("season", "eq.$season")
+            competition?.takeIf { it.isNotBlank() }?.let {
+                parameters.append("competition_id", "ilike.$it")
+            }
+            if (cleanQuery.isNotBlank()) {
+                parameters.append(
+                    "or",
+                    "(home_team_name.ilike.*$cleanQuery*,away_team_name.ilike.*$cleanQuery*,competition_name.ilike.*$cleanQuery*)",
+                )
+            }
+        }
     }
     if (response.status.value == 200) {
-        NetworkResult.Success(response.body())
+        val rows: List<JsonObject> = response.body()
+        val hasMore = rows.size > 20
+        NetworkResult.Success(
+            CatalogPageDto(
+                items = rows.take(20),
+                nextCursor = if (hasMore) (offset + 20).toString() else null,
+                hasMore = hasMore,
+            ),
+        )
     } else {
         NetworkResult.Error(response.status.value, "Highlights unavailable; retry this page.")
     }

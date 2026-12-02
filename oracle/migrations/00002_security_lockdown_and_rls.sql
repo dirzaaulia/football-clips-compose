@@ -141,6 +141,14 @@ DROP POLICY IF EXISTS "Allow public read access to football_shorts" ON public.fo
 DROP POLICY IF EXISTS "Public read published editorial articles" ON public.editorial_articles;
 
 -- Strictly READ-ONLY policies for public catalog tables (web_anon)
+DROP POLICY IF EXISTS "web_anon_read_matches" ON public.matches;
+DROP POLICY IF EXISTS "web_anon_read_competitions" ON public.competitions;
+DROP POLICY IF EXISTS "web_anon_read_clubs" ON public.supported_clubs;
+DROP POLICY IF EXISTS "web_anon_read_standings" ON public.standings;
+DROP POLICY IF EXISTS "web_anon_read_shorts" ON public.football_shorts;
+DROP POLICY IF EXISTS "web_anon_read_articles" ON public.editorial_articles;
+DROP POLICY IF EXISTS "web_anon_read_merch" ON public.affiliate_merchandise;
+DROP POLICY IF EXISTS "web_anon_read_broadcasters" ON public.broadcasters;
 CREATE POLICY "web_anon_read_matches" ON public.matches FOR SELECT TO web_anon USING (true);
 CREATE POLICY "web_anon_read_competitions" ON public.competitions FOR SELECT TO web_anon USING (true);
 CREATE POLICY "web_anon_read_clubs" ON public.supported_clubs FOR SELECT TO web_anon USING (true);
@@ -166,6 +174,27 @@ GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO fc_operations;
 GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO fc_operations;
 
 -- Allow fc_operations (Go daemon & API Gateway) full row access under RLS
+DROP POLICY IF EXISTS "ops_all_profiles" ON public.profiles;
+DROP POLICY IF EXISTS "ops_all_sessions" ON public.app_sessions;
+DROP POLICY IF EXISTS "ops_all_follows" ON public.device_club_follows;
+DROP POLICY IF EXISTS "ops_all_webhooks" ON public.processed_webhook_events;
+DROP POLICY IF EXISTS "ops_all_reports" ON public.highlight_reports;
+DROP POLICY IF EXISTS "ops_all_analytics" ON public.user_analytics_events;
+DROP POLICY IF EXISTS "ops_all_crashes" ON public.app_crashes;
+DROP POLICY IF EXISTS "ops_all_matches" ON public.matches;
+DROP POLICY IF EXISTS "ops_all_taxonomy" ON public.highlight_taxonomy;
+DROP POLICY IF EXISTS "ops_all_fcm_log" ON public.fcm_dispatch_log;
+DROP POLICY IF EXISTS "ops_all_fcm_daily" ON public.fcm_delivery_daily;
+DROP POLICY IF EXISTS "ops_all_telemetry_state" ON public.telemetry_state;
+DROP POLICY IF EXISTS "ops_all_worker_cycles" ON public.worker_cycles;
+DROP POLICY IF EXISTS "ops_all_worker_events" ON public.worker_events;
+DROP POLICY IF EXISTS "ops_all_competitions" ON public.competitions;
+DROP POLICY IF EXISTS "ops_all_clubs" ON public.supported_clubs;
+DROP POLICY IF EXISTS "ops_all_standings" ON public.standings;
+DROP POLICY IF EXISTS "ops_all_shorts" ON public.football_shorts;
+DROP POLICY IF EXISTS "ops_all_articles" ON public.editorial_articles;
+DROP POLICY IF EXISTS "ops_all_merch" ON public.affiliate_merchandise;
+DROP POLICY IF EXISTS "ops_all_broadcasters" ON public.broadcasters;
 CREATE POLICY "ops_all_profiles" ON public.profiles FOR ALL TO fc_operations USING (true) WITH CHECK (true);
 CREATE POLICY "ops_all_sessions" ON public.app_sessions FOR ALL TO fc_operations USING (true) WITH CHECK (true);
 CREATE POLICY "ops_all_follows" ON public.device_club_follows FOR ALL TO fc_operations USING (true) WITH CHECK (true);

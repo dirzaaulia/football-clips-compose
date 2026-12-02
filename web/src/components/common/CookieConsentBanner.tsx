@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ShieldCheck, X } from 'lucide-react';
+import { initGoogleConsentDefaults, updateGoogleConsentMode } from '@/lib/consent';
 
 const CONSENT_STORAGE_KEY = 'fc-cookie-consent-v1';
 
@@ -11,6 +12,7 @@ export default function CookieConsentBanner() {
 
   useEffect(() => {
     try {
+      initGoogleConsentDefaults();
       // Yield if Google AdSense / TCF v2.2 CMP is actively managing consent for EEA/UK
       if (typeof window !== 'undefined' && typeof (window as unknown as { __tcfapi?: unknown }).__tcfapi === 'function') {
         return;
@@ -33,6 +35,7 @@ export default function CookieConsentBanner() {
     } catch {
       // ignore
     }
+    updateGoogleConsentMode(true);
     setVisible(false);
   };
 
@@ -42,6 +45,7 @@ export default function CookieConsentBanner() {
     } catch {
       // ignore
     }
+    updateGoogleConsentMode(false);
     setVisible(false);
   };
 
