@@ -40,6 +40,7 @@ export const metadata: Metadata = {
     'Bundesliga',
   ],
   metadataBase: new URL(SITE_URL),
+  manifest: '/manifest.json',
   alternates: {
     canonical: `${SITE_URL}/`,
   },
@@ -78,7 +79,7 @@ export default function RootLayout({
       <head>
         {/* Official Native Google Play Smart App Banner & Android App Link */}
         <meta name="google-play-app" content="app-id=com.dirzaaulia.footballclips" />
-        <link rel="alternate" href="android-app://com.dirzaaulia.footballclips/https/dirzaaulia.com" />
+        <link rel="alternate" href="android-app://com.dirzaaulia.footballclips/https/fc.dirzaaulia.com" />
         {/* Official Google AdSense Account Verification */}
         <meta name="google-adsense-account" content="ca-pub-6717632447198427" />
         {/* Google Identity Services (Client-side in-app login) */}

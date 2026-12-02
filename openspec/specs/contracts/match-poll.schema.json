@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MatchPollSummary",
+  "type": "object",
+  "required": [
+    "match_id",
+    "home_votes",
+    "draw_votes",
+    "away_votes",
+    "total_votes",
+    "home_pct",
+    "draw_pct",
+    "away_pct",
+    "motm_candidates"
+  ],
+  "properties": {
+    "match_id": { "type": "integer", "minimum": 1 },
+    "home_votes": { "type": "integer", "minimum": 0 },
+    "draw_votes": { "type": "integer", "minimum": 0 },
+    "away_votes": { "type": "integer", "minimum": 0 },
+    "total_votes": { "type": "integer", "minimum": 0 },
+    "home_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+    "draw_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+    "away_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+    "user_vote": { "type": ["string", "null"] },
+    "user_motm_player_id": { "type": ["string", "null"] },
+    "already_voted": { "type": "boolean" },
+    "motm_candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["player_id", "player_name", "votes", "pct"],
+        "properties": {
+          "player_id": { "type": "string" },
+          "player_name": { "type": "string" },
+          "votes": { "type": "integer", "minimum": 0 },
+          "pct": { "type": "number", "minimum": 0, "maximum": 100 }
+        }
+      }
+    }
+  }
+}

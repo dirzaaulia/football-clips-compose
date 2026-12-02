@@ -1,0 +1,7 @@
+name = "fc-seo-meta-worker"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+PUBLIC_SITE_URL = "https://fc.dirzaaulia.com"
+POSTGREST_BASE_URL = "https://edge.fc.dirzaaulia.com"

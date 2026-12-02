@@ -2,8 +2,9 @@ import React, { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getMatchById, getRelatedMatches, MatchRecord, database } from '@/lib/database';
-import { generateMatchRecap } from '@/lib/gemini';
+import { generateAlgorithmicTacticalRecap } from '@/lib/match-analysis';
 import { fetchEspnMatchSummary } from '@/lib/espn';
+import { SITE_URL } from '@/lib/site-config';
 import MatchDetailClient from '@/components/match/MatchDetailClient';
 
 interface MatchPageProps {
@@ -15,12 +16,12 @@ const resolveMatch = cache(async function resolveMatch(id: string): Promise<Matc
     const match = await getMatchById(id);
     if (!match) return null;
 
-    // Enrich with ESPN live statistics & lineups
+    // Enrich with ESPN live statistics & lineups (skip during static production export)
+    const isBuild = process.env.NEXT_PHASE === 'phase-production-build';
     const isFinished = match.status === 'FINISHED';
     const isLive = match.status === 'IN_PLAY' || match.status === 'PAUSED' || match.status === 'LIVE';
-    const isNotFinished = !isFinished;
 
-    if (isNotFinished || !match.statistics) {
+    if (!isBuild && (!isFinished || !match.statistics)) {
       try {
         const espnData = await fetchEspnMatchSummary(match.id, match.competition_id, isLive);
         if (espnData) {
@@ -56,7 +57,7 @@ export async function generateStaticParams() {
       .select('id')
       .not('highlight_video_id', 'is', null)
       .order('utc_date', { ascending: false })
-      .limit(12);
+      .limit(250);
     if (data && data.length > 0) {
       return data.map((m) => ({ id: String(m.id) }));
     }
@@ -89,8 +90,11 @@ export async function generateMetadata({ params }: MatchPageProps): Promise<Meta
   return {
     title,
     description,
+    alternates: {
+      canonical: `${SITE_URL}/match/${id}`,
+    },
     robots: {
-      index: false,
+      index: true,
       follow: true,
     },
     openGraph: {
@@ -110,9 +114,11 @@ export default async function MatchDetailPage({ params }: MatchPageProps) {
 
   if (!match) notFound();
 
-  const recapPromise = generateMatchRecap(match);
-  const relatedPromise = getRelatedMatches(match.competition_id, match.id, 8);
-  const [recapAnalysis, related] = await Promise.all([recapPromise, relatedPromise]);
+  const recapAnalysis =
+    match.editorial_story && match.editorial_story.trim().length > 30
+      ? `${match.editorial_headline ? `### ${match.editorial_headline}\n\n` : ''}${match.editorial_story}`
+      : match.recap_analysis || generateAlgorithmicTacticalRecap(match);
+  const related = await getRelatedMatches(match.competition_id, match.id, 8);
 
   const homeName = match.home_team_name || match.home_team || 'Home';
   const awayName = match.away_team_name || match.away_team || 'Away';

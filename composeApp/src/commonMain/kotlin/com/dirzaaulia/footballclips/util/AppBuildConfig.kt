@@ -16,6 +16,7 @@ data class AppBuildConfig(
     val admobNativeId: String = "",
     val admobInterstitialId: String = "",
     val admobAppOpenId: String = "",
+    val admobRewardedId: String = "",
 )
 
 object AppBuildConfigHolder {

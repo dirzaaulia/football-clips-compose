@@ -56,6 +56,7 @@ func startGatewayServer(
 		CFAccessAudience:   os.Getenv("CF_ACCESS_AUDIENCE"),
 		Repo:               deps.repo,
 		TaxonomyRepo:       deps.repo,
+		PollRepo:           deps.repo,
 		TacticsUC:          deps.tacticsUC,
 		Purger:             deps.purge,
 		WebSubHandler:      websubH,

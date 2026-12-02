@@ -96,9 +96,18 @@ fun PaywallBottomSheet(
     }
 }
 
+data class OfferingPackageOption(
+    val id: String,
+    val label: String,
+    val price: String,
+    val badge: String? = null,
+    val rcPackage: Any,
+)
+
 data class OfferingDisplayInfo(
     val price: String,
-    val rcPackage: Any
+    val rcPackage: Any,
+    val packages: List<OfferingPackageOption> = emptyList(),
 )
 
 @Composable

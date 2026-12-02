@@ -4,6 +4,7 @@ import com.dirzaaulia.footballclips.data.model.remote.ClubDto
 import com.dirzaaulia.footballclips.data.model.remote.CompetitionDto
 import com.dirzaaulia.footballclips.data.model.remote.FootballShortDto
 import com.dirzaaulia.footballclips.data.model.remote.MatchDto
+import com.dirzaaulia.footballclips.data.model.remote.MatchPollDto
 import com.dirzaaulia.footballclips.data.model.remote.MatchTacticsDto
 import com.dirzaaulia.footballclips.data.model.remote.StandingDto
 import kotlinx.serialization.json.Json
@@ -59,5 +60,10 @@ class ContractSerializationTest {
         assertEquals(2, tactics.shotMap.size)
         assertTrue(tactics.zoneControl.available)
         assertEquals("Bukayo Saka", tactics.playerRatings.first().name)
+
+        val poll = json.decodeFromString<MatchPollDto>(readFixture("match-poll.json"))
+        assertEquals(401879255L, poll.matchId)
+        assertEquals(1000, poll.totalVotes)
+        assertEquals("Bukayo Saka", poll.motmCandidates.first().playerName)
     }
 }

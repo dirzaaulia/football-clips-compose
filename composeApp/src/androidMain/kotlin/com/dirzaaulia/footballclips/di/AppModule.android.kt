@@ -2,6 +2,7 @@ package com.dirzaaulia.footballclips.di
 
 import com.chuckerteam.chucker.api.ChuckerInterceptor
 import com.dirzaaulia.footballclips.data.admob.AdMobManager
+import com.dirzaaulia.footballclips.data.admob.RewardedAdManager
 import com.dirzaaulia.footballclips.data.auth.AndroidAuthSessionStorage
 import com.dirzaaulia.footballclips.data.auth.AndroidGoogleSignInGateway
 import com.dirzaaulia.footballclips.data.auth.AuthSessionStorage
@@ -28,6 +29,7 @@ actual val platformModule: Module = module {
     single { PreferenceManager(androidContext(), getOrNull(), getOrNull(), getOrNull()) }
     single<BillingManager> { AndroidBillingManager(androidContext(), getOrNull()) }
     single { AdMobManager(androidContext(), getOrNull()) }
+    single { RewardedAdManager(androidContext()) }
     single<HttpClient> {
         val cacheDir = File(androidContext().cacheDir, "ktor_http_cache")
         HttpClient(OkHttp) {

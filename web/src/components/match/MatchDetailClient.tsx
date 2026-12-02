@@ -11,7 +11,9 @@ import AdSenseBanner from '@/components/ads/AdSenseBanner';
 import MatchCentreHeader from '@/components/match/MatchCentreHeader';
 import MatchSidebar from '@/components/match/MatchSidebar';
 import MatchTacticalBoxscore from '@/components/match/MatchTacticalBoxscore';
+import MatchFanPollCard from '@/components/match/MatchFanPollCard';
 import MatchDayGearSection from '@/components/affiliate/MatchDayGearSection';
+import MatchBroadcasterAffiliateCard from '@/components/affiliate/MatchBroadcasterAffiliateCard';
 import MatchScoreboardBanner from '@/components/match/MatchScoreboardBanner';
 import MatchDetailVideoPlayer from '@/components/match/MatchDetailVideoPlayer';
 import MatchDetailSpoilerCard from '@/components/match/MatchDetailSpoilerCard';
@@ -198,6 +200,16 @@ export default function MatchDetailClient({
                   onRevealScore={() => setIsScoreRevealed(true)}
                 />
               </WidgetErrorBoundary>
+              <MatchFanPollCard
+                matchId={String(match.id)}
+                homeName={homeName}
+                awayName={awayName}
+                playerRatings={tactics?.player_ratings}
+              />
+              <MatchBroadcasterAffiliateCard
+                competitionId={match.competition_id}
+                competitionName={compName}
+              />
               <MatchDayGearSection
                 homeName={homeName}
                 homeCrest={match.home_team_crest}

@@ -33,6 +33,7 @@ internal object PreferenceKeys {
     val notifyLiveGoals = booleanPreferencesKey("notify_live_goals")
     val notifyKickoffWhistle = booleanPreferencesKey("notify_kickoff_whistle")
     val notifyHighlights = booleanPreferencesKey("notify_highlights")
+    val unlockedProPreviews = stringSetPreferencesKey("unlocked_pro_preview_matches")
 }
 
 internal suspend fun getOrCreateDeviceId(context: Context): String {

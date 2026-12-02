@@ -1,0 +1,17 @@
+{
+  "match_id": 401879255,
+  "home_votes": 620,
+  "draw_votes": 140,
+  "away_votes": 240,
+  "total_votes": 1000,
+  "home_pct": 62.0,
+  "draw_pct": 14.0,
+  "away_pct": 24.0,
+  "user_vote": "home",
+  "user_motm_player_id": "p2",
+  "already_voted": false,
+  "motm_candidates": [
+    { "player_id": "p2", "player_name": "Bukayo Saka", "votes": 412, "pct": 68.7 },
+    { "player_id": "p1", "player_name": "Martin Odegaard", "votes": 188, "pct": 31.3 }
+  ]
+}

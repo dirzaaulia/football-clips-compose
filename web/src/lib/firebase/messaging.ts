@@ -4,13 +4,19 @@ import { deleteClubFollow, postClubFollow } from '@/lib/api-gateway';
 import { getWebDeviceId } from '@/lib/telemetry/device-sync';
 
 const firebaseConfig = {
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || undefined,
   projectId: 'highlightdata',
   messagingSenderId: '768846387082',
   appId: '1:768846387082:web:71d9d9361a0b3c66099b22',
 };
 
 function getFirebaseMessaging(): Messaging | null {
-  if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator)) {
+  if (
+    typeof window === 'undefined' ||
+    !('Notification' in window) ||
+    !('serviceWorker' in navigator) ||
+    !firebaseConfig.apiKey
+  ) {
     return null;
   }
   const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
@@ -47,7 +53,11 @@ export async function requestWebNotificationPermission(): Promise<{
     }
 
     const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
-    const token = await getToken(messaging, { serviceWorkerRegistration: registration });
+    const vapidKey = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY || undefined;
+    const token = await getToken(messaging, {
+      serviceWorkerRegistration: registration,
+      ...(vapidKey ? { vapidKey } : {}),
+    });
     if (token) {
       localStorage.setItem('fc_fcm_web_token', token);
     }

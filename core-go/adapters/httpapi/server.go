@@ -39,6 +39,7 @@ type Config struct {
 	CFAccessAudience      string
 	Repo                  ports.GatewayRepository
 	TaxonomyRepo          ports.TaxonomyRepository
+	PollRepo              ports.PollRepository
 	TacticsUC             *usecases.GetMatchTacticsUseCase
 	Purger                ports.CachePurger
 	WebSubHandler      http.Handler
@@ -68,6 +69,7 @@ type Server struct {
 	httpErrors     atomic.Int64
 	googleVerifier GoogleTokenVerifier
 	cfVerifier     *jwksVerifier
+	memPolls       *memPollStore
 }
 
 // NewServer builds the Go API Gateway HTTP handler.
@@ -98,6 +100,7 @@ func NewServer(cfg Config) *Server {
 		followLimiter:  newIPRateLimiter(30),
 		googleVerifier: verifier,
 		cfVerifier:     cfVerifier,
+		memPolls:       newMemPollStore(),
 	}
 	s.registerRoutes()
 	return s
@@ -118,6 +121,10 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /v1/auth/google", s.handleGoogleAuth)
 	s.mux.HandleFunc("GET /v1/me/entitlement", s.handleGetEntitlement)
 	s.mux.HandleFunc("GET /v1/matches/{id}/tactics", s.handleGetMatchTactics)
+	s.mux.HandleFunc("GET /v1/matches/{id}/poll", s.handleGetMatchPoll)
+	s.mux.HandleFunc("POST /v1/matches/{id}/poll", s.handleVoteMatchPoll)
+	s.mux.HandleFunc("GET /v1/matches/{id}/motm", s.handleGetMatchPoll)
+	s.mux.HandleFunc("POST /v1/matches/{id}/motm", s.handleVoteMatchMotm)
 
 	s.mux.HandleFunc("POST /v1/reports", s.handleCreateReport)
 	s.mux.HandleFunc("POST /v1/follows", s.handleUpsertFollow)

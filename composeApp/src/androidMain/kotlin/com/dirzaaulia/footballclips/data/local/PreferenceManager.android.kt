@@ -35,6 +35,7 @@ actual class PreferenceManager(
     private val _inMemoryNotifyLiveGoals = MutableStateFlow<Boolean?>(null)
     private val _inMemoryNotifyKickoffWhistle = MutableStateFlow<Boolean?>(null)
     private val _inMemoryNotifyHighlights = MutableStateFlow<Boolean?>(null)
+    private val _inMemoryUnlockedPreviews = MutableStateFlow<Set<String>?>(null)
 
     init {
         scope.launch {
@@ -190,6 +191,21 @@ actual class PreferenceManager(
     actual suspend fun setNotifyHighlights(enabled: Boolean) {
         _inMemoryNotifyHighlights.value = enabled
         safeWritePref { it[PreferenceKeys.notifyHighlights] = enabled }
+    }
+
+    actual val unlockedProPreviewMatches: Flow<Set<String>> = combine(
+        context.settingsDataStore.data.map { it[PreferenceKeys.unlockedProPreviews] ?: emptySet() },
+        _inMemoryUnlockedPreviews,
+    ) { d, m -> m ?: d }
+
+    actual suspend fun unlockProPreviewForMatch(matchId: Long) {
+        val key = matchId.toString()
+        val current = _inMemoryUnlockedPreviews.value
+            ?: context.settingsDataStore.data.first()[PreferenceKeys.unlockedProPreviews]
+            ?: emptySet()
+        val updated = current + key
+        _inMemoryUnlockedPreviews.value = updated
+        safeWritePref { it[PreferenceKeys.unlockedProPreviews] = updated }
     }
 
     private fun boolPref(key: Preferences.Key<Boolean>, default: Boolean): Flow<Boolean> =

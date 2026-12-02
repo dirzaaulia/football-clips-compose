@@ -24,6 +24,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -182,8 +186,24 @@ private fun PaywallPurchaseActions(
     ) {
         when {
             displayInfo != null -> {
+                var selectedPkgId by remember(displayInfo.packages) {
+                    mutableStateOf(
+                        displayInfo.packages.firstOrNull { it.rcPackage == displayInfo.rcPackage }?.id
+                            ?: displayInfo.packages.firstOrNull()?.id
+                            ?: "",
+                    )
+                }
+                val selectedOption = displayInfo.packages.firstOrNull { it.id == selectedPkgId }
+                PaywallTierSelector(
+                    packages = displayInfo.packages,
+                    selectedId = selectedPkgId,
+                    onSelect = { selectedPkgId = it.id },
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+                val ctaPrice = selectedOption?.price ?: displayInfo.price
+                val ctaPkg = selectedOption?.rcPackage ?: displayInfo.rcPackage
                 Button(
-                    onClick = { onPurchaseClick(displayInfo.rcPackage) },
+                    onClick = { onPurchaseClick(ctaPkg) },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = VoltLime,
@@ -192,7 +212,7 @@ private fun PaywallPurchaseActions(
                     shape = RoundedCornerShape(12.dp),
                 ) {
                     Text(
-                        text = "Upgrade for ${displayInfo.price}",
+                        text = "Upgrade for $ctaPrice",
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 16.sp,
                     )

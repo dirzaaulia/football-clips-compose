@@ -42,6 +42,12 @@ internal fun MatchRadarTab(
             homeTeam = match.homeTeamName,
             awayTeam = match.awayTeamName,
         )
+        MatchFanPollCard(
+            matchId = match.id,
+            homeName = match.homeTeamName,
+            awayName = match.awayTeamName,
+            playerRatings = tactics?.playerRatings.orEmpty(),
+        )
     }
 }
 

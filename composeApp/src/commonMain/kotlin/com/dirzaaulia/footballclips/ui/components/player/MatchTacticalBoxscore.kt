@@ -133,7 +133,10 @@ private fun RenderTacticalBoxscoreContent(
                 isSpoilerFree = false,
             )
         }
-        "PITCH RADAR" -> MatchRadarTab(match = match, isLive = isLive, tactics = tactics)
+        "PITCH RADAR" -> {
+            MatchRadarTab(match = match, isLive = isLive, tactics = tactics)
+            ProLabPreviewBanner(matchId = match.id)
+        }
         "STATISTICS" -> TacticalStatisticsTab(match = match, tactics = tactics)
         "LINEUPS" -> TacticalLineupsTab(match = match)
         "REPORT" -> TacticalReportTab(match = match)

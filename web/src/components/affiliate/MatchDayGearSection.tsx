@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Image from 'next/image';
-import { ShoppingBag, Star, ExternalLink } from 'lucide-react';
+import { ShoppingBag, ShieldCheck, ExternalLink } from 'lucide-react';
 import GlassLogoBadge from '@/components/common/GlassLogoBadge';
 import { useUserRegion } from '@/hooks/useUserRegion';
 import { useMerchandisePreference } from '@/hooks/useMerchandisePreference';
@@ -134,12 +134,11 @@ function TeamMerchandiseCard({
             {teamName} Official Jersey &amp; Fan Gear
           </h4>
           <div className="flex items-center gap-1.5 text-[11px] font-tech text-white/50">
-            <div className="flex items-center text-amber-400">
-              <Star className="w-3 h-3 fill-current" />
-              <span className="font-bold ml-1 text-white">4.8</span>
-            </div>
-            <span>•</span>
-            <span className="text-[#38BDF8] font-semibold">Official Gear</span>
+            <span className="inline-flex items-center gap-1 text-[#DFFF00] font-semibold">
+              <ShieldCheck className="w-3 h-3" /> Affiliate Disclosure
+            </span>
+            <span>|</span>
+            <span className="text-[#38BDF8] font-semibold">Licensed Kit Partner</span>
           </div>
         </div>
       </div>

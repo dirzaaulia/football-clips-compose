@@ -5,19 +5,17 @@ import {
   Shield,
   ChevronRight,
   ShoppingBag,
-  Sparkles,
   Download,
   CheckCircle2,
   EyeOff,
   Eye,
 } from 'lucide-react';
 import { useMyClubs } from '@/hooks/useMyClubs';
-import { useProStatus } from '@/hooks/useProStatus';
 import { useSpoilerFree } from '@/hooks/useSpoilerFree';
 import { useMerchandisePreference } from '@/hooks/useMerchandisePreference';
 import SettingsAccountCard from './SettingsAccountCard';
 import SettingsNotificationCard from './SettingsNotificationCard';
-import { trackPaywallView, trackCheckUpdates } from '@/lib/analytics';
+import { trackCheckUpdates } from '@/lib/analytics';
 
 interface SettingsHubCardsProps {
   onOpenMyClubs: () => void;
@@ -61,24 +59,18 @@ function SpoilerFreePreferenceCard() {
   );
 }
 
-function MerchandisePreferenceCard({ onOpenPaywall }: { onOpenPaywall?: () => void }) {
-  const isPro = useProStatus();
+function MerchandisePreferenceCard() {
   const { rawPreference: merchandiseEnabled, setMerchandiseEnabled } =
     useMerchandisePreference();
 
   const handleToggle = () => {
-    if (!isPro) {
-      trackPaywallView('merchandise_setting');
-      onOpenPaywall?.();
-      return;
-    }
     setMerchandiseEnabled(!merchandiseEnabled);
   };
 
   return (
     <div
-      onClick={!isPro ? handleToggle : undefined}
-      className="p-4 sm:p-5 rounded-2xl bg-[#1A1C22] border border-white/10 hover:border-white/20 shadow-md flex items-center justify-between gap-4 transition-all"
+      onClick={handleToggle}
+      className="p-4 sm:p-5 rounded-2xl bg-[#1A1C22] border border-white/10 hover:border-[#DFFF00]/40 shadow-md flex items-center justify-between gap-4 transition-all cursor-pointer"
     >
       <div className="flex items-center gap-3.5 min-w-0">
         <div className="w-10 h-10 rounded-xl bg-[#DFFF00]/10 border border-[#DFFF00]/30 flex items-center justify-center shrink-0">
@@ -86,38 +78,25 @@ function MerchandisePreferenceCard({ onOpenPaywall }: { onOpenPaywall?: () => vo
         </div>
         <div className="min-w-0">
           <div className="text-sm font-bold text-white font-tech">
-            Merchandise Recommendations
+            Partner Links &amp; Fan Gear
           </div>
           <p className="text-xs text-white/50 truncate font-tech">
-            Show official team gear links on Amazon
+            {merchandiseEnabled ? 'Showing optional broadcaster & jersey links' : 'Partner links hidden'}
           </p>
         </div>
       </div>
       <div className="shrink-0">
-        {isPro ? (
-          <button
-            type="button"
-            onClick={handleToggle}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
-              merchandiseEnabled ? 'bg-[#DFFF00]' : 'bg-white/10'
+        <span
+          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+            merchandiseEnabled ? 'bg-[#DFFF00]' : 'bg-white/10'
+          }`}
+        >
+          <span
+            className={`inline-block h-4 w-4 transform rounded-full bg-[#0A0A0C] transition-transform ${
+              merchandiseEnabled ? 'translate-x-6' : 'translate-x-1'
             }`}
-          >
-            <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-[#0A0A0C] transition-transform ${
-                merchandiseEnabled ? 'translate-x-6' : 'translate-x-1'
-              }`}
-            />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={handleToggle}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#DFFF00]/15 border border-[#DFFF00]/30 hover:bg-[#DFFF00]/25 text-[#DFFF00] text-xs font-tech font-bold transition-all cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Unlock</span>
-          </button>
-        )}
+          />
+        </span>
       </div>
     </div>
   );
@@ -228,7 +207,7 @@ export default function SettingsHubCards({
         </div>
       </div>
 
-      <MerchandisePreferenceCard onOpenPaywall={onOpenPaywall} />
+      <MerchandisePreferenceCard />
       <SettingsNotificationCard />
     </div>
   );

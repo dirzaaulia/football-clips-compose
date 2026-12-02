@@ -6,6 +6,7 @@ import type { StandingRecord } from '@/lib/database';
 import type { CrashReportPayload, EntitlementGatewayResponse } from '@/lib/api-gateway';
 import type { MatchWaterfall } from '@/app/telemetry/types';
 import type { MatchTacticsResponse } from '@/lib/tactics-client';
+import type { MatchPollSummaryDto } from '@/lib/poll-client';
 
 function readJson<T>(dir: 'contracts' | 'fixtures', name: string): T {
   const base = path.resolve(__dirname, '..', '..', '..', 'openspec', 'specs', 'contracts');
@@ -64,5 +65,13 @@ describe('OpenSpec Frozen Contract Fixtures', () => {
     expect(tactics.data_tier).toBe('TIER_1_SPATIAL');
     expect(tactics.shot_map.length).toBeGreaterThan(0);
     expect(tactics.pass_network.home.available).toBe(true);
+
+    const pollSchema = readJson<{ required: string[] }>('contracts', 'match-poll.schema.json');
+    const poll = readJson<MatchPollSummaryDto>('fixtures', 'match-poll.json');
+    for (const key of pollSchema.required) {
+      expect((poll as unknown as Record<string, unknown>)[key], `match-poll missing ${key}`).toBeDefined();
+    }
+    expect(poll.total_votes).toBe(1000);
+    expect(poll.motm_candidates[0].player_name).toBe('Bukayo Saka');
   });
 });
