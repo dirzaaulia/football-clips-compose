@@ -1,27 +1,22 @@
 # ARIA Multi-Agent Enterprise Standard ($0 Cost-Tier)
 
-Boot guide for `D:\Projects\ARIA` bots on **FootballClips** (`Go + Next.js + KMP`).
+Boot guide for `D:\Projects\ARIA` on **FootballClips** (`Go + Next.js + KMP`). Playbook: `blueprint/aria/ENTERPRISE_PLAYBOOK.md`. Cutover: `docs/PRODUCTION_CUTOVER_RUNBOOK.md`.
 
 ## 1. Non-Negotiable Invariants ($0 Tier)
-- **$0 Infra**: Oracle VM (PostgreSQL 16 + PostgREST + Caddy + Prometheus + Alertmanager) and GitHub Free only; zero paid SaaS/APM.
-- **Code Budgets**: Max `250` lines/file (`300` hard ceiling), `150` lines/ViewModel, `100` lines/Go `cmd/*/main.go`, `40` lines/function. Zero wildcard imports, raw emojis, circular spinners, hardcoded secrets/IPs, or untyped `map[string]any` domain bags.
-- **Security**: Archive seasons `< 2026` immutable. Clients read via `web_anon`; writes/polls/crashes/verify hit `core-go` Gateway.
+- **$0 Infra**: Oracle VM (PG16 + PgBouncer + PostgREST + Caddy + Prometheus/Alertmanager) & GitHub Free only; zero paid SaaS.
+- **Budgets**: Max `250`L/file (`300` ceiling), `150`L/VM, `100`L/Go `main.go`, `40`L/func (`ENG008`). Zero wildcards, emojis, spinners, PEM/AKIA, `.ifBlank` TEST ads (`ENG010`), or unpinned actions (`ENG009`).
+- **Security**: Seasons `< 2026` immutable. Clients read via `web_anon`; mutations/polls/crashes/affiliate hit `fc-daemon`.
 
-## 2. Canonical Manifests
-- Policy: `policy.yaml` | Full Rules: `AGENTS.md` (mirrored to `CLAUDE.md`, `.cursorrules`, `.github/copilot-instructions.md`)
-- Blueprint: `.agents/blueprint.json` | Constitution: `blueprint/core/constitution.yaml`
-- Contracts: `openspec/specs/contracts/*.schema.json` + `fixtures/*.json`
+## 2. Canonical Manifests & Roles
+- Policy: `policy.yaml` (`.eng-gate-func-baseline.json`) | Rules: `AGENTS.md` (mirrors: `CLAUDE.md`, `.cursorrules`, `.github/copilot-instructions.md`)
+- Blueprint: `.agents/blueprint.json` | Constitution: `blueprint/core/constitution.yaml` | Contracts: `openspec/`
+- **5 Roles**: `Spec Architect` -> `Implementer` -> `Security Auditor` -> `QA Gatekeeper` -> `Release Maintainer`.
 
-## 3. ARIA 5-Role Topology
-1. **Spec Architect**: Owns `openspec/` specs & JSON Schemas before coding.
-2. **Implementer**: Ships layered code under `.agents/hooks.json` limits.
-3. **Security Auditor**: Verifies RLS, UMP consent, billing & 3-stack parity.
-4. **QA Gatekeeper**: Runs L0-L4 gates before any commit or handoff.
-5. **Release Maintainer**: Syncs agent rules via `eng-gate sync-agents`.
-
-## 4. Verification & Office Bootstrap (L0-L4)
-- **L0/L1**: `cd core-go && go run ./cmd/eng-gate check --root .. && go run ./cmd/eng-gate verify-openspec --root ..`
-- **L2 Go**: `cd core-go && go vet ./... && go test -race -count=1 ./...`
-- **L3/L4 Web**: `cd web && npm run lint -- --max-warnings=0 && npx tsc --noEmit --incremental false && npm run test && npm run build && npm run budget`
-- **L3 Android**: `./gradlew :composeApp:testAndroidHostTest :androidApp:testDebugUnitTest checkLineBudget`
-- **Office Repo Init**: `powershell -ExecutionPolicy Bypass -File blueprint/starter-pack/init-blueprint.ps1 -TargetDir "<repo>" -ProjectName "<name>"`
+## 3. L0–L4 Verification & Office Bootstrap
+- **L0 Policy**: `cd core-go && go run ./cmd/eng-gate check --root .. && go run ./cmd/eng-gate sync-agents --check --root ..`
+- **L0 Baseline**: `cd core-go && go run ./cmd/eng-gate update-baseline --root ..` (ratchet only)
+- **L1 OpenSpec**: `cd core-go && go run ./cmd/eng-gate verify-openspec --root ..`
+- **L2 Go**: `cd core-go && go vet ./... && go test -race -count=1 ./... && go build ./...`
+- **L3/L4 Web**: `cd web && npx eslint . --max-warnings=0 && npx tsc --noEmit --incremental false && npm test -- --run && npm run build && npm run budget`
+- **L3/L4 Android**: `./gradlew :composeApp:compileAndroidMain :androidApp:compileReleaseKotlin :composeApp:testAndroidHostTest :androidApp:testDebugUnitTest :composeApp:verifyRoborazziAndroidHostTest :composeApp:koverVerify checkLineBudget --offline`
+- **Office Init**: `blueprint/starter-pack/init-blueprint.ps1` / `init-blueprint.sh`

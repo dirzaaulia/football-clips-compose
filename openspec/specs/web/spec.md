@@ -17,3 +17,9 @@ Defines Next.js 16 static export (`web/out/`), PostgREST data contracts, Obsidia
 - Zero raw Unicode emojis in UI; vector icons (`lucide-react`) only.
 - Zero circular spinners (`animate-spin` loading borders); 1:1 structural shimmer skeletons (`.shimmer-effect`) only.
 - Shorts feed MUST query `published_at DESC, hype_score DESC`.
+
+### Requirement: pSEO, Consent Mode v2, Obsidian Tactical Pitch & Bundle Budgets (Phase 5)
+- **pSEO & Edge Metadata**: Programmatic SEO routes emit structured JSON-LD; `cloudflare/seo-meta-worker` streams OpenGraph tags and `11`-char validated YouTube `hqdefault.jpg` thumbnails at edge (`cacheTtl: 180`), failing open on timeout (`3500ms`).
+- **Consent Mode v2**: Default consent states MUST start `denied` prior to explicit user grant.
+- **FotMob/Sofascore Canvas Parity**: Web Match Center MUST render Obsidian dark turf 2D pitch, dashed Zone 14 danger corridor, Gaussian heatmap, and dual-team momentum charts with zero heavy charting bloat (`echarts` forbidden in static output).
+- **Performance Budgets**: `npm run budget` (`web/scripts/check-bundle-budget.mjs`) MUST enforce initial JS `<= 900KB`, max initial chunk `<= 260KB`, total JS `<= 3100KB`, CSS `<= 240KB`, and homepage HTML `<= 200KB`.

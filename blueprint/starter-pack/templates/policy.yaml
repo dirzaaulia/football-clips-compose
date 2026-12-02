@@ -7,6 +7,8 @@ budgets:
   hard_ceiling_lines: 300
   viewmodel_max_lines: 150
   go_cmd_main_max_lines: 100
+  max_function_lines: 40
+  func_baseline: ".eng-gate-func-baseline.json"
 
 scan_roots:
   - "src"

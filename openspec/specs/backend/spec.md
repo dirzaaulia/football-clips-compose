@@ -23,3 +23,12 @@ Every Short persisted to `football_shorts` MUST pass all verification gates in `
 ### Requirement: Historical Archive Immutability & Lean DB
 - Records with `season < 2026` MUST remain immutable (protected by PostgreSQL trigger `protect_archive_matches`).
 - Tactical boxscores, formations, statistics, and editorial stories MUST be streamed on-demand from ESPN API and never persisted to PostgreSQL `matches`.
+
+### Requirement: Production Gateway, Pooling & Affiliate Fallback (Phase 5)
+- Database connections SHOULD route through PgBouncer transaction/session pooling on Oracle VM.
+- The `fc-daemon` HTTP gateway MUST expose `/livez` (process liveness), `/readyz` (PostgreSQL connectivity readiness), `/metrics` (Prometheus exposition on `:8094`), and `GET /v1/affiliate/offer` conforming strictly to `openspec/specs/contracts/affiliate-offer.schema.json`.
+- Zero-trust admin surfaces (`control.fc.dirzaaulia.com`, `db.fc.dirzaaulia.com`, `files.fc.dirzaaulia.com`) MUST bind strictly to internal tunnel port `:8080`, never public `:80`/`:443`.
+
+### Requirement: Verified Daily Disaster Recovery & Atomic Rollback
+- Daily `03:00 UTC` systemd timer (`oracle/systemd/fc-backup.timer`) MUST execute `oracle/backup_postgres.sh` (gzipped DB + globals dumps with `.sha256` manifests, optional `age` encryption, and offsite replication via R2 / Backblaze B2 in `oracle/sync_backblaze.sh`) followed immediately by `oracle/verify_backup_restore.sh` restoring into an ephemeral `postgres:16.8-alpine` container and verifying `matches >= 1` and `pg_policies >= 1`.
+- Daemon deployments (`.github/workflows/oracle-deploy.yml`) MUST verify artifact SHA-256 checksums, apply `goose` migrations, atomically flip `/opt/fc/current`, and automatically roll back to the previous target if `/readyz` fails within 15s.

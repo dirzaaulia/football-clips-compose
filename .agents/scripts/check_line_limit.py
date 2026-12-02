@@ -8,7 +8,15 @@ EXCLUDED_SEGMENTS = ("node_modules/", ".next/", "build/", ".gradle/", ".kotlin/"
 WATCHED_EXTENSIONS = (".kt", ".ts", ".tsx", ".go")
 EMOJI_RE = re.compile(r"[\U0001F1E0-\U0001FAFF\u2600-\u27BF]")
 WILDCARD_RE = re.compile(r"^\s*import\s+(?:\*\s+as\s+|.*\.\*$)", re.M)
-FORBIDDEN_LITERALS = ("eiomktvavndorazreyba", "adsterra", "168.110.196.30", "run.app", "supabase")
+FORBIDDEN_LITERALS = (
+    "eiomktvavndorazreyba",
+    "adsterra",
+    "168.110.196.30",
+    "run.app",
+    "supabase",
+    "-----begin private key-----",
+    "-----begin rsa private key-----",
+)
 
 
 def resolve_candidate_content(payload: dict) -> tuple[str, str]:
@@ -98,6 +106,18 @@ def main() -> None:
             return
 
     if not is_test_path(norm):
+        if "adconfiguration.test_" in lowered and "ifblank" in lowered:
+            print(json.dumps({
+                "decision": "deny",
+                "reason": f"BLOCKED BY ENG-GATE HOOK: Release test ad-unit fallback in {os.path.basename(target)} is forbidden.",
+            }))
+            return
+        if re.search(r"AKIA[0-9A-Z]{16}", content):
+            print(json.dumps({
+                "decision": "deny",
+                "reason": f"BLOCKED BY ENG-GATE HOOK: Possible cloud access key literal in {os.path.basename(target)}.",
+            }))
+            return
         if EMOJI_RE.search(content):
             print(json.dumps({
                 "decision": "deny",

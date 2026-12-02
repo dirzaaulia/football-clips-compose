@@ -27,41 +27,56 @@ func buildHeatmapPoints(plays []RawPlayItem) []HeatmapPoint {
 	return out
 }
 
-func buildZoneControl(plays []RawPlayItem) ZoneControl {
-	type zStat struct{ home, away int }
-	grid := make([][]zStat, 6)
+type zoneCellCounts struct{ home, away int }
+
+type zoneGridTotals struct {
+	grid   [][]zoneCellCounts
+	ftHome int
+	ftAway int
+	z14H   int
+	z14A   int
+	total  int
+}
+
+func accumulateZoneGrid(plays []RawPlayItem) zoneGridTotals {
+	grid := make([][]zoneCellCounts, 6)
 	for c := 0; c < 6; c++ {
-		grid[c] = make([]zStat, 3)
+		grid[c] = make([]zoneCellCounts, 3)
 	}
-	var ftHome, ftAway, z14Home, z14Away, total int
+	res := zoneGridTotals{grid: grid}
 	for _, p := range plays {
 		if !p.HasCoords {
 			continue
 		}
-		col := clampInt(int(p.X/16.6667), 0, 5)
-		row := clampInt(int(p.Y/33.3334), 0, 2)
-		total++
-		if p.Side == "away" {
-			grid[col][row].away++
-			if p.X <= 33.4 {
-				ftAway++
-			}
-			if col == 1 && row == 1 {
-				z14Away++
-			}
-		} else {
-			grid[col][row].home++
-			if p.X >= 66.6 {
-				ftHome++
-			}
-			if col == 4 && row == 1 {
-				z14Home++
-			}
+		recordZonePlay(&res, p)
+	}
+	return res
+}
+
+func recordZonePlay(res *zoneGridTotals, p RawPlayItem) {
+	col := clampInt(int(p.X/16.6667), 0, 5)
+	row := clampInt(int(p.Y/33.3334), 0, 2)
+	res.total++
+	if p.Side == "away" {
+		res.grid[col][row].away++
+		if p.X <= 33.4 {
+			res.ftAway++
 		}
+		if col == 1 && row == 1 {
+			res.z14A++
+		}
+		return
 	}
-	if total < 10 {
-		return ZoneControl{Available: false, Cells: []ZoneCell{}}
+	res.grid[col][row].home++
+	if p.X >= 66.6 {
+		res.ftHome++
 	}
+	if col == 4 && row == 1 {
+		res.z14H++
+	}
+}
+
+func buildZoneCells(grid [][]zoneCellCounts) []ZoneCell {
 	cells := make([]ZoneCell, 0, 18)
 	for c := 0; c < 6; c++ {
 		for r := 0; r < 3; r++ {
@@ -78,11 +93,20 @@ func buildZoneControl(plays []RawPlayItem) ZoneControl {
 			cells = append(cells, ZoneCell{Col: c, Row: r, Label: lbl, HomeShare: share, EventsCount: tot, IsZone14: isZ14})
 		}
 	}
-	z14HomePct, z14AwayPct := pctPair(z14Home, z14Away)
-	ftHomePct, _ := pctPair(ftHome, ftAway)
+	return cells
+}
+
+func buildZoneControl(plays []RawPlayItem) ZoneControl {
+	acc := accumulateZoneGrid(plays)
+	if acc.total < 10 {
+		return ZoneControl{Available: false, Cells: []ZoneCell{}}
+	}
+	z14HomePct, z14AwayPct := pctPair(acc.z14H, acc.z14A)
+	ftHomePct, _ := pctPair(acc.ftHome, acc.ftAway)
 	return ZoneControl{
 		Available: true, Zone14HomePct: z14HomePct, Zone14AwayPct: z14AwayPct,
-		FieldTiltHomePct: ftHomePct, FinalThirdEntriesHome: ftHome, FinalThirdEntriesAway: ftAway, Cells: cells,
+		FieldTiltHomePct: ftHomePct, FinalThirdEntriesHome: acc.ftHome, FinalThirdEntriesAway: acc.ftAway,
+		Cells: buildZoneCells(acc.grid),
 	}
 }
 

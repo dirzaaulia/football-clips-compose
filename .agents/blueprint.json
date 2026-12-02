@@ -10,6 +10,7 @@
     "openspec_project": "openspec/project.yaml",
     "openspec_config": "openspec/config.yaml",
     "aria_standard": "blueprint/aria/ARIA_ENGINEERING_STANDARD.md",
+    "aria_playbook": "blueprint/aria/ENTERPRISE_PLAYBOOK.md",
     "aria_skill": "blueprint/aria/SKILL.md"
   },
   "policy_engine": {
@@ -17,6 +18,7 @@
     "commands": {
       "check_text": "cd core-go && go run ./cmd/eng-gate check --root ..",
       "check_sarif": "cd core-go && go run ./cmd/eng-gate check --format sarif --root ..",
+      "update_baseline": "cd core-go && go run ./cmd/eng-gate update-baseline --root ..",
       "sync_agents": "cd core-go && go run ./cmd/eng-gate sync-agents --root ..",
       "verify_openspec": "cd core-go && go run ./cmd/eng-gate verify-openspec --root .."
     }
@@ -37,7 +39,7 @@
     "L1_openspec": "cd core-go && go run ./cmd/eng-gate verify-openspec --root ..",
     "L2_backend": "cd core-go && go vet ./... && go test -race -count=1 ./... && go build ./...",
     "L3_web": "cd web && npm run lint -- --max-warnings=0 && npx tsc --noEmit --incremental false && npm run test",
-    "L3_android": "./gradlew :composeApp:testAndroidHostTest :androidApp:testDebugUnitTest :composeApp:koverXmlReport checkLineBudget",
+    "L3_android": "./gradlew :composeApp:testAndroidHostTest :androidApp:testDebugUnitTest :composeApp:verifyRoborazziAndroidHostTest :composeApp:koverVerify checkLineBudget --offline",
     "L4_web_budget": "cd web && npm run build && npm run budget"
   }
 }

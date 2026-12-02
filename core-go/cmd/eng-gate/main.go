@@ -21,6 +21,8 @@ func main() {
 		runSyncAgents(os.Args[2:])
 	case "verify-openspec":
 		runVerifyOpenSpec(os.Args[2:])
+	case "update-baseline":
+		runUpdateBaseline(os.Args[2:])
 	default:
 		fmt.Fprintf(os.Stderr, "unknown subcommand %q\n", cmd)
 		os.Exit(2)

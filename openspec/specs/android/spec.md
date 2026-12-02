@@ -18,3 +18,9 @@ Defines Kotlin Multiplatform (KMP) architecture, MVI state contracts, dynamic ba
 - Shorts feed MUST query `order=published_at.desc,hype_score.desc` and play inline via `YouTubePlayerView` without `NOT_EMBEDDABLE` errors.
 - `HomeLiveMatchSection` MUST auto-advance horizontally on `LazyRow` every 4s when multiple live matches are active, pausing whenever `listState.isScrollInProgress` is true.
 - Zero raw Unicode emojis and zero `CircularProgressIndicator` in production UI; vector icons and 1:1 shimmer skeletons only.
+
+### Requirement: Play Policy, Privacy Consent, Smart Ad Fallback & Tactical Parity (Phase 5)
+- **Privacy & Consent**: `ConsentController` + `MainActivity` + `InfoScreen` MUST expose UMP consent revocation (`Privacy Settings`) and synchronize Firebase Analytics / Crashlytics consent signals with zero unconsented PII collection (`DeviceTelemetrySync`).
+- **Billing & Ads Hygiene**: Paywall MUST display dynamic subscription recurrence, billing disclosures, and clickable `/terms` & `/privacy` URLs, and immediately update ad-removal state upon entitlement activation. Release builds MUST contain zero test ad ID fallbacks (`.ifBlank` + `AdConfiguration.TEST_*` forbidden by `ENG010`); `ADMOB_REWARDED_ID` stays optional for Rewarded Pro Lab unlock.
+- **Smart AdBlocker Fallback**: When Private DNS / adblock blocks AdMob (`AdBlockerDetector`), UI MUST render first-party `FirstPartyFallbackAdCard` / `BannerFallbackAdView` fed by `AffiliateOfferRepository` (`affiliate-offer.schema.json`).
+- **Widget, Tactics & Verification Gates**: Glance Live Scores Widget (`LiveScoresGlanceWidget`) refreshes via FCM/WorkManager; Match Center renders 2D Obsidian Turf + Zone 14 + Momentum canvas parity with `rememberSaveable` tab state and `48.dp` targets; Kover enforces `minBound(30)` coverage and Roborazzi guards UI visual snapshots.

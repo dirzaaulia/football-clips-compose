@@ -19,6 +19,7 @@ jobs:
   verify-web:
     name: Verify Web Build & Budget
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: web
@@ -44,6 +45,7 @@ jobs:
     name: Publish Firebase Hosting
     needs: [verify-web]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: production
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

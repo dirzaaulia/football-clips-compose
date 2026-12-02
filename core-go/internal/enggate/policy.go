@@ -17,6 +17,8 @@ type Policy struct {
 	HardCeilingLines   int
 	ViewModelMaxLines  int
 	GoCmdMainMaxLines  int
+	MaxFunctionLines   int
+	FuncBaseline       string
 	ScanRoots          []string
 	Extensions         []string
 	IgnorePaths        []string
@@ -38,6 +40,8 @@ func DefaultPolicy() Policy {
 		HardCeilingLines:  300,
 		ViewModelMaxLines: 150,
 		GoCmdMainMaxLines: 100,
+		MaxFunctionLines:  40,
+		FuncBaseline:      ".eng-gate-func-baseline.json",
 		Extensions:        []string{".kt", ".go", ".ts", ".tsx"},
 		IgnorePaths:       []string{"build/", ".next/", "out/", "node_modules/", ".gradle/", ".kotlin/", "generated/", "bin/"},
 		ForbiddenSpinners: []string{"Circular" + "ProgressIndicator", "animate-" + "spin"},
@@ -63,6 +67,8 @@ func LoadPolicy(rootDir, policyPath string) (Policy, error) {
 		HardCeilingLines:  300,
 		ViewModelMaxLines: 150,
 		GoCmdMainMaxLines: 100,
+		MaxFunctionLines:  40,
+		FuncBaseline:      ".eng-gate-func-baseline.json",
 		AgentsSource:      "AGENTS.md",
 	}
 	section := ""
@@ -137,6 +143,10 @@ func applyTopScalar(p *Policy, k, v string) {
 func applyNestedScalar(p *Policy, section, k, v string) {
 	switch section {
 	case "budgets":
+		if k == "func_baseline" && v != "" {
+			p.FuncBaseline = v
+			return
+		}
 		n, err := strconv.Atoi(v)
 		if err != nil {
 			return
@@ -150,6 +160,8 @@ func applyNestedScalar(p *Policy, section, k, v string) {
 			p.ViewModelMaxLines = n
 		case "go_cmd_main_max_lines":
 			p.GoCmdMainMaxLines = n
+		case "max_function_lines":
+			p.MaxFunctionLines = n
 		}
 	case "agents_sync":
 		if k == "source" && v != "" {

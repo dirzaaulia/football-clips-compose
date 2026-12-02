@@ -16,3 +16,9 @@ Every match highlight discovery execution MUST emit and persist a structured wat
 - All telemetry logs, event labels, and UI diagnostics MUST be strictly English.
 - Telemetry Hub (`CoverageMetricsDeck`, `LiveScoresPipelineView`, `GroupedWaterfallsView`) MUST compute competition coverage, highlight hit-rate, and live sync cadence from PostgREST without dumping raw unbounded table rows.
 - Loading states MUST use 1:1 structural shimmer skeletons (`TelemetrySkeleton.tsx`), never circular spinners.
+
+### Requirement: Self-Hosted Prometheus, Alertmanager & Synthetic Probes ($0 SLO)
+- Self-hosted Prometheus (`oracle/prometheus.yml`) MUST scrape `fc-daemon` (`host.docker.internal:8094/metrics`), `caddy` (`caddy:2020/metrics`), and `postgres-exporter` (`postgres-exporter:9187`) every `30s`.
+- Alertmanager (`oracle/monitoring/alertmanager.yml` & `alert_rules.yml`) MUST route `FcDaemonDown`, `HighHttp5xxRate`, `PostgresDown`, `HighApiLatencyP95`, and `HighlightPipelineStalled` to `discord-ops` with `send_resolved: true`.
+- `.github/workflows/synthetic-uptime.yml` MUST probe public web, PostgREST `/competitions?limit=1`, Gateway `/livez`, `/readyz`, and `/v1/affiliate/offer?country=US` every 15 minutes.
+- `load-tests/k6-read-smoke.js` MUST enforce `http_req_duration p(95)<400` and `http_req_failed rate<0.01`.

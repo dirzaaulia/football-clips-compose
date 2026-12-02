@@ -86,6 +86,9 @@ func formatSARIF(r Report) (string, error) {
 		{ID: "ENG005", ShortDescription: sarifTextMessage{Text: "Forbidden raw Unicode emoji"}},
 		{ID: "ENG006", ShortDescription: sarifTextMessage{Text: "Agent instruction mirror drift"}},
 		{ID: "ENG007", ShortDescription: sarifTextMessage{Text: "OpenSpec specification or contract error"}},
+		{ID: "ENG008", ShortDescription: sarifTextMessage{Text: "Function line budget or ratchet exceeded"}},
+		{ID: "ENG009", ShortDescription: sarifTextMessage{Text: "Workflow third-party action is not pinned to a 40-char commit SHA"}},
+		{ID: "ENG010", ShortDescription: sarifTextMessage{Text: "Hardcoded secret or release test-ID fallback detected"}},
 	}
 	results := make([]sarifResult, 0, len(r.Violations))
 	for _, v := range r.Violations {

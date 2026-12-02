@@ -25,6 +25,8 @@ jobs:
           curl -fsS --max-time 15 -o /dev/null "https://fc.dirzaaulia.com/"
           curl -fsS --max-time 15 -o /dev/null "https://edge.fc.dirzaaulia.com/competitions?limit=1"
           curl -fsS --max-time 15 -o /dev/null "https://api.fc.dirzaaulia.com/livez"
+          curl -fsS --max-time 15 -o /dev/null "https://api.fc.dirzaaulia.com/readyz"
+          curl -fsS --max-time 15 -o /dev/null "https://api.fc.dirzaaulia.com/v1/affiliate/offer?country=US"
       - name: Notify Discord on outage
         if: failure() && secrets.DISCORD_ALERT_WEBHOOK_URL != ''
         env:
