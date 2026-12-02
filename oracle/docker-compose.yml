@@ -184,6 +184,7 @@ services:
     container_name: jarvis-postgres
     restart: unless-stopped
     logging: *default-logging
+    shm_size: 512m
     command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
     environment:
       POSTGRES_DB: footballclips
@@ -222,11 +223,17 @@ services:
       POOL_MODE: transaction
       MAX_CLIENT_CONN: 200
       DEFAULT_POOL_SIZE: 25
+      MAX_PREPARED_STATEMENTS: 200
       AUTH_TYPE: scram-sha-256
       AUTH_USER: postgres
       AUTH_QUERY: SELECT usename, passwd FROM pg_shadow WHERE usename=$1
     expose:
       - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     depends_on:
       postgres:
         condition: service_healthy
@@ -279,7 +286,7 @@ services:
       - "80:80"
       - "443:443"
     expose:
-      - "2019"
+      - "2020"
       - "8080"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
@@ -291,7 +298,7 @@ services:
       postgrest:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "caddy version >/dev/null 2>&1 || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:2020/metrics >/dev/null || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -335,6 +342,10 @@ services:
     logging: *default-logging
     profiles:
       - observability
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.size=1GB"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
@@ -363,11 +374,35 @@ services:
       - "127.0.0.1:9093:9093"
     volumes:
       - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./monitoring/secrets/discord_webhook_url:/etc/alertmanager/discord_webhook_url:ro
     deploy:
       resources:
         limits:
           cpus: "0.15"
           memory: 128M
+    networks:
+      - jarvis_net
+
+  # 16. PostgreSQL Exporter ($0 Database Health & Pool Metrics)
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.16.0
+    container_name: jarvis-postgres-exporter
+    restart: unless-stopped
+    logging: *default-logging
+    profiles:
+      - observability
+    environment:
+      DATA_SOURCE_NAME: ${POSTGRES_EXPORTER_DSN:-postgresql://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}@postgres:5432/footballclips?sslmode=disable}
+    expose:
+      - "9187"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.1"
+          memory: 64M
     networks:
       - jarvis_net
 

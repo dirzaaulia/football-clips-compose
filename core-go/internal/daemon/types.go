@@ -37,31 +37,41 @@ func ParseLogLevel(raw string) slog.Level {
 }
 
 type cycleDeps struct {
-	repo          *postgres.Repository
-	ytClient      *youtube.Client
-	purge         *edge.PurgeClient
-	discord       *discord.Client
-	websubRenewer *websub.Renewer
-	syncUC        *usecases.SyncScoresUseCase
-	hlUC          *usecases.FindHighlightUseCase
-	standings     *usecases.SyncStandingsUseCase
-	shortsUC      *usecases.IngestShortsUseCase
-	editorial     *usecases.GenerateEditorialArticleUseCase
-	tacticsUC     *usecases.GetMatchTacticsUseCase
-	fcmData       *fcm.DataClient
-	logger        *slog.Logger
-	lastSync      atomic.Int64
-	cycleRuns     atomic.Int64
-	cycleErrs     atomic.Int64
+	repo             *postgres.Repository
+	ytClient         *youtube.Client
+	purge            *edge.PurgeClient
+	discord          *discord.Client
+	websubRenewer    *websub.Renewer
+	syncUC           *usecases.SyncScoresUseCase
+	hlUC             *usecases.FindHighlightUseCase
+	standings        *usecases.SyncStandingsUseCase
+	shortsUC         *usecases.IngestShortsUseCase
+	editorial        *usecases.GenerateEditorialArticleUseCase
+	tacticsUC        *usecases.GetMatchTacticsUseCase
+	fcmData          *fcm.DataClient
+	logger           *slog.Logger
+	lastSync         atomic.Int64
+	nextSyncDeadline atomic.Int64
+	lastHlSuccess    atomic.Int64
+	pendingHl        atomic.Int64
+	cycleRuns        atomic.Int64
+	cycleErrs        atomic.Int64
 }
 
 func (d *cycleDeps) metricsSnapshot() httpapi.CycleHealthSnapshot {
 	last := d.lastSync.Load()
+	var ytQuota int
+	if d.ytClient != nil {
+		ytQuota = d.ytClient.GetQuotaUsed()
+	}
 	return httpapi.CycleHealthSnapshot{
-		LastSyncUnix:    last,
-		LastSyncOK:      last > 0,
-		CycleRuns:       d.cycleRuns.Load(),
-		CycleErrors:     d.cycleErrs.Load(),
-		YouTubeQuotaDay: d.ytClient.GetQuotaUsed(),
+		LastSyncUnix:             last,
+		NextSyncDeadlineUnix:     d.nextSyncDeadline.Load(),
+		LastHighlightSuccessUnix: d.lastHlSuccess.Load(),
+		PendingHighlightsCount:   d.pendingHl.Load(),
+		LastSyncOK:               last > 0,
+		CycleRuns:                d.cycleRuns.Load(),
+		CycleErrors:              d.cycleErrs.Load(),
+		YouTubeQuotaDay:          ytQuota,
 	}
 }

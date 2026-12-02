@@ -37,6 +37,8 @@ type Handler struct {
 	requireSecret bool
 	onNotify      OnNotificationFunc
 	queue         chan Notification
+	mu            sync.RWMutex
+	closed        bool
 	wg            sync.WaitGroup
 	once          sync.Once
 }
@@ -70,7 +72,10 @@ func (h *Handler) RequireSecret(required bool) *Handler {
 // Close drains queued WebSub notifications cleanly during shutdown.
 func (h *Handler) Close() {
 	h.once.Do(func() {
+		h.mu.Lock()
+		h.closed = true
 		close(h.queue)
+		h.mu.Unlock()
 		h.wg.Wait()
 	})
 }
@@ -186,11 +191,20 @@ func (h *Handler) enqueueEntries(entries []entryItem) {
 			slog.String("title", notif.Title),
 			slog.String("channel_id", notif.ChannelID),
 		)
-		select {
-		case h.queue <- notif:
-		default:
-			h.logger.Warn("[WEBSUB] Worker queue saturated, dropping notification", slog.String("video_id", notif.VideoID))
-		}
+		h.sendQueued(notif)
+	}
+}
+
+func (h *Handler) sendQueued(notif Notification) {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	if h.closed {
+		return
+	}
+	select {
+	case h.queue <- notif:
+	default:
+		h.logger.Warn("[WEBSUB] Worker queue saturated, dropping notification", slog.String("video_id", notif.VideoID))
 	}
 }
 

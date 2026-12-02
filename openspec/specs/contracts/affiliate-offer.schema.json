@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AffiliateOffer",
+  "type": "object",
+  "required": [
+    "network",
+    "title",
+    "subtitle",
+    "cta",
+    "destination_url",
+    "disclosure",
+    "is_sponsored",
+    "country_code"
+  ],
+  "properties": {
+    "network": { "type": "string", "enum": ["shopee", "tokopedia", "involve_asia", "fanatics", "dazn", "paramount", "amazon", "house_pro"] },
+    "title": { "type": "string" },
+    "subtitle": { "type": "string" },
+    "cta": { "type": "string" },
+    "destination_url": { "type": "string", "format": "uri" },
+    "image_url": { "type": "string" },
+    "disclosure": { "type": "string" },
+    "is_sponsored": { "type": "boolean" },
+    "country_code": { "type": "string", "minLength": 2, "maxLength": 6 }
+  }
+}

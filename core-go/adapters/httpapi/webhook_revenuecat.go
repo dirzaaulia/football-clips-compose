@@ -11,11 +11,14 @@ import (
 
 type revenueCatWebhookPayload struct {
 	Event struct {
-		ID                string `json:"id"`
-		Type              string `json:"type"`
-		AppUserID         string `json:"app_user_id"`
-		OriginalAppUserID string `json:"original_app_user_id"`
-		CancelReason      string `json:"cancel_reason"`
+		ID                string   `json:"id"`
+		Type              string   `json:"type"`
+		AppUserID         string   `json:"app_user_id"`
+		OriginalAppUserID string   `json:"original_app_user_id"`
+		CancelReason      string   `json:"cancel_reason"`
+		EventTimestampMs  int64    `json:"event_timestamp_ms"`
+		TransferredFrom   []string `json:"transferred_from"`
+		TransferredTo     []string `json:"transferred_to"`
 	} `json:"event"`
 }
 
@@ -24,11 +27,12 @@ func (s *Server) handleRevenueCatWebhook(w http.ResponseWriter, r *http.Request)
 		writeError(w, r, http.StatusServiceUnavailable, "WEBHOOK_UNCONFIGURED", "webhook secret not configured")
 		return
 	}
-	if !constantTimeBearerMatch(r.Header.Get("Authorization"), s.cfg.RevenueCatSecret) {
+	if !constantTimeWebhookSecretMatch(r.Header.Get("Authorization"), s.cfg.RevenueCatSecret) {
 		writeError(w, r, http.StatusUnauthorized, "UNAUTHORIZED", "invalid authorization header")
 		return
 	}
-	body, err := io.ReadAll(io.LimitReader(r.Body, 256<<10))
+	r.Body = http.MaxBytesReader(w, r.Body, 256<<10)
+	body, err := io.ReadAll(r.Body)
 	if err != nil {
 		writeError(w, r, http.StatusBadRequest, "INVALID_BODY", "failed to read request body")
 		return
@@ -47,6 +51,9 @@ func (s *Server) processRevenueCatEvent(w http.ResponseWriter, r *http.Request, 
 	if userID == "" {
 		userID = strings.TrimSpace(ev.OriginalAppUserID)
 	}
+	if ev.Type == "TRANSFER" && len(ev.TransferredTo) > 0 && strings.TrimSpace(ev.TransferredTo[0]) != "" {
+		userID = strings.TrimSpace(ev.TransferredTo[0])
+	}
 	if ev.ID == "" || ev.Type == "" || userID == "" {
 		writeError(w, r, http.StatusBadRequest, "MISSING_FIELDS", "event.id, event.type, and user_id are required")
 		return
@@ -58,7 +65,7 @@ func (s *Server) processRevenueCatEvent(w http.ResponseWriter, r *http.Request, 
 
 	isPremium, shouldUpdate := mapRevenueCatEntitlement(ev.Type, ev.CancelReason)
 	alreadyProcessed, err := s.cfg.Repo.ProcessRevenueCatEventTx(
-		r.Context(), ev.ID, ev.Type, userID, isPremium, shouldUpdate,
+		r.Context(), ev.ID, ev.Type, userID, ev.EventTimestampMs, isPremium, shouldUpdate,
 	)
 	if err != nil {
 		s.logger.Error("[RC_WEBHOOK_TX_ERR]", slog.String("user_id", userID), slog.String("err", err.Error()))
@@ -74,9 +81,9 @@ func (s *Server) processRevenueCatEvent(w http.ResponseWriter, r *http.Request, 
 
 func mapRevenueCatEntitlement(eventType, cancelReason string) (isPremium bool, shouldUpdate bool) {
 	switch strings.ToUpper(strings.TrimSpace(eventType)) {
-	case "INITIAL_PURCHASE", "RENEWAL", "UNCANCELLATION", "NON_RENEWING_PURCHASE", "PRODUCT_CHANGE":
+	case "INITIAL_PURCHASE", "RENEWAL", "UNCANCELLATION", "NON_RENEWING_PURCHASE", "PRODUCT_CHANGE", "TEMPORARY_ENTITLEMENT_GRANT", "TRANSFER":
 		return true, true
-	case "EXPIRATION", "REFUND":
+	case "EXPIRATION", "REFUND", "SUBSCRIPTION_PAUSED":
 		return false, true
 	case "CANCELLATION":
 		if strings.EqualFold(strings.TrimSpace(cancelReason), "CUSTOMER_SUPPORT") {
@@ -88,6 +95,18 @@ func mapRevenueCatEntitlement(eventType, cancelReason string) (isPremium bool, s
 	default:
 		return false, false
 	}
+}
+
+func constantTimeWebhookSecretMatch(authHeader, expectedSecret string) bool {
+	trimmed := strings.TrimSpace(authHeader)
+	tok := trimmed
+	if after, ok := strings.CutPrefix(trimmed, "Bearer "); ok {
+		tok = strings.TrimSpace(after)
+	}
+	if len(tok) == 0 || len(tok) != len(expectedSecret) {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(tok), []byte(expectedSecret)) == 1
 }
 
 func constantTimeBearerMatch(authHeader, expectedSecret string) bool {

@@ -4,11 +4,18 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 	"github.com/dirzaaulia/footballclips/core-go/ports"
+	"golang.org/x/sync/singleflight"
 )
+
+type cachedTacticsEntry struct {
+	tactics   *domain.MatchTactics
+	expiresAt time.Time
+}
 
 // GetMatchTacticsUseCase computes unified optical-free tactical analytics for any match.
 type GetMatchTacticsUseCase struct {
@@ -16,6 +23,9 @@ type GetMatchTacticsUseCase struct {
 	provider ports.TacticsProvider
 	briefGen ports.TacticalBriefGenerator
 	logger   *slog.Logger
+	sf       singleflight.Group
+	cacheMu  sync.RWMutex
+	cache    map[int64]cachedTacticsEntry
 }
 
 // NewGetMatchTacticsUseCase constructs the match tactical synthesis interactor.
@@ -33,10 +43,11 @@ func NewGetMatchTacticsUseCase(
 		provider: provider,
 		briefGen: briefGen,
 		logger:   logger,
+		cache:    make(map[int64]cachedTacticsEntry),
 	}
 }
 
-// Execute computes full MatchTactics for matchID with optional competition code/slug hints.
+// Execute computes full MatchTactics (including AI brief) with singleflight and TTL cache.
 func (uc *GetMatchTacticsUseCase) Execute(
 	ctx context.Context,
 	matchID int64,
@@ -46,6 +57,30 @@ func (uc *GetMatchTacticsUseCase) Execute(
 	if matchID <= 0 || uc.provider == nil {
 		return nil, fmt.Errorf("invalid match tactical request")
 	}
+	if hit := uc.getCached(matchID); hit != nil {
+		return hit, nil
+	}
+	val, err, _ := uc.sf.Do(fmt.Sprintf("%d:%s", matchID, compCodeHint), func() (any, error) {
+		if hit := uc.getCached(matchID); hit != nil {
+			return hit, nil
+		}
+		return uc.computeAndCache(ctx, matchID, compCodeHint, compSlugHint)
+	})
+	if err != nil {
+		return nil, err
+	}
+	out, ok := val.(*domain.MatchTactics)
+	if !ok {
+		return nil, fmt.Errorf("unexpected tactics result type")
+	}
+	return out, nil
+}
+
+func (uc *GetMatchTacticsUseCase) computeAndCache(
+	ctx context.Context,
+	matchID int64,
+	compCodeHint, compSlugHint string,
+) (*domain.MatchTactics, error) {
 	var matchMeta *domain.Match
 	compCode := compCodeHint
 	isLive := false
@@ -74,5 +109,43 @@ func (uc *GetMatchTacticsUseCase) Execute(
 			uc.logger.Debug("[TACTICS] Grounded deterministic fallback active", slog.Int64("match_id", matchID), slog.String("err", err.Error()))
 		}
 	}
+	uc.putCached(matchID, &tactics, ttlForTacticsStatus(tactics.Status, isLive))
 	return &tactics, nil
+}
+
+func (uc *GetMatchTacticsUseCase) getCached(matchID int64) *domain.MatchTactics {
+	uc.cacheMu.RLock()
+	defer uc.cacheMu.RUnlock()
+	ent, ok := uc.cache[matchID]
+	if !ok || time.Now().UTC().After(ent.expiresAt) {
+		return nil
+	}
+	return ent.tactics
+}
+
+func (uc *GetMatchTacticsUseCase) putCached(matchID int64, tactics *domain.MatchTactics, ttl time.Duration) {
+	uc.cacheMu.Lock()
+	defer uc.cacheMu.Unlock()
+	if len(uc.cache) >= 256 {
+		now := time.Now().UTC()
+		for k, v := range uc.cache {
+			if now.After(v.expiresAt) || len(uc.cache) >= 256 {
+				delete(uc.cache, k)
+				if len(uc.cache) < 200 {
+					break
+				}
+			}
+		}
+	}
+	uc.cache[matchID] = cachedTacticsEntry{tactics: tactics, expiresAt: time.Now().UTC().Add(ttl)}
+}
+
+func ttlForTacticsStatus(status string, isLive bool) time.Duration {
+	if isLive || status == "IN_PLAY" || status == "LIVE" || status == "PAUSED" {
+		return 30 * time.Second
+	}
+	if status == "SCHEDULED" || status == "TIMED" {
+		return 5 * time.Minute
+	}
+	return 24 * time.Hour
 }

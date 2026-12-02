@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -15,15 +14,19 @@ import (
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
 
+const sessionTokenIssuer = "footballclips-gateway"
+const sessionTokenAudience = "footballclips-clients"
+
 // GoogleClaims holds cryptographically verified claims from a Google ID token.
 type GoogleClaims struct {
-	Sub     string `json:"sub"`
-	Email   string `json:"email"`
-	Name    string `json:"name"`
-	Picture string `json:"picture"`
-	Aud     string `json:"aud"`
-	Iss     string `json:"iss"`
-	Exp     int64  `json:"exp"`
+	Sub           string `json:"sub"`
+	Email         string `json:"email"`
+	EmailVerified bool   `json:"email_verified"`
+	Name          string `json:"name"`
+	Picture       string `json:"picture"`
+	Aud           string `json:"aud"`
+	Iss           string `json:"iss"`
+	Exp           int64  `json:"exp"`
 }
 
 // GoogleTokenVerifier verifies a raw Google OIDC ID token.
@@ -64,24 +67,30 @@ func validateGoogleClaims(claims GoogleClaims, clientID string) error {
 	if clientID != "" && claims.Aud != clientID {
 		return errors.New("token audience mismatch")
 	}
+	if claims.Email != "" && !claims.EmailVerified {
+		return errors.New("email is not verified")
+	}
 	return nil
 }
 
 func (s *Server) handleGoogleAuth(w http.ResponseWriter, r *http.Request) {
-	if s.googleVerifier == nil || strings.TrimSpace(s.cfg.SessionJWTSecret) == "" || s.cfg.Repo == nil {
+	if s.googleVerifier == nil || len(strings.TrimSpace(s.cfg.SessionJWTSecret)) < 16 || s.cfg.Repo == nil {
 		writeError(w, r, http.StatusServiceUnavailable, "AUTH_UNCONFIGURED", "google auth not configured")
 		return
 	}
 	var body struct {
 		IDToken string `json:"id_token"`
 	}
-	if err := json.NewDecoder(io.LimitReader(r.Body, 32<<10)).Decode(&body); err != nil || body.IDToken == "" {
+	if ok := decodeLimitedJSON(w, r, 32<<10, &body); !ok {
+		return
+	}
+	if body.IDToken == "" {
 		writeError(w, r, http.StatusBadRequest, "INVALID_REQUEST", "id_token is required")
 		return
 	}
 	claims, err := s.googleVerifier.VerifyIDToken(r.Context(), body.IDToken)
 	if err != nil {
-		writeError(w, r, http.StatusUnauthorized, "INVALID_ID_TOKEN", err.Error())
+		writeError(w, r, http.StatusUnauthorized, "INVALID_ID_TOKEN", "google id token verification failed")
 		return
 	}
 	profile, err := s.cfg.Repo.UpsertGoogleProfile(r.Context(), domain.ProfileRecord{
@@ -111,7 +120,7 @@ func (s *Server) handleGetEntitlement(w http.ResponseWriter, r *http.Request) {
 	}
 	userID, email, err := verifySessionJWT(s.cfg.SessionJWTSecret, tok)
 	if err != nil {
-		writeError(w, r, http.StatusUnauthorized, "INVALID_SESSION", err.Error())
+		writeError(w, r, http.StatusUnauthorized, "INVALID_SESSION", "invalid or expired session")
 		return
 	}
 	prof, err := s.cfg.Repo.GetProfileByID(r.Context(), userID)
@@ -130,8 +139,10 @@ func signSessionJWT(secret, userID, email string, ttl time.Duration) (string, er
 	payloadBytes, err := json.Marshal(struct {
 		Sub   string `json:"sub"`
 		Email string `json:"email,omitempty"`
+		Iss   string `json:"iss"`
+		Aud   string `json:"aud"`
 		Exp   int64  `json:"exp"`
-	}{Sub: userID, Email: email, Exp: time.Now().Add(ttl).Unix()})
+	}{Sub: userID, Email: email, Iss: sessionTokenIssuer, Aud: sessionTokenAudience, Exp: time.Now().Add(ttl).Unix()})
 	if err != nil {
 		return "", err
 	}
@@ -146,6 +157,12 @@ func verifySessionJWT(secret, token string) (string, string, error) {
 	if len(parts) != 3 {
 		return "", "", errors.New("malformed token")
 	}
+	var hdr struct {
+		Alg string `json:"alg"`
+	}
+	if err := decodeJWTPart(parts[0], &hdr); err != nil || hdr.Alg != "HS256" {
+		return "", "", errors.New("unsupported jwt algorithm")
+	}
 	sig, err := base64.RawURLEncoding.DecodeString(parts[2])
 	if err != nil {
 		return "", "", errors.New("invalid signature encoding")
@@ -158,10 +175,15 @@ func verifySessionJWT(secret, token string) (string, string, error) {
 	var claims struct {
 		Sub   string `json:"sub"`
 		Email string `json:"email"`
+		Iss   string `json:"iss"`
+		Aud   string `json:"aud"`
 		Exp   int64  `json:"exp"`
 	}
 	if err := decodeJWTPart(parts[1], &claims); err != nil || claims.Sub == "" || time.Now().Unix() >= claims.Exp {
 		return "", "", errors.New("expired or invalid session")
+	}
+	if (claims.Iss != "" && claims.Iss != sessionTokenIssuer) || (claims.Aud != "" && claims.Aud != sessionTokenAudience) {
+		return "", "", errors.New("invalid session claims")
 	}
 	return claims.Sub, claims.Email, nil
 }

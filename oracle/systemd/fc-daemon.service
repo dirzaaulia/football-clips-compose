@@ -4,7 +4,7 @@ After=network-online.target docker.service
 Wants=network-online.target
 
 [Service]
-Type=simple
+Type=notify
 User=ubuntu
 Group=ubuntu
 WorkingDirectory=/opt/fc
@@ -12,7 +12,7 @@ EnvironmentFile=/opt/fc/.env
 ExecStart=/opt/fc/current/fc-daemon
 Restart=on-failure
 RestartSec=5s
-TimeoutStopSec=20s
+TimeoutStopSec=35s
 WatchdogSec=60s
 MemoryMax=1G
 CPUQuota=150%

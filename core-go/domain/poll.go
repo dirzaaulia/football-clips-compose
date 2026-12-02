@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
 	"math"
@@ -46,11 +47,21 @@ type MotmVoteInput struct {
 
 // HashVoterFingerprint produces a non-reversible anonymized SHA-256 voter hash.
 func HashVoterFingerprint(clientIP, deviceID string) string {
+	return HashPepperedVoterFingerprint("", clientIP, deviceID)
+}
+
+// HashPepperedVoterFingerprint produces a server-peppered HMAC-SHA256 voter hash.
+func HashPepperedVoterFingerprint(pepper, clientIP, deviceID string) string {
 	cleanID := strings.TrimSpace(deviceID)
 	cleanIP := strings.TrimSpace(clientIP)
 	raw := cleanID + "|" + cleanIP
-	sum := sha256.Sum256([]byte(raw))
-	return hex.EncodeToString(sum[:])
+	if strings.TrimSpace(pepper) == "" {
+		sum := sha256.Sum256([]byte(raw))
+		return hex.EncodeToString(sum[:])
+	}
+	mac := hmac.New(sha256.New, []byte(pepper))
+	mac.Write([]byte(raw))
+	return hex.EncodeToString(mac.Sum(nil))
 }
 
 // ComputePollPercentages computes rounded percentage splits for poll totals.

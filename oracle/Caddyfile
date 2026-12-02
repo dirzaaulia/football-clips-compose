@@ -1,9 +1,13 @@
 {
-    metrics
-    admin :2019
+    admin localhost:2019
     servers {
+        client_ip_headers CF-Connecting-IP X-Forwarded-For
         trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
     }
+}
+
+:2020 {
+    metrics /metrics
 }
 
 (security_headers) {
@@ -32,10 +36,17 @@
         header Access-Control-Max-Age "86400"
         respond "" 204
     }
+    @non_allowed_preflight {
+        method OPTIONS
+        not header Origin https://fc.dirzaaulia.com https://dirzaaulia.com https://control.fc.dirzaaulia.com https://footballclips.web.app https://footballclips-telemetry.web.app
+    }
+    handle @non_allowed_preflight {
+        respond "CORS origin denied" 403
+    }
     header @allowed_origin Access-Control-Allow-Origin "{http.request.header.Origin}"
     header @allowed_origin Access-Control-Allow-Credentials "true"
     header @allowed_origin Access-Control-Expose-Headers "Content-Range, X-Cache-Status"
-    header @allowed_origin Vary "Origin"
+    header Vary "Origin"
 }
 
 # Private Zero-Trust Admin surfaces: bind strictly to internal tunnel port :8080
@@ -85,14 +96,14 @@ api.fc.dirzaaulia.com, edge.fc.dirzaaulia.com {
     @go_tactics path /v1/matches/*/tactics
     handle @go_tactics {
         reverse_proxy host.docker.internal:8094 {
-            header_up X-Real-IP {http.request.header.CF-Connecting-IP}
+            header_up X-Real-IP {client_ip}
         }
     }
 
     @go_gateway path /v1/* /websub /api/discord/interactions /livez /readyz /health
     handle @go_gateway {
         reverse_proxy host.docker.internal:8094 {
-            header_up X-Real-IP {http.request.header.CF-Connecting-IP}
+            header_up X-Real-IP {client_ip}
         }
     }
 

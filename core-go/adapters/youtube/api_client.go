@@ -24,6 +24,7 @@ type Client struct {
 	dailyLimit       int
 	targetQuota      int
 	ignoreAgeGuard   bool
+	requireWhitelist bool
 	officialMu       sync.RWMutex
 	officialChannels map[string]int
 }
@@ -71,12 +72,20 @@ func (c *Client) SetOfficialChannels(whitelist map[string]int) {
 	c.officialChannels = copied
 }
 
+// RequireOfficialWhitelist enforces fail-closed behavior when official channels are not loaded.
+func (c *Client) RequireOfficialWhitelist(required bool) *Client {
+	c.officialMu.Lock()
+	defer c.officialMu.Unlock()
+	c.requireWhitelist = required
+	return c
+}
+
 // IsOfficialChannel checks whether a YouTube channel ID is in the active official whitelist.
 func (c *Client) IsOfficialChannel(channelID string) (int, bool) {
 	c.officialMu.RLock()
 	defer c.officialMu.RUnlock()
 	if len(c.officialChannels) == 0 {
-		return 0, true
+		return 0, !c.requireWhitelist
 	}
 	tier, ok := c.officialChannels[channelID]
 	return tier, ok

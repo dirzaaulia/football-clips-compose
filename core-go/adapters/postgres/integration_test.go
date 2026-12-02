@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -14,13 +15,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func TestPostgresMigrationsSecurityLockdownAndArchiveImmutability(t *testing.T) {
+func TestPostgresMigrationsSecurityLockdownAndTransactions(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("TEST_DATABASE_URL not set; skipping PostgreSQL L2 integration test")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
 
 	pool, err := pgxpool.New(ctx, dsn)
@@ -29,21 +30,43 @@ func TestPostgresMigrationsSecurityLockdownAndArchiveImmutability(t *testing.T) 
 	}
 	defer pool.Close()
 
-	// Execute Goose Up sections from 00001 and 00002 migrations idempotently
-	for _, mig := range []string{"00001_baseline_schema.sql", "00002_security_lockdown_and_rls.sql"} {
-		path := filepath.Join("..", "..", "..", "oracle", "migrations", mig)
-		raw, readErr := os.ReadFile(path)
-		if readErr != nil {
-			t.Fatalf("read migration %s: %v", path, readErr)
-		}
-		upSQL := extractGooseUpSQL(string(raw))
-		if _, execErr := pool.Exec(ctx, upSQL); execErr != nil {
-			t.Fatalf("exec migration %s: %v", mig, execErr)
+	applyAllTopLevelMigrations(ctx, t, pool)
+	verifyArchiveImmutability(ctx, t, pool)
+	verifyWebAnonLeastPrivilege(ctx, t, pool)
+	verifyRepositoryTransactions(ctx, t, &Repository{pool: pool})
+}
+
+func applyAllTopLevelMigrations(ctx context.Context, t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	migDir := filepath.Join("..", "..", "..", "oracle", "migrations")
+	entries, err := os.ReadDir(migDir)
+	if err != nil {
+		t.Fatalf("read migrations dir: %v", err)
+	}
+	var names []string
+	for _, ent := range entries {
+		if !ent.IsDir() && strings.HasSuffix(ent.Name(), ".sql") {
+			names = append(names, ent.Name())
 		}
 	}
+	sort.Strings(names)
+	if len(names) < 4 {
+		t.Fatalf("expected >=4 numbered migrations, found %v", names)
+	}
+	for _, name := range names {
+		raw, readErr := os.ReadFile(filepath.Join(migDir, name))
+		if readErr != nil {
+			t.Fatalf("read migration %s: %v", name, readErr)
+		}
+		if _, execErr := pool.Exec(ctx, extractGooseUpSQL(string(raw))); execErr != nil {
+			t.Fatalf("exec migration %s: %v", name, execErr)
+		}
+	}
+}
 
-	// Verify archive immutability trigger rejects deleting season < 2026 rows
-	_, err = pool.Exec(ctx, `
+func verifyArchiveImmutability(ctx context.Context, t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	_, err := pool.Exec(ctx, `
 		INSERT INTO public.matches (id, competition_id, competition_name, utc_date, status, home_team_name, away_team_name, season)
 		VALUES (1001, 'PL', 'Premier League', '2025-05-01T15:00:00Z', 'FINISHED', 'Arsenal', 'Chelsea', 2025)
 		ON CONFLICT (id) DO NOTHING
@@ -52,16 +75,20 @@ func TestPostgresMigrationsSecurityLockdownAndArchiveImmutability(t *testing.T) 
 		t.Fatalf("insert archive fixture: %v", err)
 	}
 	_, _ = pool.Exec(ctx, `DELETE FROM public.matches WHERE id = 1001`)
+	_, _ = pool.Exec(ctx, `UPDATE public.matches SET home_score = 9 WHERE id = 1001`)
 
 	var count int
-	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM public.matches WHERE id = 1001`).Scan(&count); err != nil {
+	var score *int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*), MAX(home_score) FROM public.matches WHERE id = 1001`).Scan(&count, &score); err != nil {
 		t.Fatalf("verify archive row: %v", err)
 	}
-	if count != 1 {
-		t.Fatalf("expected protect_archive_matches trigger to retain archive row, got count=%d", count)
+	if count != 1 || score != nil {
+		t.Fatalf("expected archive row immutable, count=%d score=%v", count, score)
 	}
+}
 
-	// Verify web_anon least-privilege enforcement
+func verifyWebAnonLeastPrivilege(ctx context.Context, t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		t.Fatalf("begin tx: %v", err)
@@ -71,10 +98,36 @@ func TestPostgresMigrationsSecurityLockdownAndArchiveImmutability(t *testing.T) 
 		t.Fatalf("assume web_anon role: %v", err)
 	}
 	if _, err := tx.Exec(ctx, `SELECT id FROM public.matches LIMIT 1`); err != nil {
-		t.Fatalf("web_anon must be allowed SELECT on public.matches: %v", err)
+		t.Fatalf("web_anon must read matches: %v", err)
 	}
 	if _, err := tx.Exec(ctx, `SELECT id FROM public.profiles LIMIT 1`); err == nil {
-		t.Fatal("web_anon must NOT be able to read public.profiles PII")
+		t.Fatal("web_anon must NOT read public.profiles PII")
+	}
+}
+
+func verifyRepositoryTransactions(ctx context.Context, t *testing.T, repo *Repository) {
+	t.Helper()
+	_, err := repo.pool.Exec(ctx, `
+		INSERT INTO public.matches (id, competition_id, competition_name, utc_date, status, home_team_name, away_team_name, season)
+		VALUES (202601, 'PL', 'Premier League', '2026-12-01T15:00:00Z', 'FINISHED', 'Arsenal', 'Chelsea', 2026)
+		ON CONFLICT (id) DO NOTHING
+	`)
+	if err != nil {
+		t.Fatalf("insert 2026 match: %v", err)
+	}
+	if dup, err := repo.ProcessRevenueCatEventTx(ctx, "ev_new", "RENEWAL", "usr_1", 2000, true, true); err != nil || dup {
+		t.Fatalf("expected initial rc tx ok, dup=%v err=%v", dup, err)
+	}
+	if dup, err := repo.ProcessRevenueCatEventTx(ctx, "ev_old", "EXPIRATION", "usr_1", 1000, false, true); err != nil || dup {
+		t.Fatalf("expected stale rc tx recorded without error, dup=%v err=%v", dup, err)
+	}
+	prof, err := repo.GetProfileByID(ctx, "usr_1")
+	if err != nil || prof == nil || !prof.IsPremium {
+		t.Fatalf("stale out-of-order EXPIRATION must NOT revoke newer RENEWAL: %+v err=%v", prof, err)
+	}
+	summary, err := repo.CastMatchPollVote(ctx, 202601, "hash_1", "home")
+	if err != nil || summary.HomeVotes < 1 {
+		t.Fatalf("CastMatchPollVote failed: %+v err=%v", summary, err)
 	}
 }
 

@@ -24,6 +24,7 @@ type GatewayRepository interface {
 	ProcessRevenueCatEventTx(
 		ctx context.Context,
 		eventID, eventType, appUserID string,
+		eventTSMs int64,
 		isPremium, shouldUpdate bool,
 	) (alreadyProcessed bool, err error)
 	UpsertGoogleProfile(ctx context.Context, profile domain.ProfileRecord) (*domain.ProfileRecord, error)

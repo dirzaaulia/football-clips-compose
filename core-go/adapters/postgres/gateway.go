@@ -52,10 +52,11 @@ func (r *Repository) ClaimWebhookEvent(ctx context.Context, eventID, eventType, 
 	return false, nil
 }
 
-// ProcessRevenueCatEventTx atomically claims the webhook event and updates profile premium state.
+// ProcessRevenueCatEventTx atomically claims the webhook event and applies monotonic premium updates.
 func (r *Repository) ProcessRevenueCatEventTx(
 	ctx context.Context,
 	eventID, eventType, appUserID string,
+	eventTSMs int64,
 	isPremium, shouldUpdate bool,
 ) (bool, error) {
 	tx, err := r.pool.BeginTx(ctx, pgx.TxOptions{})
@@ -78,12 +79,18 @@ func (r *Repository) ProcessRevenueCatEventTx(
 	}
 	if shouldUpdate {
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO public.profiles (id, is_premium, created_at, updated_at)
-			VALUES ($1, $2, NOW(), NOW())
+			INSERT INTO public.profiles (id, is_premium, premium_updated_event_ts_ms, created_at, updated_at)
+			VALUES ($1, $2, $3, NOW(), NOW())
 			ON CONFLICT (id) DO UPDATE SET
-				is_premium = EXCLUDED.is_premium,
+				is_premium = CASE
+					WHEN EXCLUDED.premium_updated_event_ts_ms = 0
+					  OR EXCLUDED.premium_updated_event_ts_ms >= public.profiles.premium_updated_event_ts_ms
+					THEN EXCLUDED.is_premium
+					ELSE public.profiles.is_premium
+				END,
+				premium_updated_event_ts_ms = GREATEST(public.profiles.premium_updated_event_ts_ms, EXCLUDED.premium_updated_event_ts_ms),
 				updated_at = NOW()`,
-			appUserID, isPremium,
+			appUserID, isPremium, eventTSMs,
 		); err != nil {
 			return false, fmt.Errorf("upsert profile in tx: %w", err)
 		}

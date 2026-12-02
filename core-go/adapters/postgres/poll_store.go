@@ -126,6 +126,15 @@ func (r *Repository) CastMatchMotmVote(ctx context.Context, matchID int64, voter
 	}
 	alreadyVoted := tag.RowsAffected() == 0
 	if !alreadyVoted {
+		var candCount int
+		_ = tx.QueryRow(ctx, `SELECT COUNT(*) FROM public.match_motm_votes WHERE match_id = $1`, matchID).Scan(&candCount)
+		if candCount >= 40 {
+			var exists bool
+			_ = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM public.match_motm_votes WHERE match_id = $1 AND player_id = $2)`, matchID, playerID).Scan(&exists)
+			if !exists {
+				return domain.MatchPollSummary{}, fmt.Errorf("motm candidate cap reached")
+			}
+		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO public.match_motm_votes (match_id, player_id, player_name, votes, updated_at)
 			VALUES ($1, $2, $3, 1, NOW())

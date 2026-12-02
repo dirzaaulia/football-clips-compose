@@ -49,6 +49,7 @@ func (s *stubGatewayRepo) UpsertProfilePremium(_ context.Context, userID string,
 func (s *stubGatewayRepo) ProcessRevenueCatEventTx(
 	_ context.Context,
 	eventID, _, appUserID string,
+	eventTSMs int64,
 	isPremium, shouldUpdate bool,
 ) (bool, error) {
 	if s.claimedIDs == nil {
@@ -59,6 +60,7 @@ func (s *stubGatewayRepo) ProcessRevenueCatEventTx(
 	}
 	s.claimedIDs[eventID] = true
 	if shouldUpdate {
+		_ = eventTSMs
 		s.profile = &domain.ProfileRecord{ID: appUserID, IsPremium: isPremium}
 	}
 	return false, nil

@@ -2,10 +2,13 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/dirzaaulia/footballclips/core-go/adapters/espn"
 )
 
 func (s *Server) handleGetMatchTactics(w http.ResponseWriter, r *http.Request) {
@@ -23,12 +26,16 @@ func (s *Server) handleGetMatchTactics(w http.ResponseWriter, r *http.Request) {
 	compCode := strings.TrimSpace(r.URL.Query().Get("code"))
 	compSlug := strings.TrimSpace(r.URL.Query().Get("slug"))
 
-	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 
 	tactics, err := s.cfg.TacticsUC.Execute(ctx, matchID, compCode, compSlug)
 	if err != nil {
-		writeError(w, r, http.StatusBadGateway, "TACTICS_UPSTREAM_FAILED", err.Error())
+		if errors.Is(err, espn.ErrNotFound) {
+			writeError(w, r, http.StatusNotFound, "TACTICS_NOT_FOUND", "match telemetry unavailable")
+			return
+		}
+		writeError(w, r, http.StatusBadGateway, "TACTICS_UPSTREAM_FAILED", "failed to load tactical telemetry")
 		return
 	}
 

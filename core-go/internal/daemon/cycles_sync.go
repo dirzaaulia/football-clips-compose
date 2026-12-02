@@ -40,7 +40,9 @@ func runSyncCycle(ctx context.Context, d *cycleDeps, fallbackComps []string) tim
 		slog.Int("live", report.LiveMatches),
 		slog.Int64("duration_ms", report.DurationMs),
 	)
-	return computeNextSyncInterval(cycleCtx, d, now, report.LiveMatches)
+	nextWait := computeNextSyncInterval(cycleCtx, d, now, report.LiveMatches)
+	d.nextSyncDeadline.Store(now.Add(nextWait).Unix())
+	return nextWait
 }
 
 func runUpcomingFixturesCycle(ctx context.Context, d *cycleDeps, fallbackComps []string) {

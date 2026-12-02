@@ -3,7 +3,9 @@ package espn
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -14,7 +16,13 @@ import (
 	"github.com/dirzaaulia/footballclips/core-go/ports"
 )
 
-const defaultCoreBaseURL = "https://sports.core.api.espn.com/v2/sports/soccer/leagues"
+const (
+	defaultCoreBaseURL = "https://sports.core.api.espn.com/v2/sports/soccer/leagues"
+	maxESPNBodyBytes   = 4 << 20
+)
+
+// ErrNotFound signals that upstream ESPN returned 404/410 for the requested resource.
+var ErrNotFound = errors.New("upstream resource not found")
 
 type cachedTacticsEntry struct {
 	data      *domain.RawTacticsInput
@@ -58,38 +66,30 @@ func (c *tacticsSwrCache) put(id int64, data *domain.RawTacticsInput, ttl time.D
 	c.entries[id] = cachedTacticsEntry{data: data, expiresAt: now.Add(ttl)}
 }
 
-var (
-	clientTacticsMu    sync.Mutex
-	clientTacticsCache = map[*Client]*tacticsSwrCache{}
-	clientCoreURLs     = map[*Client]string{}
-)
-
 var _ ports.TacticsProvider = (*Client)(nil)
 
 func (c *Client) getTacticsCache() *tacticsSwrCache {
-	clientTacticsMu.Lock()
-	defer clientTacticsMu.Unlock()
-	cache, ok := clientTacticsCache[c]
-	if !ok {
-		cache = newTacticsSwrCache()
-		clientTacticsCache[c] = cache
+	c.tacticsMu.Lock()
+	defer c.tacticsMu.Unlock()
+	if c.tacticsCache == nil {
+		c.tacticsCache = newTacticsSwrCache()
 	}
-	return cache
+	return c.tacticsCache
 }
 
 // SetTacticsURLs overrides site and core ESPN API base URLs (used in tests).
 func (c *Client) SetTacticsURLs(siteBaseURL, coreBaseURL string) {
+	c.tacticsMu.Lock()
+	defer c.tacticsMu.Unlock()
 	c.baseURL = strings.TrimRight(siteBaseURL, "/")
-	clientTacticsMu.Lock()
-	clientCoreURLs[c] = strings.TrimRight(coreBaseURL, "/")
-	clientTacticsMu.Unlock()
+	c.coreBaseURL = strings.TrimRight(coreBaseURL, "/")
 }
 
 func (c *Client) getCoreBaseURL() string {
-	clientTacticsMu.Lock()
-	defer clientTacticsMu.Unlock()
-	if u := clientCoreURLs[c]; u != "" {
-		return u
+	c.tacticsMu.RLock()
+	defer c.tacticsMu.RUnlock()
+	if c.coreBaseURL != "" {
+		return c.coreBaseURL
 	}
 	return defaultCoreBaseURL
 }
@@ -118,19 +118,28 @@ func (c *Client) FetchRawTactics(
 	}
 	corePlays := c.fetchCorePlaysPages(ctx, slug, matchID)
 	raw := parseSummaryAndPlays(matchID, compCode, meta, summary, corePlays)
-	ttl := 24 * time.Hour
-	if isLive {
-		ttl = 30 * time.Second
-	} else if raw.Status == "SCHEDULED" || raw.Status == "TIMED" {
-		ttl = 5 * time.Minute
-	}
-	cache.put(matchID, raw, ttl, now)
+	cache.put(matchID, raw, tacticsTTL(raw.Status, isLive), now)
 	return raw, nil
 }
 
+func tacticsTTL(status string, isLive bool) time.Duration {
+	if isLive {
+		return 30 * time.Second
+	}
+	if status == "SCHEDULED" || status == "TIMED" {
+		return 5 * time.Minute
+	}
+	return 24 * time.Hour
+}
+
 func (c *Client) resolveSlug(compCode, compSlug string) string {
-	if s := strings.TrimSpace(compSlug); s != "" {
-		return s
+	candidate := strings.TrimSpace(compSlug)
+	if candidate != "" && !strings.ContainsAny(candidate, "/?#\\") {
+		for _, comp := range c.competitions {
+			if comp.Slug == candidate {
+				return candidate
+			}
+		}
 	}
 	if comp, ok := c.competitions[strings.ToUpper(strings.TrimSpace(compCode))]; ok {
 		return comp.Slug
@@ -139,7 +148,7 @@ func (c *Client) resolveSlug(compCode, compSlug string) string {
 }
 
 func (c *Client) fetchSummaryDoc(ctx context.Context, slug string, matchID int64) (*rawEspnSummaryDoc, error) {
-	reqCtx, cancel := context.WithTimeout(ctx, 12*time.Second)
+	reqCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
 	url := fmt.Sprintf("%s/%s/summary?event=%d", strings.TrimRight(c.baseURL, "/"), slug, matchID)
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, url, nil)
@@ -152,18 +161,21 @@ func (c *Client) fetchSummaryDoc(ctx context.Context, slug string, matchID int64
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone {
+		return nil, fmt.Errorf("summary http %d: %w", resp.StatusCode, ErrNotFound)
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("summary http %d", resp.StatusCode)
 	}
 	var doc rawEspnSummaryDoc
-	if err := json.NewDecoder(resp.Body).Decode(&doc); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxESPNBodyBytes)).Decode(&doc); err != nil {
 		return nil, err
 	}
 	return &doc, nil
 }
 
 func (c *Client) fetchCorePlaysPages(ctx context.Context, slug string, matchID int64) []rawCorePlayItem {
-	reqCtx, cancel := context.WithTimeout(ctx, 12*time.Second)
+	reqCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
 	base := c.getCoreBaseURL()
 	var all []rawCorePlayItem
@@ -196,7 +208,7 @@ func (c *Client) doCorePlaysReq(ctx context.Context, url string) (*rawCorePlaysP
 		return nil, nil
 	}
 	var doc rawCorePlaysPage
-	if err := json.NewDecoder(resp.Body).Decode(&doc); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxESPNBodyBytes)).Decode(&doc); err != nil {
 		return nil, err
 	}
 	_ = strconv.Itoa(doc.PageIndex)

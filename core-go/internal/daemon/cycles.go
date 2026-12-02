@@ -39,8 +39,11 @@ func runHighlightCycle(ctx context.Context, d *cycleDeps) {
 		return
 	}
 	if len(pending) == 0 {
+		d.pendingHl.Store(0)
+		d.lastHlSuccess.Store(time.Now().UTC().Unix())
 		return
 	}
+	d.pendingHl.Store(int64(len(pending)))
 	sorted := domain.SortMatchesByPriority(pending, time.Now().UTC())
 	processed, linked := 0, 0
 	for _, m := range sorted {
@@ -59,8 +62,11 @@ func runHighlightCycle(ctx context.Context, d *cycleDeps) {
 			}
 		}
 	}
-	if linked > 0 && d.purge != nil {
-		d.purge.PurgeMatchesCache(cycleCtx)
+	if linked > 0 {
+		d.lastHlSuccess.Store(time.Now().UTC().Unix())
+		if d.purge != nil {
+			d.purge.PurgeMatchesCache(cycleCtx)
+		}
 	}
 	persistTelemetrySnapshot(cycleCtx, d, "HIGHLIGHT", linked, 0)
 }

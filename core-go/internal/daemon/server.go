@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/dirzaaulia/footballclips/core-go/adapters/affiliate"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/discord"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/fcm"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/httpapi"
@@ -33,6 +34,7 @@ func initFCMClients(repo *postgres.Repository, logger *slog.Logger) (*fcm.Client
 
 func startGatewayServer(
 	ctx context.Context,
+	cancelRoot context.CancelFunc,
 	version string,
 	isShadow bool,
 	deps *cycleDeps,
@@ -54,9 +56,12 @@ func startGatewayServer(
 		AdminToken:         os.Getenv("ADMIN_API_TOKEN"),
 		CFAccessTeamDomain: os.Getenv("CF_ACCESS_TEAM_DOMAIN"),
 		CFAccessAudience:   os.Getenv("CF_ACCESS_AUDIENCE"),
+		PollPepper:         os.Getenv("POLL_HASH_PEPPER"),
 		Repo:               deps.repo,
 		TaxonomyRepo:       deps.repo,
 		PollRepo:           deps.repo,
+		AffiliateRepo:      deps.repo,
+		AffiliateLinker:    affiliate.NewInvolveAsiaFromEnv(),
 		TacticsUC:          deps.tacticsUC,
 		Purger:             deps.purge,
 		WebSubHandler:      websubH,
@@ -66,18 +71,22 @@ func startGatewayServer(
 		Logger:             logger,
 	})
 	port := firstNonEmpty(os.Getenv("PORT"), "8094")
+	bindAddr := firstNonEmpty(os.Getenv("BIND_ADDR"), "127.0.0.1:"+port)
 	srv := &http.Server{
-		Addr:              ":" + port,
+		Addr:              bindAddr,
 		Handler:           gw.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
-		WriteTimeout:      15 * time.Second,
+		WriteTimeout:      20 * time.Second,
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    1 << 20,
 	}
 	go func() {
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			logger.Warn("HTTP status server error", slog.String("err", err.Error()))
+			logger.Error("HTTP gateway server stopped unexpectedly", slog.String("err", err.Error()))
+			if cancelRoot != nil {
+				cancelRoot()
+			}
 		}
 	}()
 	_ = ctx

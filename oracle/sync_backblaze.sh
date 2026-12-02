@@ -49,7 +49,11 @@ if [ -n "${DB_B2_ID}" ] && [ -n "${DB_B2_KEY}" ] && [ -n "${DB_B2_BUCKET}" ] && 
     export RCLONE_CONFIG_B2DB_TYPE="b2"
     export RCLONE_CONFIG_B2DB_ACCOUNT="${DB_B2_ID}"
     export RCLONE_CONFIG_B2DB_KEY="${DB_B2_KEY}"
+    DUMP_INCLUDE="footballclips_*.sql.gz*"
+    if [ -n "${BACKUP_AGE_RECIPIENT:-}" ]; then
+        DUMP_INCLUDE="footballclips_*.age*"
+    fi
     rclone copy "${BACKUP_DIR}" "b2db:${DB_B2_BUCKET}/postgres-dumps" \
-        --include "footballclips_*.sql.gz*" \
+        --include "${DUMP_INCLUDE}" \
         --log-file="${LOG_DIR}/b2_sync_postgres_dumps.log" --log-level INFO
 fi

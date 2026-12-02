@@ -41,11 +41,17 @@ func (s *Server) verifyCloudflareAccessJWT(r *http.Request, rawJWT string) bool 
 		Aud []string `json:"aud"`
 		Iss string   `json:"iss"`
 		Exp int64    `json:"exp"`
+		Nbf int64    `json:"nbf"`
 	}
 	if err := s.cfVerifier.verifyRS256JWT(r.Context(), rawJWT, &claims); err != nil {
 		return false
 	}
-	if time.Now().Unix() >= claims.Exp {
+	now := time.Now().Unix()
+	if now >= claims.Exp || (claims.Nbf > 0 && now < claims.Nbf) {
+		return false
+	}
+	expectedIss := "https://" + normalizedCFAccessDomain(s.cfg.CFAccessTeamDomain)
+	if strings.TrimRight(claims.Iss, "/") != expectedIss {
 		return false
 	}
 	return slices.Contains(claims.Aud, s.cfg.CFAccessAudience)

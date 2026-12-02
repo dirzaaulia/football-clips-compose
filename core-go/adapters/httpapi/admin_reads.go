@@ -1,9 +1,11 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 )
 
 func (s *Server) handleAdminReadTable(w http.ResponseWriter, r *http.Request) {
@@ -30,10 +32,15 @@ func (s *Server) handleAdminRenewWebSub(w http.ResponseWriter, r *http.Request) 
 		writeJSON(w, http.StatusAccepted, map[string]any{"queued": true, "renewed": 0})
 		return
 	}
-	count, err := s.cfg.RenewWebSub(r.Context())
-	if err != nil {
-		writeError(w, r, http.StatusBadGateway, "WEBSUB_RENEW_FAILED", err.Error())
-		return
-	}
-	writeJSON(w, http.StatusAccepted, map[string]any{"queued": true, "renewed": count})
+	renewFn := s.cfg.RenewWebSub
+	go func() {
+		bgCtx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+		defer cancel()
+		if cnt, err := renewFn(bgCtx); err != nil {
+			s.logger.Warn("[ADMIN_WEBSUB_RENEW_ERR]", "err", err.Error())
+		} else {
+			s.logger.Info("[ADMIN_WEBSUB_RENEW_OK]", "renewed", cnt)
+		}
+	}()
+	writeJSON(w, http.StatusAccepted, map[string]any{"queued": true})
 }

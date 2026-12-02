@@ -12,10 +12,11 @@ fi
 BACKUP_DIR="${BACKUP_DIR:-/home/ubuntu/jarvis/storage/backups}"
 TIMESTAMP="$(date -u +%Y%m%d_%H%M%S)"
 TMP_FILE="${BACKUP_DIR}/.footballclips_${TIMESTAMP}.sql.gz.tmp"
+TMP_GLOBALS="${BACKUP_DIR}/.footballclips_globals_${TIMESTAMP}.sql.gz.tmp"
 BACKUP_FILE="${BACKUP_DIR}/footballclips_${TIMESTAMP}.sql.gz"
 GLOBALS_FILE="${BACKUP_DIR}/footballclips_globals_${TIMESTAMP}.sql.gz"
-CHECKSUM_FILE="${BACKUP_FILE}.sha256"
 LATEST_LINK="${BACKUP_DIR}/footballclips_latest.sql.gz"
+LATEST_GLOBALS_LINK="${BACKUP_DIR}/footballclips_globals_latest.sql.gz"
 
 notify_discord() {
     local status_msg="$1"
@@ -26,51 +27,62 @@ notify_discord() {
     fi
 }
 
-trap 'rm -f "${TMP_FILE}"; notify_discord "FAILED at line ${LINENO}"' ERR
+upload_target_and_sha() {
+    local file_path="$1"
+    local sha_file="${file_path}.sha256"
+    (cd "$(dirname "${file_path}")" && sha256sum "$(basename "${file_path}")") > "${sha_file}"
+    if [ -f "/home/ubuntu/jarvis/.r2_env" ]; then
+        set -a
+        # shellcheck disable=SC1091
+        source "/home/ubuntu/jarvis/.r2_env"
+        set +a
+        if command -v aws >/dev/null 2>&1 && [ -n "${R2_BUCKET:-}" ]; then
+            aws s3 cp "${file_path}" "s3://${R2_BUCKET}/backups/$(basename "${file_path}")" \
+                --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+            aws s3 cp "${sha_file}" "s3://${R2_BUCKET}/backups/$(basename "${sha_file}")" \
+                --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+        elif command -v rclone >/dev/null 2>&1 && [ -n "${R2_RCLONE_REMOTE:-}" ]; then
+            rclone copy "${file_path}" "${R2_RCLONE_REMOTE}"
+            rclone copy "${sha_file}" "${R2_RCLONE_REMOTE}"
+        fi
+    fi
+    if command -v rclone >/dev/null 2>&1 && [ -n "${B2_DB_KEY_ID:-}" ] && [ -n "${B2_DB_APPLICATION_KEY:-}" ] && [ -n "${B2_DB_BUCKET:-}" ]; then
+        export RCLONE_CONFIG_B2DB_TYPE="b2"
+        export RCLONE_CONFIG_B2DB_ACCOUNT="${B2_DB_KEY_ID}"
+        export RCLONE_CONFIG_B2DB_KEY="${B2_DB_APPLICATION_KEY}"
+        rclone copy "${file_path}" "b2db:${B2_DB_BUCKET}/postgres-dumps"
+        rclone copy "${sha_file}" "b2db:${B2_DB_BUCKET}/postgres-dumps"
+    fi
+}
+
+trap 'rm -f "${TMP_FILE}" "${TMP_GLOBALS}"; notify_discord "FAILED at line ${LINENO}"' ERR
 
 mkdir -p "${BACKUP_DIR}"
 echo "[$(date -u +'%Y-%m-%d %H:%M:%SZ')] Starting verified PostgreSQL 16 backup..."
 
-docker exec jarvis-postgres pg_dumpall --globals-only -U postgres \
-    | gzip -9 -c > "${GLOBALS_FILE}"
+docker exec jarvis-postgres pg_dumpall --globals-only -U postgres | gzip -9 -c > "${TMP_GLOBALS}"
+gzip -t "${TMP_GLOBALS}"
+mv "${TMP_GLOBALS}" "${GLOBALS_FILE}"
+(cd "${BACKUP_DIR}" && sha256sum "$(basename "${GLOBALS_FILE}")") > "${GLOBALS_FILE}.sha256"
+ln -sf "${GLOBALS_FILE}" "${LATEST_GLOBALS_LINK}"
 
-docker exec jarvis-postgres pg_dump -U postgres -d footballclips --no-owner --no-privileges \
-    | gzip -9 -c > "${TMP_FILE}"
-
+docker exec jarvis-postgres pg_dump -U postgres -d footballclips --no-owner --no-privileges | gzip -9 -c > "${TMP_FILE}"
 gzip -t "${TMP_FILE}"
 mv "${TMP_FILE}" "${BACKUP_FILE}"
-sha256sum "${BACKUP_FILE}" > "${CHECKSUM_FILE}"
+(cd "${BACKUP_DIR}" && sha256sum "$(basename "${BACKUP_FILE}")") > "${BACKUP_FILE}.sha256"
 ln -sf "${BACKUP_FILE}" "${LATEST_LINK}"
 
-UPLOAD_TARGET="${BACKUP_FILE}"
+UPLOAD_DB="${BACKUP_FILE}"
+UPLOAD_GLOBALS="${GLOBALS_FILE}"
 if [ -n "${BACKUP_AGE_RECIPIENT:-}" ] && command -v age >/dev/null 2>&1; then
     age -r "${BACKUP_AGE_RECIPIENT}" -o "${BACKUP_FILE}.age" "${BACKUP_FILE}"
-    UPLOAD_TARGET="${BACKUP_FILE}.age"
+    age -r "${BACKUP_AGE_RECIPIENT}" -o "${GLOBALS_FILE}.age" "${GLOBALS_FILE}"
+    UPLOAD_DB="${BACKUP_FILE}.age"
+    UPLOAD_GLOBALS="${GLOBALS_FILE}.age"
 fi
 
-if [ -f "/home/ubuntu/jarvis/.r2_env" ]; then
-    set -a
-    # shellcheck disable=SC1091
-    source "/home/ubuntu/jarvis/.r2_env"
-    set +a
-    if command -v aws >/dev/null 2>&1 && [ -n "${R2_BUCKET:-}" ]; then
-        aws s3 cp "${UPLOAD_TARGET}" "s3://${R2_BUCKET}/backups/$(basename "${UPLOAD_TARGET}")" \
-            --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
-        aws s3 cp "${CHECKSUM_FILE}" "s3://${R2_BUCKET}/backups/$(basename "${CHECKSUM_FILE}")" \
-            --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
-    elif command -v rclone >/dev/null 2>&1 && [ -n "${R2_RCLONE_REMOTE:-}" ]; then
-        rclone copy "${UPLOAD_TARGET}" "${R2_RCLONE_REMOTE}"
-        rclone copy "${CHECKSUM_FILE}" "${R2_RCLONE_REMOTE}"
-    fi
-fi
-
-if command -v rclone >/dev/null 2>&1 && [ -n "${B2_DB_KEY_ID:-}" ] && [ -n "${B2_DB_APPLICATION_KEY:-}" ] && [ -n "${B2_DB_BUCKET:-}" ]; then
-    export RCLONE_CONFIG_B2DB_TYPE="b2"
-    export RCLONE_CONFIG_B2DB_ACCOUNT="${B2_DB_KEY_ID}"
-    export RCLONE_CONFIG_B2DB_KEY="${B2_DB_APPLICATION_KEY}"
-    rclone copy "${UPLOAD_TARGET}" "b2db:${B2_DB_BUCKET}/postgres-dumps"
-    rclone copy "${CHECKSUM_FILE}" "b2db:${B2_DB_BUCKET}/postgres-dumps"
-fi
+upload_target_and_sha "${UPLOAD_DB}"
+upload_target_and_sha "${UPLOAD_GLOBALS}"
 
 find "${BACKUP_DIR}" -name "footballclips_*.sql.gz*" -type f -mtime +14 -delete
 SIZE_MB="$(du -m "${BACKUP_FILE}" | cut -f1)"

@@ -3,6 +3,9 @@ set -euo pipefail
 
 BACKUP_INPUT="${1:-/home/ubuntu/jarvis/storage/backups/footballclips_latest.sql.gz}"
 BACKUP_FILE="$(readlink -f "${BACKUP_INPUT}" 2>/dev/null || echo "${BACKUP_INPUT}")"
+BACKUP_DIR="$(dirname "${BACKUP_FILE}")"
+GLOBALS_DEFAULT="${BACKUP_DIR}/footballclips_globals_latest.sql.gz"
+GLOBALS_FILE="$(readlink -f "${2:-${GLOBALS_DEFAULT}}" 2>/dev/null || echo "${GLOBALS_DEFAULT}")"
 CONTAINER_NAME="fc-backup-verify-$$"
 
 cleanup() {
@@ -17,7 +20,7 @@ fi
 
 gzip -t "${BACKUP_FILE}"
 if [ -f "${BACKUP_FILE}.sha256" ]; then
-    sha256sum -c "${BACKUP_FILE}.sha256"
+    (cd "${BACKUP_DIR}" && sha256sum -c "$(basename "${BACKUP_FILE}.sha256")")
 else
     echo "ERROR: missing checksum file ${BACKUP_FILE}.sha256" >&2
     exit 1
@@ -28,12 +31,33 @@ docker run -d --name "${CONTAINER_NAME}" \
     -e POSTGRES_DB=footballclips_verify \
     postgres:16.8-alpine >/dev/null
 
-for _ in $(seq 1 30); do
-    if docker exec "${CONTAINER_NAME}" pg_isready -U postgres -d footballclips_verify >/dev/null 2>&1; then
+READY=0
+for _ in $(seq 1 45); do
+    if docker exec "${CONTAINER_NAME}" pg_isready -h 127.0.0.1 -p 5432 -U postgres -d footballclips_verify >/dev/null 2>&1; then
+        READY=1
         break
     fi
     sleep 1
 done
+if [ "${READY}" -ne 1 ]; then
+    echo "ERROR: ephemeral verify Postgres did not become ready within 45s" >&2
+    exit 1
+fi
+
+if [ -f "${GLOBALS_FILE}" ]; then
+    gzip -t "${GLOBALS_FILE}"
+    zcat "${GLOBALS_FILE}" | grep -vE '^(CREATE|ALTER) ROLE postgres\b' | docker exec -i "${CONTAINER_NAME}" psql -U postgres -d postgres >/dev/null || true
+else
+    docker exec -i "${CONTAINER_NAME}" psql -v ON_ERROR_STOP=1 -U postgres -d footballclips_verify >/dev/null <<'SQL'
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'web_anon') THEN CREATE ROLE web_anon NOLOGIN; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'fc_operations') THEN CREATE ROLE fc_operations NOLOGIN; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nocodb_app') THEN CREATE ROLE nocodb_app NOLOGIN; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticator') THEN CREATE ROLE authenticator NOINHERIT LOGIN; END IF;
+END $$;
+SQL
+fi
 
 zcat "${BACKUP_FILE}" | docker exec -i "${CONTAINER_NAME}" psql -v ON_ERROR_STOP=1 -U postgres -d footballclips_verify >/dev/null
 

@@ -10,6 +10,8 @@ route:
 
 receivers:
   - name: discord-ops
-    webhook_configs:
-      - url: "${ALERTMANAGER_DISCORD_WEBHOOK_URL}"
+    discord_configs:
+      - webhook_url_file: /etc/alertmanager/discord_webhook_url
         send_resolved: true
+        title: '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}'
+        message: '{{ range .Alerts }}* {{ .Annotations.summary }} -- {{ .Annotations.description }}{{ "\n" }}{{ end }}'

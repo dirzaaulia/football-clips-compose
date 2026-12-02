@@ -39,18 +39,25 @@ func Run(ctx context.Context, build BuildInfo, logger *slog.Logger) int {
 		slog.String("commit", build.Commit),
 	)
 
+	runCtx, cancelRun := context.WithCancel(ctx)
+	defer cancelRun()
+
 	var hlLock atomic.Bool
-	deps, websubH, discordH := wireDependencies(ctx, repo, isShadow, logger, &hlLock)
+	deps, websubH, discordH := wireDependencies(runCtx, repo, isShadow, logger, &hlLock)
+	deps.lastHlSuccess.Store(time.Now().UTC().Unix())
 	defer websubH.Close()
 	if discordH != nil {
 		defer discordH.Wait()
 	}
 
-	srv := startGatewayServer(ctx, build.Version, isShadow, deps, websubH, discordH, logger)
-	var wg sync.WaitGroup
-	startSchedulers(ctx, &wg, deps, &hlLock)
+	srv := startGatewayServer(runCtx, cancelRun, build.Version, isShadow, deps, websubH, discordH, logger)
+	stopNotify := startSystemdNotify(runCtx, logger)
+	defer stopNotify()
 
-	<-ctx.Done()
+	var wg sync.WaitGroup
+	startSchedulers(runCtx, &wg, deps, &hlLock)
+
+	<-runCtx.Done()
 	logger.Info("[FC_DAEMON] Shutting down gracefully...")
 	shutCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -75,13 +82,16 @@ func wireDependencies(
 	}
 	taxonomy.StartAutoRefresh(ctx, repo, 15*time.Minute)
 
-	ytClient := youtube.NewClient(os.Getenv("YOUTUBE_API_KEY"), rssClient, taxonomy).WithQuotaStore(repo)
+	ytClient := youtube.NewClient(os.Getenv("YOUTUBE_API_KEY"), rssClient, taxonomy).
+		WithQuotaStore(repo).
+		RequireOfficialWhitelist(true)
 	if wl, err := repo.GetAllOfficialChannelIDs(ctx); err == nil && len(wl) > 0 {
 		ytClient.SetOfficialChannels(wl)
 		logger.Info("[OFFICIAL_WHITELIST_LOADED]", slog.Int("official_channels", len(wl)))
 	}
 	shortsProbe := youtube.NewShortsProbe()
 	aiClient := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))
+	tacticsAI := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))
 	purgeClient := edge.NewPurgeClient(os.Getenv("EDGE_PURGE_URL"))
 	discordClient := discord.NewClient(os.Getenv("DISCORD_BOT_TOKEN"), os.Getenv("DISCORD_CHANNEL_ID"))
 	websubRenewer := websub.NewRenewer(os.Getenv("WEBSUB_CALLBACK_URL"), os.Getenv("WEBSUB_HMAC_SECRET"))
@@ -97,12 +107,13 @@ func wireDependencies(
 		standings:     usecases.NewSyncStandingsUseCase(espnClient, repo, logger),
 		shortsUC:      usecases.NewIngestShortsUseCase(rssClient, repo, logger).WithProbe(shortsProbe).WithEnricher(ytClient),
 		editorial:     usecases.NewGenerateEditorialArticleUseCase(repo, aiClient, logger),
-		tacticsUC:     usecases.NewGetMatchTacticsUseCase(repo, espnClient, aiClient, logger),
+		tacticsUC:     usecases.NewGetMatchTacticsUseCase(repo, espnClient, tacticsAI, logger),
 		fcmData:       fcmData,
 		logger:        logger,
 	}
 
 	websubH := newWebSubHandler(ctx, deps, hlLock, isShadow)
-	discordH := discord.NewInteractionsHandler(os.Getenv("DISCORD_PUBLIC_KEY"), discordClient, repo, deps.hlUC, purgeClient, logger)
+	discordH := discord.NewInteractionsHandler(os.Getenv("DISCORD_PUBLIC_KEY"), discordClient, repo, deps.hlUC, purgeClient, logger).
+		WithRootContext(ctx)
 	return deps, websubH, discordH
 }

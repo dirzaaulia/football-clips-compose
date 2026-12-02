@@ -15,14 +15,20 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"golang.org/x/sync/singleflight"
 )
 
+const jwksRefreshCooldown = 60 * time.Second
+
 type jwksVerifier struct {
-	certsURL   string
-	httpClient *http.Client
-	mu         sync.RWMutex
-	keys       map[string]*rsa.PublicKey
-	expiresAt  time.Time
+	certsURL    string
+	httpClient  *http.Client
+	sf          singleflight.Group
+	mu          sync.RWMutex
+	keys        map[string]*rsa.PublicKey
+	expiresAt   time.Time
+	lastRefresh time.Time
 }
 
 func newJWKSVerifier(certsURL string) *jwksVerifier {
@@ -59,11 +65,17 @@ func (v *jwksVerifier) getPublicKey(ctx context.Context, kid string) (*rsa.Publi
 	v.mu.RLock()
 	pub := v.keys[kid]
 	valid := time.Now().Before(v.expiresAt)
+	recent := time.Since(v.lastRefresh) < jwksRefreshCooldown
 	v.mu.RUnlock()
 	if pub != nil && valid {
 		return pub, nil
 	}
-	if err := v.refreshKeys(ctx); err != nil {
+	if recent && pub == nil && valid {
+		return nil, errors.New("jwks kid not found")
+	}
+	if _, err, _ := v.sf.Do("refresh", func() (any, error) {
+		return nil, v.refreshKeys(ctx)
+	}); err != nil {
 		if pub != nil {
 			return pub, nil
 		}
@@ -97,6 +109,7 @@ func (v *jwksVerifier) refreshKeys(ctx context.Context) error {
 	}
 	var jwks struct {
 		Keys []struct {
+			Kty string `json:"kty"`
 			Kid string `json:"kid"`
 			N   string `json:"n"`
 			E   string `json:"e"`
@@ -107,6 +120,9 @@ func (v *jwksVerifier) refreshKeys(ctx context.Context) error {
 	}
 	nextKeys := make(map[string]*rsa.PublicKey, len(jwks.Keys))
 	for _, k := range jwks.Keys {
+		if k.Kty != "" && k.Kty != "RSA" {
+			continue
+		}
 		if pub, err := jwkToRSAPublicKey(k.N, k.E); err == nil {
 			nextKeys[k.Kid] = pub
 		}
@@ -114,25 +130,30 @@ func (v *jwksVerifier) refreshKeys(ctx context.Context) error {
 	if len(nextKeys) == 0 {
 		return errors.New("jwks returned zero valid keys")
 	}
+	now := time.Now()
 	v.mu.Lock()
 	v.keys = nextKeys
-	v.expiresAt = time.Now().Add(time.Hour)
+	v.expiresAt = now.Add(time.Hour)
+	v.lastRefresh = now
 	v.mu.Unlock()
 	return nil
 }
 
 func jwkToRSAPublicKey(nStr, eStr string) (*rsa.PublicKey, error) {
 	nBytes, err := base64.RawURLEncoding.DecodeString(nStr)
-	if err != nil {
-		return nil, err
+	if err != nil || len(nBytes) == 0 {
+		return nil, errors.New("invalid rsa modulus")
 	}
 	eBytes, err := base64.RawURLEncoding.DecodeString(eStr)
-	if err != nil {
-		return nil, err
+	if err != nil || len(eBytes) == 0 || len(eBytes) > 4 {
+		return nil, errors.New("invalid rsa exponent")
 	}
 	e := 0
 	for _, b := range eBytes {
 		e = e<<8 + int(b)
+	}
+	if e < 3 {
+		return nil, errors.New("unsafe rsa exponent")
 	}
 	return &rsa.PublicKey{N: new(big.Int).SetBytes(nBytes), E: e}, nil
 }

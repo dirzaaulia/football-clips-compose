@@ -51,7 +51,16 @@ type InteractionsHandler struct {
 	resyncer HighlightResyncer
 	purge    ports.CachePurger
 	logger   *slog.Logger
+	baseCtx  context.Context
 	wg       sync.WaitGroup
+}
+
+// WithRootContext binds background async interactions to the daemon's lifecycle context.
+func (h *InteractionsHandler) WithRootContext(ctx context.Context) *InteractionsHandler {
+	if ctx != nil {
+		h.baseCtx = ctx
+	}
+	return h
 }
 
 // NewInteractionsHandler constructs an HTTP handler for Discord button interactions.
@@ -172,7 +181,11 @@ func (h *InteractionsHandler) handleResync(w http.ResponseWriter, req interactio
 }
 
 func (h *InteractionsHandler) executeAsyncResync(appID, token string, reportID, matchID int64, badVideoID string) {
-	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	parent := h.baseCtx
+	if parent == nil {
+		parent = context.Background()
+	}
+	ctx, cancel := context.WithTimeout(parent, 30*time.Second)
 	defer cancel()
 
 	summary := h.runResyncAndSummarize(ctx, reportID, matchID, badVideoID)

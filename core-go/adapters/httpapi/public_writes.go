@@ -2,7 +2,6 @@ package httpapi
 
 import (
 	"encoding/json"
-	"io"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -13,17 +12,26 @@ import (
 
 var youtubeIDRx = regexp.MustCompile(`^[A-Za-z0-9_-]{6,20}$`)
 
+func clampRunes(s string, max int) string {
+	trimmed := strings.TrimSpace(s)
+	if len(trimmed) <= max {
+		return trimmed
+	}
+	return trimmed[:max]
+}
+
 func (s *Server) handleCreateReport(w http.ResponseWriter, r *http.Request) {
 	if s.cfg.Repo == nil {
 		writeError(w, r, http.StatusServiceUnavailable, "DB_UNAVAILABLE", "repository unavailable")
 		return
 	}
 	var in domain.HighlightReportInput
-	if err := json.NewDecoder(io.LimitReader(r.Body, 32<<10)).Decode(&in); err != nil {
-		writeError(w, r, http.StatusBadRequest, "MALFORMED_JSON", "invalid report json")
+	if !decodeLimitedJSON(w, r, 32<<10, &in) {
 		return
 	}
-	if in.MatchID <= 0 || !youtubeIDRx.MatchString(in.ReportedVideoID) || strings.TrimSpace(in.Reason) == "" {
+	in.Reason = clampRunes(in.Reason, 120)
+	in.Note = clampRunes(in.Note, 500)
+	if in.MatchID <= 0 || !youtubeIDRx.MatchString(in.ReportedVideoID) || in.Reason == "" {
 		writeError(w, r, http.StatusBadRequest, "VALIDATION_ERROR", "match_id, valid reported_video_id, and reason are required")
 		return
 	}
@@ -41,11 +49,12 @@ func (s *Server) handleUpsertFollow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in domain.ClubFollowInput
-	if err := json.NewDecoder(io.LimitReader(r.Body, 16<<10)).Decode(&in); err != nil {
-		writeError(w, r, http.StatusBadRequest, "MALFORMED_JSON", "invalid follow payload")
+	if !decodeLimitedJSON(w, r, 16<<10, &in) {
 		return
 	}
-	if strings.TrimSpace(in.DeviceID) == "" || in.ClubID <= 0 || strings.TrimSpace(in.Platform) == "" {
+	in.DeviceID = clampRunes(in.DeviceID, 128)
+	in.Platform = clampRunes(in.Platform, 32)
+	if in.DeviceID == "" || in.ClubID <= 0 || in.Platform == "" {
 		writeError(w, r, http.StatusBadRequest, "VALIDATION_ERROR", "device_id, club_id, and platform are required")
 		return
 	}
@@ -61,7 +70,7 @@ func (s *Server) handleDeleteFollow(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, http.StatusServiceUnavailable, "DB_UNAVAILABLE", "repository unavailable")
 		return
 	}
-	deviceID := strings.TrimSpace(r.URL.Query().Get("device_id"))
+	deviceID := clampRunes(r.URL.Query().Get("device_id"), 128)
 	clubID, err := strconv.Atoi(r.URL.Query().Get("club_id"))
 	if deviceID == "" || err != nil || clubID <= 0 {
 		writeError(w, r, http.StatusBadRequest, "VALIDATION_ERROR", "device_id and valid club_id are required")
@@ -86,20 +95,19 @@ func (s *Server) handleTrackEvent(w http.ResponseWriter, r *http.Request) {
 		Platform  string          `json:"platform"`
 		Payload   json.RawMessage `json:"payload"`
 	}
-	if err := json.NewDecoder(io.LimitReader(r.Body, 32<<10)).Decode(&raw); err != nil {
-		writeError(w, r, http.StatusBadRequest, "MALFORMED_JSON", "invalid analytics json")
-		return
-	}
-	if strings.TrimSpace(raw.EventName) == "" || strings.TrimSpace(raw.Platform) == "" {
-		writeError(w, r, http.StatusBadRequest, "VALIDATION_ERROR", "event_name and platform are required")
+	if !decodeLimitedJSON(w, r, 32<<10, &raw) {
 		return
 	}
 	ev := domain.AnalyticsEventInput{
-		EventName: strings.TrimSpace(raw.EventName),
-		UserID:    strings.TrimSpace(raw.UserID),
-		DeviceID:  strings.TrimSpace(raw.DeviceID),
-		Platform:  strings.TrimSpace(raw.Platform),
+		EventName: clampRunes(raw.EventName, 80),
+		UserID:    clampRunes(raw.UserID, 128),
+		DeviceID:  clampRunes(raw.DeviceID, 128),
+		Platform:  clampRunes(raw.Platform, 32),
 		Payload:   raw.Payload,
+	}
+	if ev.EventName == "" || ev.Platform == "" {
+		writeError(w, r, http.StatusBadRequest, "VALIDATION_ERROR", "event_name and platform are required")
+		return
 	}
 	if err := s.cfg.Repo.InsertAnalyticsEvent(r.Context(), ev); err != nil {
 		writeError(w, r, http.StatusInternalServerError, "DB_ERROR", "failed to store event")
@@ -117,11 +125,13 @@ func (s *Server) handleReportCrash(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in domain.AppCrashInput
-	if err := json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(&in); err != nil {
-		writeError(w, r, http.StatusBadRequest, "MALFORMED_JSON", "invalid crash json")
+	if !decodeLimitedJSON(w, r, 64<<10, &in) {
 		return
 	}
-	if strings.TrimSpace(in.ErrorType) == "" || strings.TrimSpace(in.ErrorMessage) == "" {
+	in.ErrorType = clampRunes(in.ErrorType, 120)
+	in.ErrorMessage = clampRunes(in.ErrorMessage, 500)
+	in.StackTrace = clampRunes(in.StackTrace, 8192)
+	if in.ErrorType == "" || in.ErrorMessage == "" {
 		writeError(w, r, http.StatusBadRequest, "VALIDATION_ERROR", "error_type and error_message are required")
 		return
 	}
