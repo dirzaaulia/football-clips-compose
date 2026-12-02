@@ -173,6 +173,8 @@ func startSchedulers(ctx context.Context, wg *sync.WaitGroup, deps *cycleDeps, h
 	startSingleflightTicker(ctx, wg, 12*time.Hour, true, func() { runEditorialCycle(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 30*time.Second, true, func() { runHighlightReportCycle(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 24*time.Hour, true, func() { runFCMDailySync(ctx, deps) })
+	startSingleflightTicker(ctx, wg, 24*time.Hour, false, func() { runDeadVideoHealer(ctx, deps) })
+	startSingleflightTicker(ctx, wg, 15*time.Minute, false, func() { refreshOfficialWhitelist(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 72*time.Hour, false, func() { _, _ = renewWebSubLeases(ctx, deps) })
 }
 

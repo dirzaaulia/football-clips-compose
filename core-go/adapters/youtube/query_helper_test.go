@@ -65,3 +65,37 @@ func TestHasQualityRSSHighlightRejectsGeoBlockedAndNonEmbeddable(t *testing.T) {
 		t.Error("perfect 100% WW embeddable RSS highlight should short-circuit API fallback")
 	}
 }
+
+func TestOfficialChannelWhitelistRejectsPirateChannels(t *testing.T) {
+	client := NewClient("", nil)
+	client.SetOfficialChannels(map[string]int{
+		"UC_OFFICIAL_CLUB": 1,
+		"UC_OFFICIAL_BCAST": 2,
+	})
+
+	pirateID := "UC_SPONITOR_PIRATE"
+	officialID := "UC_OFFICIAL_CLUB"
+	bcastID := "UC_OFFICIAL_BCAST"
+
+	match := domain.Match{HomeTeamName: "Bayern Munich", AwayTeamName: "FC Cologne"}
+	filtered := client.filterCandidates([]domain.VideoCandidate{
+		{VideoID: "pirate1", Title: "Bayern Munich vs FC Koln Highlights", ChannelID: &pirateID},
+		{VideoID: "club1", Title: "Bayern Munich vs FC Koln Highlights", ChannelID: &officialID},
+		{VideoID: "bcast1", Title: "Bayern Munich vs FC Koln Highlights", ChannelID: &bcastID},
+	}, match)
+
+	if len(filtered) != 2 {
+		t.Fatalf("expected 2 official candidates after pirate rejection, got %d", len(filtered))
+	}
+	for _, c := range filtered {
+		if c.VideoID == "pirate1" {
+			t.Fatal("pirate channel must be hard-rejected by official whitelist")
+		}
+		if c.VideoID == "club1" && c.Tier != 1 {
+			t.Errorf("expected club1 Tier=1, got %d", c.Tier)
+		}
+		if c.VideoID == "bcast1" && c.Tier != 2 {
+			t.Errorf("expected bcast1 Tier=2, got %d", c.Tier)
+		}
+	}
+}

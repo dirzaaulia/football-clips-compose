@@ -38,7 +38,10 @@ func (r *Repository) GetPendingHighlights(ctx context.Context, limit int) ([]dom
 		          )
 		      )
 		  )
-		ORDER BY utc_date DESC
+		ORDER BY
+		    CASE WHEN highlight_video_id IS NULL OR highlight_video_id = '' THEN 0 ELSE 1 END ASC,
+		    last_youtube_check ASC NULLS FIRST,
+		    utc_date DESC
 		LIMIT $1`
 
 	rows, err := r.pool.Query(ctx, query, limit)
@@ -180,4 +183,51 @@ func (r *Repository) MarkMatchUnavailable(ctx context.Context, matchID int64, re
 		return fmt.Errorf("mark unavailable for match %d: %w", matchID, err)
 	}
 	return nil
+}
+
+// LinkedVideoRow holds lightweight primary/backup IDs for daily dead-video health checks.
+type LinkedVideoRow struct {
+	MatchID        int64
+	PrimaryVideoID string
+	BackupVideoID  string
+}
+
+// GetActiveLinkedVideos returns all season >= 2026 finished matches with a linked primary video.
+func (r *Repository) GetActiveLinkedVideos(ctx context.Context) ([]LinkedVideoRow, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT id, COALESCE(highlight_video_id, ''), COALESCE(backup_highlight_video_id, '')
+		FROM matches
+		WHERE season >= 2026
+		  AND status = 'FINISHED'
+		  AND highlight_video_id IS NOT NULL
+		  AND highlight_video_id != ''
+		ORDER BY utc_date DESC`)
+	if err != nil {
+		return nil, fmt.Errorf("query active linked videos: %w", err)
+	}
+	defer rows.Close()
+	var out []LinkedVideoRow
+	for rows.Next() {
+		var row LinkedVideoRow
+		if rows.Scan(&row.MatchID, &row.PrimaryVideoID, &row.BackupVideoID) == nil {
+			out = append(out, row)
+		}
+	}
+	return out, nil
+}
+
+// ClearDeadMatchVideos clears deleted/taken-down YouTube video IDs on season >= 2026 matches.
+func (r *Repository) ClearDeadMatchVideos(ctx context.Context, matchID int64, clearPrimary, clearBackup bool) error {
+	_, err := r.pool.Exec(ctx, `
+		UPDATE matches
+		SET highlight_video_id = CASE WHEN $2 THEN NULL ELSE highlight_video_id END,
+		    youtube_region_info = CASE WHEN $2 THEN NULL ELSE youtube_region_info END,
+		    last_youtube_check = CASE WHEN $2 THEN NULL ELSE last_youtube_check END,
+		    backup_highlight_video_id = CASE WHEN $3 THEN NULL ELSE backup_highlight_video_id END,
+		    backup_youtube_region_info = CASE WHEN $3 THEN NULL ELSE backup_youtube_region_info END,
+		    updated_at = NOW()
+		WHERE id = $1 AND season >= 2026`,
+		matchID, clearPrimary, clearBackup,
+	)
+	return err
 }

@@ -152,18 +152,19 @@ func applyBatchDetails(
 
 func normalizeText(s string) string {
 	s = strings.ToLower(s)
-	replacements := map[string]string{
-		"á": "a", "à": "a", "ã": "a", "â": "a", "ä": "a",
-		"é": "e", "è": "e", "ê": "e", "ë": "e",
-		"í": "i", "ì": "i", "î": "i", "ï": "i",
-		"ó": "o", "ò": "o", "õ": "o", "ô": "o", "ö": "o",
-		"ú": "u", "ù": "u", "û": "u", "ü": "u",
-		"ç": "c", "ñ": "n",
-	}
-	for k, v := range replacements {
-		s = strings.ReplaceAll(s, k, v)
-	}
-	return s
+	replacer := strings.NewReplacer(
+		"ø", "o", "æ", "ae", "å", "a",
+		"á", "a", "à", "a", "ã", "a", "â", "a", "ä", "a",
+		"é", "e", "è", "e", "ê", "e", "ë", "e", "ě", "e",
+		"í", "i", "ì", "i", "î", "i", "ï", "i", "ı", "i",
+		"ó", "o", "ò", "o", "õ", "o", "ô", "o", "ö", "o",
+		"ú", "u", "ù", "u", "û", "u", "ü", "u", "ů", "u",
+		"ç", "c", "ć", "c", "č", "c", "ñ", "n", "ń", "n",
+		"ş", "s", "š", "s", "ś", "s", "ß", "ss",
+		"ğ", "g", "ł", "l", "ž", "z", "ź", "z", "ż", "z",
+		"ř", "r", "đ", "d",
+	)
+	return replacer.Replace(s)
 }
 
 func matchTeamTokens(title, team string) bool {

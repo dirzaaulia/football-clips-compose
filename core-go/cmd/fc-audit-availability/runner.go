@@ -161,6 +161,10 @@ func (r *auditRunner) runPhase1Audit(ctx context.Context, rows []auditMatchRow) 
 	var ww100, below100, deadPrimary, deadBackup, updated int
 	for i := range rows {
 		m := &rows[i].Match
+		if m.HighlightVideoID == nil || *m.HighlightVideoID == "" {
+			rows[i].PrimaryDead = true
+			continue
+		}
 		pID := *m.HighlightVideoID
 		pMeta, pAlive := liveMap[pID]
 

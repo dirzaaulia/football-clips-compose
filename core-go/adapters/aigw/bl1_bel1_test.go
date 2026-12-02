@@ -121,3 +121,24 @@ func TestScoringHierarchySoftEmbeddableVsGeoBlocked(t *testing.T) {
 		t.Errorf("expected 100%% WW embeddable to beat 100%% WW non-embeddable, got %s", eval2.VideoID)
 	}
 }
+
+func TestNormalizePortugueseTurkishSlavicDiacritics(t *testing.T) {
+	if !matchesTeam("Highlights | SL Benfica 4-0 FC Famalicão| Liga Portugal Betclic", "famalicao") {
+		t.Error("expected Portuguese 'Famalicão' (ã) to match ASCII 'famalicao'")
+	}
+	if !matchesTeam("Beşiktaş 2-1 Fenerbahçe | Maç Özeti", "besiktas") {
+		t.Error("expected Turkish 'Beşiktaş' (ş) to match 'besiktas'")
+	}
+	if !matchesTeam("Lech Poznań 3-0 Legia | Highlights", "lech poznan") {
+		t.Error("expected Polish 'Poznań' (ń) to match 'lech poznan'")
+	}
+}
+
+func TestMatchSTVVAbbreviation401878926(t *testing.T) {
+	if !matchesTeam("Samenvatting | STVV - KRC Genk - 2026-2027", "sint-truidense") {
+		t.Error("expected 'sint-truidense' to match official Belgian abbreviation 'STVV'")
+	}
+	if !matchesTeam("Samenvatting | STVV - KRC Genk - 2026-2027", "racing genk") {
+		t.Error("expected 'racing genk' to match 'KRC Genk'")
+	}
+}

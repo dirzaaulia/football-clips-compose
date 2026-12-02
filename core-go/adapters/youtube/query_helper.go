@@ -25,6 +25,20 @@ var youtubeTeamAliases = map[string][]string{
 	"club brugge":        {"club brugge"},
 	"sv elversberg":      {"elversberg"},
 	"lommel sk":          {"lommel"},
+	"sint-truidense":     {"stvv", "sint-truiden", "sint truiden"},
+	"oh leuven":          {"ohl", "leuven", "oud-heverlee"},
+	"union st.-gilloise": {"usg", "union sg", "saint-gilloise", "st gilloise"},
+	"anderlecht":         {"rsca", "anderlecht"},
+	"racing genk":        {"genk", "krc genk"},
+	"sl benfica":         {"benfica", "slb"},
+	"fc porto":           {"porto", "fcp"},
+	"sporting cp":        {"sporting", "scp"},
+	"borussia monchengladbach": {"gladbach", "monchengladbach", "bmg"},
+	"eintracht frankfurt":      {"frankfurt", "sge", "eintracht"},
+	"rb leipzig":               {"leipzig", "rbl"},
+	"olympique marseille":      {"marseille", "om"},
+	"olympique lyonnais":       {"lyon", "ol"},
+	"lille":                    {"lille", "losc"},
 }
 
 // localizedHighlightKeyword returns the primary native highlight keyword for a competition.

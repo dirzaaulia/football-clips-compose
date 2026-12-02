@@ -55,21 +55,37 @@ var knownTeamAliases = map[string][]string{
 	"waasland-beveren":        {"beveren", "sk beveren", "waasland beveren"},
 	"royal charleroi sc":      {"charleroi", "sporting charleroi"},
 	"lommel sk":               {"lommel"},
-	"cercle brugge ksv":       {"cercle brugge", "cercle"},
-	"club brugge":             {"club brugge"},
-	"club brugge kv":          {"club brugge"},
+	"cercle brugge ksv":        {"cercle brugge", "cercle"},
+	"club brugge":              {"club brugge"},
+	"club brugge kv":           {"club brugge"},
+	"sint-truidense":           {"stvv", "sint-truiden", "sint truiden"},
+	"oh leuven":                {"ohl", "leuven", "oud-heverlee"},
+	"union st.-gilloise":       {"usg", "union sg", "saint-gilloise", "st gilloise"},
+	"anderlecht":               {"rsca", "anderlecht"},
+	"racing genk":              {"genk", "krc genk"},
+	"sl benfica":               {"benfica", "slb"},
+	"fc porto":                 {"porto", "fcp"},
+	"borussia monchengladbach": {"gladbach", "monchengladbach", "bmg"},
+	"eintracht frankfurt":      {"frankfurt", "sge", "eintracht"},
+	"rb leipzig":               {"leipzig", "rbl"},
+	"olympique marseille":      {"marseille", "om"},
+	"olympique lyonnais":       {"lyon", "ol"},
+	"lille":                    {"lille", "losc"},
 }
 
 func normalizeText(s string) string {
 	s = strings.ToLower(s)
 	replacer := strings.NewReplacer(
 		"ø", "o", "æ", "ae", "å", "a",
-		"é", "e", "è", "e", "ê", "e", "ë", "e",
-		"á", "a", "à", "a", "â", "a", "ä", "a",
-		"í", "i", "ì", "i", "î", "i", "ï", "i",
-		"ó", "o", "ò", "o", "ô", "o", "ö", "o",
-		"ú", "u", "ù", "u", "û", "u", "ü", "u",
-		"ñ", "n", "ç", "c", "ß", "ss",
+		"é", "e", "è", "e", "ê", "e", "ë", "e", "ě", "e",
+		"á", "a", "à", "a", "ã", "a", "â", "a", "ä", "a",
+		"í", "i", "ì", "i", "î", "i", "ï", "i", "ı", "i",
+		"ó", "o", "ò", "o", "õ", "o", "ô", "o", "ö", "o",
+		"ú", "u", "ù", "u", "û", "u", "ü", "u", "ů", "u",
+		"ñ", "n", "ń", "n", "ç", "c", "ć", "c", "č", "c",
+		"ş", "s", "š", "s", "ś", "s", "ß", "ss",
+		"ğ", "g", "ł", "l", "ž", "z", "ź", "z", "ż", "z",
+		"ř", "r", "đ", "d",
 	)
 	return replacer.Replace(s)
 }

@@ -58,6 +58,10 @@ func main() {
 
 	ytClient := youtube.NewClient(ytKey, youtube.NewRSSClient(), tax)
 	ytClient.SetIgnoreAgeGuard(true)
+	if wl, err := repo.GetAllOfficialChannelIDs(ctx); err == nil && len(wl) > 0 {
+		ytClient.SetOfficialChannels(wl)
+		logger.Info("[OFFICIAL_WHITELIST_LOADED]", slog.Int("official_channels", len(wl)))
+	}
 	aiClient := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))
 
 	cfg := auditConfig{

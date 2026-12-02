@@ -76,6 +76,10 @@ func wireDependencies(
 	taxonomy.StartAutoRefresh(ctx, repo, 15*time.Minute)
 
 	ytClient := youtube.NewClient(os.Getenv("YOUTUBE_API_KEY"), rssClient, taxonomy).WithQuotaStore(repo)
+	if wl, err := repo.GetAllOfficialChannelIDs(ctx); err == nil && len(wl) > 0 {
+		ytClient.SetOfficialChannels(wl)
+		logger.Info("[OFFICIAL_WHITELIST_LOADED]", slog.Int("official_channels", len(wl)))
+	}
 	shortsProbe := youtube.NewShortsProbe()
 	aiClient := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))
 	purgeClient := edge.NewPurgeClient(os.Getenv("EDGE_PURGE_URL"))

@@ -57,6 +57,44 @@ func (r *Repository) GetMatchChannelTiers(ctx context.Context, match domain.Matc
 	return tiers, nil
 }
 
+// GetAllOfficialChannelIDs returns a global whitelist map of all active official licensed channels
+// across competitions (Tier 1), supported_clubs (Tier 1), and broadcasters (Tier 2).
+func (r *Repository) GetAllOfficialChannelIDs(ctx context.Context) (map[string]int, error) {
+	whitelist := make(map[string]int, 700)
+
+	cRows, err := r.pool.Query(ctx, `
+		SELECT youtube_channel_id FROM competitions WHERE youtube_channel_id IS NOT NULL AND youtube_channel_id != ''
+		UNION
+		SELECT unnest(backup_channel_ids) FROM competitions WHERE backup_channel_ids IS NOT NULL
+		UNION
+		SELECT youtube_channel_id FROM supported_clubs WHERE youtube_channel_id IS NOT NULL AND youtube_channel_id != '' AND is_active = true`)
+	if err != nil {
+		return nil, err
+	}
+	defer cRows.Close()
+	for cRows.Next() {
+		var cid string
+		if cRows.Scan(&cid) == nil && cid != "" {
+			whitelist[cid] = 1
+		}
+	}
+
+	bRows, err := r.pool.Query(ctx, `
+		SELECT channel_id FROM broadcasters WHERE channel_id IS NOT NULL AND channel_id != '' AND LOWER(status) = 'active'`)
+	if err == nil {
+		defer bRows.Close()
+		for bRows.Next() {
+			var cid string
+			if bRows.Scan(&cid) == nil && cid != "" {
+				if _, exists := whitelist[cid]; !exists {
+					whitelist[cid] = 2
+				}
+			}
+		}
+	}
+	return whitelist, nil
+}
+
 func (r *Repository) collectCompetitionChannels(ctx context.Context, compID string, emit func(string)) {
 	if compID == "" {
 		return

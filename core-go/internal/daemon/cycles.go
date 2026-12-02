@@ -32,7 +32,7 @@ func defaultStandingsComps() []string {
 func runHighlightCycle(ctx context.Context, d *cycleDeps) {
 	cycleCtx, cancel := context.WithTimeout(ctx, 120*time.Second)
 	defer cancel()
-	pending, err := d.repo.GetPendingHighlights(cycleCtx, 25)
+	pending, err := d.repo.GetPendingHighlights(cycleCtx, 200)
 	if err != nil {
 		d.cycleErrs.Add(1)
 		d.logger.Error("[HL_CYCLE_ERROR] Failed to get pending highlights", slog.String("err", err.Error()))

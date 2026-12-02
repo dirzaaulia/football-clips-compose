@@ -21,9 +21,11 @@ type Client struct {
 	quotaMu        sync.Mutex
 	quotaUsedToday int
 	quotaDateUTC   string
-	dailyLimit     int
-	targetQuota    int
-	ignoreAgeGuard bool
+	dailyLimit       int
+	targetQuota      int
+	ignoreAgeGuard   bool
+	officialMu       sync.RWMutex
+	officialChannels map[string]int
 }
 
 var _ ports.HighlightDiscovery = (*Client)(nil)
@@ -55,6 +57,29 @@ func (c *Client) SetTaxonomy(t *TaxonomyRegistry) {
 	if t != nil {
 		c.taxonomy = t
 	}
+}
+
+// SetOfficialChannels configures the strict global official licensed channel whitelist (Tier 1 / Tier 2).
+// When non-empty, all candidates from channels outside this map (Tier 0 pirate/unofficial) are hard-rejected.
+func (c *Client) SetOfficialChannels(whitelist map[string]int) {
+	c.officialMu.Lock()
+	defer c.officialMu.Unlock()
+	copied := make(map[string]int, len(whitelist))
+	for k, v := range whitelist {
+		copied[k] = v
+	}
+	c.officialChannels = copied
+}
+
+// IsOfficialChannel checks whether a YouTube channel ID is in the active official whitelist.
+func (c *Client) IsOfficialChannel(channelID string) (int, bool) {
+	c.officialMu.RLock()
+	defer c.officialMu.RUnlock()
+	if len(c.officialChannels) == 0 {
+		return 0, true
+	}
+	tier, ok := c.officialChannels[channelID]
+	return tier, ok
 }
 
 // SetIgnoreAgeGuard allows historical backfill tools to run API search for older matches.
@@ -164,6 +189,19 @@ func (c *Client) filterCandidates(videos []domain.VideoCandidate, match domain.M
 
 	var filtered []domain.VideoCandidate
 	for _, v := range videos {
+		if v.ChannelID != nil && *v.ChannelID != "" {
+			tier, allowed := c.IsOfficialChannel(*v.ChannelID)
+			if !allowed {
+				continue
+			}
+			if tier > 0 && v.Tier == 0 {
+				v.Tier = tier
+			}
+		} else {
+			if _, allowed := c.IsOfficialChannel(""); !allowed {
+				continue
+			}
+		}
 		if v.PublishedAt != nil && !match.UTCDate.IsZero() && v.PublishedAt.Before(match.UTCDate.Add(30*time.Minute)) {
 			continue
 		}
