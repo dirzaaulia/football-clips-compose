@@ -34,6 +34,7 @@ function Render-Template {
 
 Render-Template (Join-Path $TplDir "policy.yaml") (Join-Path $TargetDir "policy.yaml")
 Render-Template (Join-Path $TplDir "AGENTS.md") (Join-Path $TargetDir "AGENTS.md")
+Render-Template (Join-Path $TplDir "ARIA.md") (Join-Path $TargetDir "ARIA.md")
 
 $AgentsContent = Get-Content -Raw -Encoding UTF8 (Join-Path $TargetDir "AGENTS.md")
 foreach ($mirror in @("CLAUDE.md", ".cursorrules", ".github\copilot-instructions.md")) {

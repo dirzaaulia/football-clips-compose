@@ -30,6 +30,7 @@ render_template() {
 
 render_template "$TPL_DIR/policy.yaml" "$TARGET_DIR/policy.yaml"
 render_template "$TPL_DIR/AGENTS.md" "$TARGET_DIR/AGENTS.md"
+render_template "$TPL_DIR/ARIA.md" "$TARGET_DIR/ARIA.md"
 cp "$TARGET_DIR/AGENTS.md" "$TARGET_DIR/CLAUDE.md"
 cp "$TARGET_DIR/AGENTS.md" "$TARGET_DIR/.cursorrules"
 cp "$TARGET_DIR/AGENTS.md" "$TARGET_DIR/.github/copilot-instructions.md"
@@ -43,4 +44,4 @@ cp "$TPL_DIR/sample.schema.json" "$TARGET_DIR/openspec/specs/contracts/sample.sc
 cp "$TPL_DIR/ci.yml" "$TARGET_DIR/.github/workflows/ci.yml"
 cp "$TPL_DIR/security.yml" "$TARGET_DIR/.github/workflows/security.yml"
 
-echo "[OK] Initialized $0 enterprise blueprint in $TARGET_DIR ($PROJECT_NAME / $STACK)"
+echo "[OK] Initialized \$0 enterprise blueprint in $TARGET_DIR ($PROJECT_NAME / $STACK)"

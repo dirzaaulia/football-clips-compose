@@ -13,5 +13,6 @@
 - **L3**: Client unit, Flow/state, DI graph, and accessibility semantics tests.
 - **L4**: E2E smoke + axe accessibility + bundle/performance budgets.
 
-## Agent Synchronization
+## Agent Synchronization & ARIA Entry Point
+- Root `ARIA.md` (`<= 2200` chars) provides the compact `$0` boot context for ARIA bots; `policy.yaml` + `.agents/blueprint.json` define enforced machine rules.
 - Authoritative rules live in `AGENTS.md`. Mirror updates to `CLAUDE.md`, `.cursorrules`, and `.github/copilot-instructions.md`.

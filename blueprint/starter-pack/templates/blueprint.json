@@ -6,6 +6,7 @@
   "entry_documents": {
     "policy": "policy.yaml",
     "agents_rules": "AGENTS.md",
+    "aria_root": "ARIA.md",
     "openspec_project": "openspec/project.yaml"
   },
   "agent_mirrors": [

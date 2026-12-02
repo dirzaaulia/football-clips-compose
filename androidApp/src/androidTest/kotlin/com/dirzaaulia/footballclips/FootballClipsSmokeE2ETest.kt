@@ -24,40 +24,43 @@ class FootballClipsSmokeE2ETest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun appBootsNavigatesTabsAndSurvivesOrientationChange() {
+    fun appBootsNavigatesTabsAndSurvivesOrientationAndRecreation() {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         composeRule.waitForIdle()
+        dismissOnboardingIfPresent()
+        navigatePrimaryTabs()
+        assertUiHygieneInvariants()
+        openSettingsIfPresent()
+        verifyOrientationAndRecreation(device)
+    }
 
-        // Complete or skip onboarding on fresh install if shown.
+    private fun dismissOnboardingIfPresent() {
         if (composeRule.onAllNodesWithText("Skip").fetchSemanticsNodes().isNotEmpty()) {
             composeRule.onNodeWithText("Skip").performClick()
             composeRule.waitForIdle()
         }
+    }
 
+    private fun navigatePrimaryTabs() {
         composeRule.onNodeWithText("Highlights").assertIsDisplayed()
-
-        if (composeRule.onAllNodesWithText("Fixtures").fetchSemanticsNodes().isNotEmpty()) {
-            composeRule.onNodeWithText("Fixtures").performClick()
-            composeRule.waitForIdle()
+        listOf("Fixtures", "Standings", "Shorts").forEach { tab ->
+            if (composeRule.onAllNodesWithText(tab).fetchSemanticsNodes().isNotEmpty()) {
+                composeRule.onNodeWithText(tab).performClick()
+                composeRule.waitForIdle()
+            }
         }
+    }
 
-        if (composeRule.onAllNodesWithText("Standings").fetchSemanticsNodes().isNotEmpty()) {
-            composeRule.onNodeWithText("Standings").performClick()
-            composeRule.waitForIdle()
-        }
-
-        if (composeRule.onAllNodesWithText("Shorts").fetchSemanticsNodes().isNotEmpty()) {
-            composeRule.onNodeWithText("Shorts").performClick()
-            composeRule.waitForIdle()
-        }
-
-        // Enforce zero circular spinners and zero raw Unicode emojis in live UI.
-        composeRule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertCountEquals(0)
+    private fun assertUiHygieneInvariants() {
+        composeRule.onAllNodes(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
+        ).assertCountEquals(0)
         listOf("\u26BD", "\uD83D\uDFE5", "\uD83D\uDFE8", "\uD83D\uDD04").forEach { emoji ->
             composeRule.onAllNodesWithText(emoji, substring = true).assertCountEquals(0)
         }
+    }
 
-        // Open Settings and verify Paywall opens cleanly if Settings tab/button is present.
+    private fun openSettingsIfPresent() {
         val settingsNodes = composeRule.onAllNodes(
             hasContentDescription("Settings"),
         ).fetchSemanticsNodes()
@@ -65,11 +68,16 @@ class FootballClipsSmokeE2ETest {
             composeRule.onNodeWithContentDescription("Settings").performClick()
             composeRule.waitForIdle()
         }
+    }
 
-        // Exercise configuration change (portrait -> landscape -> natural).
+    private fun verifyOrientationAndRecreation(device: UiDevice) {
         device.setOrientationLeft()
         composeRule.waitForIdle()
         device.setOrientationNatural()
         composeRule.waitForIdle()
+        composeRule.activityRule.scenario.recreate()
+        composeRule.waitForIdle()
+        dismissOnboardingIfPresent()
+        composeRule.onNodeWithText("Highlights").assertIsDisplayed()
     }
 }

@@ -341,12 +341,33 @@ services:
       - "127.0.0.1:9090:9090"
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
       - ./storage/prometheus:/prometheus
     deploy:
       resources:
         limits:
           cpus: "0.25"
           memory: 512M
+    networks:
+      - jarvis_net
+
+  # 15. Alertmanager ($0 Webhook Routing for Prometheus SLO Alerts)
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    container_name: jarvis-alertmanager
+    restart: unless-stopped
+    logging: *default-logging
+    profiles:
+      - observability
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    deploy:
+      resources:
+        limits:
+          cpus: "0.15"
+          memory: 128M
     networks:
       - jarvis_net
 

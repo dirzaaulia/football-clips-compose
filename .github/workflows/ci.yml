@@ -22,8 +22,8 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.23"
           cache-dependency-path: core-go/go.sum
@@ -35,7 +35,7 @@ jobs:
           go run ./cmd/eng-gate check --root .. --format sarif > ../eng-gate.sarif
       - name: Upload eng-gate SARIF
         if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
         with:
           sarif_file: eng-gate.sarif
 
@@ -60,8 +60,8 @@ jobs:
       run:
         working-directory: core-go
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.23"
           cache-dependency-path: core-go/go.sum
@@ -69,8 +69,12 @@ jobs:
         run: |
           go vet ./...
           go test -race -count=1 -coverprofile=coverage.out ./...
+      - name: Enforce Go core statement coverage threshold (>= 55%)
+        run: |
+          go test -race -count=1 -coverprofile=core-coverage.out ./domain ./usecases ./internal/enggate
+          go tool cover -func=core-coverage.out | tee /dev/stderr | awk '/^total:/ { pct=$3; sub(/%/,"",pct); if (pct+0 < 55.0) { print "Core Go coverage below 55%: " pct "%"; exit 1 } }'
       - name: GolangCI-Lint
-        uses: golangci/golangci-lint-action@v7
+        uses: golangci/golangci-lint-action@9fae48acfc02a90574d7c304a1758ef9895495fa # v7
         with:
           version: v2.1.6
           working-directory: core-go
@@ -86,8 +90,8 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
           cache: "npm"
@@ -105,7 +109,7 @@ jobs:
         run: |
           npm install --no-save @playwright/test@1.51.1 @axe-core/playwright@4.10.2
           npx playwright install --with-deps chromium
-          npx playwright test --project=chromium-desktop
+          npx playwright test --project=chromium-desktop --project=chromium-mobile
       - name: Run L4 Lighthouse CI Budgets
         run: npx --yes @lhci/cli@0.14.0 autorun --config=./lighthouserc.json
 
@@ -113,12 +117,12 @@ jobs:
     name: L0-L4 Android/KMP Lint, Kover Coverage & Release Preflight
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb2551f06f6c3 # v4
         with:
           distribution: "temurin"
           java-version: "21"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Run Gradle Quality, Unit, Semantics, Coverage & Release Preflight
         run: >
           ./gradlew checkLineBudget spotlessCheck detekt
@@ -127,7 +131,7 @@ jobs:
           :androidApp:compileDebugAndroidTestKotlin --no-daemon
       - name: Upload Kover XML Report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: kover-coverage-xml
           path: composeApp/build/reports/kover/report.xml

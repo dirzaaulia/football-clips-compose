@@ -6,6 +6,7 @@
     "constitution": "blueprint/core/constitution.yaml",
     "policy": "policy.yaml",
     "agents_rules": "AGENTS.md",
+    "aria_root": "ARIA.md",
     "openspec_project": "openspec/project.yaml",
     "openspec_config": "openspec/config.yaml",
     "aria_standard": "blueprint/aria/ARIA_ENGINEERING_STANDARD.md",

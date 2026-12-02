@@ -267,11 +267,14 @@ Applies strictly to both Web (Next.js OTT) and Android Native (CMP):
 ---
 
 ## 10. Enterprise Policy Engine (`eng-gate`) & ARIA Multi-Agent Blueprint
-- **Auto-Discovery**: `.agents/blueprint.json`, `policy.yaml`, and `blueprint/core/constitution.yaml` define this workspace's `$0` enterprise engineering standard for ARIA and coding assistants.
+- **Auto-Discovery**: `ARIA.md` (compact ARIA boot entrypoint `<= 2200` chars), `.agents/blueprint.json`, `policy.yaml`, and `blueprint/core/constitution.yaml` define this workspace's `$0` enterprise engineering standard for ARIA and coding assistants.
 - **Unified Policy CLI (`core-go/cmd/eng-gate`)**:
   - `cd core-go && go run ./cmd/eng-gate check --root ..` (L0 file budgets, zero wildcards/spinners/emojis/legacy literals, OpenSpec & agent mirror checks)
   - `cd core-go && go run ./cmd/eng-gate sync-agents --root ..` (synchronizes `AGENTS.md` -> `CLAUDE.md`, `.cursorrules`, `.github/copilot-instructions.md`)
-  - `cd core-go && go run ./cmd/eng-gate verify-openspec --root ..` (validates OpenSpec metadata, specs, and contract schemas/fixtures)
+  - `cd core-go && go run ./cmd/eng-gate verify-openspec --root ..` (validates OpenSpec metadata, specs, and Draft 2020-12 JSON Schema validation against `fixtures/*.json`)
+- **Supply Chain & `$0` Observability**:
+  - All GitHub Actions workflows (`.github/workflows/*.yml` and starter-pack templates) MUST pin third-party actions to full 40-char commit SHAs.
+  - Self-hosted Prometheus + Alertmanager (`oracle/monitoring/`) and `.github/workflows/synthetic-uptime.yml` monitor uptime and SLOs at `$0`.
 - **Office / New Repo Bootstrap**: Use `blueprint/starter-pack/init-blueprint.ps1` (Windows) or `init-blueprint.sh` (POSIX).
 
 

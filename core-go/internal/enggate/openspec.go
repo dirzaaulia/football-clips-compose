@@ -35,9 +35,55 @@ func VerifyOpenSpec(rootDir string, p Policy) []Violation {
 	if p.OpenSpecFixtures != "" {
 		if _, err := os.Stat(filepath.Join(rootDir, filepath.FromSlash(p.OpenSpecFixtures))); err == nil {
 			out = append(out, verifyContractJSONFiles(rootDir, p.OpenSpecFixtures, ".json", false)...)
+			out = append(out, validateContractsAgainstFixtures(rootDir, p)...)
 		}
 	}
 	out = append(out, verifyChangesIntegrity(rootDir, p)...)
+	return out
+}
+
+func validateContractsAgainstFixtures(rootDir string, p Policy) []Violation {
+	absSchemas := filepath.Join(rootDir, filepath.FromSlash(p.OpenSpecContracts))
+	absFixtures := filepath.Join(rootDir, filepath.FromSlash(p.OpenSpecFixtures))
+	schemas, err := os.ReadDir(absSchemas)
+	if err != nil {
+		return nil
+	}
+	var out []Violation
+	for _, entry := range schemas {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".schema.json") {
+			continue
+		}
+		stem := strings.TrimSuffix(entry.Name(), ".schema.json")
+		out = append(out, validateSchemaFixturePair(absSchemas, absFixtures, p, stem)...)
+	}
+	return out
+}
+
+func validateSchemaFixturePair(absSchemas, absFixtures string, p Policy, stem string) []Violation {
+	schemaRel := p.OpenSpecContracts + "/" + stem + ".schema.json"
+	fixtureRel := p.OpenSpecFixtures + "/" + stem + ".json"
+	schemaBytes, sErr := os.ReadFile(filepath.Join(absSchemas, stem+".schema.json"))
+	fixtureBytes, fErr := os.ReadFile(filepath.Join(absFixtures, stem+".json"))
+	if fErr != nil {
+		return []Violation{{
+			RuleID: "ENG007", Severity: "error", File: schemaRel, Line: 1,
+			Message: fmt.Sprintf("missing golden fixture %s", fixtureRel),
+		}}
+	}
+	if sErr != nil {
+		return nil
+	}
+	var schemaDoc map[string]any
+	var fixtureDoc any
+	if json.Unmarshal(schemaBytes, &schemaDoc) != nil || json.Unmarshal(fixtureBytes, &fixtureDoc) != nil {
+		return nil
+	}
+	errs := ValidateJSONAgainstSchema(fixtureDoc, schemaDoc)
+	out := make([]Violation, 0, len(errs))
+	for _, msg := range errs {
+		out = append(out, Violation{RuleID: "ENG007", Severity: "error", File: fixtureRel, Line: 1, Message: msg})
+	}
 	return out
 }
 

@@ -23,8 +23,8 @@ jobs:
       run:
         working-directory: core-go
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.23"
           cache-dependency-path: core-go/go.sum
@@ -40,7 +40,7 @@ jobs:
             -ldflags="-s -w -X main.version=${GITHUB_REF_NAME} -X main.commit=${SHORT_SHA} -X main.buildDate=${BUILD_DATE}" \
             -o fc-daemon-linux-arm64 ./cmd/fc-daemon
           sha256sum fc-daemon-linux-arm64 > fc-daemon-linux-arm64.sha256
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: fc-daemon-arm64
           path: |
@@ -54,8 +54,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: fc-daemon-arm64
       - name: Verify checksum, run migrations, flip symlink & probe /readyz
