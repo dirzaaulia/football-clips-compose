@@ -68,7 +68,7 @@ export default async function ClubSeoPage({ params }: ClubPageProps) {
   };
 
   return (
-    <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
 
       <header className="rounded-2xl bg-[#121316] border border-white/10 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -110,6 +110,6 @@ export default async function ClubSeoPage({ params }: ClubPageProps) {
           </ul>
         )}
       </section>
-    </main>
+    </div>
   );
 }

@@ -16,6 +16,7 @@ import { useMerchandisePreference } from '@/hooks/useMerchandisePreference';
 import SettingsAccountCard from './SettingsAccountCard';
 import SettingsNotificationCard from './SettingsNotificationCard';
 import { trackCheckUpdates } from '@/lib/analytics';
+import { openCookieSettings } from '@/lib/consent';
 
 interface SettingsHubCardsProps {
   onOpenMyClubs: () => void;
@@ -25,9 +26,12 @@ interface SettingsHubCardsProps {
 function SpoilerFreePreferenceCard() {
   const { isSpoilerFree, toggleSpoilerFree } = useSpoilerFree();
   return (
-    <div
+    <button
+      type="button"
+      role="switch"
+      aria-checked={isSpoilerFree}
       onClick={toggleSpoilerFree}
-      className="p-4 rounded-2xl bg-[#1A1C22] border border-white/10 hover:border-[#DFFF00]/40 shadow-md flex items-center justify-between gap-3 cursor-pointer group transition-all"
+      className="w-full text-left p-4 rounded-2xl bg-[#1A1C22] border border-white/10 hover:border-[#DFFF00]/40 shadow-md flex items-center justify-between gap-3 cursor-pointer group transition-all"
     >
       <div className="flex items-center gap-3 min-w-0">
         <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
@@ -55,7 +59,7 @@ function SpoilerFreePreferenceCard() {
           }`}
         />
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -68,9 +72,12 @@ function MerchandisePreferenceCard() {
   };
 
   return (
-    <div
+    <button
+      type="button"
+      role="switch"
+      aria-checked={merchandiseEnabled}
       onClick={handleToggle}
-      className="p-4 sm:p-5 rounded-2xl bg-[#1A1C22] border border-white/10 hover:border-[#DFFF00]/40 shadow-md flex items-center justify-between gap-4 transition-all cursor-pointer"
+      className="w-full text-left p-4 sm:p-5 rounded-2xl bg-[#1A1C22] border border-white/10 hover:border-[#DFFF00]/40 shadow-md flex items-center justify-between gap-4 transition-all cursor-pointer"
     >
       <div className="flex items-center gap-3.5 min-w-0">
         <div className="w-10 h-10 rounded-xl bg-[#DFFF00]/10 border border-[#DFFF00]/30 flex items-center justify-center shrink-0">
@@ -98,7 +105,7 @@ function MerchandisePreferenceCard() {
           />
         </span>
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -122,9 +129,10 @@ export default function SettingsHubCards({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <SpoilerFreePreferenceCard />
 
-        <div
+        <button
+          type="button"
           onClick={onOpenMyClubs}
-          className="p-4 rounded-2xl bg-[#1A1C22] border border-white/10 hover:border-[#DFFF00]/40 shadow-md flex items-center justify-between gap-3 cursor-pointer group transition-all"
+          className="w-full text-left p-4 rounded-2xl bg-[#1A1C22] border border-white/10 hover:border-[#DFFF00]/40 shadow-md flex items-center justify-between gap-3 cursor-pointer group transition-all"
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
@@ -146,7 +154,7 @@ export default function SettingsHubCards({
             <span>Manage</span>
             <ChevronRight className="w-4 h-4" />
           </div>
-        </div>
+        </button>
 
         <a
           href="https://play.google.com/store/apps/details?id=com.dirzaaulia.footballclips"
@@ -208,6 +216,19 @@ export default function SettingsHubCards({
       </div>
 
       <MerchandisePreferenceCard />
+      <div className="p-4 rounded-2xl bg-[#1A1C22] border border-white/10 shadow-md flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-sm font-bold text-white font-tech">Privacy &amp; Cookie Settings</div>
+          <p className="text-xs text-white/50 truncate font-tech">Review or revoke analytics &amp; ad personalization consent</p>
+        </div>
+        <button
+          type="button"
+          onClick={openCookieSettings}
+          className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#DFFF00]/40 text-xs font-tech font-bold text-[#DFFF00] transition-colors cursor-pointer shrink-0"
+        >
+          Cookie Settings
+        </button>
+      </div>
       <SettingsNotificationCard />
     </div>
   );

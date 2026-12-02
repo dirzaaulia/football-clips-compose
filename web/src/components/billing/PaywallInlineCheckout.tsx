@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react';
-import { PADDLE_PAYWALL_URL } from '@/lib/revenuecat';
+import { PADDLE_PAYWALL_URL } from '@/lib/pro-status';
 
 interface PaywallInlineCheckoutProps {
   userId: string;

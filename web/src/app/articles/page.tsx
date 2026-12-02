@@ -143,9 +143,9 @@ export default async function ArticlesPage() {
                   <span className="font-bold text-[#DFFF00]">{news.source}</span>
                   <span>{new Date(news.pubDate).toLocaleDateString('en-GB')}</span>
                 </div>
-                <h4 className="text-sm font-bold text-white group-hover:text-[#DFFF00] transition-colors line-clamp-2 leading-snug">
+                <h3 className="text-sm font-bold text-white group-hover:text-[#DFFF00] transition-colors line-clamp-2 leading-snug">
                   {news.title}
-                </h4>
+                </h3>
               </div>
 
               <div className="flex items-center justify-end pt-3 text-xs text-white/40 group-hover:text-white transition-colors">

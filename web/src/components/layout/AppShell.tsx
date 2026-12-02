@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import TopHeaderNav from '@/components/layout/TopHeaderNav';
 import LiveScoreTicker from '@/components/layout/LiveScoreTicker';
@@ -8,15 +9,16 @@ import Footer from '@/components/layout/Footer';
 import SplashScreen from '@/components/common/SplashScreen';
 import CookieConsentBanner from '@/components/common/CookieConsentBanner';
 import PlayStoreInstallBanner from '@/components/common/PlayStoreInstallBanner';
-import FloatingMiniPlayer from '@/components/player/FloatingMiniPlayer';
-import QuickCommandPalette from '@/components/search/QuickCommandPalette';
 import QueryProvider from '@/components/providers/QueryProvider';
-import PaywallModal from '@/components/billing/PaywallModal';
 import AdSenseScript from '@/components/common/AdSenseScript';
 import WebVitalsReporter from '@/components/common/WebVitalsReporter';
 import WidgetErrorBoundary from '@/components/common/WidgetErrorBoundary';
 import { useProStatus } from '@/hooks/useProStatus';
 import { trackScreenView, reportWebError } from '@/lib/analytics';
+
+const PaywallModal = dynamic(() => import('@/components/billing/PaywallModal'), { ssr: false });
+const FloatingMiniPlayer = dynamic(() => import('@/components/player/FloatingMiniPlayer'), { ssr: false });
+const QuickCommandPalette = dynamic(() => import('@/components/search/QuickCommandPalette'), { ssr: false });
 
 interface AppShellProps {
   children: React.ReactNode;

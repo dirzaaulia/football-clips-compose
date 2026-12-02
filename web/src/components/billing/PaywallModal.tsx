@@ -2,7 +2,13 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Check, ShieldCheck, Zap, RefreshCw, CheckCircle2, Gem, LogIn } from 'lucide-react';
-import { syncUserPremiumStatus, signInWithGoogle, signInWithGoogleIdToken, GOOGLE_CLIENT_ID } from '@/lib/auth';
+import {
+  syncUserPremiumStatus,
+  signInWithGoogle,
+  signInWithGoogleIdToken,
+  ensureGoogleGsiLoaded,
+  GOOGLE_CLIENT_ID,
+} from '@/lib/auth';
 import { useProStatus } from '@/hooks/useProStatus';
 import { useAuthUser } from '@/hooks/useAuthUser';
 import PaywallAccountCard from './PaywallAccountCard';
@@ -31,45 +37,38 @@ export default function PaywallModal({ isOpen, onClose }: PaywallModalProps) {
   // Initialize and mount Google Identity Services in-app button
   useEffect(() => {
     if (!isOpen || user || typeof window === 'undefined') return;
+    let cancelled = false;
 
     function renderGsi() {
       // @ts-expect-error Google Identity Services global
-      if (window.google?.accounts?.id && googleBtnRef.current) {
-        // @ts-expect-error Google Identity Services global
-        window.google.accounts.id.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          callback: async (res: { credential?: string }) => {
-            if (res.credential) {
-              await signInWithGoogleIdToken(res.credential);
-            }
-          },
-        });
-        googleBtnRef.current.innerHTML = '';
-        // @ts-expect-error Google Identity Services global
-        window.google.accounts.id.renderButton(googleBtnRef.current, {
-          theme: 'outline',
-          size: 'large',
-          text: 'signin_with',
-          shape: 'pill',
-          width: 320,
-        });
-        setHasGsiRendered(true);
-      }
+      if (cancelled || !window.google?.accounts?.id || !googleBtnRef.current) return;
+      // @ts-expect-error Google Identity Services global
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: async (res: { credential?: string }) => {
+          if (res.credential) {
+            await signInWithGoogleIdToken(res.credential);
+          }
+        },
+      });
+      googleBtnRef.current.innerHTML = '';
+      // @ts-expect-error Google Identity Services global
+      window.google.accounts.id.renderButton(googleBtnRef.current, {
+        theme: 'outline',
+        size: 'large',
+        text: 'signin_with',
+        shape: 'pill',
+        width: 320,
+      });
+      setHasGsiRendered(true);
     }
 
-    // @ts-expect-error Google Identity Services global
-    if (window.google?.accounts?.id) {
-      renderGsi();
-    } else {
-      const timer = setInterval(() => {
-        // @ts-expect-error Google Identity Services global
-        if (window.google?.accounts?.id) {
-          clearInterval(timer);
-          renderGsi();
-        }
-      }, 250);
-      return () => clearInterval(timer);
-    }
+    void ensureGoogleGsiLoaded().then(() => {
+      if (!cancelled) renderGsi();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, user]);
 
   const handleSubscribe = async () => {

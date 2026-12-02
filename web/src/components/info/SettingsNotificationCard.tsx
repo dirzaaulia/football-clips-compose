@@ -19,6 +19,8 @@ function NotificationToggleItem({
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={checked}
       onClick={() => onChange(!checked)}
       className="flex items-center justify-between p-3.5 rounded-xl bg-[#121316] border border-white/10 hover:border-[#DFFF00]/40 transition-all text-left cursor-pointer group"
     >

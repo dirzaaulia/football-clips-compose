@@ -7,6 +7,7 @@ import { ensureLegibleHex } from '@/lib/colors';
 import WidgetErrorBoundary from '@/components/common/WidgetErrorBoundary';
 import MatchMomentumChart from './MatchMomentumChart';
 import { MiniGoalPitchMap } from './MiniGoalPitchMap';
+import { GroupedStatCards, HeroXgBanner } from './MatchStatsGroups';
 
 interface MatchStatsViewProps {
   match: MatchRecord;
@@ -14,26 +15,8 @@ interface MatchStatsViewProps {
   homeName: string;
   awayName: string;
   isLive: boolean;
-  onOpenRadar?: () => void;
-}
-
-const STAT_METRICS: Array<{ key: string; label: string; isPct?: boolean }> = [
-  { key: 'possessionPct', label: 'Possession %', isPct: true },
-  { key: 'totalShots', label: 'Total Shots' },
-  { key: 'shotsOnTarget', label: 'Shots on Target' },
-  { key: 'cornerKicks', label: 'Corners' },
-  { key: 'foulsCommitted', label: 'Fouls' },
-  { key: 'yellowCards', label: 'Yellow Cards' },
-  { key: 'redCards', label: 'Red Cards' },
-  { key: 'passes', label: 'Passes' },
-  { key: 'tackles', label: 'Tackles' },
-];
-
-function formatStatDisplay(val: string, isPct?: boolean, key?: string) {
-  const num = parseFloat(val);
-  if (isNaN(num) || !isPct) return val;
-  if (key === 'possessionPct') return `${num.toFixed(1)}%`;
-  return `${Math.round(num <= 1.0 && num > 0 ? num * 100 : num)}%`;
+  onOpenRadar?: (minute?: number) => void;
+  activeMinute?: number;
 }
 
 export default function MatchStatsView({
@@ -43,6 +26,7 @@ export default function MatchStatsView({
   awayName,
   isLive,
   onOpenRadar,
+  activeMinute,
 }: MatchStatsViewProps) {
   const homeColor = ensureLegibleHex(match.home_color, '#DFFF00');
   const awayColor = ensureLegibleHex(match.away_color, '#38BDF8');
@@ -75,6 +59,17 @@ export default function MatchStatsView({
 
   return (
     <div className="space-y-5 bg-[#121316] p-4 sm:p-5 select-none">
+      {tactics?.xg_summary && (
+        <HeroXgBanner
+          homeName={homeName}
+          awayName={awayName}
+          homeColor={homeColor}
+          awayColor={awayColor}
+          xgSummary={tactics.xg_summary}
+          zoneControl={tactics.zone_control}
+        />
+      )}
+
       <WidgetErrorBoundary title="Match momentum telemetry unavailable">
         <MatchMomentumChart
           homeTeam={homeName}
@@ -86,6 +81,8 @@ export default function MatchStatsView({
           events={match.events}
           possHome={hasPoss ? possHome : 50}
           momentumBins={tactics?.momentum_bins}
+          activeMinute={activeMinute}
+          onSelectMinute={(minute) => onOpenRadar?.(minute)}
         />
       </WidgetErrorBoundary>
 
@@ -110,61 +107,27 @@ export default function MatchStatsView({
       {!hasAnyStats ? (
         <div className="rounded-xl bg-[#0A0A0C] border border-white/10 p-6 text-center space-y-2 font-tech">
           <p className="text-sm font-bold text-white/80">Boxscore statistics unavailable for this competition feed.</p>
-          <p className="text-xs text-white/45">
-            Official broadcaster feeds for this fixture do not publish detailed split statistics.
-          </p>
+          <p className="text-xs text-white/45">Official broadcaster feeds for this fixture do not publish detailed split statistics.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-        <div className="md:col-span-7 space-y-3">
-          <div className="flex items-center justify-between text-xs sm:text-sm font-extrabold text-white px-1">
-            <span style={{ color: homeColor }}>{homeName}</span>
-            <span className="text-white/70 text-xs uppercase font-tech font-bold tracking-wider">Match Stats</span>
-            <span className="text-right" style={{ color: awayColor }}>{awayName}</span>
+          <div className="md:col-span-7">
+            <GroupedStatCards
+              homeStats={resolvedStats.home}
+              awayStats={resolvedStats.away}
+              homeColor={homeColor}
+              awayColor={awayColor}
+            />
           </div>
-
-          <div className="space-y-3">
-            {STAT_METRICS.filter((m) => m.key !== 'possessionPct').map(({ key, label, isPct }) => {
-              const rawH = resolvedStats.home[key];
-              const rawA = resolvedStats.away[key];
-              if (rawH === undefined && rawA === undefined) return null;
-
-              const numH = parseFloat(rawH || '0');
-              const numA = parseFloat(rawA || '0');
-              const sum = numH + numA;
-              const homeWidth = sum > 0 ? (numH / sum) * 100 : 50;
-              const awayWidth = sum > 0 ? (numA / sum) * 100 : 50;
-
-              return (
-                <div key={key} className="space-y-1.5">
-                  <div className="flex justify-between items-center text-xs sm:text-sm font-tech">
-                    <span className="font-mono font-black text-sm sm:text-base" style={{ color: homeColor }}>
-                      {formatStatDisplay(rawH || '0', isPct, key)}
-                    </span>
-                    <span className="text-xs sm:text-sm font-semibold text-white/85">{label}</span>
-                    <span className="font-mono font-black text-sm sm:text-base" style={{ color: awayColor }}>
-                      {formatStatDisplay(rawA || '0', isPct, key)}
-                    </span>
-                  </div>
-                  <div className="h-2 w-full bg-[#0A0A0C] rounded-full overflow-hidden flex gap-0.5">
-                    <div className="h-full rounded-l-full transition-all duration-500" style={{ width: `${homeWidth}%`, backgroundColor: homeColor }} />
-                    <div className="h-full rounded-r-full transition-all duration-500" style={{ width: `${awayWidth}%`, backgroundColor: awayColor }} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <MiniGoalPitchMap
+            goalEvents={goalEvents}
+            homeName={homeName}
+            awayName={awayName}
+            homeColor={homeColor}
+            awayColor={awayColor}
+            onOpenRadar={() => onOpenRadar?.()}
+          />
         </div>
-
-        <MiniGoalPitchMap
-          goalEvents={goalEvents}
-          homeName={homeName}
-          awayName={awayName}
-          homeColor={homeColor}
-          awayColor={awayColor}
-          onOpenRadar={onOpenRadar}
-        />
-      </div>
       )}
     </div>
   );

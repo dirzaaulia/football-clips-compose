@@ -51,3 +51,17 @@ export function hasStoredConsent(): boolean {
     return false;
   }
 }
+
+export function hasConsentDecision(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return Boolean(localStorage.getItem(CONSENT_STORAGE_KEY));
+  } catch {
+    return false;
+  }
+}
+
+export function openCookieSettings(): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event('fc-open-cookie-settings'));
+}

@@ -152,8 +152,8 @@ export function trackMatchView(matchId: string, homeTeam: string, awayTeam: stri
   void trackEvent('match_view', { match_id: matchId, home: homeTeam, away: awayTeam });
 }
 
-export function trackSignIn(userId?: string | null, email?: string | null) {
-  void trackEvent('sign_in_success', { email }, userId);
+export function trackSignIn(userId?: string | null) {
+  void trackEvent('sign_in_success', { signed_in: true }, userId);
 }
 
 export function trackSignOut(userId?: string | null) {
@@ -216,7 +216,7 @@ export function trackAdEvent(
 }
 
 export function reportWebError(errorName: string, message: string, stack?: string) {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !hasAnalyticsConsent()) return;
   const deviceId = getOrCreateDeviceId();
   void trackEvent('non_fatal_error', { error_name: errorName, message });
   void postCrashReport({

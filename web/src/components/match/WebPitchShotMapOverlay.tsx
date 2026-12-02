@@ -23,28 +23,32 @@ export function resolveShotOutcome(play: WebPitchPlay): {
   const t = (play.type_text || play.type || '').toLowerCase();
   const text = (play.text || '').toLowerCase();
 
-  if (t.includes('goal') || text.includes('goal')) {
-    return { label: 'Goal', color: '#DFFF00', priority: 4 };
-  }
-  if (text.includes('saved') || text.includes('save') || text.includes('parried')) {
-    return { label: 'Saved', color: '#38BDF8', priority: 3 };
-  }
-  if (text.includes('blocked') || text.includes('deflected')) {
-    return { label: 'Blocked', color: '#F59E0B', priority: 2 };
-  }
-  if (text.includes('post') || text.includes('crossbar') || text.includes('woodwork')) {
-    return { label: 'Woodwork', color: '#A855F7', priority: 2 };
-  }
+  if (t.includes('goal') || text.includes('goal')) return { label: 'Goal', color: '#DFFF00', priority: 4 };
+  if (text.includes('saved') || text.includes('save') || text.includes('parried')) return { label: 'Saved', color: '#38BDF8', priority: 3 };
+  if (text.includes('blocked') || text.includes('deflected')) return { label: 'Blocked', color: '#F59E0B', priority: 2 };
+  if (text.includes('post') || text.includes('crossbar') || text.includes('woodwork')) return { label: 'Woodwork', color: '#A855F7', priority: 2 };
   return { label: 'Off-Target', color: '#FF2E4D', priority: 1 };
 }
 
 export function calculateShotDistanceMeters(xPct: number, yPct: number, isHome: boolean): number {
   const targetX = isHome ? 105 : 0;
-  const targetY = 34;
-  const currX = (xPct / 100) * 105;
-  const currY = (yPct / 100) * 68;
-  const dist = Math.sqrt(Math.pow(targetX - currX, 2) + Math.pow(targetY - currY, 2));
+  const dist = Math.hypot(targetX - (xPct / 100) * 105, 34 - (yPct / 100) * 68);
   return Number(dist.toFixed(1));
+}
+
+export function mapPitchCoordinates(
+  xPct: number,
+  yPct: number,
+  isHalfPitch: boolean,
+): { ox: number; oy: number } {
+  // SVG parent viewBox handles half-pitch cropping [50..105]; mirror attacking-left coords onto [50..100] cleanly without double-scaling.
+  const effectiveX = isHalfPitch && xPct < 50 ? 100 - xPct : xPct;
+  const clampedX = Math.max(0, Math.min(100, effectiveX));
+  const clampedY = Math.max(4, Math.min(96, yPct));
+  return {
+    ox: 2 + (clampedX / 100) * 101,
+    oy: 2 + (clampedY / 100) * 64,
+  };
 }
 
 export default function WebPitchShotMapOverlay({
@@ -62,31 +66,25 @@ export default function WebPitchShotMapOverlay({
       return (t.includes('shot') || t.includes('goal') || t.includes('attempt')) && p.x_percent != null && p.y_percent != null;
     });
 
-    // 1. Calculate raw origin coordinates
     const initial = rawShots.map((p) => {
-      const isHome = p.team_name ? p.team_name.toLowerCase().includes(homeTeam.toLowerCase()) : p.period !== 2;
-      const rawX = isHalfPitch ? Math.max(50, p.x_percent) : p.x_percent;
-      const mappedX = isHalfPitch ? ((rawX - 50) / 50) * 100 : rawX;
-      const ox = 2 + (mappedX / 100) * 101;
-      const oy = 2 + (p.y_percent / 100) * 64;
-      const targetGoalX = isHome ? 102.5 : 2.5;
-      const rawTx = p.target_x != null ? (2 + (p.target_x / 100) * 101) : targetGoalX;
+      const isHome = p.side === 'home' ? true : p.side === 'away' ? false : Boolean(p.team_name?.toLowerCase().includes(homeTeam.toLowerCase()));
+      const { ox, oy } = mapPitchCoordinates(p.x_percent, p.y_percent, isHalfPitch);
+      const targetGoalX = isHalfPitch || isHome ? 102.5 : 2.5;
+      const rawTx = p.target_x != null ? 2 + (p.target_x / 100) * 101 : targetGoalX;
       const tx = isHalfPitch ? 102.5 : rawTx;
-      const ty = p.target_y != null ? (2 + (p.target_y / 100) * 64) : 34.0;
+      const ty = p.target_y != null ? 2 + (p.target_y / 100) * 64 : 34.0;
       const outcome = resolveShotOutcome(p);
-      const xg = calculateShotXg(p, isHome);
+      const xg = p.xg ?? calculateShotXg(p, isHome);
       const xgot = calculateShotXgot(xg, p.goal_position_y);
       const distM = calculateShotDistanceMeters(p.x_percent, p.y_percent, isHome);
-      const radius = Math.max(1.6, Math.min(3.2, 1.4 + xg * 2.2));
+      const radius = Math.max(1.5, Math.min(3.4, 1.35 + xg * 2.4));
       return { p, isHome, ox, oy, tx, ty, outcome, xg, xgot, distM, radius, dx: ox, dy: oy, isClustered: false };
     });
 
-    // 2. Spider rosette fan-out for colliding shots (threshold < 2.4 units)
     for (let i = 0; i < initial.length; i++) {
       const cluster = [initial[i]];
       for (let j = i + 1; j < initial.length; j++) {
-        const dist = Math.hypot(initial[i].ox - initial[j].ox, initial[i].oy - initial[j].oy);
-        if (dist < 2.4) cluster.push(initial[j]);
+        if (Math.hypot(initial[i].ox - initial[j].ox, initial[i].oy - initial[j].oy) < 2.4) cluster.push(initial[j]);
       }
       if (cluster.length > 1) {
         cluster.forEach((item, cIdx) => {
@@ -98,7 +96,6 @@ export default function WebPitchShotMapOverlay({
       }
     }
 
-    // 3. Z-Index Sort: Goals on top, selected on very top
     return initial.sort((a, b) => {
       if (selectedPlay?.id === a.p.id) return 1;
       if (selectedPlay?.id === b.p.id) return -1;
@@ -117,51 +114,47 @@ export default function WebPitchShotMapOverlay({
       {shotNodes.map((n) => {
         const isSelected = selectedPlay?.id === n.p.id;
         const teamColor = n.isHome ? homeColor : awayColor;
+        const isGoal = n.outcome.label === 'Goal';
+        const isBlocked = n.outcome.label === 'Blocked';
+        const isOffTarget = n.outcome.label === 'Off-Target';
+        const r = n.radius;
 
         return (
           <g key={n.p.id} onClick={(e) => { e.stopPropagation(); onSelectPlay(n.p); }} className="cursor-pointer group">
-            {/* Trajectory Vector */}
             <line
-              x1={n.dx}
-              y1={n.dy}
-              x2={n.tx}
-              y2={n.ty}
-              stroke={n.outcome.color}
-              strokeWidth={isSelected ? '0.9' : '0.4'}
-              strokeDasharray={n.outcome.label === 'Goal' ? 'none' : '1.5,1'}
-              opacity={isSelected ? 1 : 0.6}
-              markerEnd="url(#shotArrow)"
+              x1={n.dx} y1={n.dy} x2={n.tx} y2={n.ty}
+              stroke={n.outcome.color} strokeWidth={isSelected ? '0.9' : '0.4'}
+              strokeDasharray={isGoal ? 'none' : '1.5,1'} opacity={isSelected ? 1 : 0.55} markerEnd="url(#shotArrow)"
             />
-
-            {/* Hairline anchor connector for rosette clustered shots */}
             {n.isClustered && (
               <line x1={n.ox} y1={n.oy} x2={n.dx} y2={n.dy} stroke={teamColor} strokeWidth="0.25" opacity="0.45" strokeDasharray="0.8,0.8" />
             )}
+            {(isGoal || isSelected) && <circle cx={n.dx} cy={n.dy} r={r + 1.5} fill={n.outcome.color} opacity={isSelected ? 0.42 : 0.24} />}
 
-            {/* Glowing Halo for Goals & Selected Shots (Centered, zero coordinate jump) */}
-            {(n.outcome.label === 'Goal' || isSelected) && (
-              <circle cx={n.dx} cy={n.dy} r={n.radius + 1.4} fill={n.outcome.color} opacity={isSelected ? 0.45 : 0.25} />
+            {isBlocked ? (
+              <polygon
+                points={`${n.dx},${n.dy - r} ${n.dx + r},${n.dy} ${n.dx},${n.dy + r} ${n.dx - r},${n.dy}`}
+                fill={n.outcome.color} stroke={isSelected ? '#FFFFFF' : teamColor} strokeWidth={isSelected ? '0.8' : '0.45'}
+              />
+            ) : (
+              <circle
+                cx={n.dx} cy={n.dy} r={r}
+                fill={isOffTarget ? 'rgba(10,12,16,0.85)' : n.outcome.color}
+                stroke={isSelected ? '#FFFFFF' : isOffTarget ? n.outcome.color : teamColor}
+                strokeWidth={isSelected ? '0.85' : isOffTarget ? '0.6' : '0.45'}
+              />
             )}
 
-            {/* Calibrated Shot Node (Zero CSS scale to ensure 100% stable hover) */}
-            <circle
-              cx={n.dx}
-              cy={n.dy}
-              r={n.radius}
-              fill={n.outcome.color}
-              stroke={isSelected ? '#FFFFFF' : teamColor}
-              strokeWidth={isSelected ? '0.8' : '0.45'}
-            />
+            {isGoal && <circle cx={n.dx} cy={n.dy} r={r * 0.4} fill="#0A0A0C" />}
 
-            {/* Enhanced Tooltip HUD on Selected Shot with Readable Typography */}
             {isSelected && (
               <g transform={`translate(${Math.min(84, Math.max(20, n.dx))}, ${Math.max(8, n.dy - 6)})`}>
-                <rect x="-19" y="-4.0" width="38" height="8.0" rx="1.8" fill="#0A0A0C" fillOpacity="0.95" stroke={teamColor} strokeWidth="0.5" />
+                <rect x="-20" y="-4.2" width="40" height="8.4" rx="1.8" fill="#0A0A0C" fillOpacity="0.96" stroke={teamColor} strokeWidth="0.5" />
                 <text x="0" y="-1.2" fontSize="2.2" textAnchor="middle" fill="#FFFFFF" fontWeight="900" fontFamily="sans-serif">
                   {n.p.player || 'Shot'} • {n.p.clock}
                 </text>
                 <text x="0" y="2.0" fontSize="1.8" textAnchor="middle" fill="#DFFF00" fontWeight="bold" fontFamily="monospace">
-                  xG: {n.xg.toFixed(2)} • {n.distM}m • {n.outcome.label}
+                  xG {n.xg.toFixed(2)} • {n.distM}m • {n.outcome.label}
                 </text>
               </g>
             )}

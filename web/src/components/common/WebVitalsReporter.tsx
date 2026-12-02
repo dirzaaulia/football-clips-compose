@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { hasAnalyticsConsent, trackEvent } from '@/lib/analytics';
 
 interface LayoutShiftEntry extends PerformanceEntry {
@@ -13,10 +13,21 @@ interface EventTimingEntry extends PerformanceEntry {
   interactionId?: number;
 }
 
+function subscribeConsent(cb: () => void) {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener('fc-consent-changed', cb);
+  window.addEventListener('storage', cb);
+  return () => {
+    window.removeEventListener('fc-consent-changed', cb);
+    window.removeEventListener('storage', cb);
+  };
+}
+
 export default function WebVitalsReporter() {
+  const consented = useSyncExternalStore(subscribeConsent, () => hasAnalyticsConsent(), () => false);
+
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof PerformanceObserver === 'undefined') return;
-    if (!hasAnalyticsConsent()) return;
+    if (!consented || typeof window === 'undefined' || typeof PerformanceObserver === 'undefined') return;
 
     const observers: PerformanceObserver[] = [];
     const observe = (type: string, cb: (list: PerformanceObserverEntryList) => void, opts?: Record<string, unknown>) => {
@@ -66,7 +77,7 @@ export default function WebVitalsReporter() {
     return () => {
       for (const obs of observers) obs.disconnect();
     };
-  }, []);
+  }, [consented]);
 
   return null;
 }

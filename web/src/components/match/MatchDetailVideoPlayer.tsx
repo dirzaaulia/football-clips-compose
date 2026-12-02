@@ -13,6 +13,7 @@ interface MatchDetailVideoPlayerProps {
   isSpoilerFree?: boolean;
   isScoreRevealed?: boolean;
   onRevealScore?: () => void;
+  onVideoPlay?: () => void;
 }
 
 export default function MatchDetailVideoPlayer({
@@ -24,8 +25,13 @@ export default function MatchDetailVideoPlayer({
   isSpoilerFree = false,
   isScoreRevealed = false,
   onRevealScore,
+  onVideoPlay,
 }: MatchDetailVideoPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
+  const startPlayback = () => {
+    setIsPlaying(true);
+    onVideoPlay?.();
+  };
   const isProtected = isSpoilerFree && !isScoreRevealed;
   const thumbnailUrl = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
 
@@ -80,7 +86,7 @@ export default function MatchDetailVideoPlayer({
           ) : (
             <div
               onClick={() => {
-                if (!isProtected) setIsPlaying(true);
+                if (!isProtected) startPlayback();
               }}
               className="absolute inset-0 w-full h-full cursor-pointer group/poster"
             >
@@ -120,7 +126,7 @@ export default function MatchDetailVideoPlayer({
 
                   <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                     <button
-                      onClick={() => setIsPlaying(true)}
+                      onClick={startPlayback}
                       className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#DFFF00] hover:bg-[#cbe600] text-[#0A0A0C] font-tech text-xs font-black uppercase tracking-wider shadow-lg transition cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" />

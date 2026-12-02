@@ -22,8 +22,6 @@ import MatchTitleRaceCard from '@/components/match/MatchTitleRaceCard';
 import MatchProUpsellCard from '@/components/match/MatchProUpsellCard';
 import MatchCentreSkeleton from '@/components/match/MatchCentreSkeleton';
 import WidgetErrorBoundary from '@/components/common/WidgetErrorBoundary';
-import { generateMatchJsonLd } from '@/components/match/matchJsonLd';
-import { SITE_URL } from '@/lib/site-config';
 import { trackMatchView, trackMatchClick, trackVideoPlay, trackScreenView } from '@/lib/analytics';
 
 interface MatchDetailClientProps {
@@ -66,7 +64,6 @@ export default function MatchDetailClient({
   const matchHomeName = match?.home_team_name;
   const matchAwayName = match?.away_team_name;
   const matchCompetitionName = match?.competition_name;
-  const matchHighlightVideoId = match?.highlight_video_id;
 
   useEffect(() => {
     const hydrationTimer = setTimeout(() => {
@@ -79,21 +76,13 @@ export default function MatchDetailClient({
       trackScreenView('Match Detail', matchCompetitionName);
       trackMatchView(String(matchId), h, a);
       trackMatchClick(String(matchId), `${h} vs ${a}`, matchCompetitionName);
-      if (matchHighlightVideoId) trackVideoPlay(matchHighlightVideoId, `${h} vs ${a}`);
     }
     return () => clearTimeout(hydrationTimer);
-  }, [isSpoilerFree, matchId, matchHomeName, matchAwayName, matchCompetitionName, matchHighlightVideoId]);
+  }, [isSpoilerFree, matchId, matchHomeName, matchAwayName, matchCompetitionName]);
 
   const homeName = match?.home_team_name || match?.home_team || 'Home';
   const awayName = match?.away_team_name || match?.away_team || 'Away';
   const compName = match?.competition_name || 'Official League';
-  const siteUrl = SITE_URL;
-  const matchUrl = match?.id ? `${siteUrl}/match/${match.id}` : siteUrl;
-
-  const jsonLd = useMemo(() => {
-    if (!match) return null;
-    return generateMatchJsonLd(match, homeName, awayName, compName, matchUrl);
-  }, [match, homeName, awayName, compName, matchUrl]);
 
   const isPendingMismatch = hasHydrated && activeUrlId && match && String(match.id) !== String(activeUrlId);
 
@@ -129,13 +118,6 @@ export default function MatchDetailClient({
 
   return (
     <article className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5">
-      {jsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
-      )}
-
       <MatchCentreHeader
         videoId={match.highlight_video_id}
         title={`${homeName} vs ${awayName}`}
@@ -164,6 +146,11 @@ export default function MatchDetailClient({
                   isSpoilerFree={isSpoilerFree}
                   isScoreRevealed={isScoreRevealed}
                   onRevealScore={() => setIsScoreRevealed(true)}
+                  onVideoPlay={() => {
+                    if (match.highlight_video_id) {
+                      trackVideoPlay(match.highlight_video_id, `${homeName} vs ${awayName}`);
+                    }
+                  }}
                 />
               </WidgetErrorBoundary>
               <MatchActionToolbar

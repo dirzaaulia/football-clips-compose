@@ -1,34 +1,8 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
-import {
-  use as registerEChartsComponents,
-  init as initEChart,
-  getInstanceByDom,
-  type ECharts,
-  type EChartsCoreOption,
-} from 'echarts/core';
-import { LineChart } from 'echarts/charts';
-import {
-  GridComponent,
-  TooltipComponent,
-  VisualMapComponent,
-  VisualMapPiecewiseComponent,
-  VisualMapContinuousComponent,
-} from 'echarts/components';
-import { CanvasRenderer } from 'echarts/renderers';
+import React, { useMemo, useState } from 'react';
 import { MatchEvent } from '@/lib/database';
 import { MomentumBinDto } from '@/lib/tactics-client';
-
-registerEChartsComponents([
-  LineChart,
-  GridComponent,
-  TooltipComponent,
-  VisualMapComponent,
-  VisualMapPiecewiseComponent,
-  VisualMapContinuousComponent,
-  CanvasRenderer,
-]);
 
 interface MatchMomentumChartProps {
   homeTeam: string;
@@ -40,16 +14,48 @@ interface MatchMomentumChartProps {
   events?: MatchEvent[] | null;
   possHome?: number;
   momentumBins?: MomentumBinDto[];
+  activeMinute?: number;
+  onSelectMinute?: (minute: number) => void;
 }
 
 function parseMinuteNumber(clock?: string): number {
   if (!clock) return 45;
   const clean = clock.replace(/'/g, '').trim();
   if (clean.includes('+')) {
-    const parts = clean.split('+');
-    return Math.min(90, (parseInt(parts[0], 10) || 45) + (parseInt(parts[1], 10) || 1));
+    const [base, extra] = clean.split('+');
+    return Math.min(120, (parseInt(base, 10) || 45) + (parseInt(extra, 10) || 1));
   }
-  return Math.min(Math.max(parseInt(clean, 10) || 45, 1), 90);
+  return Math.min(Math.max(parseInt(clean, 10) || 45, 1), 120);
+}
+
+function computeMomentumBars(
+  momentumBins: MomentumBinDto[],
+  events: MatchEvent[] | null | undefined,
+  possHome: number,
+  homeScore: number,
+  awayScore: number,
+): Array<{ minute: number; value: number }> {
+  if (momentumBins.length > 0) {
+    return momentumBins.map((b) => ({
+      minute: b.minute,
+      value: Math.round(Math.max(-95, Math.min(95, b.net * 100))),
+    }));
+  }
+  const impulses = new Array<number>(95).fill(0);
+  for (const ev of events || []) {
+    const idx = Math.min(94, Math.max(0, parseMinuteNumber(ev.clock) - 1));
+    const dir = ev.side === 'away' ? -1 : 1;
+    const t = (ev.type || ev.type_text || '').toLowerCase();
+    const w = ev.scoring_play || t.includes('goal') ? 45 : t.includes('shot') ? 26 : t.includes('corner') ? 16 : 10;
+    for (let o = -3; o <= 3; o++) {
+      if (idx + o >= 0 && idx + o < 95) impulses[idx + o] += dir * w * (1 - Math.abs(o) / 4);
+    }
+  }
+  const baseBias = (possHome - 50) * 0.45 + (homeScore - awayScore) * 3;
+  return impulses.map((imp, i) => ({
+    minute: i + 1,
+    value: Math.round(Math.max(-95, Math.min(95, baseBias + imp))),
+  }));
 }
 
 export default function MatchMomentumChart({
@@ -62,154 +68,109 @@ export default function MatchMomentumChart({
   events,
   possHome = 50,
   momentumBins = [],
+  activeMinute,
+  onSelectMinute,
 }: MatchMomentumChartProps) {
-  const chartRef = useRef<HTMLDivElement>(null);
+  const [hoveredMin, setHoveredMin] = useState<number | null>(null);
   const hasTelemetry = momentumBins.length > 0 || (events?.length ?? 0) > 0;
 
-  useEffect(() => {
-    const container = chartRef.current;
-    if (!container || !hasTelemetry) return;
+  const bars = useMemo(
+    () => computeMomentumBars(momentumBins, events, possHome, homeScore ?? 0, awayScore ?? 0),
+    [momentumBins, events, possHome, homeScore, awayScore],
+  );
 
-    let chartInstance: ECharts | null = null;
-    try {
-      chartInstance =
-        getInstanceByDom(container) ||
-        initEChart(container, undefined, { renderer: 'canvas' });
-    } catch {
-      return;
-    }
+  const keyMarkers = useMemo(
+    () =>
+      (events || [])
+        .map((ev) => {
+          const t = (ev.type || ev.type_text || '').toLowerCase();
+          const isGoal = Boolean(ev.scoring_play || (t.includes('goal') && !t.includes('kick')));
+          const isCard = t.includes('card');
+          if (!isGoal && !isCard) return null;
+          return { id: ev.id, minute: parseMinuteNumber(ev.clock), isGoal, isHome: ev.side !== 'away' };
+        })
+        .filter((x): x is { id: string; minute: number; isGoal: boolean; isHome: boolean } => Boolean(x)),
+    [events],
+  );
 
-    const useServerBins = momentumBins.length > 0;
-    const minutes = useServerBins
-      ? momentumBins.map((b) => b.label)
-      : Array.from({ length: 90 }, (_, i) => `${i + 1}'`);
+  if (!hasTelemetry) {
+    return (
+      <div className="rounded-xl bg-[#0A0A0C] border border-white/10 p-4 text-center space-y-1 font-tech select-none">
+        <span className="text-xs font-extrabold uppercase tracking-wider text-white/75 block">Attack Momentum Telemetry</span>
+        <span className="text-xs text-white/45 block">Play-by-play timeline momentum unavailable for this match feed.</span>
+      </div>
+    );
+  }
 
-    const impulses = new Array<number>(90).fill(0);
-    if (!useServerBins) {
-      for (const ev of events || []) {
-        const mIdx = Math.min(89, Math.max(0, parseMinuteNumber(ev.clock) - 1));
-        const dir = ev.side === 'away' ? -1 : 1;
-        const t = (ev.type || ev.type_text || '').toLowerCase();
-        const weight = ev.scoring_play || t.includes('goal') ? 45 : t.includes('shot') ? 26 : t.includes('corner') ? 16 : 10;
-        for (let offset = -3; offset <= 3; offset++) {
-          const idx = mIdx + offset;
-          if (idx >= 0 && idx < 90) {
-            impulses[idx] += dir * weight * (1 - Math.abs(offset) / 4);
-          }
-        }
-      }
-    }
-
-    const baseBias = (possHome - 50) * 0.45 + ((homeScore ?? 0) - (awayScore ?? 0)) * 3;
-    const momentumValues = useServerBins
-      ? momentumBins.map((b) => Math.round(Math.max(-95, Math.min(95, b.net * 100))))
-      : Array.from({ length: 90 }, (_, i) => Math.round(Math.max(-95, Math.min(95, baseBias + impulses[i]))));
-
-    const option: EChartsCoreOption = {
-      backgroundColor: 'transparent',
-      tooltip: {
-        trigger: 'axis',
-        formatter: (params: unknown) => {
-          const item = (Array.isArray(params) ? params[0] : params) as
-            | { value?: number | string; name?: string }
-            | undefined;
-          if (!item) return '';
-          const val = Number(item.value || 0);
-          const dominantTeam = val >= 0 ? homeTeam : awayTeam;
-          const dominantColor = val >= 0 ? homeColor : awayColor;
-          return `<div class="p-1 font-mono text-xs">
-            <span class="font-bold text-gray-400">${item.name}</span><br/>
-            <span style="color: ${dominantColor}; font-weight: 800;">
-              ${dominantTeam} Pressure (+${Math.abs(val)}%)
-            </span>
-          </div>`;
-        },
-      },
-      grid: {
-        left: '2%',
-        right: '2%',
-        top: '15%',
-        bottom: '10%',
-        containLabel: true,
-      },
-      xAxis: {
-        type: 'category',
-        data: minutes,
-        axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } },
-        axisLabel: { color: '#94A3B8', interval: 14, fontSize: 10 },
-        splitLine: { show: false },
-      },
-      yAxis: {
-        type: 'value',
-        min: -100,
-        max: 100,
-        axisLabel: { show: false },
-        splitLine: {
-          lineStyle: { color: 'rgba(255,255,255,0.05)', type: 'dashed' },
-        },
-      },
-      visualMap: {
-        show: false,
-        dimension: 1,
-        pieces: [
-          { gt: 0, color: homeColor },
-          { lte: 0, color: awayColor },
-        ],
-      },
-      series: [
-        {
-          name: 'Momentum',
-          type: 'line',
-          smooth: true,
-          data: momentumValues,
-          areaStyle: { opacity: 0.35 },
-          lineStyle: { width: 2 },
-          showSymbol: false,
-        },
-      ],
-    };
-
-    try {
-      chartInstance?.setOption(option);
-    } catch {
-      // Graceful fallback if DOM or canvas is disposed
-    }
-
-    const handleResize = () => {
-      if (chartInstance && !chartInstance.isDisposed()) {
-        chartInstance.resize();
-      }
-    };
-    window.addEventListener('resize', handleResize);
-
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      if (chartInstance && !chartInstance.isDisposed()) {
-        chartInstance.dispose();
-      }
-    };
-  }, [homeTeam, awayTeam, homeScore, awayScore, homeColor, awayColor, events, possHome, momentumBins, hasTelemetry]);
+  const maxMin = Math.max(90, bars[bars.length - 1]?.minute ?? 90);
+  const inspected = hoveredMin != null ? bars.find((b) => b.minute === hoveredMin) : null;
 
   return (
-    <div className="bg-[#0A0A0C] border border-white/10 rounded-xl p-4 shadow-inner">
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-xs font-bold truncate max-w-[140px]" style={{ color: homeColor }}>
-          &#9650; {homeTeam}
-        </span>
-        <span className="text-[10px] font-mono font-bold tracking-wider text-white/50 uppercase">
-          Match Pressure &amp; Tempo
-        </span>
-        <span className="text-xs font-bold truncate max-w-[140px] text-right" style={{ color: awayColor }}>
-          {awayTeam} &#9660;
-        </span>
-      </div>
-      {hasTelemetry ? (
-        <div ref={chartRef} className="w-full h-40" />
-      ) : (
-        <div className="h-28 flex items-center justify-center text-xs text-white/45 font-tech text-center px-3">
-          Insufficient play-by-play events for live momentum curve.
+    <div className="rounded-xl bg-[#0A0A0C] border border-white/10 p-3.5 sm:p-4 space-y-2.5 select-none font-tech">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-2">
+          <span className="w-1.5 h-3.5 rounded-full bg-[#DFFF00]" />
+          <span className="font-extrabold uppercase tracking-wider text-white">Attack Momentum Flow</span>
+          {inspected && (
+            <span className="px-2 py-0.5 rounded bg-white/10 font-mono text-[11px] font-bold text-[#DFFF00]">
+              {inspected.minute}&apos; • {inspected.value >= 0 ? homeTeam.split(' ')[0] : awayTeam.split(' ')[0]} ({Math.abs(inspected.value)}%)
+            </span>
+          )}
         </div>
-      )}
+        <div className="flex items-center gap-3 text-[11px] text-white/65">
+          <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ backgroundColor: homeColor }} />{homeTeam}</span>
+          <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ backgroundColor: awayColor }} />{awayTeam}</span>
+        </div>
+      </div>
+
+      <svg viewBox="0 0 100 36" className="w-full h-24 sm:h-28 overflow-visible" role="img" aria-label="Bipolar attack momentum graph">
+        <line x1="0" y1="18" x2="100" y2="18" stroke="rgba(255,255,255,0.18)" strokeWidth="0.35" />
+        <line x1={(45 / maxMin) * 100} y1="2" x2={(45 / maxMin) * 100} y2="34" stroke="rgba(255,255,255,0.12)" strokeDasharray="1,1" strokeWidth="0.3" />
+        <text x={(45 / maxMin) * 100 + 0.8} y="5" fontSize="2.3" fill="#71717A" fontWeight="700">HT</text>
+        {bars.map((b, i) => {
+          const x = (i / Math.max(1, bars.length)) * 100;
+          const w = Math.max(0.55, 100 / Math.max(1, bars.length) - 0.18);
+          const mag = Math.max(1.2, (Math.abs(b.value) / 100) * 14);
+          const isHome = b.value >= 0;
+          return (
+            <rect
+              key={b.minute}
+              x={x}
+              y={isHome ? 18 - mag : 18}
+              width={w}
+              height={mag}
+              rx="0.2"
+              fill={isHome ? homeColor : awayColor}
+              fillOpacity={hoveredMin === b.minute ? 1 : 0.72}
+              className="cursor-pointer transition-opacity"
+              onMouseEnter={() => setHoveredMin(b.minute)}
+              onMouseLeave={() => setHoveredMin(null)}
+              onClick={() => onSelectMinute?.(b.minute)}
+            />
+          );
+        })}
+        {keyMarkers.map((m) => (
+          <circle
+            key={m.id}
+            cx={(Math.min(maxMin, m.minute) / maxMin) * 100}
+            cy={m.isHome ? 4 : 32}
+            r={m.isGoal ? 1.35 : 0.9}
+            fill={m.isGoal ? '#DFFF00' : '#F59E0B'}
+            stroke="#0A0A0C"
+            strokeWidth="0.35"
+          />
+        ))}
+        {activeMinute != null && (
+          <line
+            x1={(Math.min(maxMin, activeMinute) / maxMin) * 100}
+            y1="0"
+            x2={(Math.min(maxMin, activeMinute) / maxMin) * 100}
+            y2="36"
+            stroke="#FFFFFF"
+            strokeWidth="0.45"
+          />
+        )}
+      </svg>
     </div>
   );
 }

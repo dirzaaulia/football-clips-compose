@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { ShieldAlert } from 'lucide-react';
 import type { TelemetryTab } from './types';
 import { useTelemetryDashboard } from './hooks/useTelemetryDashboard';
@@ -9,7 +10,7 @@ import { TelemetryHeader } from './components/TelemetryHeader';
 import { QuotaGaugeCard } from './components/QuotaGaugeCard';
 import { WaterfallCard } from './components/WaterfallCard';
 import { GroupedWaterfallsView } from './components/GroupedWaterfallsView';
-import PipelineFlowGraph from './components/PipelineFlowGraph';
+const PipelineFlowGraph = dynamic(() => import('./components/PipelineFlowGraph'), { ssr: false });
 import { TelemetryNavigationRail } from './components/TelemetryNavigationRail';
 import { LiveScoresPipelineView } from './components/LiveScoresPipelineView';
 import { WebSubPipelineView } from './components/WebSubPipelineView';
@@ -82,7 +83,7 @@ export default function TelemetryPage() {
             isLiveActive={state.liveMatchesCount > 0}
           />
 
-          <main className="flex-1 min-w-0 w-full space-y-5">
+          <div className="flex-1 min-w-0 w-full space-y-5">
             {activeTab === 'highlights' && (
               <>
                 <CoverageMetricsDeck
@@ -183,7 +184,7 @@ export default function TelemetryPage() {
                 isLoading={state.isLoading}
               />
             )}
-          </main>
+          </div>
         </div>
 
         <TaxonomyManagementModal isOpen={isTaxonomyOpen} onClose={() => setIsTaxonomyOpen(false)} />

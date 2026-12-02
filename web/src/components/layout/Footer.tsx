@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ShieldCheck, Video, Database } from 'lucide-react';
 import GooglePlayBadge from '@/components/common/GooglePlayBadge';
+import { openCookieSettings } from '@/lib/consent';
 
 export default function Footer() {
   return (
@@ -101,6 +102,14 @@ export default function Footer() {
             <Link href="/dmca" className="hover:text-white transition-colors">DMCA</Link>
             <span>•</span>
             <Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link>
+            <span>•</span>
+            <button
+              type="button"
+              onClick={openCookieSettings}
+              className="hover:text-[#DFFF00] transition-colors cursor-pointer"
+            >
+              Cookie Settings
+            </button>
           </div>
         </div>
       </div>

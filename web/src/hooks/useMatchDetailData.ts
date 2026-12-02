@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { MatchRecord, getMatchById, getRelatedMatches } from '@/lib/database';
 import { fetchEspnMatchSummary, EspnSummaryResult } from '@/lib/espn';
 import { generateAlgorithmicTacticalRecap } from '@/lib/match-analysis';
@@ -24,6 +24,7 @@ export function useMatchDetailData(
   const refetch = () => setRefreshTrigger((t) => t + 1);
 
   const initialMatchId = initialMatch?.id ? String(initialMatch.id) : null;
+  const loadedMatchIdRef = useRef<string | null>(initialMatchId);
 
   useEffect(() => {
     let isCancelled = false;
@@ -32,7 +33,9 @@ export function useMatchDetailData(
       const targetId = activeUrlId || initialMatchId;
       if (!targetId) return;
 
-      setIsLoading(true);
+      if (loadedMatchIdRef.current !== String(targetId)) {
+        setIsLoading(true);
+      }
       try {
         const fetched = await getMatchById(targetId);
         if (isCancelled) return;
@@ -71,6 +74,7 @@ export function useMatchDetailData(
             remoteTactics?.ai_tactical_brief?.summary ||
             generateAlgorithmicTacticalRecap(mergedMatch);
 
+          loadedMatchIdRef.current = String(mergedMatch.id);
           setMatch(mergedMatch);
           setEspnSummary(espnData);
           setTactics(remoteTactics || buildClientFallbackTactics(mergedMatch, espnData));
@@ -156,7 +160,7 @@ export function useMatchDetailData(
         const [freshMatch, espnData, remoteTactics] = await Promise.all([
           getMatchById(String(matchId)).catch(() => null),
           fetchEspnMatchSummary(matchId, matchCompId, true).catch(() => null),
-          fetchMatchTactics(String(matchId), matchCompId).catch(() => null),
+          fetchMatchTactics(String(matchId), matchCompId, true).catch(() => null),
         ]);
         if (isCancelled || (!freshMatch && !espnData && !remoteTactics)) return;
         if (espnData) setEspnSummary(espnData);

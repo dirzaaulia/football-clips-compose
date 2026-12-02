@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { isProUser } from '@/lib/revenuecat';
+import { isProUser } from '@/lib/pro-status';
 
 function subscribe(callback: () => void) {
   if (typeof window === 'undefined') return () => {};

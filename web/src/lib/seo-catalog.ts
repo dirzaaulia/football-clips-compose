@@ -7,6 +7,7 @@ export interface SeoClubEntry {
   leagueCode: string;
   leagueName: string;
   crest: string;
+  aliases?: string[];
 }
 
 const EXTRA_MARKET_COMPETITIONS: SupportedCompetition[] = [
@@ -30,36 +31,56 @@ export function resolveSeoLeague(code: string): SupportedCompetition | undefined
 }
 
 export function toClubSlug(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
+const c = (id: number, slug: string, name: string, leagueCode: string, leagueName: string, aliases?: string[]): SeoClubEntry => ({
+  id, slug, name, leagueCode, leagueName, aliases,
+  crest: `https://a.espncdn.com/i/teamlogos/soccer/500/${id}.png`,
+});
+
 export const CURATED_SEO_CLUBS: SeoClubEntry[] = [
-  { id: 359, slug: 'arsenal', name: 'Arsenal', leagueCode: 'PL', leagueName: 'Premier League', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/359.png' },
-  { id: 364, slug: 'liverpool', name: 'Liverpool', leagueCode: 'PL', leagueName: 'Premier League', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/364.png' },
-  { id: 382, slug: 'manchester-city', name: 'Manchester City', leagueCode: 'PL', leagueName: 'Premier League', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/382.png' },
-  { id: 363, slug: 'chelsea', name: 'Chelsea', leagueCode: 'PL', leagueName: 'Premier League', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/363.png' },
-  { id: 360, slug: 'manchester-united', name: 'Manchester United', leagueCode: 'PL', leagueName: 'Premier League', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/360.png' },
-  { id: 367, slug: 'tottenham-hotspur', name: 'Tottenham Hotspur', leagueCode: 'PL', leagueName: 'Premier League', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/367.png' },
-  { id: 86, slug: 'real-madrid', name: 'Real Madrid', leagueCode: 'PD', leagueName: 'La Liga', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/86.png' },
-  { id: 83, slug: 'barcelona', name: 'FC Barcelona', leagueCode: 'PD', leagueName: 'La Liga', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/83.png' },
-  { id: 1068, slug: 'atletico-madrid', name: 'Atletico Madrid', leagueCode: 'PD', leagueName: 'La Liga', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/1068.png' },
-  { id: 110, slug: 'inter-milan', name: 'Inter Milan', leagueCode: 'SA', leagueName: 'Serie A', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/110.png' },
-  { id: 103, slug: 'ac-milan', name: 'AC Milan', leagueCode: 'SA', leagueName: 'Serie A', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/103.png' },
-  { id: 111, slug: 'juventus', name: 'Juventus', leagueCode: 'SA', leagueName: 'Serie A', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/111.png' },
-  { id: 132, slug: 'bayern-munich', name: 'Bayern Munich', leagueCode: 'BL1', leagueName: 'Bundesliga', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/132.png' },
-  { id: 124, slug: 'borussia-dortmund', name: 'Borussia Dortmund', leagueCode: 'BL1', leagueName: 'Bundesliga', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/124.png' },
-  { id: 131, slug: 'bayer-leverkusen', name: 'Bayer Leverkusen', leagueCode: 'BL1', leagueName: 'Bundesliga', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/131.png' },
-  { id: 160, slug: 'paris-saint-germain', name: 'Paris Saint-Germain', leagueCode: 'FL1', leagueName: 'Ligue 1', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/160.png' },
-  { id: 7075, slug: 'persib-bandung', name: 'Persib Bandung', leagueCode: 'IDN', leagueName: 'Liga Indonesia', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/7075.png' },
-  { id: 9249, slug: 'al-hilal', name: 'Al-Hilal', leagueCode: 'SPL', leagueName: 'Saudi Pro League', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/9249.png' },
-  { id: 9176, slug: 'al-nassr', name: 'Al-Nassr', leagueCode: 'SPL', leagueName: 'Saudi Pro League', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/9176.png' },
-  { id: 19956, slug: 'inter-miami', name: 'Inter Miami CF', leagueCode: 'MLS', leagueName: 'Major League Soccer', crest: 'https://a.espncdn.com/i/teamlogos/soccer/500/19956.png' },
+  c(359, 'arsenal', 'Arsenal', 'PL', 'Premier League', ['arsenal-fc']),
+  c(364, 'liverpool', 'Liverpool', 'PL', 'Premier League', ['liverpool-fc']),
+  c(382, 'manchester-city', 'Manchester City', 'PL', 'Premier League', ['man-city']),
+  c(363, 'chelsea', 'Chelsea', 'PL', 'Premier League', ['chelsea-fc']),
+  c(360, 'manchester-united', 'Manchester United', 'PL', 'Premier League', ['man-united', 'man-utd']),
+  c(367, 'tottenham-hotspur', 'Tottenham Hotspur', 'PL', 'Premier League', ['tottenham', 'spurs']),
+  c(361, 'newcastle-united', 'Newcastle United', 'PL', 'Premier League', ['newcastle']),
+  c(362, 'aston-villa', 'Aston Villa', 'PL', 'Premier League'),
+  c(393, 'nottingham-forest', 'Nottingham Forest', 'PL', 'Premier League', ['nottm-forest']),
+  c(331, 'brighton-hove-albion', 'Brighton & Hove Albion', 'PL', 'Premier League', ['brighton', 'brighton-and-hove-albion']),
+  c(370, 'fulham', 'Fulham', 'PL', 'Premier League', ['fulham-fc']),
+  c(349, 'afc-bournemouth', 'AFC Bournemouth', 'PL', 'Premier League', ['bournemouth']),
+  c(337, 'brentford', 'Brentford', 'PL', 'Premier League'),
+  c(384, 'crystal-palace', 'Crystal Palace', 'PL', 'Premier League'),
+  c(368, 'everton', 'Everton', 'PL', 'Premier League'),
+  c(371, 'west-ham-united', 'West Ham United', 'PL', 'Premier League', ['west-ham']),
+  c(380, 'wolverhampton-wanderers', 'Wolverhampton Wanderers', 'PL', 'Premier League', ['wolves']),
+  c(357, 'leeds-united', 'Leeds United', 'PL', 'Premier League', ['leeds']),
+  c(379, 'burnley', 'Burnley', 'PL', 'Premier League'),
+  c(366, 'sunderland', 'Sunderland', 'PL', 'Premier League'),
+  c(86, 'real-madrid', 'Real Madrid', 'PD', 'La Liga'),
+  c(83, 'barcelona', 'FC Barcelona', 'PD', 'La Liga', ['fc-barcelona']),
+  c(1068, 'atletico-madrid', 'Atletico Madrid', 'PD', 'La Liga'),
+  c(110, 'inter-milan', 'Inter Milan', 'SA', 'Serie A', ['internazionale', 'inter']),
+  c(103, 'ac-milan', 'AC Milan', 'SA', 'Serie A', ['milan']),
+  c(111, 'juventus', 'Juventus', 'SA', 'Serie A'),
+  c(132, 'bayern-munich', 'Bayern Munich', 'BL1', 'Bundesliga', ['fc-bayern-munchen']),
+  c(124, 'borussia-dortmund', 'Borussia Dortmund', 'BL1', 'Bundesliga', ['dortmund']),
+  c(131, 'bayer-leverkusen', 'Bayer Leverkusen', 'BL1', 'Bundesliga', ['leverkusen']),
+  c(160, 'paris-saint-germain', 'Paris Saint-Germain', 'FL1', 'Ligue 1', ['psg']),
+  c(7075, 'persib-bandung', 'Persib Bandung', 'IDN', 'Liga Indonesia'),
+  c(9249, 'al-hilal', 'Al-Hilal', 'SPL', 'Saudi Pro League'),
+  c(9176, 'al-nassr', 'Al-Nassr', 'SPL', 'Saudi Pro League'),
+  c(19956, 'inter-miami', 'Inter Miami CF', 'MLS', 'Major League Soccer', ['inter-miami-cf']),
 ];
 
 export function resolveSeoClub(slug: string): SeoClubEntry | undefined {
   const clean = decodeURIComponent(slug).trim().toLowerCase();
-  return CURATED_SEO_CLUBS.find((c) => c.slug === clean);
+  return CURATED_SEO_CLUBS.find((club) => club.slug === clean || club.aliases?.includes(clean));
+}
+
+export function resolveSeoClubByName(name: string): SeoClubEntry | undefined {
+  return resolveSeoClub(toClubSlug(name));
 }

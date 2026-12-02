@@ -62,7 +62,7 @@ export default function WebPitchRadarCanvas({
   homeTeam,
   awayTeam,
   isHalfPitch = false,
-  timelineMinute = 90,
+  timelineMinute = 120,
 }: WebPitchRadarCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const hColor = ensureLegibleHex(homeColor, '#DFFF00');
@@ -118,6 +118,8 @@ export default function WebPitchRadarCanvas({
         {viewMode === 'ZONES' && (
           <WebPitchHeatmapOverlay
             plays={plays}
+            heatmapPoints={tactics?.heatmap_points}
+            timelineMinute={timelineMinute}
             selectedPlayerName={selectedPlayerName}
             heatmapTeam={heatmapTeam}
             homeTeam={homeTeam}
@@ -184,6 +186,9 @@ export default function WebPitchRadarCanvas({
               outcomeLabel={outcomeLabel}
               xg={xgVal}
               xgot={xgotVal}
+              shots={plays}
+              selectedShotId={selectedPlay.id}
+              onSelectShot={onSelectPlay}
             />
           </div>
         );

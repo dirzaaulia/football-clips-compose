@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Trophy, Calendar, BarChart3, ArrowRight } from 'lucide-react';
 import { database, MatchRecord, StandingRecord } from '@/lib/database';
-import { ALL_SEO_COMPETITIONS, resolveSeoLeague, toClubSlug } from '@/lib/seo-catalog';
+import { ALL_SEO_COMPETITIONS, resolveSeoClubByName, resolveSeoLeague } from '@/lib/seo-catalog';
 import { SITE_URL } from '@/lib/site-config';
 
 interface LeaguePageProps {
@@ -74,7 +74,7 @@ export default async function LeagueSeoPage({ params }: LeaguePageProps) {
   };
 
   return (
-    <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
 
       <header className="rounded-2xl bg-[#121316] border border-white/10 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -130,18 +130,22 @@ export default async function LeagueSeoPage({ params }: LeaguePageProps) {
             </p>
           ) : (
             <ul className="space-y-2 text-xs font-tech">
-              {standings.map((row) => (
-                <li key={row.id} className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#0A0A0C] border border-white/5">
-                  <Link href={`/club/${toClubSlug(row.team_name)}`} className="text-white hover:text-[#DFFF00] font-bold truncate">
-                    #{row.position} {row.team_name}
-                  </Link>
-                  <span className="text-[#DFFF00] font-mono font-bold">{row.points} pts</span>
-                </li>
-              ))}
+              {standings.map((row) => {
+                const matched = resolveSeoClubByName(row.team_name);
+                const href = matched ? `/club/${matched.slug}` : `/?q=${encodeURIComponent(row.team_name)}`;
+                return (
+                  <li key={row.id} className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#0A0A0C] border border-white/5">
+                    <Link href={href} className="text-white hover:text-[#DFFF00] font-bold truncate">
+                      #{row.position} {row.team_name}
+                    </Link>
+                    <span className="text-[#DFFF00] font-mono font-bold">{row.points} pts</span>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
       </section>
-    </main>
+    </div>
   );
 }

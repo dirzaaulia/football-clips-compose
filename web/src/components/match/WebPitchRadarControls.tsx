@@ -171,7 +171,7 @@ export default function WebPitchRadarControls({
                     type="button"
                     onClick={() => {
                       onSelectPlay(g);
-                      onJumpToMinute?.(Math.min(95, min));
+                      onJumpToMinute?.(Math.min(120, Math.max(90, min)));
                     }}
                     className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-black uppercase shrink-0 cursor-pointer ${
                       selectedPlay?.id === g.id ? 'bg-[#DFFF00] text-[#0A0A0C]' : 'bg-white/5 text-white/90 border border-white/10'

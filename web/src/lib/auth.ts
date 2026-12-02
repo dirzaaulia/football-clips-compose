@@ -1,7 +1,7 @@
 'use client';
 
 import { exchangeGoogleIdToken, fetchEntitlementStatus } from './api-gateway';
-import { getRevenueCatClient, isProUser, setProUser } from './revenuecat';
+import { isProUser, setProUser } from './pro-status';
 
 export interface AuthUser {
   id: string;
@@ -86,11 +86,42 @@ export async function signInWithGoogleIdToken(idToken: string): Promise<AuthUser
   return user;
 }
 
+let gsiLoadPromise: Promise<void> | null = null;
+
+/**
+ * Lazily injects the Google Identity Services script only when authentication is triggered.
+ */
+export function ensureGoogleGsiLoaded(): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve();
+  // @ts-expect-error Google Identity Services global
+  if (window.google?.accounts?.id) return Promise.resolve();
+  if (gsiLoadPromise) return gsiLoadPromise;
+
+  gsiLoadPromise = new Promise((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>('script[data-fc-gsi="true"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => resolve(), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.dataset.fcGsi = 'true';
+    script.onload = () => resolve();
+    script.onerror = () => resolve();
+    document.head.appendChild(script);
+  });
+  return gsiLoadPromise;
+}
+
 /**
  * Initiates Google OAuth login via Google Identity Services One Tap prompt.
  */
 export async function signInWithGoogle() {
   if (typeof window === 'undefined') return;
+  await ensureGoogleGsiLoaded();
   // @ts-expect-error Google Identity Services global
   if (window.google?.accounts?.id?.prompt) {
     // @ts-expect-error Google Identity Services global
@@ -156,6 +187,7 @@ export async function syncUserPremiumStatus(customUser?: AuthUser | null): Promi
 
   let rcVerified: boolean | null = null;
   try {
+    const { getRevenueCatClient } = await import('./revenuecat');
     const rcClient = await getRevenueCatClient(user.id);
     if (rcClient) {
       const customerInfo = await rcClient.getCustomerInfo();

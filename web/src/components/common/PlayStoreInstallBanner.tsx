@@ -4,21 +4,27 @@ import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { X } from 'lucide-react';
 import GooglePlayBadge from './GooglePlayBadge';
+import { hasConsentDecision } from '@/lib/consent';
 
 export default function PlayStoreInstallBanner() {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    try {
-      const dismissed = localStorage.getItem('footballclips_playstore_dismissed');
-      if (!dismissed) {
-        const timer = setTimeout(() => setIsVisible(true), 1500);
-        return () => clearTimeout(timer);
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleShow = () => {
+      try {
+        if (localStorage.getItem('footballclips_playstore_dismissed') || !hasConsentDecision()) return;
+        timer = setTimeout(() => setIsVisible(true), 1500);
+      } catch {
+        // Ignore storage restrictions
       }
-    } catch {
-      const timer = setTimeout(() => setIsVisible(true), 1500);
-      return () => clearTimeout(timer);
-    }
+    };
+    scheduleShow();
+    window.addEventListener('fc-consent-changed', scheduleShow);
+    return () => {
+      window.removeEventListener('fc-consent-changed', scheduleShow);
+      if (timer) clearTimeout(timer);
+    };
   }, []);
 
   const handleDismiss = () => {

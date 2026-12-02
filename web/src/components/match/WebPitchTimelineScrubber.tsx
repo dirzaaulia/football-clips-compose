@@ -38,14 +38,14 @@ export default function WebPitchTimelineScrubber({
         const isCard = t.includes('card');
         return { id: p.id, minute: min, isGoal, isCard };
       })
-      .filter((p) => p.minute >= 0 && p.minute <= 95);
+      .filter((p) => p.minute >= 0 && p.minute <= 120);
   }, [plays]);
 
   // Generate SVG path for SofaScore-style momentum wave
   const wavePath = useMemo(() => {
     if (momentum.length === 0) return '';
     const points = momentum.map((pt) => {
-      const x = (pt.minute / 95) * 100;
+      const x = (pt.minute / 120) * 100;
       // y ranges from 0 to 30. Center is 15. Net momentum -10..10 maps to 26..4
       const y = 15 - (pt.netMomentum / 10) * 11;
       return `${x.toFixed(1)},${y.toFixed(1)}`;
@@ -94,9 +94,9 @@ export default function WebPitchTimelineScrubber({
           <path d={wavePath} fill="rgba(223,255,0,0.18)" stroke="#DFFF00" strokeWidth="0.8" />
           {/* Active Minute Indicator Line */}
           <line
-            x1={(currentMinute / 95) * 100}
+            x1={(currentMinute / 120) * 100}
             y1="0"
-            x2={(currentMinute / 95) * 100}
+            x2={(currentMinute / 120) * 100}
             y2="30"
             stroke="#FFFFFF"
             strokeWidth="0.8"
@@ -109,7 +109,7 @@ export default function WebPitchTimelineScrubber({
             key={ep.id}
             className="absolute top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full pointer-events-none"
             style={{
-              left: `${(ep.minute / 95) * 100}%`,
+              left: `${(ep.minute / 120) * 100}%`,
               backgroundColor: ep.isGoal ? '#DFFF00' : ep.isCard ? '#F59E0B' : '#38BDF8',
             }}
           />
@@ -120,7 +120,7 @@ export default function WebPitchTimelineScrubber({
       <input
         type="range"
         min={0}
-        max={95}
+        max={120}
         value={currentMinute}
         onChange={(e) => onMinuteChange(parseInt(e.target.value, 10))}
         className="w-full h-1.5 bg-white/10 rounded-lg appearance-none cursor-pointer accent-[#DFFF00]"

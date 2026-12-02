@@ -21,6 +21,7 @@ import { useSeason } from '@/hooks/useSeason';
 import { useVideoPlayer } from '@/hooks/useVideoPlayer';
 import { useMerchandisePreference } from '@/hooks/useMerchandisePreference';
 import { trackScreenView, trackSessionStart } from '@/lib/analytics';
+import { hasConsentDecision } from '@/lib/consent';
 
 interface HomeInteractiveFeedProps {
   initialMatches?: MatchRecord[];
@@ -55,15 +56,17 @@ export default function HomeInteractiveFeed({
   useEffect(() => {
     trackSessionStart();
     trackScreenView('Home');
-    const eduTimer =
-      typeof window !== 'undefined' && !localStorage.getItem('is_spoiler_free_configured')
-        ? setTimeout(() => setShowEducation(true), 0)
-        : null;
-    const timer = setTimeout(() => setIsMountEntrance(false), 300);
-    return () => {
-      if (eduTimer) clearTimeout(eduTimer);
-      clearTimeout(timer);
+    const qParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') : null;
+    const qTimer = qParam?.trim() ? setTimeout(() => setSearchQuery(qParam.trim()), 0) : null;
+    const maybeOpenEdu = () => {
+      if (typeof window !== 'undefined' && hasConsentDecision() && !localStorage.getItem('is_spoiler_free_configured')) {
+        setShowEducation(true);
+      }
     };
+    const eduTimer = setTimeout(maybeOpenEdu, 800);
+    window.addEventListener('fc-consent-changed', maybeOpenEdu);
+    const timer = setTimeout(() => setIsMountEntrance(false), 300);
+    return () => { if (qTimer) clearTimeout(qTimer); clearTimeout(eduTimer); clearTimeout(timer); window.removeEventListener('fc-consent-changed', maybeOpenEdu); };
   }, []);
 
   const competitions = useCompetitions();

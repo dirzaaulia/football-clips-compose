@@ -35,6 +35,7 @@ export default function MatchTacticalBoxscore({
   const { isSpoilerFree } = useSpoilerFree();
   const [internalRevealed, setInternalRevealed] = useState(false);
   const [isReportRevealed, setIsReportRevealed] = useState(false);
+  const [scrubMinute, setScrubMinute] = useState(120);
 
   const { formations, editorial_headline: headline, editorial_story: story } = match;
   const activeFormations = formations || espnSummary?.formations;
@@ -139,6 +140,8 @@ export default function MatchTacticalBoxscore({
                 homeColor={match.home_color}
                 awayColor={match.away_color}
                 formations={activeFormations}
+                timelineMinute={scrubMinute}
+                onTimelineMinuteChange={setScrubMinute}
               />
             </div>
           )}
@@ -149,14 +152,21 @@ export default function MatchTacticalBoxscore({
               homeName={match.home_team_name || match.home_team}
               awayName={match.away_team_name || match.away_team}
               isLive={isLive}
-              onOpenRadar={() => setActiveTab('radar')}
+              activeMinute={scrubMinute}
+              onOpenRadar={(minute) => {
+                if (minute != null) setScrubMinute(minute);
+                setActiveTab('radar');
+              }}
             />
           )}
           {activeTab === 'lineups' && activeFormations && (
             <MatchLineupsView
               formations={activeFormations}
+              playerRatings={tactics?.player_ratings}
               homeName={match.home_team_name || match.home_team}
               awayName={match.away_team_name || match.away_team}
+              homeColor={match.home_color}
+              awayColor={match.away_color}
             />
           )}
           {activeTab === 'h2h' && <MatchH2HAndLeadersView match={match} espnSummary={espnSummary} />}

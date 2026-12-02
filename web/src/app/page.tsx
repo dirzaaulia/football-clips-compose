@@ -95,6 +95,8 @@ function EditorialSpotlightRail({ articles }: { articles: EditorialArticle[] }) 
 }
 
 export default async function HomePage() {
+  const FEED_COLS =
+    'id,competition_id,competition_name,utc_date,status,home_team,away_team,home_team_name,away_team_name,home_team_crest,away_team_crest,home_score,away_score,highlight_video_id,playback_mode,matchday,season,country_name';
   let initialMatches: MatchRecord[] = [];
   let initialLiveMatches: MatchRecord[] = [];
   let recentHighlights: MatchRecord[] = [];
@@ -105,24 +107,24 @@ export default async function HomePage() {
     const [matchesRes, liveRes, recentHighlightsRes, intlHighlightsRes, uclStandings] = await Promise.all([
       database
         .from('matches')
-        .select('*')
+        .select(FEED_COLS)
         .not('highlight_video_id', 'is', null)
         .order('utc_date', { ascending: false })
-        .limit(40),
+        .limit(24),
       getLiveMatches(),
       database
         .from('matches')
-        .select('*')
+        .select(FEED_COLS)
         .not('highlight_video_id', 'is', null)
         .order('utc_date', { ascending: false })
-        .limit(20),
+        .limit(12),
       database
         .from('matches')
-        .select('*')
+        .select(FEED_COLS)
         .in('competition_id', ['UNL', 'CNL', 'WCQ_CONMEBOL', 'WCQ_AFC', 'WCQ_UEFA', 'WCQ_CONCACAF', 'WCQ_CAF', 'FRI'])
         .not('highlight_video_id', 'is', null)
         .order('utc_date', { ascending: false })
-        .limit(10),
+        .limit(6),
       getStandingsByCompetition('uefa.champions'),
     ]);
 
@@ -144,7 +146,8 @@ export default async function HomePage() {
   }
 
   const allArticles = await getPublishedArticles();
-  const featuredArticles = allArticles.slice(0, 6);
+  const compactArticles: EditorialArticle[] = allArticles.map((art) => ({ ...art, content: [] }));
+  const featuredArticles = compactArticles.slice(0, 6);
   const websiteSchema = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
@@ -181,7 +184,7 @@ export default async function HomePage() {
         initialMatches={initialMatches}
         initialLiveMatches={initialLiveMatches}
         recentMatches={recentHighlights}
-        articles={allArticles}
+        articles={compactArticles}
       />
       <div className="max-w-[1600px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-10 py-8 space-y-8">
         <EditorialSpotlightRail articles={featuredArticles} />

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { ShoppingBag, ShieldCheck, ExternalLink } from 'lucide-react';
 import GlassLogoBadge from '@/components/common/GlassLogoBadge';
@@ -8,6 +8,8 @@ import { useUserRegion } from '@/hooks/useUserRegion';
 import { useMerchandisePreference } from '@/hooks/useMerchandisePreference';
 import {
   buildClubGearUrl,
+  fetchGatewayAffiliateOffer,
+  GatewayAffiliateOffer,
   resolveClubKitPhoto,
   resolveAmazonMarketplace,
   AMAZON_AFFILIATE_DISCLOSURE,
@@ -82,8 +84,20 @@ function TeamMerchandiseCard({
   crestUrl?: string | null;
   country: string | null;
 }) {
+  const [offer, setOffer] = useState<GatewayAffiliateOffer | null>(null);
+  useEffect(() => {
+    let active = true;
+    void fetchGatewayAffiliateOffer(teamName, country).then((res) => {
+      if (active && res && res.network !== 'house_pro') setOffer(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, [teamName, country]);
+
   const jerseyPhoto = resolveClubKitPhoto(teamName, crestUrl);
-  const affiliateUrl = buildClubGearUrl(teamName, 'jersey', country);
+  const affiliateUrl = offer?.destination_url || buildClubGearUrl(teamName, 'jersey', country);
+  const ctaLabel = offer?.cta_label || 'Shop Official Gear';
   const isCustomPhoto = jerseyPhoto && jerseyPhoto !== crestUrl;
 
   return (
@@ -146,7 +160,7 @@ function TeamMerchandiseCard({
       {/* CTA Button */}
       <div className="mt-3.5 w-full py-2 px-3 rounded-lg bg-[#DFFF00] group-hover:bg-[#cbe800] text-[#0A0A0C] font-tech text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-[0_0_12px_rgba(223,255,0,0.3)] transition-all">
         <ShoppingBag className="w-3.5 h-3.5 fill-[#0A0A0C]" />
-        <span>Shop on Amazon</span>
+        <span>{ctaLabel}</span>
         <ExternalLink className="w-3 h-3" />
       </div>
     </a>

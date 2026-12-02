@@ -69,6 +69,8 @@ export const metadata: Metadata = {
   },
 };
 
+const CONSENT_BOOTSTRAP_SCRIPT = `(function(){try{window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};var accepted=localStorage.getItem('fc-cookie-consent-v1')==='accepted';var st=accepted?'granted':'denied';window.gtag('consent','default',{ad_storage:st,ad_user_data:st,ad_personalization:st,analytics_storage:st,wait_for_update:500});}catch(e){window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};window.gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -82,11 +84,8 @@ export default function RootLayout({
         <link rel="alternate" href="android-app://com.dirzaaulia.footballclips/https/fc.dirzaaulia.com" />
         {/* Official Google AdSense Account Verification */}
         <meta name="google-adsense-account" content="ca-pub-6717632447198427" />
-        {/* Google Identity Services (Client-side in-app login) */}
-        <script
-          async
-          src="https://accounts.google.com/gsi/client"
-        />
+        {/* Google Consent Mode v2 Synchronous Default-Denied Bootstrap */}
+        <script dangerouslySetInnerHTML={{ __html: CONSENT_BOOTSTRAP_SCRIPT }} />
       </head>
       <body className="min-h-screen bg-[#0A0A0C] text-[#E3E2E6] font-body-ott antialiased selection:bg-[#DFFF00]/30 selection:text-white">
         <AppShell>{children}</AppShell>

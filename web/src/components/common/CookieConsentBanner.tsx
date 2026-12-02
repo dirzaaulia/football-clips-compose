@@ -3,30 +3,30 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ShieldCheck, X } from 'lucide-react';
-import { initGoogleConsentDefaults, updateGoogleConsentMode } from '@/lib/consent';
-
-const CONSENT_STORAGE_KEY = 'fc-cookie-consent-v1';
+import { CONSENT_STORAGE_KEY, initGoogleConsentDefaults, updateGoogleConsentMode } from '@/lib/consent';
 
 export default function CookieConsentBanner() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
+    const onOpenSettings = () => setVisible(true);
+    window.addEventListener('fc-open-cookie-settings', onOpenSettings);
+    let timer: ReturnType<typeof setTimeout> | null = null;
     try {
       initGoogleConsentDefaults();
-      // Yield if Google AdSense / TCF v2.2 CMP is actively managing consent for EEA/UK
-      if (typeof window !== 'undefined' && typeof (window as unknown as { __tcfapi?: unknown }).__tcfapi === 'function') {
-        return;
-      }
-
-      const consent = localStorage.getItem(CONSENT_STORAGE_KEY);
-      if (!consent) {
-        // Small delay to ensure smooth entry without jarring initial load
-        const timer = setTimeout(() => setVisible(true), 600);
-        return () => clearTimeout(timer);
+      // Yield initial auto-open if Google AdSense / TCF v2.2 CMP manages EEA/UK consent
+      const hasTcf =
+        typeof window !== 'undefined' && typeof (window as unknown as { __tcfapi?: unknown }).__tcfapi === 'function';
+      if (!hasTcf && !localStorage.getItem(CONSENT_STORAGE_KEY)) {
+        timer = setTimeout(() => setVisible(true), 600);
       }
     } catch {
       // LocalStorage unavailable
     }
+    return () => {
+      window.removeEventListener('fc-open-cookie-settings', onOpenSettings);
+      if (timer) clearTimeout(timer);
+    };
   }, []);
 
   const handleAccept = () => {

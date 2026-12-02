@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function TermsPage() {
   return (
-    <main className="max-w-4xl mx-auto px-4 sm:px-6 py-12 text-zinc-300 space-y-8">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 text-zinc-300 space-y-8">
       <header className="border-b border-zinc-800 pb-6 space-y-2">
         <span className="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-400">
           Agreement
@@ -187,6 +187,6 @@ export default function TermsPage() {
           </li>
         </ul>
       </section>
-    </main>
+    </div>
   );
 }

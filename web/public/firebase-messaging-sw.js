@@ -34,7 +34,15 @@ try {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const rawUrl = event.notification.data?.url || '/';
-  const fullUrl = new URL(rawUrl, self.location.origin).href;
+  let fullUrl = `${self.location.origin}/`;
+  try {
+    const resolved = new URL(rawUrl, self.location.origin);
+    if (resolved.origin === self.location.origin) {
+      fullUrl = resolved.href;
+    }
+  } catch {
+    fullUrl = `${self.location.origin}/`;
+  }
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {

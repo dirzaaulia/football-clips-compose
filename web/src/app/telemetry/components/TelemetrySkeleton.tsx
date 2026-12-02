@@ -192,7 +192,7 @@ export default function TelemetrySkeleton() {
               ))}
             </div>
           </aside>
-          <main className="flex-1 min-w-0 w-full space-y-5">
+          <div className="flex-1 min-w-0 w-full space-y-5">
             <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="w-44 h-4 bg-slate-800 rounded" />
@@ -215,7 +215,7 @@ export default function TelemetrySkeleton() {
               <div className="w-48 h-3 bg-slate-800/40 rounded" />
             </div>
             <WaterfallGroupedSkeleton />
-          </main>
+          </div>
         </div>
       </div>
     </div>

@@ -1,13 +1,15 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import { MatchRecord } from '@/lib/database';
 import { FilterOption } from '@/lib/middleware-highlights';
-import VideoPlayerSideSheet from '@/components/player/VideoPlayerSideSheet';
-import FilterSideSheet from '@/components/filter/FilterSideSheet';
-import MyClubsModal from '@/components/clubs/MyClubsModal';
-import SpoilerEducationDialog from '@/components/spoiler/SpoilerEducationDialog';
 import FloatingActionControls from '@/components/feed/FloatingActionControls';
+
+const VideoPlayerSideSheet = dynamic(() => import('@/components/player/VideoPlayerSideSheet'), { ssr: false });
+const FilterSideSheet = dynamic(() => import('@/components/filter/FilterSideSheet'), { ssr: false });
+const MyClubsModal = dynamic(() => import('@/components/clubs/MyClubsModal'), { ssr: false });
+const SpoilerEducationDialog = dynamic(() => import('@/components/spoiler/SpoilerEducationDialog'), { ssr: false });
 
 interface HomeModalsAndOverlaysProps {
   currentMatch: MatchRecord | null;

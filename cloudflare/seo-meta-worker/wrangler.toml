@@ -2,6 +2,11 @@ name = "fc-seo-meta-worker"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 
+routes = [
+  { pattern = "fc.dirzaaulia.com/match/*", zone_name = "dirzaaulia.com" },
+  { pattern = "fc.dirzaaulia.com/og/match/*", zone_name = "dirzaaulia.com" }
+]
+
 [vars]
 PUBLIC_SITE_URL = "https://fc.dirzaaulia.com"
 POSTGREST_BASE_URL = "https://edge.fc.dirzaaulia.com"
