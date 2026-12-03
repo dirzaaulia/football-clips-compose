@@ -39,6 +39,14 @@ var youtubeTeamAliases = map[string][]string{
 	"olympique marseille":      {"marseille", "om"},
 	"olympique lyonnais":       {"lyon", "ol"},
 	"lille":                    {"lille", "losc"},
+	"manchester united":        {"man utd", "man united", "manchester"},
+	"nottingham forest":        {"nottm forest", "nott'm forest", "forest"},
+	"brighton & hove albion":   {"brighton"},
+	"afc bournemouth":          {"bournemouth"},
+	"kaiserslautern":           {"kaiserslautern", "fck"},
+	"1. fc kaiserslautern":     {"kaiserslautern", "fck"},
+	"athletico-pr":             {"athletico", "athletico paranaense", "cap"},
+	"atletico-mg":              {"atletico mg", "galo", "atletico mineiro"},
 }
 
 // localizedHighlightKeyword returns the primary native highlight keyword for a competition.

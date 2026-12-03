@@ -17,6 +17,7 @@ type revenueCatWebhookPayload struct {
 		OriginalAppUserID string   `json:"original_app_user_id"`
 		CancelReason      string   `json:"cancel_reason"`
 		EventTimestampMs  int64    `json:"event_timestamp_ms"`
+		EntitlementIDs    []string `json:"entitlement_ids"`
 		TransferredFrom   []string `json:"transferred_from"`
 		TransferredTo     []string `json:"transferred_to"`
 	} `json:"event"`
@@ -63,7 +64,7 @@ func (s *Server) processRevenueCatEvent(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 
-	isPremium, shouldUpdate := mapRevenueCatEntitlement(ev.Type, ev.CancelReason)
+	isPremium, shouldUpdate := mapRevenueCatEntitlement(ev.Type, ev.CancelReason, ev.EntitlementIDs)
 	alreadyProcessed, err := s.cfg.Repo.ProcessRevenueCatEventTx(
 		r.Context(), ev.ID, ev.Type, userID, ev.EventTimestampMs, isPremium, shouldUpdate,
 	)
@@ -79,10 +80,15 @@ func (s *Server) processRevenueCatEvent(w http.ResponseWriter, r *http.Request, 
 	writeJSON(w, http.StatusOK, map[string]any{"received": true, "user_id": userID, "updated": shouldUpdate})
 }
 
-func mapRevenueCatEntitlement(eventType, cancelReason string) (isPremium bool, shouldUpdate bool) {
+func mapRevenueCatEntitlement(eventType, cancelReason string, entitlementIDs []string) (isPremium bool, shouldUpdate bool) {
 	switch strings.ToUpper(strings.TrimSpace(eventType)) {
-	case "INITIAL_PURCHASE", "RENEWAL", "UNCANCELLATION", "NON_RENEWING_PURCHASE", "PRODUCT_CHANGE", "TEMPORARY_ENTITLEMENT_GRANT", "TRANSFER":
+	case "INITIAL_PURCHASE", "RENEWAL", "UNCANCELLATION", "PRODUCT_CHANGE", "TEMPORARY_ENTITLEMENT_GRANT", "TRANSFER":
 		return true, true
+	case "NON_RENEWING_PURCHASE":
+		if hasEntitlementID(entitlementIDs, "remove_ads") {
+			return true, true
+		}
+		return false, false
 	case "EXPIRATION", "REFUND", "SUBSCRIPTION_PAUSED":
 		return false, true
 	case "CANCELLATION":
@@ -95,6 +101,15 @@ func mapRevenueCatEntitlement(eventType, cancelReason string) (isPremium bool, s
 	default:
 		return false, false
 	}
+}
+
+func hasEntitlementID(entitlementIDs []string, target string) bool {
+	for _, id := range entitlementIDs {
+		if strings.EqualFold(strings.TrimSpace(id), target) {
+			return true
+		}
+	}
+	return false
 }
 
 func constantTimeWebhookSecretMatch(authHeader, expectedSecret string) bool {

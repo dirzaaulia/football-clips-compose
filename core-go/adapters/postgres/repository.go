@@ -181,3 +181,22 @@ func (r *Repository) GetActiveCompetitionIDs(ctx context.Context) ([]string, err
 	return comps, nil
 }
 
+// AutoFinishStaleMatches transitions non-terminal matches older than cutoff past kickoff to FINISHED.
+func (r *Repository) AutoFinishStaleMatches(ctx context.Context, cutoff time.Duration) (int64, error) {
+	secs := int64(cutoff.Seconds())
+	if secs <= 0 {
+		secs = 10800
+	}
+	query := `
+		UPDATE matches
+		SET status = 'FINISHED', updated_at = NOW()
+		WHERE status IN ('TIMED', 'IN_PLAY', 'PAUSED', 'SCHEDULED')
+		  AND utc_date < NOW() - ($1 * INTERVAL '1 second')
+		  AND season >= 2026`
+	tag, err := r.pool.Exec(ctx, query, secs)
+	if err != nil {
+		return 0, fmt.Errorf("auto-finish stale matches: %w", err)
+	}
+	return tag.RowsAffected(), nil
+}
+

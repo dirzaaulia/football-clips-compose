@@ -12,3 +12,10 @@ type AffiliateOffer struct {
 	IsSponsored    bool   `json:"is_sponsored"`
 	CountryCode    string `json:"country_code"`
 }
+
+// AffiliateFeedResponse is returned by GET /v1/affiliate/feed for auto-pilot batch monetization.
+type AffiliateFeedResponse struct {
+	CountryCode string           `json:"country_code"`
+	Source      string           `json:"source"`
+	Offers      []AffiliateOffer `json:"offers"`
+}

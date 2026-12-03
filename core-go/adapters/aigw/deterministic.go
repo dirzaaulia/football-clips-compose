@@ -41,9 +41,10 @@ func IsValidHighlightCandidate(match domain.Match, cand domain.VideoCandidate) b
 
 func hasHighlightSignal(tNorm string) bool {
 	keywords := []string{
-		"highlight", "resumen", "resume", "resumo", "cuplikan", "sintesi",
-		"samenvatting", "hoogtepunten", "zusammenfassung", "spielbericht",
-		"temps forts", "goals", "goles", "tore", "buts", "ozet", "recap", "extended",
+		"highlight", "resumen", "resume", "resumo", "melhores momentos", "compacto", "lances",
+		"mejores jugadas", "cuplikan", "sintesi", "samenvatting", "hoogtepunten",
+		"zusammenfassung", "spielbericht", "temps forts", "goals", "goles",
+		"tore", "buts", "ozet", "recap", "extended",
 	}
 	for _, kw := range keywords {
 		if strings.Contains(tNorm, kw) {

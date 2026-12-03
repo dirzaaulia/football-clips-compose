@@ -40,6 +40,9 @@ func runSyncCycle(ctx context.Context, d *cycleDeps, fallbackComps []string) tim
 	if isFullSweep {
 		d.lastFullSync.Store(now.Unix())
 	}
+	if closed, err := d.repo.AutoFinishStaleMatches(cycleCtx, 3*time.Hour); err == nil && closed > 0 {
+		d.logger.Info("[AUTO_FINISHED_STALE]", slog.Int64("count", closed))
+	}
 	if report.LiveMatches > 0 && d.purge != nil {
 		d.purge.PurgeMatchesCache(cycleCtx)
 	}

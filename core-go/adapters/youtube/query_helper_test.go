@@ -99,3 +99,10 @@ func TestOfficialChannelWhitelistRejectsPirateChannels(t *testing.T) {
 		}
 	}
 }
+
+func TestTeamMatchesTitleAliases(t *testing.T) {
+	tNorm := normalizeText("Newcastle 2-1 Man Utd | Highlights")
+	if !teamMatchesTitle(tNorm, normalizeText("Newcastle United")) || !teamMatchesTitle(tNorm, normalizeText("Manchester United")) {
+		t.Fatal("expected Newcastle United and Manchester United (Man Utd) to match")
+	}
+}

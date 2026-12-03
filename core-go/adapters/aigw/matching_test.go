@@ -100,3 +100,22 @@ func TestRejectPreMatchTraining401882789(t *testing.T) {
 		t.Fatalf("expected ACCEPTED REAL_HL_123, got %+v", evalGood)
 	}
 }
+
+func TestIsValidHighlightCandidateMelhoresMomentosAndManUtd(t *testing.T) {
+	kickoff := time.Date(2026, 12, 2, 20, 15, 0, 0, time.UTC)
+	pub := kickoff.Add(3 * time.Hour)
+	braMatch := domain.Match{HomeTeamName: "Flamengo", AwayTeamName: "Chapecoense", UTCDate: kickoff}
+	if !IsValidHighlightCandidate(braMatch, domain.VideoCandidate{
+		VideoID: "AdiwnbrH1lI", Title: "FLAMENGO 0 X 0 CHAPECOENSE | MELHORES MOMENTOS | BRASILEIRÃO (02/12/26)",
+		DurationSeconds: 161, PublishedAt: &pub,
+	}) {
+		t.Fatal("expected MELHORES MOMENTOS Brazilian highlight to be valid")
+	}
+	plMatch := domain.Match{HomeTeamName: "Newcastle United", AwayTeamName: "Manchester United", UTCDate: kickoff}
+	if !IsValidHighlightCandidate(plMatch, domain.VideoCandidate{
+		VideoID: "1h0SAeSTQoI", Title: "Newcastle 2-1 Man Utd | Highlights",
+		DurationSeconds: 130, PublishedAt: &pub,
+	}) {
+		t.Fatal("expected Man Utd alias highlight to be valid")
+	}
+}

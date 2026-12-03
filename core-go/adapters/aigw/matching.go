@@ -71,6 +71,11 @@ var knownTeamAliases = map[string][]string{
 	"olympique marseille":      {"marseille", "om"},
 	"olympique lyonnais":       {"lyon", "ol"},
 	"lille":                    {"lille", "losc"},
+	"kaiserslautern":           {"kaiserslautern", "fck"},
+	"1. fc kaiserslautern":     {"kaiserslautern", "fck"},
+	"athletico-pr":             {"athletico", "athletico paranaense", "cap"},
+	"atletico-mg":              {"atletico mg", "galo", "atletico mineiro"},
+	"afc bournemouth":          {"bournemouth"},
 }
 
 func normalizeText(s string) string {

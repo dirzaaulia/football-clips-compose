@@ -149,6 +149,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /v1/matches/{id}/motm", s.handleGetMatchPoll)
 	s.mux.HandleFunc("POST /v1/matches/{id}/motm", s.handleVoteMatchMotm)
 	s.mux.HandleFunc("GET /v1/affiliate/offer", s.handleGetAffiliateOffer)
+	s.mux.HandleFunc("GET /v1/affiliate/feed", s.handleGetAffiliateFeed)
 	s.mux.HandleFunc("POST /v1/reports", s.handleCreateReport)
 	s.mux.HandleFunc("POST /v1/follows", s.handleUpsertFollow)
 	s.mux.HandleFunc("DELETE /v1/follows", s.handleDeleteFollow)

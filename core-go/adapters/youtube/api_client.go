@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"sync"
 	"time"
@@ -145,13 +146,17 @@ func (c *Client) runFallbackAPISearches(
 	awayQ := cleanQueryTeamName(match.AwayTeamName)
 	query := fmt.Sprintf("%s vs %s highlights", homeQ, awayQ)
 
-	if apiCandidates, err := c.searchAPI(ctx, query); err == nil {
+	if apiCandidates, err := c.searchAPI(ctx, query); err != nil {
+		slog.Warn("[YT_SEARCH_ERR]", slog.String("query", query), slog.String("err", err.Error()))
+	} else {
 		discovered = append(discovered, c.filterCandidates(apiCandidates, match)...)
 	}
 	if !hasExactTwoTeamMatch(discovered, match) && c.GetRemainingQuota() >= 100 {
 		localKeyword := localizedHighlightKeyword(match.CompetitionID)
 		localQuery := fmt.Sprintf("%s vs %s %s", homeQ, awayQ, localKeyword)
-		if localCandidates, err := c.searchAPI(ctx, localQuery); err == nil {
+		if localCandidates, err := c.searchAPI(ctx, localQuery); err != nil {
+			slog.Warn("[YT_SEARCH_ERR]", slog.String("query", localQuery), slog.String("err", err.Error()))
+		} else {
 			discovered = append(discovered, c.filterCandidates(localCandidates, match)...)
 		}
 	}

@@ -52,7 +52,7 @@ func findKotlinBodyBrace(src string, pos int, name string) (string, int, bool) {
 			if parenDepth > 0 {
 				parenDepth--
 			}
-		case '=', ';':
+		case '=', ';', '}':
 			if parenDepth == 0 {
 				return "", 0, false
 			}
