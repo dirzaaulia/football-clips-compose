@@ -10,7 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
-import java.util.Locale
+import com.dirzaaulia.footballclips.util.GeoCountryCache
+import com.dirzaaulia.footballclips.util.getDeviceCountryCode
 
 @Composable
 internal fun FullscreenPlayerOverlay(customView: View) {
@@ -31,18 +32,17 @@ internal fun FullscreenPlayerOverlay(customView: View) {
 }
 
 internal fun resolveUserCountry(context: Context): String {
+    GeoCountryCache.ipCountryCode?.takeIf { it.length == 2 }?.let { return it }
     return try {
         val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
-        val sim = tm?.simCountryIso?.uppercase()
-        val network = tm?.networkCountryIso?.uppercase()
-        val locale = Locale.getDefault().country.uppercase()
+        val network = tm?.networkCountryIso?.trim()?.uppercase()
+        val sim = tm?.simCountryIso?.trim()?.uppercase()
         when {
-            !sim.isNullOrBlank() -> sim
-            !network.isNullOrBlank() -> network
-            !locale.isNullOrBlank() -> locale
-            else -> "US"
+            !network.isNullOrBlank() && network.length == 2 -> network
+            !sim.isNullOrBlank() && sim.length == 2 -> sim
+            else -> getDeviceCountryCode()
         }
     } catch (_: Throwable) {
-        Locale.getDefault().country.uppercase().ifBlank { "US" }
+        getDeviceCountryCode()
     }
 }

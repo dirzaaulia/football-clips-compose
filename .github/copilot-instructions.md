@@ -214,6 +214,7 @@ All AI models and autonomous agents working in this repository (Claude, Cursor, 
 3. **New Competition Onboarding**: Follow `docs/NEW_COMPETITION_CHECKLIST.md` end-to-end (ESPN feasibility, `/embed/` playability audit, PostgreSQL migration, club/channel audit, Go daemon, Web & Android fallbacks).
 4. Clearly highlight architectural trade-offs, security invariants, and user experience.
 5. Never introduce breaking changes to active endpoint tiers (Transitional Cloudflare Edge, Production Caddy / PostgREST).
+6. **Data Feasibility & Real-Data-First Invariant**: Before proposing or building any feature, verify upstream API fields (`ESPN`, `YouTube`, `PostgREST`, `RevenueCat`, `AdMob`). Never synthesize fake spatial coordinates (`defaultX`/`defaultY`), fake match scores/events, or fake metrics when upstream feeds omit them—hide unavailable spatial tabs and present real available data (Formation Pitch + Boxscore Tactical Efficiency). Keep `openspec/specs/{backend,telemetry,android,web}/spec.md` synced on every behavioral change.
 
 ### Gate 3: Automated Quality & Compilation Verification
 Before presenting completion, execute and verify all applicable automated gates:

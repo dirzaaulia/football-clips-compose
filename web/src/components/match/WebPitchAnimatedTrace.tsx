@@ -9,6 +9,7 @@ interface WebPitchAnimatedTraceProps {
 }
 
 export default function WebPitchAnimatedTrace({ play, teamColor }: WebPitchAnimatedTraceProps) {
+  if (play.x_percent == null || play.y_percent == null) return null;
   const x1 = (play.x_percent / 100) * 105;
   const y1 = (play.y_percent / 100) * 68;
 

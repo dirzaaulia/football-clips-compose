@@ -82,10 +82,16 @@ export default function WebPitchRadarCanvas({
 
   const isSelectedHome = selectedPlay?.team_name?.toLowerCase().includes(homeTeam.toLowerCase()) ?? true;
 
+  const goalmouthPayload = useMemo(
+    () => buildGoalmouthPayload(viewMode, selectedPlay, isSelectedHome),
+    [viewMode, selectedPlay, isSelectedHome],
+  );
+
   return (
-    <div className="relative aspect-[1.54/1] w-full rounded-2xl overflow-hidden bg-[#0A0A0C] border border-white/10 shadow-[inset_0_2px_24px_rgba(0,0,0,0.95)] select-none">
-      <svg ref={svgRef} className="absolute inset-0 w-full h-full" viewBox={viewBox}>
-        <WebPitchCanvasMarkings />
+    <div className="space-y-2.5">
+      <div className="relative aspect-[1.54/1] w-full rounded-2xl overflow-hidden bg-[#0A0A0C] border border-white/10 shadow-[inset_0_2px_24px_rgba(0,0,0,0.95)] select-none">
+        <svg ref={svgRef} className="absolute inset-0 w-full h-full" viewBox={viewBox}>
+          <WebPitchCanvasMarkings />
 
         {/* View Mode Layers */}
         {viewMode === 'FORMATIONS' && (
@@ -168,32 +174,6 @@ export default function WebPitchRadarCanvas({
         />
       )}
 
-      {/* Goalmouth 3D Frame HUD */}
-      {viewMode === 'SHOTS' && selectedPlay && (() => {
-        const xgVal = selectedPlay.xg ?? calculateShotXg(selectedPlay, isSelectedHome);
-        const xgotVal = calculateShotXgot(xgVal, selectedPlay.goal_position_y);
-        const outcomeLabel =
-          (selectedPlay.type_text || selectedPlay.type || '').toLowerCase().includes('goal')
-            ? 'Goal'
-            : (selectedPlay.type_text || selectedPlay.type || '').toLowerCase().includes('saved')
-            ? 'Saved'
-            : 'Off Target';
-
-        return (
-          <div className="absolute bottom-3 right-3 z-20 w-44 sm:w-52">
-            <WebPitchGoalmouthHUD
-              goalPosY={selectedPlay.goal_position_y}
-              outcomeLabel={outcomeLabel}
-              xg={xgVal}
-              xgot={xgotVal}
-              shots={plays}
-              selectedShotId={selectedPlay.id}
-              onSelectShot={onSelectPlay}
-            />
-          </div>
-        );
-      })()}
-
       {/* Tactical Canvas Legend HUD */}
       <WebPitchCanvasHUD
         plays={plays}
@@ -203,6 +183,67 @@ export default function WebPitchRadarCanvas({
         homeColor={hColor}
         awayColor={aColor}
       />
+      </div>
+
+      {goalmouthPayload && selectedPlay && (
+        <GoalmouthInspectorRow
+          selectedPlay={selectedPlay}
+          goalmouthPayload={goalmouthPayload}
+          plays={plays}
+          onSelectPlay={onSelectPlay}
+        />
+      )}
+    </div>
+  );
+}
+
+function buildGoalmouthPayload(
+  viewMode: PitchViewMode,
+  selectedPlay: WebPitchPlay | null,
+  isSelectedHome: boolean,
+) {
+  if (viewMode !== 'SHOTS' || !selectedPlay) return null;
+  const xgVal = selectedPlay.xg ?? calculateShotXg(selectedPlay, isSelectedHome);
+  const xgotVal = calculateShotXgot(xgVal, selectedPlay.goal_position_y);
+  const lowerType = (selectedPlay.type_text || selectedPlay.type || '').toLowerCase();
+  const outcomeLabel = lowerType.includes('goal')
+    ? 'Goal'
+    : lowerType.includes('saved')
+    ? 'Saved'
+    : 'Off Target';
+  return { xgVal, xgotVal, outcomeLabel };
+}
+
+function GoalmouthInspectorRow({
+  selectedPlay,
+  goalmouthPayload,
+  plays,
+  onSelectPlay,
+}: {
+  selectedPlay: WebPitchPlay;
+  goalmouthPayload: { xgVal: number; xgotVal: number; outcomeLabel: string };
+  plays: WebPitchPlay[];
+  onSelectPlay: (play: WebPitchPlay) => void;
+}) {
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-[#0A0A0C] border border-white/10 p-3 text-xs font-tech">
+      <div className="space-y-1 min-w-0">
+        <p className="font-bold text-white truncate">
+          {selectedPlay.clock} • {selectedPlay.player || 'Unknown'} ({goalmouthPayload.outcomeLabel})
+        </p>
+        <p className="text-[11px] text-white/60 line-clamp-2">{selectedPlay.text}</p>
+      </div>
+      <div className="w-full sm:w-52 shrink-0">
+        <WebPitchGoalmouthHUD
+          goalPosY={selectedPlay.goal_position_y}
+          outcomeLabel={goalmouthPayload.outcomeLabel}
+          xg={goalmouthPayload.xgVal}
+          xgot={goalmouthPayload.xgotVal}
+          shots={plays}
+          selectedShotId={selectedPlay.id}
+          onSelectShot={onSelectPlay}
+        />
+      </div>
     </div>
   );
 }

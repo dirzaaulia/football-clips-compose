@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
-import { ShieldAlert } from 'lucide-react';
 import type { TelemetryTab } from './types';
+import { TelemetryAdminAuthBanner } from './components/TelemetryAdminAuthBanner';
 import { useTelemetryDashboard } from './hooks/useTelemetryDashboard';
 import { CoverageMetricsDeck } from './components/CoverageMetricsDeck';
 import { TelemetryHeader } from './components/TelemetryHeader';
@@ -58,12 +58,10 @@ export default function TelemetryPage() {
         />
 
         {state.authError && (
-          <div className="p-3.5 rounded-xl bg-amber-950/40 border border-amber-700/50 text-amber-200 text-xs font-mono flex items-center gap-2.5">
-            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
-            <span>
-              Admin Gateway session required ({state.authError}). Sign in via Cloudflare Zero Trust Access or set a session admin token to inspect operational streams.
-            </span>
-          </div>
+          <TelemetryAdminAuthBanner
+            authError={state.authError}
+            onAuthenticated={state.fetchTelemetry}
+          />
         )}
 
         {state.data?.quota && <QuotaGaugeCard quota={state.data.quota} />}

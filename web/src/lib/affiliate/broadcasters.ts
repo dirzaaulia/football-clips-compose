@@ -12,17 +12,19 @@ export function resolveMatchBroadcasters(
   competitionId: string,
   countryCode?: string | null,
 ): RegionalBroadcasterLink[] {
-  const code = (countryCode || 'US').toUpperCase();
-  const comp = (competitionId || '').toUpperCase();
-  const matchedRegion =
-    TOP_BROADCASTER_REGIONS.find((r) => r.countryCode === code) || TOP_BROADCASTER_REGIONS[0];
+  const code = (countryCode || '').trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(code)) return [];
 
+  const matchedRegion = TOP_BROADCASTER_REGIONS.find((r) => r.countryCode === code);
+  if (!matchedRegion) return [];
+
+  const comp = (competitionId || '').trim().toUpperCase();
   const compMatches = matchedRegion.competitions.filter(
     (c) => c.competitionCode.toUpperCase() === comp,
   );
-  const pool = compMatches.length > 0 ? compMatches : matchedRegion.competitions.slice(0, 2);
+  if (compMatches.length === 0) return [];
 
-  return pool.map((item) => ({
+  return compMatches.map((item) => ({
     countryCode: matchedRegion.countryCode,
     countryName: matchedRegion.countryName,
     broadcasterName: item.broadcasterName,

@@ -24,6 +24,7 @@ export function calculateShotXg(play: WebPitchPlay, isHome: boolean): number {
   const desc = (play.text || '').toLowerCase();
 
   if (desc.includes('penalty')) return 0.78;
+  if (play.x_percent == null || play.y_percent == null) return 0.06;
 
   const targetX = isHome ? 100 : 0;
   const targetY = 50;

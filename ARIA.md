@@ -6,6 +6,7 @@ Boot guide for `D:\Projects\ARIA` on **FootballClips** (`Go + Next.js + KMP`). P
 - **$0 Infra**: Oracle VM (PG16 + PgBouncer + PostgREST + Caddy + Prometheus/Alertmanager) & GitHub Free only; zero paid SaaS.
 - **Budgets**: Max `250`L/file (`300` ceiling), `150`L/VM, `100`L/Go `main.go`, `40`L/func (`ENG008`). Zero wildcards, emojis, spinners, PEM/AKIA, `.ifBlank` TEST ads (`ENG010`), or unpinned actions (`ENG009`).
 - **Security**: Seasons `< 2026` immutable. Clients read via `web_anon`; mutations/polls/crashes/affiliate hit `fc-daemon`.
+- **Data Feasibility**: Verify upstream API fields before building features; zero fake coords, fake stats, or mock configs (`ENG010`).
 
 ## 2. Canonical Manifests & Roles
 - Policy: `policy.yaml` (`.eng-gate-func-baseline.json`) | Rules: `AGENTS.md` (mirrors: `CLAUDE.md`, `.cursorrules`, `.github/copilot-instructions.md`)

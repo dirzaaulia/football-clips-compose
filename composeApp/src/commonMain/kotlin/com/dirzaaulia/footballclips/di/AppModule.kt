@@ -5,6 +5,7 @@ import com.dirzaaulia.footballclips.data.affiliate.AffiliateOfferRepositoryImpl
 import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
 import com.dirzaaulia.footballclips.data.analytics.AppAnalyticsImpl
 import com.dirzaaulia.footballclips.data.analytics.PlatformAnalyticsSink
+import com.dirzaaulia.footballclips.util.GeoCountryResolver
 import com.dirzaaulia.footballclips.data.repository.EspnSummaryRepository
 import com.dirzaaulia.footballclips.data.repository.EspnSummaryRepositoryImpl
 import com.dirzaaulia.footballclips.data.repository.MatchPollRepository
@@ -30,6 +31,7 @@ expect val platformModule: Module
 
 val dataModule = module {
     single { DeviceTelemetrySync(get()) }
+    single { GeoCountryResolver(get()) }
     single<AppAnalytics> {
         AppAnalyticsImpl(
             client = get(),

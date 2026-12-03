@@ -35,9 +35,7 @@ export default function WebPitchCanvasHUD({
       const t = (p.type_text || p.type || '').toLowerCase();
       if (!t.includes('shot') && !t.includes('goal') && !t.includes('attempt')) return;
 
-      const isHome = p.team_name
-        ? p.team_name.toLowerCase().includes(homeTeam.toLowerCase())
-        : (p.period !== 2);
+      const isHome = resolveIsHomeShot(p, homeTeam);
 
       const xg = p.xg ?? calculateShotXg(p, isHome);
       const dist = calculateShotDistanceMeters(p.x_percent ?? 50, p.y_percent ?? 34, isHome);
@@ -123,4 +121,10 @@ export default function WebPitchCanvasHUD({
       </div>
     </>
   );
+}
+
+function resolveIsHomeShot(p: WebPitchPlay, homeTeam: string): boolean {
+  if (p.side === 'home') return true;
+  if (p.side === 'away') return false;
+  return Boolean(p.team_name?.toLowerCase().includes(homeTeam.toLowerCase()));
 }

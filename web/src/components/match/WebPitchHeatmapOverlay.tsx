@@ -41,7 +41,7 @@ export default function WebPitchHeatmapOverlay({
         }));
     }
     return plays
-      .filter((p) => p.x_percent != null && p.y_percent != null)
+      .filter((p): p is WebPitchPlay & { x_percent: number; y_percent: number } => p.x_percent != null && p.y_percent != null)
       .filter((p) => {
         const tName = (p.team_name || '').toLowerCase();
         if (heatmapTeam === 'HOME') return p.side === 'home' || tName.includes(homeTeam.toLowerCase());
@@ -60,7 +60,7 @@ export default function WebPitchHeatmapOverlay({
 
   const { homeZ14Count, awayZ14Count, homeZ14Shots, awayZ14Shots, homeThird, middleThird, awayThird, homeTilt, awayTilt } = useMemo(() => {
     let hCount = 0; let aCount = 0; let hShots = 0; let aShots = 0;
-    const valid = plays.filter((p) => p.x_percent != null && p.y_percent != null);
+    const valid = plays.filter((p): p is WebPitchPlay & { x_percent: number; y_percent: number } => p.x_percent != null && p.y_percent != null);
     for (const p of valid) {
       const isShot = (p.type_text || p.type || '').toLowerCase().includes('shot');
       const isHome = p.side === 'home' || Boolean(p.team_name?.toLowerCase().includes(homeTeam.toLowerCase()));

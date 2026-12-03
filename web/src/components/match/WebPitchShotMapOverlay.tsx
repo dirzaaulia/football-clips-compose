@@ -61,7 +61,7 @@ export default function WebPitchShotMapOverlay({
   isHalfPitch = false,
 }: WebPitchShotMapOverlayProps) {
   const shotNodes = useMemo(() => {
-    const rawShots = plays.filter((p) => {
+    const rawShots = plays.filter((p): p is WebPitchPlay & { x_percent: number; y_percent: number } => {
       const t = (p.type_text || p.type || '').toLowerCase();
       return (t.includes('shot') || t.includes('goal') || t.includes('attempt')) && p.x_percent != null && p.y_percent != null;
     });

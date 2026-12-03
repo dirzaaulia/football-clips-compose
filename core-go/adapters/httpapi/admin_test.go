@@ -97,3 +97,47 @@ func TestAdminEndpointsAuthOverrideAndAllowlist(t *testing.T) {
 		t.Fatalf("expected webhook to grant premium, status=%d profile=%+v", rec.Code, repo.profile)
 	}
 }
+
+func TestAdminSessionAllowlistAndGeoEndpoint(t *testing.T) {
+	repo := &stubGatewayRepo{adminRows: []json.RawMessage{json.RawMessage(`{"id":1}`)}}
+	srv := NewServer(Config{
+		Version:            "3.1.0",
+		SessionJWTSecret:   "session-hmac-secret",
+		AdminAllowedEmails: []string{"owner@example.com"},
+		Repo:               repo,
+	})
+	h := srv.Handler()
+
+	ownerTok, err := signSessionJWT("session-hmac-secret", "u-owner", "OWNER@example.com", 3600e9)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fanTok, err := signSessionJWT("session-hmac-secret", "u-fan", "fan@example.com", 3600e9)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	okReq := httptest.NewRequest(http.MethodGet, "/v1/admin/table/profiles", nil)
+	okReq.Header.Set("Authorization", "Bearer "+ownerTok)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, okReq)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected allowlisted owner session JWT to succeed, got %d", rec.Code)
+	}
+
+	denyReq := httptest.NewRequest(http.MethodGet, "/v1/admin/table/profiles", nil)
+	denyReq.Header.Set("Authorization", "Bearer "+fanTok)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, denyReq)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected non-allowlisted user session JWT to fail 401, got %d", rec.Code)
+	}
+
+	geoReq := httptest.NewRequest(http.MethodGet, "/v1/geo", nil)
+	geoReq.Header.Set("CF-IPCountry", "ID")
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, geoReq)
+	if rec.Code != http.StatusOK || !bytes.Contains(rec.Body.Bytes(), []byte(`"ID"`)) {
+		t.Fatalf("expected /v1/geo to return ID, got %d: %s", rec.Code, rec.Body.String())
+	}
+}

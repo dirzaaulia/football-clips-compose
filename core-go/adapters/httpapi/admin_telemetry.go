@@ -30,6 +30,32 @@ func (s *Server) isAuthorizedAdmin(r *http.Request) bool {
 	if cfJWT != "" && s.cfg.CFAccessAudience != "" && s.cfg.CFAccessTeamDomain != "" {
 		return s.verifyCloudflareAccessJWT(r, cfJWT)
 	}
+	return s.verifyAdminSessionBearer(r)
+}
+
+func (s *Server) verifyAdminSessionBearer(r *http.Request) bool {
+	if len(s.cfg.AdminAllowedEmails) == 0 || strings.TrimSpace(s.cfg.SessionJWTSecret) == "" {
+		return false
+	}
+	authz := strings.TrimSpace(r.Header.Get("Authorization"))
+	if !strings.HasPrefix(authz, "Bearer ") {
+		return false
+	}
+	tok := strings.TrimSpace(strings.TrimPrefix(authz, "Bearer "))
+	_, email, err := verifySessionJWT(s.cfg.SessionJWTSecret, tok)
+	if err != nil || strings.TrimSpace(email) == "" {
+		return false
+	}
+	return s.isAllowedAdminEmail(email)
+}
+
+func (s *Server) isAllowedAdminEmail(email string) bool {
+	normalized := strings.ToLower(strings.TrimSpace(email))
+	for _, allowed := range s.cfg.AdminAllowedEmails {
+		if normalized != "" && normalized == strings.ToLower(strings.TrimSpace(allowed)) {
+			return true
+		}
+	}
 	return false
 }
 
@@ -38,10 +64,11 @@ func (s *Server) verifyCloudflareAccessJWT(r *http.Request, rawJWT string) bool 
 		return false
 	}
 	var claims struct {
-		Aud []string `json:"aud"`
-		Iss string   `json:"iss"`
-		Exp int64    `json:"exp"`
-		Nbf int64    `json:"nbf"`
+		Aud   []string `json:"aud"`
+		Iss   string   `json:"iss"`
+		Email string   `json:"email"`
+		Exp   int64    `json:"exp"`
+		Nbf   int64    `json:"nbf"`
 	}
 	if err := s.cfVerifier.verifyRS256JWT(r.Context(), rawJWT, &claims); err != nil {
 		return false
@@ -54,7 +81,10 @@ func (s *Server) verifyCloudflareAccessJWT(r *http.Request, rawJWT string) bool 
 	if strings.TrimRight(claims.Iss, "/") != expectedIss {
 		return false
 	}
-	return slices.Contains(claims.Aud, s.cfg.CFAccessAudience)
+	if !slices.Contains(claims.Aud, s.cfg.CFAccessAudience) {
+		return false
+	}
+	return len(s.cfg.AdminAllowedEmails) == 0 || s.isAllowedAdminEmail(claims.Email)
 }
 
 func (s *Server) handleAdminOverrideMatch(w http.ResponseWriter, r *http.Request) {

@@ -14,6 +14,7 @@ interface WebPitchRadarControlsProps {
   onSelectPlay: (play: WebPitchPlay | null) => void;
   onJumpToMinute?: (minute: number) => void;
   viewMode: PitchViewMode;
+  availableModes?: PitchViewMode[];
   onSelectViewMode: (mode: PitchViewMode) => void;
   heatmapTeam: 'ALL' | 'HOME' | 'AWAY';
   onSelectHeatmapTeam: (t: 'ALL' | 'HOME' | 'AWAY') => void;
@@ -44,6 +45,7 @@ export default function WebPitchRadarControls({
   onSelectPlay,
   onJumpToMinute,
   viewMode,
+  availableModes,
   onSelectViewMode,
   heatmapTeam,
   onSelectHeatmapTeam,
@@ -64,24 +66,20 @@ export default function WebPitchRadarControls({
   }, [allPlays, plays]);
   const homeShort = homeTeam.split(' ')[0];
   const awayShort = awayTeam.split(' ')[0];
+  const visibleModes = useMemo(
+    () => (availableModes && availableModes.length > 0 ? MODES.filter((m) => availableModes.includes(m.key)) : MODES),
+    [availableModes],
+  );
 
   return (
     <div className="space-y-3 font-tech select-none">
-      <div className="grid grid-cols-5 gap-1 p-1 bg-[#0A0A0C] border border-white/10 rounded-xl">
-        {MODES.map(({ key, label, Icon }) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => onSelectViewMode(key)}
-            className={`flex items-center justify-center gap-1.5 py-2 px-1 rounded-lg text-[10px] sm:text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
-              viewMode === key ? 'bg-[#DFFF00] text-[#0A0A0C] shadow-md' : 'text-white/70 hover:text-white'
-            }`}
-          >
-            <Icon className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{label}</span>
-          </button>
-        ))}
-      </div>
+      {visibleModes.length > 1 && (
+        <PitchModeTabBar
+          visibleModes={visibleModes}
+          viewMode={viewMode}
+          onSelectViewMode={onSelectViewMode}
+        />
+      )}
 
       {viewMode === 'FORMATIONS' && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-[#0A0A0C] border border-white/10 rounded-xl text-xs">
@@ -215,6 +213,37 @@ export default function WebPitchRadarControls({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function PitchModeTabBar({
+  visibleModes,
+  viewMode,
+  onSelectViewMode,
+}: {
+  visibleModes: ReadonlyArray<{ key: PitchViewMode; label: string; Icon: typeof Target }>;
+  viewMode: PitchViewMode;
+  onSelectViewMode: (mode: PitchViewMode) => void;
+}) {
+  return (
+    <div
+      className="grid gap-1 p-1 bg-[#0A0A0C] border border-white/10 rounded-xl"
+      style={{ gridTemplateColumns: `repeat(${visibleModes.length}, minmax(0, 1fr))` }}
+    >
+      {visibleModes.map(({ key, label, Icon }) => (
+        <button
+          key={key}
+          type="button"
+          onClick={() => onSelectViewMode(key)}
+          className={`flex items-center justify-center gap-1.5 py-2 px-1 rounded-lg text-[10px] sm:text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
+            viewMode === key ? 'bg-[#DFFF00] text-[#0A0A0C] shadow-md' : 'text-white/70 hover:text-white'
+          }`}
+        >
+          <Icon className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">{label}</span>
+        </button>
+      ))}
     </div>
   );
 }

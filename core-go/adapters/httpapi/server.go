@@ -37,6 +37,7 @@ type Config struct {
 	SessionJWTSecret   string
 	GoogleClientID     string
 	AdminToken         string
+	AdminAllowedEmails []string
 	CFAccessTeamDomain string
 	CFAccessAudience   string
 	PollPepper         string
@@ -140,6 +141,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /readyz", s.handleReadyz)
 	s.mux.HandleFunc("GET /health", s.handleReadyz)
 	s.mux.HandleFunc("GET /metrics", s.handleMetrics)
+	s.mux.HandleFunc("GET /v1/geo", s.handleGeoCountry)
 	s.mux.HandleFunc("POST /v1/webhooks/revenuecat", s.handleRevenueCatWebhook)
 	s.mux.HandleFunc("POST /v1/auth/google", s.handleGoogleAuth)
 	s.mux.HandleFunc("GET /v1/me/entitlement", s.handleGetEntitlement)
@@ -215,4 +217,16 @@ func isTrustedProxyPeer(host string) bool {
 		return false
 	}
 	return ip.IsLoopback() || ip.IsPrivate()
+}
+
+func (s *Server) handleGeoCountry(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	for _, raw := range []string{r.Header.Get("CF-IPCountry"), r.Header.Get("X-App-Country")} {
+		cc := strings.ToUpper(strings.TrimSpace(raw))
+		if len(cc) == 2 && cc != "XX" && cc != "T1" && cc[0] >= 'A' && cc[0] <= 'Z' && cc[1] >= 'A' && cc[1] <= 'Z' {
+			writeJSON(w, http.StatusOK, map[string]any{"country": cc})
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"country": nil})
 }

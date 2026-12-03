@@ -38,8 +38,9 @@ fun PitchRadarDeck(
     selectedMinuteOverride: Int? = null,
     onMinuteChange: ((Int) -> Unit)? = null,
 ) {
-    val defaultMode = if (tactics?.shotMap?.isNotEmpty() == true) PitchViewMode.SHOTS else PitchViewMode.REPLAY
-    var selectedMode by rememberSaveable(tactics?.matchId) { mutableStateOf(defaultMode) }
+    val availableModes = remember(tactics) { resolveAvailablePitchModes(tactics) }
+    var selectedMode by rememberSaveable(tactics?.matchId) { mutableStateOf(availableModes.first()) }
+    val activeMode = if (selectedMode in availableModes) selectedMode else availableModes.first()
     var passSide by rememberSaveable(tactics?.matchId) { mutableStateOf("home") }
     var currentMinute by rememberSaveable(tactics?.matchId) { mutableStateOf(selectedMinuteOverride ?: 120) }
     LaunchedEffect(selectedMinuteOverride) {
@@ -48,16 +49,15 @@ fun PitchRadarDeck(
         }
     }
     var isPlaying by remember { mutableStateOf(false) }
-    LaunchedEffect(isPlaying) {
-        if (!isPlaying) return@LaunchedEffect
-        if (currentMinute >= 120) currentMinute = 0
-        while (isPlaying && currentMinute < 120) {
-            delay(300L)
-            currentMinute = (currentMinute + 3).coerceAtMost(120)
-            onMinuteChange?.invoke(currentMinute)
-        }
-        isPlaying = false
-    }
+    PitchReplayPlaybackEffect(
+        isPlaying = isPlaying,
+        currentMinute = currentMinute,
+        onAdvance = { next ->
+            currentMinute = next
+            onMinuteChange?.invoke(next)
+        },
+        onStop = { isPlaying = false },
+    )
 
     var selectedCategory by rememberSaveable(tactics?.matchId) { mutableStateOf("ALL") }
     var shotFilter by rememberSaveable(tactics?.matchId) { mutableStateOf("ALL") }
@@ -78,9 +78,15 @@ fun PitchRadarDeck(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         PitchDeckHeader(dataTier = tactics?.dataTier)
-        PitchModeSelector(selectedMode = selectedMode, onSelectMode = { selectedMode = it })
+        if (availableModes.size > 1) {
+            PitchModeSelector(
+                selectedMode = activeMode,
+                availableModes = availableModes,
+                onSelectMode = { selectedMode = it },
+            )
+        }
         PitchSubControlsRow(
-            selectedMode = selectedMode,
+            selectedMode = activeMode,
             selectedCategory = selectedCategory,
             onSelectCategory = { selectedCategory = it },
             shotFilter = shotFilter,
@@ -96,7 +102,7 @@ fun PitchRadarDeck(
             homeColor = hColor,
             awayColor = aColor,
             onSelectPlay = { selectedPlay = it; onPlaySelected?.invoke(it) },
-            viewMode = selectedMode,
+            viewMode = activeMode,
             tactics = tactics,
             tacticsShots = filteredShots,
             heatmapPoints = tactics?.heatmapPoints.orEmpty().filter { it.minute <= currentMinute },
@@ -114,19 +120,11 @@ fun PitchRadarDeck(
             currentMinute = currentMinute,
             isPlaying = isPlaying,
             onTogglePlay = { isPlaying = !isPlaying },
-            onReset = {
-                isPlaying = false
-                currentMinute = 120
-                onMinuteChange?.invoke(120)
-            },
-            onMinuteChange = {
-                isPlaying = false
-                currentMinute = it
-                onMinuteChange?.invoke(it)
-            },
+            onReset = { isPlaying = false; currentMinute = 120; onMinuteChange?.invoke(120) },
+            onMinuteChange = { isPlaying = false; currentMinute = it; onMinuteChange?.invoke(it) },
         )
         PitchFooterSection(
-            selectedMode = selectedMode,
+            selectedMode = activeMode,
             selectedPlay = selectedPlay,
             selectedShot = selectedShot,
             selectedPassNode = selectedPassNode,
@@ -136,5 +134,39 @@ fun PitchRadarDeck(
             aColor = aColor,
             isProLabUnlocked = isProLabUnlocked,
         )
+    }
+}
+
+private fun resolveAvailablePitchModes(tactics: MatchTacticsDto?): List<PitchViewMode> {
+    val modes = mutableListOf<PitchViewMode>()
+    if (tactics?.shotMap?.isNotEmpty() == true) modes.add(PitchViewMode.SHOTS)
+    if (tactics?.heatmapPoints?.isNotEmpty() == true) modes.add(PitchViewMode.HEATMAP)
+    if (tactics?.passNetwork?.home?.available == true || tactics?.passNetwork?.away?.available == true) {
+        modes.add(PitchViewMode.PASSES)
+    }
+    if (tactics?.zoneControl?.available == true && tactics.zoneControl.cells.isNotEmpty()) {
+        modes.add(PitchViewMode.CONTROL)
+    }
+    modes.add(PitchViewMode.REPLAY)
+    return modes
+}
+
+@Composable
+private fun PitchReplayPlaybackEffect(
+    isPlaying: Boolean,
+    currentMinute: Int,
+    onAdvance: (Int) -> Unit,
+    onStop: () -> Unit,
+) {
+    LaunchedEffect(isPlaying) {
+        if (!isPlaying) return@LaunchedEffect
+        var minute = if (currentMinute >= 120) 0 else currentMinute
+        if (minute == 0) onAdvance(0)
+        while (isPlaying && minute < 120) {
+            delay(300L)
+            minute = (minute + 3).coerceAtMost(120)
+            onAdvance(minute)
+        }
+        onStop()
     }
 }

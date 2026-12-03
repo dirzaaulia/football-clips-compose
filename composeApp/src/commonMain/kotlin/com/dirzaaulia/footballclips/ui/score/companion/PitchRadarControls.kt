@@ -26,10 +26,11 @@ import com.dirzaaulia.footballclips.domain.model.PitchPlay
 @Composable
 internal fun PitchModeSelector(
     selectedMode: PitchViewMode,
+    availableModes: List<PitchViewMode> = PitchViewMode.entries,
     onSelectMode: (PitchViewMode) -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        PitchViewMode.entries.forEach { mode ->
+        availableModes.forEach { mode ->
             val label = when (mode) {
                 PitchViewMode.SHOTS -> "Shots"
                 PitchViewMode.HEATMAP -> "Heat"

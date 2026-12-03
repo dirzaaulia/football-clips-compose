@@ -33,8 +33,9 @@ Every Short persisted to `football_shorts` MUST pass all verification gates in `
 
 ### Requirement: Production Gateway, Pooling & Affiliate Fallback (Phase 5)
 - Database connections SHOULD route through PgBouncer transaction/session pooling on Oracle VM.
-- The `fc-daemon` HTTP gateway MUST expose `/livez` (process liveness), `/readyz` (PostgreSQL connectivity readiness), `/metrics` (Prometheus exposition on `:8094`), and `GET /v1/affiliate/offer` conforming strictly to `openspec/specs/contracts/affiliate-offer.schema.json`.
-- Zero-trust admin surfaces (`control.fc.dirzaaulia.com`, `db.fc.dirzaaulia.com`, `files.fc.dirzaaulia.com`) MUST bind strictly to internal tunnel port `:8080`, never public `:80`/`:443`.
+- The `fc-daemon` HTTP gateway MUST expose `/livez` (process liveness), `/readyz` (PostgreSQL connectivity readiness), `/metrics` (Prometheus exposition on `:8094`), `GET /v1/geo` (`CF-IPCountry` ISO-2 country lookup without hardcoded defaults), and `GET /v1/affiliate/offer` conforming strictly to `openspec/specs/contracts/affiliate-offer.schema.json`.
+- `/v1/admin/*` endpoints MUST authorize only `ADMIN_API_TOKEN`, verified Cloudflare Access JWTs, or verified Google `fc-session` Bearer JWTs whose email matches `ADMIN_ALLOWED_EMAILS`.
+- Zero-trust admin surfaces (`control.fc.dirzaaulia.com`, `db.fc.dirzaaulia.com`, `files.fc.dirzaaulia.com`) MUST bind strictly to internal tunnel port `:8080`, never public `:80`/`:443`, and `cors_allowed` MUST enforce strict production origins only.
 
 ### Requirement: Verified Daily Disaster Recovery & Atomic Rollback
 - Daily `03:00 UTC` systemd timer (`oracle/systemd/fc-backup.timer`) MUST execute `oracle/backup_postgres.sh` (gzipped DB + globals dumps with `.sha256` manifests, optional `age` encryption, and offsite replication via R2 / Backblaze B2 in `oracle/sync_backblaze.sh`) followed immediately by `oracle/verify_backup_restore.sh` restoring into an ephemeral `postgres:16.8-alpine` container and verifying `matches >= 1` and `pg_policies >= 1`.

@@ -47,7 +47,9 @@ export interface CrashReportPayload {
 function getAdminAuthHeader(): Record<string, string> {
   if (typeof window === 'undefined') return {};
   try {
-    const token = sessionStorage.getItem('fc-admin-token');
+    const token =
+      sessionStorage.getItem('fc-admin-token') ||
+      localStorage.getItem('fc-auth-session');
     return token ? { Authorization: `Bearer ${token}` } : {};
   } catch {
     return {};
@@ -60,16 +62,24 @@ async function requestGateway<T>(
 ): Promise<T> {
   const { timeoutMs = 10_000, headers, includeCredentials, ...rest } = options;
   const adminHeaders = path.startsWith('/v1/admin/') ? getAdminAuthHeader() : {};
-  const res = await fetch(`${API_GATEWAY_URL}${path}`, {
-    ...rest,
-    ...(includeCredentials ? { credentials: 'include' as const } : {}),
-    headers: {
-      'Content-Type': 'application/json',
-      ...adminHeaders,
-      ...headers,
-    },
-    signal: AbortSignal.timeout(timeoutMs),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_GATEWAY_URL}${path}`, {
+      ...rest,
+      ...(includeCredentials ? { credentials: 'include' as const } : {}),
+      headers: {
+        'Content-Type': 'application/json',
+        ...adminHeaders,
+        ...headers,
+      },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (err: unknown) {
+    if (err instanceof TypeError) {
+      throw new Error('Gateway unreachable or origin blocked by CORS');
+    }
+    throw err;
+  }
   if (!res.ok) {
     let message = `Gateway error (${res.status})`;
     try {

@@ -14,6 +14,7 @@ Every match highlight discovery execution MUST emit and persist a structured wat
 
 ### Requirement: Strict English Telemetry & Coverage Metrics
 - All telemetry logs, event labels, and UI diagnostics MUST be strictly English.
+- Telemetry Hub `/telemetry` MUST support one-click Google Admin Sign-In (`fc-session` authorized against `ADMIN_ALLOWED_EMAILS`) alongside Cloudflare Zero Trust Access without manual token entry, and surface clear CORS/network diagnostics on `Failed to fetch`.
 - Telemetry Hub (`CoverageMetricsDeck`, `LiveScoresPipelineView`, `GroupedWaterfallsView`) MUST compute competition coverage, highlight hit-rate, and live sync cadence from PostgREST without dumping raw unbounded table rows.
 - Loading states MUST use 1:1 structural shimmer skeletons (`TelemetrySkeleton.tsx`), never circular spinners.
 

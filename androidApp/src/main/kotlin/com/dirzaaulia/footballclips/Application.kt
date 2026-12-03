@@ -125,6 +125,7 @@ class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Co
             androidContext(this@FootballClipsApplication)
             modules(appModules + androidAnalyticsModule)
         }
+        warmupGeoCountry()
 
         // Initialize Notification Channels eagerly
         try {
@@ -183,6 +184,16 @@ class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Co
                 }
             }
         } catch (_: Throwable) {}
+    }
+
+    private fun warmupGeoCountry() {
+        appScope.launch(Dispatchers.IO) {
+            runCatching {
+                org.koin.core.context.GlobalContext.get()
+                    .getOrNull<com.dirzaaulia.footballclips.util.GeoCountryResolver>()
+                    ?.refreshIfNeeded()
+            }
+        }
     }
 
     private fun cleanupCorruptedWorkDb() {

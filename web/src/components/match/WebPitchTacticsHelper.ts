@@ -1,5 +1,5 @@
 import { MatchTacticsResponse, TacticsDataTier } from '@/lib/tactics-client';
-import { WebPitchPlay } from './WebPitchRadar';
+import { WebPitchPlay, PitchViewMode } from './WebPitchRadar';
 import { computeAttackMomentum, MomentumPoint } from './WebPitchXgHelper';
 
 export function formatTierLabel(tier?: TacticsDataTier): string {
@@ -51,4 +51,28 @@ export function resolvePitchMomentum(
     }));
   }
   return computeAttackMomentum(mergedPlays);
+}
+
+export function computeAvailablePitchModes(
+  mergedPlays: WebPitchPlay[],
+  tactics: MatchTacticsResponse | null | undefined,
+  hasLineups: boolean,
+): PitchViewMode[] {
+  const list: PitchViewMode[] = [];
+  const hasSpatialShots = mergedPlays.some((p) => {
+    const t = (p.type_text || p.type || '').toLowerCase();
+    return (t.includes('shot') || t.includes('goal') || t.includes('attempt')) && p.x_percent != null && p.y_percent != null;
+  });
+  if (hasSpatialShots) list.push('SHOTS');
+  if ((tactics?.heatmap_points?.length ?? 0) > 0 || mergedPlays.some((p) => p.x_percent != null && p.y_percent != null)) {
+    list.push('ZONES');
+  }
+  if (tactics?.pass_network?.home?.available || tactics?.pass_network?.away?.available) {
+    list.push('PASSES');
+  }
+  if (tactics?.zone_control?.available && (tactics?.zone_control?.cells?.length ?? 0) > 0) {
+    list.push('CONTROL');
+  }
+  if (hasLineups) list.push('FORMATIONS');
+  return list;
 }

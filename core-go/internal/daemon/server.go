@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -47,30 +48,7 @@ func startGatewayServer(
 	if discordH != nil {
 		discHandler = discordH
 	}
-	gw := httpapi.NewServer(httpapi.Config{
-		Version:            version,
-		ShadowMode:         isShadow,
-		BootTime:           time.Now().UTC(),
-		RevenueCatSecret:   os.Getenv("REVENUECAT_WEBHOOK_SECRET"),
-		SessionJWTSecret:   os.Getenv("SESSION_JWT_SECRET"),
-		GoogleClientID:     os.Getenv("GOOGLE_WEB_CLIENT_ID"),
-		AdminToken:         os.Getenv("ADMIN_API_TOKEN"),
-		CFAccessTeamDomain: os.Getenv("CF_ACCESS_TEAM_DOMAIN"),
-		CFAccessAudience:   os.Getenv("CF_ACCESS_AUDIENCE"),
-		PollPepper:         os.Getenv("POLL_HASH_PEPPER"),
-		Repo:               deps.repo,
-		TaxonomyRepo:       deps.repo,
-		PollRepo:           deps.repo,
-		AffiliateRepo:      deps.repo,
-		AffiliateLinker:    affiliate.NewInvolveAsiaFromEnv(),
-		TacticsUC:          deps.tacticsUC,
-		Purger:             deps.purge,
-		WebSubHandler:      websubH,
-		RenewWebSub:        func(rctx context.Context) (int, error) { return renewWebSubLeases(rctx, deps) },
-		DiscordHandler:     discHandler,
-		MetricsSnapshot:    deps.metricsSnapshot,
-		Logger:             logger,
-	})
+	gw := httpapi.NewServer(buildGatewayConfig(version, isShadow, deps, discHandler, websubH, logger))
 	port := firstNonEmpty(os.Getenv("PORT"), "8094")
 	bindAddr := firstNonEmpty(os.Getenv("BIND_ADDR"), "127.0.0.1:"+port)
 	srv := &http.Server{
@@ -204,4 +182,52 @@ func firstNonEmpty(vals ...string) string {
 		}
 	}
 	return ""
+}
+
+func buildGatewayConfig(
+	version string,
+	isShadow bool,
+	deps *cycleDeps,
+	discHandler, websubH http.Handler,
+	logger *slog.Logger,
+) httpapi.Config {
+	return httpapi.Config{
+		Version:            version,
+		ShadowMode:         isShadow,
+		BootTime:           time.Now().UTC(),
+		RevenueCatSecret:   os.Getenv("REVENUECAT_WEBHOOK_SECRET"),
+		SessionJWTSecret:   os.Getenv("SESSION_JWT_SECRET"),
+		GoogleClientID:     os.Getenv("GOOGLE_WEB_CLIENT_ID"),
+		AdminToken:         os.Getenv("ADMIN_API_TOKEN"),
+		AdminAllowedEmails: parseCSVEmails(os.Getenv("ADMIN_ALLOWED_EMAILS")),
+		CFAccessTeamDomain: os.Getenv("CF_ACCESS_TEAM_DOMAIN"),
+		CFAccessAudience:   os.Getenv("CF_ACCESS_AUDIENCE"),
+		PollPepper:         os.Getenv("POLL_HASH_PEPPER"),
+		Repo:               deps.repo,
+		TaxonomyRepo:       deps.repo,
+		PollRepo:           deps.repo,
+		AffiliateRepo:      deps.repo,
+		AffiliateLinker:    affiliate.NewInvolveAsiaFromEnv(),
+		TacticsUC:          deps.tacticsUC,
+		Purger:             deps.purge,
+		WebSubHandler:      websubH,
+		RenewWebSub:        func(rctx context.Context) (int, error) { return renewWebSubLeases(rctx, deps) },
+		DiscordHandler:     discHandler,
+		MetricsSnapshot:    deps.metricsSnapshot,
+		Logger:             logger,
+	}
+}
+
+func parseCSVEmails(raw string) []string {
+	if strings.TrimSpace(raw) == "" {
+		return nil
+	}
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if trimmed := strings.ToLower(strings.TrimSpace(p)); trimmed != "" {
+			out = append(out, trimmed)
+		}
+	}
+	return out
 }

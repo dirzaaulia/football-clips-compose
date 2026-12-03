@@ -1,14 +1,14 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
-import { Crosshair, Maximize2, Minimize2, X } from 'lucide-react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { ActivePassNodeStrip, BoxscoreTacticalNotice, WebPitchRadarHeader } from './WebPitchRadarComponents';
 import { MatchFormations } from '@/lib/database';
 import { MatchTacticsResponse } from '@/lib/tactics-client';
 import WebPitchRadarCanvas from './WebPitchRadarCanvas';
 import WebPitchRadarControls, { PitchViewMode, ShotFilterType } from './WebPitchRadarControls';
 import WebPitchTimelineScrubber from './WebPitchTimelineScrubber';
 import MatchTacticalIntelligenceFooter from './MatchTacticalIntelligenceFooter';
-import { formatTierLabel, mergeTacticsShotPlays, resolvePitchMomentum } from './WebPitchTacticsHelper';
+import { computeAvailablePitchModes, formatTierLabel, mergeTacticsShotPlays, resolvePitchMomentum } from './WebPitchTacticsHelper';
 import { ensureLegibleHex } from '@/lib/colors';
 
 export type { PitchViewMode } from './WebPitchRadarControls';
@@ -23,8 +23,8 @@ export interface WebPitchPlay {
   assist?: string;
   team_name?: string;
   side?: 'home' | 'away';
-  x_percent: number;
-  y_percent: number;
+  x_percent?: number;
+  y_percent?: number;
   target_x?: number | null;
   target_y?: number | null;
   goal_position_y?: number | null;
@@ -57,9 +57,8 @@ export default function WebPitchRadar({
   timelineMinute: controlledMinute,
   onTimelineMinuteChange,
 }: WebPitchRadarProps) {
-  const hasShots = Boolean(tactics?.shot_map?.length);
   const hasLineups = Boolean(formations?.home?.starters?.length || formations?.away?.starters?.length);
-  const [viewMode, setViewMode] = useState<PitchViewMode>(hasShots ? 'SHOTS' : hasLineups ? 'FORMATIONS' : 'SHOTS');
+  const [selectedMode, setSelectedMode] = useState<PitchViewMode | null>(null);
   const [passNetworkSide, setPassNetworkSide] = useState<'home' | 'away'>('home');
   const [selectedPlay, setSelectedPlay] = useState<WebPitchPlay | null>(null);
   const [selectedPlayerName, setSelectedPlayerName] = useState<string | null>(null);
@@ -70,15 +69,28 @@ export default function WebPitchRadar({
   const [isPlayingTimeline, setIsPlayingTimeline] = useState(false);
 
   const timelineMinute = controlledMinute ?? internalMinute;
-  const setMinuteValue = (next: number) => {
-    setInternalMinute(next);
-    onTimelineMinuteChange?.(next);
-  };
+  const setMinuteValue = useCallback(
+    (next: number) => {
+      setInternalMinute(next);
+      onTimelineMinuteChange?.(next);
+    },
+    [onTimelineMinuteChange],
+  );
 
   const hColor = ensureLegibleHex(homeColor, '#DFFF00');
   const aColor = ensureLegibleHex(awayColor, '#38BDF8');
   const mergedPlays = useMemo(() => mergeTacticsShotPlays(plays, tactics), [plays, tactics]);
   const momentum = useMemo(() => resolvePitchMomentum(mergedPlays, tactics), [mergedPlays, tactics]);
+
+  const availableModes = useMemo<PitchViewMode[]>(
+    () => computeAvailablePitchModes(mergedPlays, tactics, hasLineups),
+    [mergedPlays, tactics, hasLineups],
+  );
+
+  const viewMode: PitchViewMode =
+    selectedMode && availableModes.includes(selectedMode)
+      ? selectedMode
+      : availableModes[0] || 'FORMATIONS';
 
   const shotPlays = useMemo(() => {
     return mergedPlays.filter((p) => {
@@ -121,63 +133,43 @@ export default function WebPitchRadar({
     if (!isPlayingTimeline) return;
     const interval = setInterval(() => {
       const next = timelineMinute + 2;
-      if (next >= 120) { setIsPlayingTimeline(false); setMinuteValue(120); } else { setMinuteValue(next); }
+      if (next >= 120) {
+        setIsPlayingTimeline(false);
+        setMinuteValue(120);
+      } else {
+        setMinuteValue(next);
+      }
     }, 350);
     return () => clearInterval(interval);
-  });
+  }, [isPlayingTimeline, timelineMinute, setMinuteValue]);
 
   return (
     <div className="space-y-3.5 bg-[#121316] border border-white/10 rounded-2xl p-3.5 sm:p-4 shadow-xl select-none">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/50 font-tech">
-        <div className="flex items-center gap-2">
-          <Crosshair className="w-4 h-4 text-[#DFFF00]" />
-          <span className="font-extrabold text-white tracking-wide uppercase">Tactical Match Centre</span>
-          <span className="hidden sm:inline text-xs text-white/40">({homeTeam} vs {awayTeam})</span>
-        </div>
-        <div className="flex items-center gap-2">
-          {viewMode === 'SHOTS' && (
-            <button
-              type="button"
-              onClick={() => setIsHalfPitch((prev) => !prev)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/80 hover:text-white border border-white/10 text-xs font-bold font-mono transition cursor-pointer"
-            >
-              {isHalfPitch ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-              <span>{isHalfPitch ? 'Full Pitch' : 'Attacking Half'}</span>
-            </button>
-          )}
-          <span className="px-2.5 py-1 rounded-lg bg-[#DFFF00]/10 border border-[#DFFF00]/30 text-[11px] font-mono text-[#DFFF00] font-black uppercase tracking-wider">
-            {formatTierLabel(tactics?.data_tier)}
-          </span>
-        </div>
-      </div>
-
-      <WebPitchRadarCanvas
-        plays={shotPlays} allPlays={mergedPlays} tactics={tactics}
-        selectedPlay={selectedPlay} onSelectPlay={setSelectedPlay}
-        homeColor={hColor} awayColor={aColor} viewMode={viewMode}
-        passNetworkSide={passNetworkSide} formations={formations}
-        selectedPlayerName={selectedPlayerName} onSelectPlayerName={setSelectedPlayerName}
-        heatmapTeam={heatmapTeam} homeTeam={homeTeam} awayTeam={awayTeam}
-        isHalfPitch={isHalfPitch} timelineMinute={timelineMinute}
+      <WebPitchRadarHeader
+        homeTeam={homeTeam}
+        awayTeam={awayTeam}
+        viewMode={viewMode}
+        isHalfPitch={isHalfPitch}
+        onToggleHalfPitch={() => setIsHalfPitch((prev) => !prev)}
+        tierLabel={formatTierLabel(tactics?.data_tier)}
       />
 
+      {availableModes.length > 0 ? (
+        <WebPitchRadarCanvas
+          plays={shotPlays} allPlays={mergedPlays} tactics={tactics}
+          selectedPlay={selectedPlay} onSelectPlay={setSelectedPlay}
+          homeColor={hColor} awayColor={aColor} viewMode={viewMode}
+          passNetworkSide={passNetworkSide} formations={formations}
+          selectedPlayerName={selectedPlayerName} onSelectPlayerName={setSelectedPlayerName}
+          heatmapTeam={heatmapTeam} homeTeam={homeTeam} awayTeam={awayTeam}
+          isHalfPitch={isHalfPitch} timelineMinute={timelineMinute}
+        />
+      ) : (
+        <BoxscoreTacticalNotice />
+      )}
+
       {activePassNode && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#0A0A0C] border border-[#DFFF00]/30 px-3.5 py-2 text-xs font-tech">
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded bg-[#DFFF00] text-[#0A0A0C] font-mono font-black">#{activePassNode.node.jersey || '-'}</span>
-            <span className="font-bold text-white">{activePassNode.node.name}</span>
-          </div>
-          <div className="flex items-center gap-3 font-mono text-[11px] text-white/80">
-            <span>{activePassNode.node.touches} touches</span>
-            <span>xG Chain {activePassNode.node.avg_xg_chain.toFixed(2)}</span>
-            {activePassNode.rating != null && (
-              <span className="px-2 py-0.5 rounded bg-[#38BDF8] text-[#0A0A0C] font-black">{activePassNode.rating.toFixed(1)}</span>
-            )}
-            <button type="button" onClick={() => setSelectedPlayerName(null)} aria-label="Clear player" className="text-white/50 hover:text-white cursor-pointer">
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
+        <ActivePassNodeStrip activePassNode={activePassNode} onClear={() => setSelectedPlayerName(null)} />
       )}
 
       <WebPitchTimelineScrubber
@@ -187,19 +179,21 @@ export default function WebPitchRadar({
         plays={mergedPlays} homeColor={hColor} awayColor={aColor}
       />
 
-      <WebPitchRadarControls
-        plays={shotPlays} allPlays={mergedPlays} selectedPlay={selectedPlay} onSelectPlay={setSelectedPlay}
-        onJumpToMinute={handleMinuteChange} viewMode={viewMode}
-        onSelectViewMode={(mode) => {
-          setViewMode(mode);
-          if (mode === 'SHOTS' && !selectedPlay && shotPlays.length > 0) setSelectedPlay(shotPlays[0]);
-        }}
-        heatmapTeam={heatmapTeam} onSelectHeatmapTeam={setHeatmapTeam}
-        passNetworkSide={passNetworkSide} onSelectPassNetworkSide={setPassNetworkSide}
-        homeTeam={homeTeam} awayTeam={awayTeam} homeColor={hColor} awayColor={aColor}
-        shotFilter={shotFilter} onSelectShotFilter={setShotFilter}
-        selectedPlayerName={selectedPlayerName} onClearPlayerFilter={() => setSelectedPlayerName(null)}
-      />
+      {availableModes.length > 0 && (
+        <WebPitchRadarControls
+          plays={shotPlays} allPlays={mergedPlays} selectedPlay={selectedPlay} onSelectPlay={setSelectedPlay}
+          onJumpToMinute={handleMinuteChange} viewMode={viewMode} availableModes={availableModes}
+          onSelectViewMode={(mode) => {
+            setSelectedMode(mode);
+            if (mode === 'SHOTS' && !selectedPlay && shotPlays.length > 0) setSelectedPlay(shotPlays[0]);
+          }}
+          heatmapTeam={heatmapTeam} onSelectHeatmapTeam={setHeatmapTeam}
+          passNetworkSide={passNetworkSide} onSelectPassNetworkSide={setPassNetworkSide}
+          homeTeam={homeTeam} awayTeam={awayTeam} homeColor={hColor} awayColor={aColor}
+          shotFilter={shotFilter} onSelectShotFilter={setShotFilter}
+          selectedPlayerName={selectedPlayerName} onClearPlayerFilter={() => setSelectedPlayerName(null)}
+        />
+      )}
 
       {tactics && (
         <MatchTacticalIntelligenceFooter
