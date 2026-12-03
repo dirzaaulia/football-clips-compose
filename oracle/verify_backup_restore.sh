@@ -62,9 +62,10 @@ zcat "${BACKUP_FILE}" | docker exec -i "${CONTAINER_NAME}" psql -v ON_ERROR_STOP
 
 MATCH_COUNT="$(docker exec "${CONTAINER_NAME}" psql -tAc "SELECT COUNT(*) FROM public.matches" -U postgres -d footballclips_verify)"
 RLS_COUNT="$(docker exec "${CONTAINER_NAME}" psql -tAc "SELECT COUNT(*) FROM pg_policies WHERE schemaname = 'public'" -U postgres -d footballclips_verify)"
-echo "Verified restore OK: matches=${MATCH_COUNT}, rls_policies=${RLS_COUNT}"
+ANON_OK="$(docker exec "${CONTAINER_NAME}" psql -tAc "SET ROLE web_anon; SELECT COUNT(*) FROM public.matches;" -U postgres -d footballclips_verify 2>/dev/null || echo "-1")"
+echo "Verified restore OK: matches=${MATCH_COUNT}, rls_policies=${RLS_COUNT}, web_anon_matches=${ANON_OK}"
 
-if [ "${MATCH_COUNT}" -lt 1 ] || [ "${RLS_COUNT}" -lt 1 ]; then
-    echo "ERROR: restored database failed match/RLS verification" >&2
+if [ "${MATCH_COUNT}" -lt 1 ] || [ "${RLS_COUNT}" -lt 1 ] || [ "${ANON_OK}" -lt 0 ]; then
+    echo "ERROR: restored database failed match/RLS/privilege verification" >&2
     exit 1
 fi

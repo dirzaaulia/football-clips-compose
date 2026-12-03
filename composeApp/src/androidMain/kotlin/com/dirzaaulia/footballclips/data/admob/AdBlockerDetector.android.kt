@@ -43,6 +43,8 @@ actual class AdBlockerDetector(
     actual val isAdBlocked: StateFlow<Boolean> = _isAdBlocked.asStateFlow()
 
     private val failureCount = AtomicInteger(0)
+    @Volatile
+    private var lastFailureAtMs: Long = 0L
 
     init {
         refreshNetworkSignals()
@@ -55,16 +57,23 @@ actual class AdBlockerDetector(
     }
 
     actual fun recordAdNetworkFailure() {
+        lastFailureAtMs = System.currentTimeMillis()
         val count = failureCount.incrementAndGet()
         evaluateCurrentState(count)
     }
 
     actual fun recordAdLoaded() {
         failureCount.set(0)
+        lastFailureAtMs = 0L
         _isAdBlocked.value = false
     }
 
     actual fun refreshNetworkSignals() {
+        val lastFail = lastFailureAtMs
+        if (lastFail > 0L && System.currentTimeMillis() - lastFail >= 300_000L) {
+            failureCount.set(0)
+            lastFailureAtMs = 0L
+        }
         evaluateCurrentState(failureCount.get())
     }
 

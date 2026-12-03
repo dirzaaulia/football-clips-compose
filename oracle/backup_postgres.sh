@@ -66,7 +66,7 @@ mv "${TMP_GLOBALS}" "${GLOBALS_FILE}"
 (cd "${BACKUP_DIR}" && sha256sum "$(basename "${GLOBALS_FILE}")") > "${GLOBALS_FILE}.sha256"
 ln -sf "${GLOBALS_FILE}" "${LATEST_GLOBALS_LINK}"
 
-docker exec jarvis-postgres pg_dump -U postgres -d footballclips --no-owner --no-privileges | gzip -9 -c > "${TMP_FILE}"
+docker exec jarvis-postgres pg_dump -U postgres -d footballclips --no-owner | gzip -9 -c > "${TMP_FILE}"
 gzip -t "${TMP_FILE}"
 mv "${TMP_FILE}" "${BACKUP_FILE}"
 (cd "${BACKUP_DIR}" && sha256sum "$(basename "${BACKUP_FILE}")") > "${BACKUP_FILE}.sha256"

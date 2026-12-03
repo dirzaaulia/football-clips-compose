@@ -101,17 +101,19 @@ func (r *Repository) GetMatchByID(ctx context.Context, matchID int64) (*domain.M
 		SELECT id, competition_id, competition_name, utc_date, status,
 		       home_team_name, away_team_name, home_score, away_score,
 		       season, updated_at, home_team_id, away_team_id,
-		       last_youtube_check, youtube_region_info, highlight_video_id
+		       last_youtube_check, youtube_region_info, highlight_video_id,
+		       backup_youtube_region_info, backup_highlight_video_id
 		FROM matches
 		WHERE id = $1`
 
 	var m domain.Match
-	var regStr *string
+	var regStr, backupRegStr *string
 	err := r.pool.QueryRow(ctx, query, matchID).Scan(
 		&m.ID, &m.CompetitionID, &m.CompetitionName, &m.UTCDate, &m.Status,
 		&m.HomeTeamName, &m.AwayTeamName, &m.HomeScore, &m.AwayScore,
 		&m.Season, &m.UpdatedAt, &m.HomeTeamID, &m.AwayTeamID,
 		&m.LastYouTubeCheck, &regStr, &m.HighlightVideoID,
+		&backupRegStr, &m.BackupHighlightVideoID,
 	)
 	if err == pgx.ErrNoRows {
 		return nil, nil
@@ -123,6 +125,12 @@ func (r *Repository) GetMatchByID(ctx context.Context, matchID int64) (*domain.M
 		var reg domain.RegionInfo
 		if err := json.Unmarshal([]byte(*regStr), &reg); err == nil {
 			m.RegionInfo = &reg
+		}
+	}
+	if backupRegStr != nil && *backupRegStr != "" {
+		var bReg domain.RegionInfo
+		if err := json.Unmarshal([]byte(*backupRegStr), &bReg); err == nil {
+			m.BackupRegionInfo = &bReg
 		}
 	}
 	return &m, nil

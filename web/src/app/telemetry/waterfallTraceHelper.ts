@@ -74,31 +74,9 @@ export function mapTraceToCycleRun(
     (c) => `${c.title} (${c.channel}) [${Math.round(c.duration || 0)}s]`,
   );
 
-  const verdicts: CandidateVerdict[] = candidatesList.map((c, idx) => {
-    const isAccepted = c.videoId === meta.linked_video_id || meta.outcome === 'LINKED';
-    let reason = isAccepted ? 'Selected and linked by pipeline evaluation' : 'Not selected for primary link';
-    if (!isAccepted) {
-      if (c.watchabilityPct && c.watchabilityPct < 90) {
-        reason = `Restricted reach: ${c.watchabilityPct.toFixed(1)}% WW`;
-      } else if (c.duration && c.duration < 120) {
-        reason = `Short duration: ${Math.round(c.duration)}s`;
-      } else if (meta.outcome === 'RETAINED_SUPERIOR') {
-        reason = 'Retained superior existing highlight with higher authority/reach';
-      }
-    }
-    return {
-      candidateId: c.videoId,
-      index: idx + 1,
-      title: c.title,
-      channel: c.channel,
-      url: `https://youtu.be/${c.videoId}`,
-      isAccepted,
-      verdictReason: reason,
-      evaluator: 'ORACLE_PIPELINE',
-      score: Math.round(c.watchabilityPct || 0),
-      source: c.source,
-    };
-  });
+  const verdicts: CandidateVerdict[] = candidatesList.map((c, idx) =>
+    buildCandidateVerdict(c, idx, meta),
+  );
 
   const rawOutcome = meta.outcome || 'NOT_FOUND';
   const isRetained = rawOutcome === 'RETAINED_SUPERIOR';
@@ -136,5 +114,44 @@ export function mapTraceToCycleRun(
     durationMs: meta.duration_ms,
     quotaUsed: meta.quota_used,
     candidatesList,
+  };
+}
+
+function buildCandidateVerdict(
+  c: {
+    videoId: string;
+    title: string;
+    channel: string;
+    watchabilityPct?: number;
+    duration?: number;
+    source?: string;
+  },
+  idx: number,
+  meta: NonNullable<WaterfallTraceRow['metadata']>,
+): CandidateVerdict {
+  const isAccepted = meta.linked_video_id
+    ? c.videoId === meta.linked_video_id
+    : (meta.outcome === 'LINKED' && idx === 0);
+  let reason = isAccepted ? 'Selected and linked by pipeline evaluation' : 'Not selected for primary link';
+  if (!isAccepted) {
+    if (c.watchabilityPct && c.watchabilityPct < 90) {
+      reason = `Restricted reach: ${c.watchabilityPct.toFixed(1)}% WW`;
+    } else if (c.duration && c.duration < 120) {
+      reason = `Short duration: ${Math.round(c.duration)}s`;
+    } else if (meta.outcome === 'RETAINED_SUPERIOR') {
+      reason = 'Retained superior existing highlight with higher authority/reach';
+    }
+  }
+  return {
+    candidateId: c.videoId,
+    index: idx + 1,
+    title: c.title,
+    channel: c.channel,
+    url: `https://youtu.be/${c.videoId}`,
+    isAccepted,
+    verdictReason: reason,
+    evaluator: 'ORACLE_PIPELINE',
+    score: Math.round(c.watchabilityPct || 0),
+    source: c.source,
   };
 }

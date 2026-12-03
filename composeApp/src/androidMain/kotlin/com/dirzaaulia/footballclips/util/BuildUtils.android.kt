@@ -22,5 +22,5 @@ actual val isProductionBuild: Boolean
     get() {
         if (isDebugBuild || isDeveloperModeAllowed) return false
         val track = AppBuildConfigHolder.current.releaseTrack.lowercase()
-        return track == "production"
+        return track == "production" || track == "prod"
     }

@@ -16,10 +16,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,6 +73,7 @@ fun InfoScreen(
     val customerInfo = homeViewModel?.customerInfo?.collectAsStateWithLifecycle(initialValue = null)?.value
     val offerings = homeViewModel?.offerings?.collectAsStateWithLifecycle()?.value
     val isBillingLoading = homeViewModel?.isBillingLoading?.collectAsStateWithLifecycle()?.value ?: false
+    val snackbarHostState = rememberInfoBillingSnackbarHostState(homeViewModel)
     var showPaywall by remember { mutableStateOf(false) }
     var showMyClubsSheet by remember { mutableStateOf(false) }
 
@@ -93,28 +97,12 @@ fun InfoScreen(
 
         Scaffold(
             modifier = Modifier.fillMaxSize(),
+            snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
-                TopAppBar(
-                    modifier = if (LocalDensity.current.fontScale >= 1.3f) Modifier else Modifier.height(50.dp + statusBarInset),
-                    title = {
-                        Text(
-                            text = "Settings",
-                            style = if (isWide) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = if (isWide) 1.sp else (-0.5).sp,
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                    ),
+                InfoSettingsTopBar(
+                    isWide = isWide,
+                    statusBarInset = statusBarInset,
+                    onBack = onBack,
                 )
             },
         ) { innerPadding ->
@@ -181,4 +169,46 @@ fun InfoScreen(
             onDismissPaywall = { showPaywall = false },
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun InfoSettingsTopBar(
+    isWide: Boolean,
+    statusBarInset: androidx.compose.ui.unit.Dp,
+    onBack: () -> Unit,
+) {
+    TopAppBar(
+        modifier = if (LocalDensity.current.fontScale >= 1.3f) Modifier else Modifier.height(50.dp + statusBarInset),
+        title = {
+            Text(
+                text = "Settings",
+                style = if (isWide) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Black,
+                letterSpacing = if (isWide) 1.sp else (-0.5).sp,
+            )
+        },
+        navigationIcon = {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                )
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+        ),
+    )
+}
+
+@Composable
+private fun rememberInfoBillingSnackbarHostState(homeViewModel: HomeViewModel?): SnackbarHostState {
+    val hostState = remember { SnackbarHostState() }
+    LaunchedEffect(homeViewModel) {
+        homeViewModel?.errorMessage?.collect { msg ->
+            hostState.showSnackbar(msg)
+        }
+    }
+    return hostState
 }

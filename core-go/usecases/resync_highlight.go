@@ -42,8 +42,9 @@ func (uc *FindHighlightUseCase) ResyncMatch(
 	}
 
 	winningCand := findWinningCandidate(candidates, eval)
-	// Clear existing reported bad highlight so replacement is not blocked by IsBetterHighlight.
+	// Clear existing reported bad highlight and prior terminal state so replacement evaluates cleanly.
 	match.HighlightVideoID = nil
+	match.RegionInfo = nil
 	return uc.handleEvaluation(ctx, match, eval, winningCand, candidates, trace, start)
 }
 
@@ -67,12 +68,17 @@ func (uc *FindHighlightUseCase) discoverFilteredCandidates(
 	channels, _ := uc.matchRepo.GetMatchChannels(ctx, match)
 	trace.ChannelsSearched = channels
 
+	var channelTiers map[string]int
+	if tp, ok := uc.matchRepo.(tieredChannelProvider); ok {
+		channelTiers, _ = tp.GetMatchChannelTiers(ctx, match)
+	}
 	candidates, err := uc.discovery.DiscoverCandidates(ctx, match, channels)
 	if err != nil {
 		return nil, fmt.Errorf("discover candidates: %w", err)
 	}
 	if len(candidates) > 0 {
 		candidates, _ = uc.discovery.EnrichCandidateDetails(ctx, candidates)
+		applyChannelTiers(candidates, channelTiers)
 		candidates = uc.filterPlayableEmbeds(ctx, candidates)
 	}
 	return filterExcludedCandidates(candidates, excludedIDs), nil

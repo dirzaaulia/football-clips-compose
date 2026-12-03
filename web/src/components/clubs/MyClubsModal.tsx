@@ -3,8 +3,9 @@
 import React, { useState, useMemo } from 'react';
 import { Search, Star, Sparkles, Check, X, Bell, Trophy } from 'lucide-react';
 import { useMyClubs } from '@/hooks/useMyClubs';
-import { useSupportedClubs } from '@/hooks/useSupportedClubs';
-import { useCompetitions } from '@/hooks/useCompetitions';
+import { useProStatus } from '@/hooks/useProStatus';
+import { useSupportedClubs, type SupportedClub } from '@/hooks/useSupportedClubs';
+import { useCompetitions, type Competition } from '@/hooks/useCompetitions';
 import { useUserRegion } from '@/hooks/useUserRegion';
 import { useMerchandisePreference } from '@/hooks/useMerchandisePreference';
 import ModalSideSheet from '@/components/common/ModalSideSheet';
@@ -20,12 +21,14 @@ interface MyClubsModalProps {
 
 export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
   const { favoriteClubs, toggleClub, clearAll, favoriteCount } = useMyClubs();
+  const isPro = useProStatus();
   const { isMerchandiseEnabled } = useMerchandisePreference();
   const allSupportedClubs = useSupportedClubs();
   const competitions = useCompetitions();
   const { country } = useUserRegion();
   const [search, setSearch] = useState('');
   const [selectedLeague, setSelectedLeague] = useState('ALL');
+  const [limitNotice, setLimitNotice] = useState<string | null>(null);
   const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
   const [isDenied, setIsDenied] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(() => {
@@ -62,7 +65,12 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
 
   const handleToggleClub = (clubId: string) => {
     const isAdding = !favoriteClubs.has(clubId);
-    toggleClub(clubId);
+    const updated = toggleClub(clubId, isPro);
+    if (!updated) {
+      setLimitNotice('Free plan allows up to 3 favorite clubs. Upgrade to Pro for unlimited clubs.');
+      return;
+    }
+    setLimitNotice(null);
     const token = getStoredWebPushToken();
     if (notificationsEnabled && token) {
       syncWebPushSubscription(token, [clubId], isAdding ? 'subscribe' : 'unsubscribe');
@@ -73,38 +81,21 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
     }
   };
 
-  const leagueTabs = useMemo(() => {
-    return [
-      { code: 'ALL', name: 'All Leagues' },
-      ...competitions
-        .filter((c) => c.competitionId !== 'ALL')
-        .map((c) => ({ code: c.competitionId || '', name: c.name })),
-    ];
-  }, [competitions]);
+  const leagueTabs = useMemo(() => buildLeagueTabs(competitions), [competitions]);
 
-  const filteredClubs = useMemo(() => {
-    return allSupportedClubs.filter((club) => {
-      const code = club.competition_code || club.leagueCode;
-      const matchesLeague = selectedLeague === 'ALL' || code === selectedLeague;
-      const s = search.toLowerCase().trim();
-      const short = club.short_name || club.shortName || '';
-      const matchesSearch =
-        !s ||
-        club.name.toLowerCase().includes(s) ||
-        (short && short.toLowerCase().includes(s)) ||
-        (club.aliases && club.aliases.some((a) => a.toLowerCase().includes(s)));
-      return matchesLeague && matchesSearch;
-    });
-  }, [allSupportedClubs, search, selectedLeague]);
+  const filteredClubs = useMemo(
+    () => filterSupportedClubs(allSupportedClubs, selectedLeague, search),
+    [allSupportedClubs, search, selectedLeague],
+  );
 
   const titleHeader = (
     <div className="flex items-center justify-between w-full pr-3 gap-6">
       <div className="flex items-center gap-2.5 min-w-0">
         <Star className="w-5 h-5 text-[#7098F8] fill-[#7098F8] shrink-0" />
         <span className="font-extrabold text-sm sm:text-base text-white truncate">My Favorite Clubs</span>
-        {favoriteCount > 0 && (
+        {(favoriteCount > 0 || !isPro) && (
           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1E3A8A] text-[#7098F8] border border-[#7098F8]/40 shrink-0">
-            {favoriteCount}
+            {isPro ? `${favoriteCount} Pro` : `${favoriteCount}/3`}
           </span>
         )}
       </div>
@@ -157,6 +148,11 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
           menuWidth="w-full"
           ariaLabel="Filter clubs by league"
         />
+        {limitNotice && (
+          <div className="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-400/30 text-[11px] font-semibold text-amber-200">
+            {limitNotice}
+          </div>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-2">
@@ -205,4 +201,34 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
       />
     </ModalSideSheet>
   );
+}
+
+function buildLeagueTabs(
+  competitions: Competition[],
+): { code: string; name: string }[] {
+  return [
+    { code: 'ALL', name: 'All Leagues' },
+    ...competitions
+      .filter((c) => c.competitionId !== 'ALL')
+      .map((c) => ({ code: c.competitionId || '', name: c.name })),
+  ];
+}
+
+function filterSupportedClubs(
+  clubs: SupportedClub[],
+  selectedLeague: string,
+  search: string,
+): SupportedClub[] {
+  const query = search.toLowerCase().trim();
+  return clubs.filter((club) => {
+    const code = club.competition_code || club.leagueCode;
+    if (selectedLeague !== 'ALL' && code !== selectedLeague) return false;
+    if (!query) return true;
+    const shortName = club.short_name || club.shortName || '';
+    return (
+      club.name.toLowerCase().includes(query) ||
+      Boolean(shortName && shortName.toLowerCase().includes(query)) ||
+      Boolean(club.aliases && club.aliases.some((alias) => alias.toLowerCase().includes(query)))
+    );
+  });
 }

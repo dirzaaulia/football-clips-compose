@@ -182,7 +182,7 @@ func verifySessionJWT(secret, token string) (string, string, error) {
 	if err := decodeJWTPart(parts[1], &claims); err != nil || claims.Sub == "" || time.Now().Unix() >= claims.Exp {
 		return "", "", errors.New("expired or invalid session")
 	}
-	if (claims.Iss != "" && claims.Iss != sessionTokenIssuer) || (claims.Aud != "" && claims.Aud != sessionTokenAudience) {
+	if claims.Iss != sessionTokenIssuer || claims.Aud != sessionTokenAudience {
 		return "", "", errors.New("invalid session claims")
 	}
 	return claims.Sub, claims.Email, nil
