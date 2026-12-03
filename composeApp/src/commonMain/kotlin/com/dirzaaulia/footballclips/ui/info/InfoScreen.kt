@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
 import com.dirzaaulia.footballclips.data.local.PreferenceManager
 import com.dirzaaulia.footballclips.ui.home.HomeViewModel
+import com.dirzaaulia.footballclips.ui.home.purchaseTipPackage
 import com.dirzaaulia.footballclips.ui.home.setDarkMode
 import com.dirzaaulia.footballclips.ui.home.signIn
 import com.dirzaaulia.footballclips.ui.home.signOut
@@ -124,86 +125,41 @@ fun InfoScreen(
             ) {
                 if (isLandscape) {
                     InfoSettingsLandscapeGrid(
-                        profile = profile,
-                        isPremium = isPremium,
-                        isDarkMode = isDarkMode,
-                        isSpoilerFree = isSpoilerFree,
-                        isMerchandiseEnabled = isMerchandiseEnabled,
-                        favoriteCount = favoriteClubs.size,
-                        uriHandler = uriHandler,
-                        onSignIn = {
-                            analytics?.trackEvent("sign_in_attempt")
-                            homeViewModel?.signIn()
-                        },
-                        onSignOut = {
-                            analytics?.trackSignOut(profile?.id)
-                            homeViewModel?.signOut()
-                        },
-                        onToggleDarkMode = { dark -> homeViewModel?.setDarkMode(dark) },
-                        onToggleSpoilerFree = onToggleSpoilerFree,
-                        onOpenMyClubs = { showMyClubsSheet = true },
-                        onToggleMerchandise = onToggleMerchandise,
-                        onShowPaywall = {
-                            analytics?.trackPaywallView("settings")
-                            showPaywall = true
-                        },
-                        onCheckUpdates = onCheckUpdates,
+                        profile = profile, isPremium = isPremium, isDarkMode = isDarkMode, isSpoilerFree = isSpoilerFree,
+                        isMerchandiseEnabled = isMerchandiseEnabled, favoriteCount = favoriteClubs.size, uriHandler = uriHandler,
+                        onSignIn = { analytics?.trackEvent("sign_in_attempt"); homeViewModel?.signIn() },
+                        onSignOut = { analytics?.trackSignOut(profile?.id); homeViewModel?.signOut() },
+                        onToggleDarkMode = { dark -> homeViewModel?.setDarkMode(dark) }, onToggleSpoilerFree = onToggleSpoilerFree,
+                        onOpenMyClubs = { showMyClubsSheet = true }, onToggleMerchandise = onToggleMerchandise,
+                        onShowPaywall = { analytics?.trackPaywallView("settings"); showPaywall = true },
+                        onCheckUpdates = onCheckUpdates, offerings = offerings,
+                        onPurchaseTip = { pkg -> homeViewModel?.purchaseTipPackage(pkg) },
                     )
                 } else if (isWide) {
                     InfoSettingsWideLayout(
-                        profile = profile,
-                        isPremium = isPremium,
-                        isDarkMode = isDarkMode,
-                        isSpoilerFree = isSpoilerFree,
-                        isMerchandiseEnabled = isMerchandiseEnabled,
-                        favoriteCount = favoriteClubs.size,
-                        scrollState = scrollState,
+                        profile = profile, isPremium = isPremium, isDarkMode = isDarkMode, isSpoilerFree = isSpoilerFree,
+                        isMerchandiseEnabled = isMerchandiseEnabled, favoriteCount = favoriteClubs.size, scrollState = scrollState,
                         uriHandler = uriHandler,
-                        onSignIn = {
-                            analytics?.trackEvent("sign_in_attempt")
-                            homeViewModel?.signIn()
-                        },
-                        onSignOut = {
-                            analytics?.trackSignOut(profile?.id)
-                            homeViewModel?.signOut()
-                        },
-                        onToggleDarkMode = { dark -> homeViewModel?.setDarkMode(dark) },
-                        onToggleSpoilerFree = onToggleSpoilerFree,
-                        onOpenMyClubs = { showMyClubsSheet = true },
-                        onToggleMerchandise = onToggleMerchandise,
-                        onShowPaywall = {
-                            analytics?.trackPaywallView("settings")
-                            showPaywall = true
-                        },
-                        onCheckUpdates = onCheckUpdates,
+                        onSignIn = { analytics?.trackEvent("sign_in_attempt"); homeViewModel?.signIn() },
+                        onSignOut = { analytics?.trackSignOut(profile?.id); homeViewModel?.signOut() },
+                        onToggleDarkMode = { dark -> homeViewModel?.setDarkMode(dark) }, onToggleSpoilerFree = onToggleSpoilerFree,
+                        onOpenMyClubs = { showMyClubsSheet = true }, onToggleMerchandise = onToggleMerchandise,
+                        onShowPaywall = { analytics?.trackPaywallView("settings"); showPaywall = true },
+                        onCheckUpdates = onCheckUpdates, offerings = offerings,
+                        onPurchaseTip = { pkg -> homeViewModel?.purchaseTipPackage(pkg) },
                     )
                 } else {
                     InfoSettingsPortraitLayout(
-                        profile = profile,
-                        isPremium = isPremium,
-                        isDarkMode = isDarkMode,
-                        isSpoilerFree = isSpoilerFree,
-                        isMerchandiseEnabled = isMerchandiseEnabled,
-                        favoriteCount = favoriteClubs.size,
-                        scrollState = scrollState,
+                        profile = profile, isPremium = isPremium, isDarkMode = isDarkMode, isSpoilerFree = isSpoilerFree,
+                        isMerchandiseEnabled = isMerchandiseEnabled, favoriteCount = favoriteClubs.size, scrollState = scrollState,
                         uriHandler = uriHandler,
-                        onSignIn = {
-                            analytics?.trackEvent("sign_in_attempt")
-                            homeViewModel?.signIn()
-                        },
-                        onSignOut = {
-                            analytics?.trackSignOut(profile?.id)
-                            homeViewModel?.signOut()
-                        },
-                        onToggleDarkMode = { dark -> homeViewModel?.setDarkMode(dark) },
-                        onToggleSpoilerFree = onToggleSpoilerFree,
-                        onOpenMyClubs = { showMyClubsSheet = true },
-                        onToggleMerchandise = onToggleMerchandise,
-                        onShowPaywall = {
-                            analytics?.trackPaywallView("settings")
-                            showPaywall = true
-                        },
-                        onCheckUpdates = onCheckUpdates,
+                        onSignIn = { analytics?.trackEvent("sign_in_attempt"); homeViewModel?.signIn() },
+                        onSignOut = { analytics?.trackSignOut(profile?.id); homeViewModel?.signOut() },
+                        onToggleDarkMode = { dark -> homeViewModel?.setDarkMode(dark) }, onToggleSpoilerFree = onToggleSpoilerFree,
+                        onOpenMyClubs = { showMyClubsSheet = true }, onToggleMerchandise = onToggleMerchandise,
+                        onShowPaywall = { analytics?.trackPaywallView("settings"); showPaywall = true },
+                        onCheckUpdates = onCheckUpdates, offerings = offerings,
+                        onPurchaseTip = { pkg -> homeViewModel?.purchaseTipPackage(pkg) },
                     )
                 }
             }

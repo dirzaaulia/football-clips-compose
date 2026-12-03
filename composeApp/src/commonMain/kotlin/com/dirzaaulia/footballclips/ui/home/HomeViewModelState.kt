@@ -102,6 +102,12 @@ fun HomeViewModel.setForceNonPremium(isForce: Boolean) {
 
 fun HomeViewModel.toggleFavoriteClub(clubId: String) {
     val isFollowing = favoriteClubs.value.contains(clubId)
+    if (!isFollowing && !isPremium.value && favoriteClubs.value.size >= 3) {
+        viewModelScope.launch {
+            _errorMessage.emit("Free plan allows up to 3 favorite clubs. Upgrade to Pro for unlimited clubs.")
+        }
+        return
+    }
     val clubName = supportedClubs.value.find { it.id == clubId }?.name ?: clubId
     appAnalytics.trackClubFavorite(
         clubId = clubId,

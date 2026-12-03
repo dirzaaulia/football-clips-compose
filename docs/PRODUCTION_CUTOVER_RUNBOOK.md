@@ -11,7 +11,7 @@ Verify these environment secrets exist out-of-band (never committed to Git):
 | Surface | Required Configuration / Secret |
 | :--- | :--- |
 | **GitHub Actions (`production` env)** | `ORACLE_SSH_HOST`, `ORACLE_SSH_USER`, `ORACLE_SSH_KEY`, `ORACLE_SSH_KNOWN_HOSTS`, `FIREBASE_SERVICE_ACCOUNT_HIGHLIGHTDATA`, `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_B64`, `DISCORD_ALERT_WEBHOOK_URL` |
-| **Oracle `/home/ubuntu/jarvis/.env`** | `POSTGRES_PASSWORD`, `POSTGREST_AUTHENTICATOR_PASSWORD`, `NOCODB_DB_URL` (`nocodb_app` role), `NOCODB_JWT_SECRET`, `CLOUDFLARE_TUNNEL_TOKEN`, `FILEBROWSER_ADMIN_PASSWORD`, `API_AUTH_TOKEN`, `BACKUP_AGE_RECIPIENT` (optional), `DISCORD_OPS_WEBHOOK_URL`, `B2_DB_KEY_ID` / `B2_DB_APPLICATION_KEY` / `B2_DB_BUCKET` (plus optional `/home/ubuntu/jarvis/.r2_env`) |
+| **Oracle `/home/ubuntu/jarvis/.env`** | `POSTGRES_PASSWORD`, `POSTGREST_AUTHENTICATOR_PASSWORD`, `CLOUDFLARE_TUNNEL_TOKEN`, `FILEBROWSER_ADMIN_PASSWORD`, `API_AUTH_TOKEN`, `BACKUP_AGE_RECIPIENT` (optional), `DISCORD_OPS_WEBHOOK_URL`, `B2_DB_KEY_ID` / `B2_DB_APPLICATION_KEY` / `B2_DB_BUCKET` (plus optional `/home/ubuntu/jarvis/.r2_env`) |
 | **Oracle `/opt/fc/.env`** | `DATABASE_URL` (`fc_operations`), `YOUTUBE_API_KEY`, AI gateway tokens, FCM / RevenueCat server secrets, `PORT=8094` |
 | **Oracle Monitoring Secret File** | `oracle/monitoring/secrets/discord_webhook_url` (plain webhook URL file mounted into `jarvis-alertmanager`) |
 | **Android Local/CI Build Properties** | Keystore + Play creds + `ADMOB_*` IDs (`ADMOB_REWARDED_ID` is optional; omitting it cleanly keeps Rewarded Pro Lab disabled with zero fallback to test ads) |
@@ -31,7 +31,7 @@ All stateful Oracle components are defined in [oracle/docker-compose.yml](file:/
    docker compose --profile observability --profile tunnel up -d
    ```
    - Verifies `jarvis-postgres` (`127.0.0.1:5432`), `jarvis-pgbouncer` (transaction pool, `MAX_CLIENT_CONN=200`, `DEFAULT_POOL_SIZE=25`, `scram-sha-256`), `jarvis-postgrest` (`:3000`, `web_anon` read-only via `authenticator`), `jarvis-caddy` (`:80`, `:443`, internal `:8080`, metrics `:2020`), `jarvis-prometheus` (`127.0.0.1:9090`), `jarvis-alertmanager` (`127.0.0.1:9093`), `jarvis-postgres-exporter` (`:9187`), and `jarvis-tunnel` (`cloudflared`).
-   - Confirm Caddy admin routes (`control.fc.dirzaaulia.com`, `db.fc.dirzaaulia.com`, `files.fc.dirzaaulia.com`) remain bound exclusively to internal tunnel `:8080` and public `edge.fc.dirzaaulia.com` / `api.fc.dirzaaulia.com` strips `Authorization` & `apikey` on PostgREST reads.
+   - Confirm Caddy admin routes (`control.fc.dirzaaulia.com`, `files.fc.dirzaaulia.com`) remain bound exclusively to internal tunnel `:8080` and public `edge.fc.dirzaaulia.com` / `api.fc.dirzaaulia.com` strips `Authorization` & `apikey` on PostgREST reads.
 3. **Install Daily Backup & Verify Timer (`03:00 UTC`)**:
    - Install `oracle/systemd/fc-backup.service` and `oracle/systemd/fc-backup.timer`, then `sudo systemctl enable --now fc-backup.timer`.
    - Trigger first backup & restore check manually (`oracle/backup_postgres.sh` -> `oracle/verify_backup_restore.sh`).

@@ -2,26 +2,27 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { Users, Smartphone, Globe } from 'lucide-react';
+import { Users, Smartphone, Globe, ChevronRight } from 'lucide-react';
 import { formatWibDateTime } from './analytics/analyticsHelper';
-
-export interface ClubPopularity {
-  key: string;
-  clubId?: number;
-  name: string;
-  crestUrl?: string;
-  count: number;
-  android: number;
-  web: number;
-  lastFollowed?: string;
-}
+import type { ClubPopularity } from './clubAudienceHelper';
 
 const INITIAL_VISIBLE = 12;
 
-function ClubCard({ club, rank, max }: { club: ClubPopularity; rank: number; max: number }) {
+interface ClubCardProps {
+  club: ClubPopularity;
+  rank: number;
+  max: number;
+  onSelect: (club: ClubPopularity) => void;
+}
+
+function ClubCard({ club, rank, max, onSelect }: ClubCardProps) {
   const pct = max > 0 ? Math.max(4, Math.round((club.count / max) * 100)) : 0;
   return (
-    <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-4 space-y-3 hover:border-slate-700 transition">
+    <button
+      type="button"
+      onClick={() => onSelect(club)}
+      className="w-full text-left bg-slate-950/70 border border-slate-800 rounded-2xl p-4 space-y-3 hover:border-indigo-500/60 hover:bg-slate-950 transition cursor-pointer group"
+    >
       <div className="flex items-center gap-3">
         <div className="relative w-12 h-12 shrink-0 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center">
           {club.crestUrl ? (
@@ -34,8 +35,13 @@ function ClubCard({ club, rank, max }: { club: ClubPopularity; rank: number; max
           </span>
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-white truncate">{club.name}</p>
-          {club.clubId ? <p className="text-[10px] font-mono text-slate-500">Club ID {club.clubId}</p> : null}
+          <p className="text-sm font-bold text-white truncate group-hover:text-indigo-200 transition">{club.name}</p>
+          <p className="text-[10px] font-mono text-slate-500 inline-flex items-center gap-1">
+            {club.clubId ? `Club ID ${club.clubId} · ` : ''}
+            <span className="text-indigo-400/90 group-hover:text-indigo-300 inline-flex items-center">
+              View devices <ChevronRight className="w-3 h-3" />
+            </span>
+          </p>
         </div>
         <div className="text-right shrink-0">
           <p className="text-xl font-bold font-mono text-cyan-400 leading-none">{club.count}</p>
@@ -52,11 +58,16 @@ function ClubCard({ club, rank, max }: { club: ClubPopularity; rank: number; max
         </span>
         {club.lastFollowed ? <span className="text-slate-500">{formatWibDateTime(club.lastFollowed)}</span> : null}
       </div>
-    </div>
+    </button>
   );
 }
 
-export function ClubAudienceGrid({ clubs }: { clubs: ClubPopularity[] }) {
+interface ClubAudienceGridProps {
+  clubs: ClubPopularity[];
+  onSelectClub: (club: ClubPopularity) => void;
+}
+
+export function ClubAudienceGrid({ clubs, onSelectClub }: ClubAudienceGridProps) {
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? clubs : clubs.slice(0, INITIAL_VISIBLE);
   const max = clubs[0]?.count || 0;
@@ -64,10 +75,11 @@ export function ClubAudienceGrid({ clubs }: { clubs: ClubPopularity[] }) {
     <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-3">
       <div className="flex items-center justify-between">
         <p className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">
-          Top Subscribed Clubs ({clubs.length})
+          Top Subscribed Clubs ({clubs.length}) · Click a club to inspect devices
         </p>
         {clubs.length > INITIAL_VISIBLE && (
           <button
+            type="button"
             onClick={() => setShowAll((v) => !v)}
             className="text-[11px] font-mono text-indigo-300 hover:text-indigo-200"
           >
@@ -77,7 +89,7 @@ export function ClubAudienceGrid({ clubs }: { clubs: ClubPopularity[] }) {
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
         {visible.map((club, i) => (
-          <ClubCard key={club.key} club={club} rank={i + 1} max={max} />
+          <ClubCard key={club.key} club={club} rank={i + 1} max={max} onSelect={onSelectClub} />
         ))}
       </div>
     </div>

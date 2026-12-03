@@ -9,9 +9,8 @@ import com.revenuecat.purchases.PackageType
 actual fun extractOfferingInfo(offerings: Any?): OfferingDisplayInfo? {
     if (offerings is OfferingDisplayInfo) return offerings
     val rcOfferings = offerings as? Offerings ?: return null
-    val allPackages = (rcOfferings.current?.availablePackages ?: emptyList())
-        .ifEmpty { rcOfferings.all.values.flatMap { it.availablePackages } }
-        .distinctBy { it.identifier }
+    val proOffering = rcOfferings.current ?: rcOfferings.all["remove_ads"] ?: return null
+    val allPackages = proOffering.availablePackages.distinctBy { it.identifier }
     if (allPackages.isEmpty()) return null
 
     val options = allPackages.map { pkg -> pkg.toOption() }
@@ -24,6 +23,31 @@ actual fun extractOfferingInfo(offerings: Any?): OfferingDisplayInfo? {
         rcPackage = primary.rcPackage,
         packages = options,
     )
+}
+
+@Composable
+actual fun extractTipJarPackages(offerings: Any?): List<TipJarPackageOption> {
+    val rcOfferings = offerings as? Offerings ?: return emptyList()
+    val tipOffering = rcOfferings.all["tip_jar"] ?: return emptyList()
+    return tipOffering.availablePackages
+        .sortedBy { it.product.price.amountMicros }
+        .map { pkg ->
+            val pid = pkg.product.id.lowercase()
+            val (title, subtitle) = when {
+                pid.contains("coffee") -> "Coffee Tip" to "Fuel late-night matchday updates"
+                pid.contains("matchday") -> "Matchday Boost" to "Keep $0 telemetry & tactical pitch running"
+                pid.contains("champion") -> "Champion Supporter" to "Back independent FootballClips development"
+                else -> "Developer Tip" to "One-time thank-you via Google Play"
+            }
+            TipJarPackageOption(
+                id = pkg.identifier,
+                productId = pkg.product.id,
+                title = title,
+                subtitle = subtitle,
+                price = pkg.product.price.formatted,
+                rcPackage = pkg,
+            )
+        }
 }
 
 private fun Package.toOption(): OfferingPackageOption {

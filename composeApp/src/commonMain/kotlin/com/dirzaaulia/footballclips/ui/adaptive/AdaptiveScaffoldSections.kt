@@ -205,6 +205,7 @@ private fun BoxScope.AdaptiveScaffoldOverlays(
     val supportedClubs by deps.homeViewModel.supportedClubs.collectAsStateWithLifecycle()
     val isScoreMyClubsSheetVisible by deps.fixturesViewModel.showMyClubsSheet.collectAsStateWithLifecycle()
     val competitions by deps.homeViewModel.competitions.collectAsStateWithLifecycle()
+    val isPremium by deps.homeViewModel.isPremium.collectAsStateWithLifecycle()
     if (showMyClubsSheet || isScoreMyClubsSheetVisible) {
         MyClubsBottomSheet(
             selectedClubIds = favoriteClubs,
@@ -215,6 +216,7 @@ private fun BoxScope.AdaptiveScaffoldOverlays(
             },
             clubs = supportedClubs,
             competitions = competitions,
+            isPremium = isPremium,
         )
     }
     OnboardingNotificationPrompt(visible = pendingNotificationPrompt, onDismiss = onDismissNotificationPrompt)

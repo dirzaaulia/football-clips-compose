@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dirzaaulia.footballclips.data.model.remote.MatchTacticsDto
 import com.dirzaaulia.footballclips.data.model.remote.PassLinkDto
 import com.dirzaaulia.footballclips.data.model.remote.PassNodeDto
 import com.dirzaaulia.footballclips.data.model.remote.PlayerRatingDto
@@ -164,23 +165,66 @@ internal fun PitchProLabLockedNotice() {
     Surface(
         shape = RoundedCornerShape(10.dp),
         color = Color(0xFF0A0A0C),
-        border = BorderStroke(1.dp, Color(0xFFDFFF00).copy(alpha = 0.22f)),
+        border = BorderStroke(1.dp, Color(0xFFDFFF00).copy(alpha = 0.28f)),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                text = "PRO LAB ANALYTICS LOCKED",
+                text = "PRO TACTICAL LAB — PRO LIFETIME",
                 color = Color(0xFFDFFF00),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 0.6.sp,
             )
             Text(
-                text = "AI Tactical Brief & interactive Pass Network breakdown unlock with FootballClips Pro or a single rewarded preview above.",
+                text = "Unlock Cumulative xG Race & Finishing Efficiency, 3-Lane Attacking Channels & Zone 14 Overload, Pass Network Top 3 Combos, Real Gaussian Heatmap + MOTM Duel & Coach Dossier with FootballClips Pro Lifetime.",
                 color = Color(0xFF94A3B8),
                 fontSize = 10.sp,
                 lineHeight = 14.sp,
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PitchProLabDepthStrip(
+    tactics: MatchTacticsDto,
+    passSide: String,
+) {
+    val links = if (passSide == "away") tactics.passNetwork.away.links else tactics.passNetwork.home.links
+    val topCombos = links.sortedByDescending { it.count }.take(3)
+    val motmDuel = tactics.playerRatings.sortedByDescending { it.rating }.take(2)
+    val totalXg = formatOneDecimal(tactics.xgSummary.home + tactics.xgSummary.away)
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = Color(0xFF0A0A0C),
+        border = BorderStroke(1.dp, Color(0xFFDFFF00).copy(alpha = 0.22f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = "PRO TACTICAL LAB",
+                color = Color(0xFFDFFF00),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 0.6.sp,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                HudTagChip("xG RACE: $totalXg TOTAL")
+                if (tactics.zoneControl.available) {
+                    HudTagChip("FIELD TILT: ${tactics.zoneControl.fieldTiltHomePct.toInt()}%")
+                }
+                if (motmDuel.size >= 2) {
+                    HudTagChip("MOTM DUEL: ${motmDuel[0].name.substringAfterLast(' ')} vs ${motmDuel[1].name.substringAfterLast(' ')}")
+                }
+                topCombos.forEach { link ->
+                    HudTagChip("${link.fromName.substringAfterLast(' ')}->${link.toName.substringAfterLast(' ')} (${link.count})")
+                }
+            }
         }
     }
 }

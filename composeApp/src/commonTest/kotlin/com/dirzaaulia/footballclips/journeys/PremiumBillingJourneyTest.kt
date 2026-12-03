@@ -129,6 +129,10 @@ private class FakeBillingManager(
         }
     }
 
+    override fun purchaseTipPackage(packageToPurchase: Any, onComplete: ((Boolean) -> Unit)?) {
+        onComplete?.invoke(outcome == FakePurchaseOutcome.SUCCESS)
+    }
+
     override fun restorePurchases(onComplete: ((Boolean) -> Unit)?) {
         analytics.trackRestoreAttempt()
         if (restoreFindsEntitlement) {

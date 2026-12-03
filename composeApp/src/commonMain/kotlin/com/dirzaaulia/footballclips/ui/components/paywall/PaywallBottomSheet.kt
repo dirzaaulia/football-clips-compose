@@ -115,5 +115,17 @@ data class OfferingDisplayInfo(
     val packages: List<OfferingPackageOption> = emptyList(),
 )
 
+data class TipJarPackageOption(
+    val id: String,
+    val productId: String,
+    val title: String,
+    val subtitle: String,
+    val price: String,
+    val rcPackage: Any,
+)
+
 @Composable
 expect fun extractOfferingInfo(offerings: Any?): OfferingDisplayInfo?
+
+@Composable
+expect fun extractTipJarPackages(offerings: Any?): List<TipJarPackageOption>

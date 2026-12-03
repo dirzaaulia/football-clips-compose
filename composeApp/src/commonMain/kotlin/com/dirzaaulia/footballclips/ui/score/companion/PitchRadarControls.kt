@@ -119,7 +119,12 @@ internal fun PitchFooterSection(
     tactics?.let {
         PitchTacticalMetricsRow(tactics = it, homeColor = hColor, awayColor = aColor)
         PitchTopRatingsStrip(ratings = it.playerRatings, homeColor = hColor, awayColor = aColor)
-        if (isProLabUnlocked) PitchBriefCard(brief = it.aiTacticalBrief) else PitchProLabLockedNotice()
+        if (isProLabUnlocked) {
+            PitchProLabDepthStrip(tactics = it, passSide = passSide)
+            PitchBriefCard(brief = it.aiTacticalBrief)
+        } else {
+            PitchProLabLockedNotice()
+        }
     }
 }
 

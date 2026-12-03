@@ -139,7 +139,6 @@ android {
         buildConfigField("String", "ADMOB_NATIVE_ID", "\"${getSecret("ADMOB_NATIVE_ID")}\"")
         buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"${getSecret("ADMOB_INTERSTITIAL_ID")}\"")
         buildConfigField("String", "ADMOB_APP_OPEN_ID", "\"${getSecret("ADMOB_APP_OPEN_ID")}\"")
-        buildConfigField("String", "ADMOB_REWARDED_ID", "\"${getSecret("ADMOB_REWARDED_ID")}\"")
         buildConfigField("String", "RELEASE_TRACK", "\"${targetTrack.lowercase()}\"")
         buildConfigField("String", "VERSION_NAME", "\"$versionName\"")
         androidResources {

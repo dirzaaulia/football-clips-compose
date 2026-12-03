@@ -187,12 +187,13 @@ fun MatchesAndHighlightsScreen(
         }
 
         if (showMyClubsSheet || isMyClubsSheetVisible) {
+            val isPro by viewModel.isAdsRemoved.collectAsStateWithLifecycle()
             MyClubsBottomSheet(
                 selectedClubIds = favoriteClubs,
                 onToggleClub = { clubId ->
                     val isAdding = !favoriteClubs.contains(clubId)
                     viewModel.toggleFavoriteClub(clubId)
-                    if (isAdding && !permissionState.hasPermission) {
+                    if (isAdding && (isPro || favoriteClubs.size < 3) && !permissionState.hasPermission) {
                         showNotificationRationale = true
                     }
                 },
@@ -202,6 +203,7 @@ fun MatchesAndHighlightsScreen(
                 },
                 clubs = supportedClubs,
                 competitions = dynamicCompetitions,
+                isPremium = isPro,
             )
         }
 

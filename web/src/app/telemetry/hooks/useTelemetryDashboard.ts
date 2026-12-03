@@ -15,7 +15,7 @@ import {
 } from '../coverageMetricsHelper';
 import { fetchAllAnalyticsData } from '../components/analytics/analyticsHelper';
 import { buildMatchWaterfalls } from '../mapper';
-import { fetchFcmLiveData, FcmDeliveryDay } from '../fcmLiveData';
+import { fetchFcmLiveData, FcmDeliveryDay, ProfileRow } from '../fcmLiveData';
 import type { WaterfallTraceRow } from '../waterfallTraceHelper';
 import { groupWaterfallsByWeekAndCompetition } from '../grouping';
 import type { ChannelLookupMap } from '../mapperHelper';
@@ -39,6 +39,7 @@ export function useTelemetryDashboard() {
   const [notifications, setNotifications] = useState<NotificationsPayload | null>(null);
   const [audience, setAudience] = useState<AudiencePayload | null>(null);
   const [fcmDelivery, setFcmDelivery] = useState<FcmDeliveryDay[]>([]);
+  const [profiles, setProfiles] = useState<ProfileRow[]>([]);
   const [analyticsEvents, setAnalyticsEvents] = useState<UserAnalyticsEvent[]>([]);
   const [appSessions, setAppSessions] = useState<AppSessionItem[]>([]);
   const [totalAnalyticsCount, setTotalAnalyticsCount] = useState<number>(0);
@@ -101,6 +102,7 @@ export function useTelemetryDashboard() {
       setNotifications(fcmLive.notifications);
       setAudience(fcmLive.audience);
       setFcmDelivery(fcmLive.delivery);
+      setProfiles(fcmLive.profiles);
       setAnalyticsEvents(analyticsData.events);
       setTotalAnalyticsCount(analyticsData.totalAnalyticsCount);
       setAppSessions(analyticsData.appSessions);
@@ -180,6 +182,7 @@ export function useTelemetryDashboard() {
     notifications,
     audience,
     fcmDelivery,
+    profiles,
     analyticsEvents,
     appSessions,
     totalAnalyticsCount,

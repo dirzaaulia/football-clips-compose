@@ -45,6 +45,8 @@ import com.dirzaaulia.footballclips.data.model.remote.SupportedClub
 import com.dirzaaulia.footballclips.ui.adaptive.LocalIsBigScreen
 import com.dirzaaulia.footballclips.ui.components.filter.LeagueDropdownSelector
 
+const val FREE_CLUB_FOLLOW_LIMIT = 3
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MyClubsBottomSheet(
@@ -53,6 +55,7 @@ fun MyClubsBottomSheet(
     onDismissRequest: () -> Unit,
     clubs: List<SupportedClub> = emptyList(),
     competitions: List<BigLeague> = emptyList(),
+    isPremium: Boolean = false,
 ) {
     BoxWithConstraints {
         val isLandscape = maxHeight < 480.dp && maxWidth >= 480.dp
@@ -67,6 +70,7 @@ fun MyClubsBottomSheet(
                 clubs = clubs,
                 competitions = competitions,
                 isSideSheet = isSide,
+                isPremium = isPremium,
             )
         }
 
@@ -94,6 +98,7 @@ internal fun MyClubsSheetContent(
     clubs: List<SupportedClub>,
     competitions: List<BigLeague>,
     isSideSheet: Boolean,
+    isPremium: Boolean,
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedLeagueCode by remember { mutableStateOf<String?>(null) }
@@ -143,11 +148,12 @@ internal fun MyClubsSheetContent(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Black,
                 )
-                Text(
-                    text = "${selectedClubIds.size} favorite clubs",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                val slotSummary = when {
+                    isPremium -> "${selectedClubIds.size} favorite clubs (Pro Unlimited)"
+                    selectedClubIds.size > FREE_CLUB_FOLLOW_LIMIT -> "${selectedClubIds.size} favorite clubs (Grandfathered)"
+                    else -> "${selectedClubIds.size} / $FREE_CLUB_FOLLOW_LIMIT Free Club Slots"
+                }
+                Text(text = slotSummary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
             IconButton(onClick = onDismissRequest) {
                 Icon(Icons.Default.Close, contentDescription = "Close")

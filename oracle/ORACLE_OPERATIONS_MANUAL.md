@@ -5,7 +5,7 @@ This comprehensive guide details the complete architecture, industry-grade tool 
 ---
 
 ## 📑 Table of Contents
-1. [Database Viewers & IDEs: NocoDB vs. DBeaver vs. DataGrip](#1-database-viewers--ides-nocodb-vs-dbeaver-vs-datagrip)
+1. [Database IDEs: DBeaver vs. DataGrip (via Tailscale Mesh)](#1-database-ides-dbeaver-vs-datagrip-via-tailscale-mesh)
 2. [Master Network Topology & Access Matrix](#2-master-network-topology--access-matrix)
 3. [PostgreSQL 16 Enterprise Datastore](#3-postgresql-16-enterprise-datastore)
 4. [PostgREST Universal REST API Tier](#4-postgrest-universal-rest-api-tier)
@@ -21,26 +21,21 @@ This comprehensive guide details the complete architecture, industry-grade tool 
 
 ---
 
-## 1. Database Viewers & IDEs: NocoDB vs. DBeaver vs. DataGrip
+## 1. Database IDEs: DBeaver vs. DataGrip (via Tailscale Mesh)
 
-When interacting with our PostgreSQL 16 database, selecting the right tool directly affects developer productivity, query optimization, and schema safety.
-
-### Web GUI (In-Browser Super-Viewer): NocoDB
-- **URL**: `https://db.fc.dirzaaulia.com` (or `http://footballclips-oracle:8082`)
-- **Experience**: Supabase / Airtable-style modern spreadsheet view with instant filtering, sorting, relation links, and record editing.
-- **Decommissioning Notice**: Legacy **pgAdmin 4** was officially decommissioned and archived. NocoDB replaced it, offering a vastly cleaner, responsive interface while consuming significantly fewer system resources.
+When interacting with our PostgreSQL 16 database, NocoDB and legacy pgAdmin 4 have been decommissioned in favor of direct zero-trust Tailscale Mesh access using desktop SQL IDEs:
 
 ### Desktop IDE Comparison: DBeaver vs. DataGrip
 
-| Criteria | 🏆 **DataGrip (JetBrains)** | 🥇 **DBeaver Community** | ⚡ **NocoDB (Web GUI)** |
-| :--- | :--- | :--- | :--- |
-| **Classification** | Commercial Enterprise IDE | Open-Source Universal Standard | Modern Web Database / Airtable UI |
-| **Cost** | Paid (JetBrains All Products Pack) | **$0.00 Free & Open-Source** | **$0.00 Free & Self-Hosted** |
-| **Access Mode** | Desktop Application | Desktop Application | Browser Web GUI (`https://db...`) |
-| **Autocompletion & Dialect** | Industry-leading contextual SQL engine | Very good (schema-aware) | Spreadsheet / Filter bar UI |
-| **Schema Refactoring & DDL** | Automated migration diffs, smart rename | Manual DDL generators | Visual schema builder |
-| **Execution Plan Visualizer** | Interactive visual tree with bottleneck warnings | Visual explain graph | N/A (Admin & Table View) |
-| **Resource Usage** | Moderate memory footprint | Moderate (Java/Eclipse platform) | Ultra-light container (<150MB) |
+| Criteria | 🏆 **DataGrip (JetBrains)** | 🥇 **DBeaver Community** |
+| :--- | :--- | :--- |
+| **Classification** | Commercial Enterprise IDE | Open-Source Universal Standard |
+| **Cost** | Paid (JetBrains All Products Pack) | **$0.00 Free & Open-Source** |
+| **Access Mode** | Desktop Application | Desktop Application |
+| **Autocompletion & Dialect** | Industry-leading contextual SQL engine | Very good (schema-aware) |
+| **Schema Refactoring & DDL** | Automated migration diffs, smart rename | Manual DDL generators |
+| **Execution Plan Visualizer** | Interactive visual tree with bottleneck warnings | Visual explain graph |
+| **Resource Usage** | Moderate memory footprint | Moderate (Java/Eclipse platform) |
 
 ---
 
@@ -67,7 +62,6 @@ flowchart TD
         subgraph InternalDockerNet["Docker Bridge Network (jarvis_net)"]
             Postgres["PostgreSQL 16 (Port 5432)"]
             PostgREST["PostgREST (Port 3000)"]
-            NocoDB["NocoDB (Port 8082)"]
             FileBrowser["FileBrowser (Port 8090)"]
             AIGateway["AI Gateway (Port 8080)"]
             Ollama["Ollama LLM (Port 11434)"]
@@ -86,7 +80,6 @@ flowchart TD
     WebApp -->|HTTPS / REST| Caddy
 
     Caddy -->|Internal Reverse Proxy| PostgREST
-    Caddy -->|Web UI Proxy| NocoDB
     Caddy -->|Web GUI Proxy| FileBrowser
     PostgREST -->|Internal SQL| Postgres
     FcDaemon -->|Direct pgxpool Binary Protocol| Postgres
@@ -100,7 +93,6 @@ flowchart TD
 | **PostgREST API** | `3000` / `443` | `footballclips-oracle:3000` | 🌐 `https://edge.fc.dirzaaulia.com` | `web_anon` (Read-only) |
 | **fc-daemon WebSub** | `8094` | `footballclips-oracle:8094` | 🌐 Via Caddy WebSub route | HMAC SHA1 Verification |
 | **Tailscale SSH** | `22` | `ssh ubuntu@footballclips-oracle` | ❌ Blocked | Tailscale MFA / Web Auth |
-| **NocoDB Web UI** | `8082` | `http://footballclips-oracle:8082` | `https://db.fc.dirzaaulia.com` | NocoDB Auth / Password |
 | **FileBrowser** | `8090` | `http://footballclips-oracle:8090` | `https://files.fc.dirzaaulia.com` | Admin Password |
 | **AI Gateway** | `8080` | `http://footballclips-oracle:8080` | ❌ Blocked | Bearer Token / Open on Mesh |
 | **Ollama Inference** | `11434` | `http://footballclips-oracle:11434` | ❌ Blocked | Open on Tailscale Mesh |
@@ -227,7 +219,6 @@ journalctl -u fc-daemon -f
 | :--- | :--- | :--- | :--- |
 | **FootballClips Web App** | Production Frontend | **`https://fc.dirzaaulia.com`** | Public Web (Firebase Hosting) |
 | **Edge REST API** | Production Backend | **`https://edge.fc.dirzaaulia.com`** | Public Web (Caddy / PostgREST) |
-| **Web Database Studio** | Database Admin | **`https://db.fc.dirzaaulia.com`** | Password Authenticated (NocoDB) |
 | **Cloud Storage Hub** | Files / Backups | **`https://files.fc.dirzaaulia.com`** | Password Authenticated (FileBrowser) |
 | **PostgreSQL 16 Engine** | Database Engine | **`footballclips-oracle:5432`** | Private WireGuard Mesh |
 | **Ollama LLM Engine** | Local AI / Inference | **`http://footballclips-oracle:11434`** | Private WireGuard Mesh |

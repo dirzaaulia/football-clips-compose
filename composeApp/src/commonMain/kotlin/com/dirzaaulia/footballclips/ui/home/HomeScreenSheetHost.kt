@@ -63,12 +63,14 @@ internal fun HomeScreenSheetHost(
 
     if (showMyClubsSheet) {
         val competitions by viewModel.competitions.collectAsStateWithLifecycle()
+        val isPremium by viewModel.isPremium.collectAsStateWithLifecycle()
         MyClubsBottomSheet(
             selectedClubIds = favoriteClubs,
             onToggleClub = { viewModel.toggleFavoriteClub(it) },
             onDismissRequest = onDismissMyClubs,
             clubs = supportedClubs,
             competitions = competitions,
+            isPremium = isPremium,
         )
     }
 

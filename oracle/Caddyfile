@@ -57,11 +57,6 @@ http://control.fc.dirzaaulia.com:8080 {
     file_server
 }
 
-http://db.fc.dirzaaulia.com:8080 {
-    import security_headers
-    reverse_proxy jarvis-nocodb:8080
-}
-
 http://files.fc.dirzaaulia.com:8080 {
     import security_headers
     reverse_proxy jarvis-filebrowser:80

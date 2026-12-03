@@ -88,6 +88,7 @@ internal class FakePurchasesGateway(
     var restoreSnapshot: BillingCustomerSnapshot? = null,
     var restoreError: BillingErrorInfo? = null,
     var useRemoveAdsEntitlementOnSuccess: Boolean = true,
+    var hasAnyActiveEntitlementOnSuccess: Boolean = true,
 ) : PurchasesGateway {
 
     private var listener: ((BillingCustomerSnapshot) -> Unit)? = null
@@ -147,7 +148,7 @@ internal class FakePurchasesGateway(
         }
         val snap = currentSnapshot(
             hasRemoveAds = useRemoveAdsEntitlementOnSuccess,
-            hasAnyActive = true,
+            hasAnyActive = hasAnyActiveEntitlementOnSuccess,
         )
         listener?.invoke(snap)
         onCompleted(snap)

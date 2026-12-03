@@ -29,10 +29,7 @@ The node operates a unified Docker Compose multi-service topology alongside nati
    - Hosts 3,420+ Season 2025/26 archive matches and active Season 2026/27 matches.
    - Enforces `protect_archive_matches` immutability trigger preventing unintended retention deletion of historical archives.
    - Nightly database dumps via host backup script.
-5. **Database Web Administration (`jarvis-nocodb`)**:
-   - Modern Airtable-like web spreadsheet GUI at `https://db.fc.dirzaaulia.com`.
-   - Secure web-based inspection and filtering for PostgreSQL 16 (replaces legacy pgAdmin 4).
-6. **PostgREST Universal REST API (`jarvis-postgrest`)**:
+5. **PostgREST Universal REST API (`jarvis-postgrest`)**:
    - Direct, high-throughput REST API layer mirroring Supabase endpoints.
    - Directly queried by Edge Reverse Proxy (`edge.fc.dirzaaulia.com`) for match, standing, fixture, and shorts queries.
    - Secured behind Caddy reverse proxy at `https://edge.fc.dirzaaulia.com`.

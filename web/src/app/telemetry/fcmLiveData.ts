@@ -30,10 +30,17 @@ export interface FcmDeliveryDay {
   dropped_pct: number | null;
 }
 
+export interface ProfileRow {
+  id: string;
+  email: string | null;
+  display_name: string | null;
+}
+
 export interface FcmLiveData {
   notifications: NotificationsPayload;
   audience: AudiencePayload;
   delivery: FcmDeliveryDay[];
+  profiles: ProfileRow[];
 }
 
 const GROUP_WINDOW_MS = 120_000;
@@ -96,22 +103,25 @@ function newItem(r: DispatchRow): NotificationItem {
 
 export async function fetchFcmLiveData(): Promise<FcmLiveData> {
   try {
-    const [dispatchRows, followRows, deliveryRows] = await Promise.all([
+    const [dispatchRows, followRows, deliveryRows, profileRows] = await Promise.all([
       adminReadTable<DispatchRow>('fcm_dispatch_log', 600),
       adminReadTable<FollowRow>('device_club_follows', 1000),
       adminReadTable<FcmDeliveryDay>('fcm_delivery_daily', 7),
+      adminReadTable<ProfileRow>('profiles', 500).catch(() => []),
     ]);
     const items = groupDispatches(dispatchRows, followRows);
     return {
       notifications: { updated_at: new Date().toISOString(), count: items.length, notifications: items },
       audience: buildAudience(followRows),
       delivery: deliveryRows,
+      profiles: profileRows,
     };
   } catch {
     return {
       notifications: { updated_at: new Date().toISOString(), count: 0, notifications: [] },
       audience: { updated_at: new Date().toISOString(), total_registered_users: 0, total_registered_devices: 0, devices: {}, clubs: {} },
       delivery: [],
+      profiles: [],
     };
   }
 }

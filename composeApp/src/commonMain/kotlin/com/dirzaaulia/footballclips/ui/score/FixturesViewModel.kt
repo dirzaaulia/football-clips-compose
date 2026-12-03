@@ -131,6 +131,7 @@ class FixturesViewModel(
     }
 
     fun toggleFavoriteClub(clubId: String) = viewModelScope.launch {
+        if (!favoriteClubs.value.contains(clubId) && !isAdsRemoved.value && favoriteClubs.value.size >= 3) return@launch
         preferenceManager.toggleFavoriteClub(clubId)
         if (_isMyClubsFilterActive.value) getMatches()
     }

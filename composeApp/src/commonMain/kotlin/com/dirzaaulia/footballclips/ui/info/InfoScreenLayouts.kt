@@ -43,6 +43,8 @@ internal fun InfoSettingsLandscapeGrid(
     onToggleMerchandise: (Boolean) -> Unit,
     onShowPaywall: () -> Unit,
     onCheckUpdates: () -> Unit = {},
+    offerings: Any? = null,
+    onPurchaseTip: (Any) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val showPrivacyOptions by ConsentController.isPrivacyOptionsRequired.collectAsStateWithLifecycle()
@@ -68,7 +70,12 @@ internal fun InfoSettingsLandscapeGrid(
             )
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            SupportDeveloperCard(initialExpanded = false, uriHandler = uriHandler)
+            SupportDeveloperCard(
+                initialExpanded = false,
+                uriHandler = uriHandler,
+                offerings = offerings,
+                onPurchaseTip = onPurchaseTip,
+            )
         }
         item { DataSourceCard(initialExpanded = false) }
         item { AccountPurchasesCard(initialExpanded = false) }
@@ -104,6 +111,8 @@ internal fun InfoSettingsWideLayout(
     onToggleMerchandise: (Boolean) -> Unit,
     onShowPaywall: () -> Unit,
     onCheckUpdates: () -> Unit = {},
+    offerings: Any? = null,
+    onPurchaseTip: (Any) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val showPrivacyOptions by ConsentController.isPrivacyOptionsRequired.collectAsStateWithLifecycle()
@@ -153,6 +162,8 @@ internal fun InfoSettingsWideLayout(
             SupportDeveloperCard(
                 initialExpanded = false,
                 uriHandler = uriHandler,
+                offerings = offerings,
+                onPurchaseTip = onPurchaseTip,
                 modifier = Modifier.fillMaxWidth(),
             )
             DataSourceCard(initialExpanded = false, modifier = Modifier.weight(1f).widthIn(min = 280.dp))

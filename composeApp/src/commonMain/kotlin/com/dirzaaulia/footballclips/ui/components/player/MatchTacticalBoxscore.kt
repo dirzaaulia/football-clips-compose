@@ -51,7 +51,7 @@ fun MatchTacticalBoxscore(
                 .getOrElse { buildFallbackTactics(match) }
         }
     }
-    val isProLabUnlocked = rememberIsProLabUnlocked(match.id)
+    val isProLabUnlocked = rememberIsProLabUnlocked()
     val hasEvents = !match.events.isNullOrEmpty()
     val hasStats = !match.statistics.isNullOrEmpty()
     val hasLineups = match.formations?.home?.starters?.isNotEmpty() == true ||
@@ -119,14 +119,13 @@ fun MatchTacticalBoxscore(
 }
 
 @Composable
-private fun rememberIsProLabUnlocked(matchId: Long): Boolean {
+private fun rememberIsProLabUnlocked(): Boolean {
     val prefs = remember { GlobalContext.getOrNull()?.runCatching { get<PreferenceManager>() }?.getOrNull() }
     val billing = remember { GlobalContext.getOrNull()?.runCatching { get<BillingManager>() }?.getOrNull() }
     if (prefs == null && billing == null) return true
     val isAdsRemoved by (prefs?.isAdsRemoved ?: flowOf(false)).collectAsState(initial = false)
-    val unlockedSet by (prefs?.unlockedProPreviewMatches ?: flowOf(emptySet())).collectAsState(initial = emptySet())
     val isPremium by (billing?.isPremium ?: flowOf(false)).collectAsState(initial = false)
-    return isPremium || isAdsRemoved || unlockedSet.contains(matchId.toString())
+    return isPremium || isAdsRemoved
 }
 
 @Composable
@@ -161,7 +160,6 @@ private fun RenderTacticalBoxscoreContent(
                 selectedMinuteOverride = syncedMinute,
                 onMinuteSelected = onMinuteChange,
             )
-            ProLabPreviewBanner(matchId = match.id)
         }
         "STATISTICS" -> TacticalStatisticsTab(
             match = match,

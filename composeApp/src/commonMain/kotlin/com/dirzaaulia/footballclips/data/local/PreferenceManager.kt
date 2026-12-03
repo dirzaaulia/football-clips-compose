@@ -40,8 +40,5 @@ expect class PreferenceManager {
     val notifyHighlights: Flow<Boolean>
     suspend fun setNotifyHighlights(enabled: Boolean)
 
-    val unlockedProPreviewMatches: Flow<Set<String>>
-    suspend fun unlockProPreviewForMatch(matchId: Long)
-
     suspend fun getStableVoterHash(): String
 }

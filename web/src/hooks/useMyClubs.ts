@@ -49,12 +49,17 @@ export function getServerMyClubsSnapshot(): Set<string> {
 
 import { syncWebDeviceClubs } from '@/lib/telemetry/device-sync';
 
-export function toggleFavoriteClubAction(clubId: string) {
+const FREE_CLUB_LIMIT = 3;
+
+export function toggleFavoriteClubAction(clubId: string, isPremium = false): boolean {
   initClubs();
   const next = new Set(memoryFavoriteClubs);
   if (next.has(clubId)) {
     next.delete(clubId);
   } else {
+    if (!isPremium && next.size >= FREE_CLUB_LIMIT) {
+      return false;
+    }
     next.add(clubId);
   }
   memoryFavoriteClubs = next;
@@ -69,6 +74,7 @@ export function toggleFavoriteClubAction(clubId: string) {
     syncWebDeviceClubs(numClubs);
   }
   emitChange();
+  return true;
 }
 
 export function clearFavoritesAction() {

@@ -156,6 +156,7 @@ internal fun InfoScreenSheets(
             },
             onDismissRequest = onDismissMyClubs,
             clubs = supportedClubs,
+            isPremium = isPremium,
         )
     }
     if (showPaywall) {

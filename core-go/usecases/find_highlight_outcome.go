@@ -74,16 +74,14 @@ func (uc *FindHighlightUseCase) filterPlayableEmbeds(
 	if uc.embedProbe == nil || len(candidates) == 0 {
 		return candidates
 	}
-	playable := make([]domain.VideoCandidate, 0, len(candidates))
-	for _, c := range candidates {
-		if !c.IsEmbeddable {
-			continue
-		}
-		if uc.embedProbe.IsEmbedPagePlayable(ctx, c.VideoID) {
-			playable = append(playable, c)
+	// Demote unplayable embeds via IsEmbeddable=false so scoring prefers embeddable videos
+	// without hard-rejecting official worldwide highlights when no embeddable copy exists.
+	for i := range candidates {
+		if candidates[i].IsEmbeddable && !uc.embedProbe.IsEmbedPagePlayable(ctx, candidates[i].VideoID) {
+			candidates[i].IsEmbeddable = false
 		}
 	}
-	return playable
+	return candidates
 }
 
 func (uc *FindHighlightUseCase) handleNotFound(

@@ -36,6 +36,8 @@ internal fun InfoSettingsPortraitLayout(
     onToggleMerchandise: (Boolean) -> Unit,
     onShowPaywall: () -> Unit,
     onCheckUpdates: () -> Unit = {},
+    offerings: Any? = null,
+    onPurchaseTip: (Any) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val showPrivacyOptions by ConsentController.isPrivacyOptionsRequired.collectAsStateWithLifecycle()
@@ -79,6 +81,8 @@ internal fun InfoSettingsPortraitLayout(
         SupportDeveloperCard(
             initialExpanded = false,
             uriHandler = uriHandler,
+            offerings = offerings,
+            onPurchaseTip = onPurchaseTip,
         )
         DataSourceCard(initialExpanded = false)
         AccountPurchasesCard(initialExpanded = false)

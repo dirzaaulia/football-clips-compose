@@ -310,30 +310,6 @@ services:
     networks:
       - jarvis_net
 
-  # 13. NocoDB (Tunnel-only via Caddy :8080; least-privilege nocodb_app role)
-  nocodb:
-    image: nocodb/nocodb:0.260.4
-    container_name: jarvis-nocodb
-    restart: unless-stopped
-    logging: *default-logging
-    environment:
-      - NC_DB=${NOCODB_DB_URL:?NOCODB_DB_URL required (use least-privilege nocodb_app role)}
-      - NC_AUTH_JWT_SECRET=${NOCODB_JWT_SECRET:?NOCODB_JWT_SECRET required}
-    volumes:
-      - ./storage/nocodb:/usr/app/data
-    expose:
-      - "8080"
-    depends_on:
-      postgres:
-        condition: service_healthy
-    deploy:
-      resources:
-        limits:
-          cpus: "0.5"
-          memory: 768M
-    networks:
-      - jarvis_net
-
   # 14. Prometheus Metrics Scraper ($0 Self-Hosted Observability)
   prometheus:
     image: prom/prometheus:v3.2.1

@@ -173,6 +173,8 @@ export default function TelemetryPage() {
                 audiencePayload={state.audience}
                 clubNamesById={state.channelLookup.clubNamesById}
                 analyticsEvents={state.analyticsEvents}
+                appSessions={state.appSessions}
+                profiles={state.profiles}
               />
             )}
             {activeTab === 'analytics' && (

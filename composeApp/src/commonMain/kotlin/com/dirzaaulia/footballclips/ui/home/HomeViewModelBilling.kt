@@ -23,6 +23,11 @@ fun HomeViewModel.purchasePackage(pkg: Any) {
     )
 }
 
+fun HomeViewModel.purchaseTipPackage(pkg: Any) {
+    _billingStatusMessage.value = null
+    billingManager.purchaseTipPackage(pkg)
+}
+
 fun HomeViewModel.retryOfferings() {
     _billingStatusMessage.value = null
     billingManager.retryLoadOfferings()

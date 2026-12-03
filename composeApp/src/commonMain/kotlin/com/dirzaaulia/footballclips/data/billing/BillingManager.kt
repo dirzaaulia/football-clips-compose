@@ -16,6 +16,7 @@ interface BillingManager {
     fun retryLoadOfferings()
     fun syncPurchases(onComplete: ((isPremium: Boolean) -> Unit)? = null)
     fun purchasePackage(packageToPurchase: Any, onComplete: ((isPremium: Boolean) -> Unit)? = null)
+    fun purchaseTipPackage(packageToPurchase: Any, onComplete: ((success: Boolean) -> Unit)? = null)
     fun restorePurchases(onComplete: ((isPremium: Boolean) -> Unit)? = null)
     fun logOut()
 }

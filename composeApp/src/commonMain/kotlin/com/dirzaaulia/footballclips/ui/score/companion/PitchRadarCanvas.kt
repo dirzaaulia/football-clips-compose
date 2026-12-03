@@ -92,11 +92,9 @@ internal fun PitchCanvas(
             drawFmPitchMarkings()
             when (viewMode) {
                 PitchViewMode.SHOTS -> drawShotMap(plays, selectedPlay, hColor, aColor, tacticsShots, selectedShot?.id)
-                PitchViewMode.HEATMAP -> drawHeatmap(plays, hColor, aColor, heatmapPoints)
-                PitchViewMode.PASSES -> if (isProLabUnlocked) {
-                    drawPassNetwork(network, if (passNetworkSide == "away") aColor else hColor, selectedPassNode?.name)
-                }
-                PitchViewMode.CONTROL -> tactics?.zoneControl?.let { drawZoneControlGrid(it, hColor, aColor) }
+                PitchViewMode.HEATMAP -> if (isProLabUnlocked) drawHeatmap(plays, hColor, aColor, heatmapPoints)
+                PitchViewMode.PASSES -> if (isProLabUnlocked) drawPassNetwork(network, if (passNetworkSide == "away") aColor else hColor, selectedPassNode?.name)
+                PitchViewMode.CONTROL -> if (isProLabUnlocked) tactics?.zoneControl?.let { drawZoneControlGrid(it, hColor, aColor) }
                 PitchViewMode.REPLAY -> {
                     drawPlayNodes(plays, selectedPlay, hColor, aColor, homeTeamName, awayTeamName)
                     drawSelectedFmPlay(selectedPlay, replayAnim.first, replayAnim.second, replayAnim.third, hColor, aColor, homeTeamName, awayTeamName)
@@ -142,9 +140,10 @@ private fun PitchEmptyStateOverlay(
     isProLabUnlocked: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val isProMode = viewMode == PitchViewMode.HEATMAP || viewMode == PitchViewMode.PASSES || viewMode == PitchViewMode.CONTROL
     val message = when {
-        viewMode == PitchViewMode.PASSES && !isProLabUnlocked ->
-            "Pass Network Pro unlocks via FootballClips Pro or 1-match Rewarded preview below."
+        isProMode && !isProLabUnlocked ->
+            "Pro Tactical Lab unlocks exclusively with FootballClips Pro Lifetime."
         viewMode == PitchViewMode.PASSES && (!network.available || network.nodes.isEmpty()) ->
             "Pass network unavailable: upstream feed omits sufficient passing coordinates."
         viewMode == PitchViewMode.CONTROL && !zoneControlAvailable ->

@@ -24,6 +24,13 @@ data class AffiliateOfferDto(
     @SerialName("country_code") val countryCode: String = "US",
 )
 
+@Serializable
+data class AffiliateFeedDto(
+    @SerialName("country_code") val countryCode: String = "US",
+    val source: String = "autopilot_feed",
+    val offers: List<AffiliateOfferDto> = emptyList(),
+)
+
 interface AffiliateOfferRepository {
     suspend fun getOffer(
         countryCode: String? = null,
@@ -31,6 +38,13 @@ interface AffiliateOfferRepository {
         comp: String? = null,
         optOut: Boolean = false,
     ): AffiliateOfferDto
+
+    suspend fun getFeed(
+        countryCode: String? = null,
+        clubs: List<String> = emptyList(),
+        comps: List<String> = emptyList(),
+        optOut: Boolean = false,
+    ): List<AffiliateOfferDto>
 }
 
 class AffiliateOfferRepositoryImpl(
@@ -40,6 +54,7 @@ class AffiliateOfferRepositoryImpl(
 
     private val json = Json { ignoreUnknownKeys = true }
     private val cache = InMemorySwrCache<String, AffiliateOfferDto>(ttlMillis = 600_000L)
+    private val feedCache = InMemorySwrCache<String, List<AffiliateOfferDto>>(ttlMillis = 600_000L)
 
     override suspend fun getOffer(
         countryCode: String?,
@@ -47,10 +62,7 @@ class AffiliateOfferRepositoryImpl(
         comp: String?,
         optOut: Boolean,
     ): AffiliateOfferDto {
-        val cc = (countryCode ?: runCatching { getDeviceCountryCode() }.getOrNull())
-            ?.uppercase()
-            ?.ifBlank { "US" }
-            ?: "US"
+        val cc = resolveCountry(countryCode)
         val key = "${cc}_${club.orEmpty()}_${comp.orEmpty()}_$optOut"
         cache.get(key)?.let { return it }
 
@@ -64,6 +76,44 @@ class AffiliateOfferRepositoryImpl(
         } catch (_: Exception) {
             cache.getStale(key) ?: buildFallbackOffer(cc, club)
         }
+    }
+
+    override suspend fun getFeed(
+        countryCode: String?,
+        clubs: List<String>,
+        comps: List<String>,
+        optOut: Boolean,
+    ): List<AffiliateOfferDto> {
+        val cc = resolveCountry(countryCode)
+        val key = "feed_${cc}_${clubs.joinToString(",")}_${comps.joinToString(",")}_$optOut"
+        feedCache.get(key)?.let { return it }
+
+        val url = buildFeedUrl(cc, clubs, comps, optOut)
+        return try {
+            val raw: String = client.get(url).body()
+            val parsed = json.decodeFromString(AffiliateFeedDto.serializer(), raw)
+            val offers = parsed.offers.ifEmpty { listOf(buildFallbackOffer(cc, clubs.firstOrNull())) }
+            feedCache.put(key, offers)
+            offers
+        } catch (_: Exception) {
+            feedCache.getStale(key) ?: listOf(buildFallbackOffer(cc, clubs.firstOrNull()))
+        }
+    }
+
+    private fun resolveCountry(countryCode: String?): String =
+        (countryCode ?: runCatching { getDeviceCountryCode() }.getOrNull())
+            ?.uppercase()
+            ?.ifBlank { "US" }
+            ?: "US"
+
+    private fun buildFeedUrl(cc: String, clubs: List<String>, comps: List<String>, optOut: Boolean): String {
+        val params = buildList {
+            add("country=${cc.encodeURLParameter()}")
+            if (clubs.isNotEmpty()) add("clubs=${clubs.take(4).joinToString(",").encodeURLParameter()}")
+            if (comps.isNotEmpty()) add("comps=${comps.take(2).joinToString(",").encodeURLParameter()}")
+            add("opt_out=$optOut")
+        }
+        return "${apiBaseUrl.trimEnd('/')}/v1/affiliate/feed?${params.joinToString("&")}"
     }
 
     private fun buildOfferUrl(cc: String, club: String?, comp: String?, optOut: Boolean): String {

@@ -71,7 +71,6 @@ class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Co
                 admobNativeId = BuildConfig.ADMOB_NATIVE_ID,
                 admobInterstitialId = BuildConfig.ADMOB_INTERSTITIAL_ID,
                 admobAppOpenId = BuildConfig.ADMOB_APP_OPEN_ID,
-                admobRewardedId = BuildConfig.ADMOB_REWARDED_ID,
             ),
         )
 

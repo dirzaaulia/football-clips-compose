@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Coffee
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,17 +32,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dirzaaulia.footballclips.ui.components.paywall.TipJarPackageOption
+import com.dirzaaulia.footballclips.ui.components.paywall.extractTipJarPackages
 
 @Composable
 internal fun WasmHeroBanner() {
     val iconTint = MaterialTheme.colorScheme.primary
-
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -51,74 +53,69 @@ internal fun WasmHeroBanner() {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(
-                            iconTint.copy(alpha = 0.12f),
-                            MaterialTheme.colorScheme.surface,
-                        ),
-                    ),
-                )
+                .background(Brush.horizontalGradient(listOf(iconTint.copy(alpha = 0.12f), MaterialTheme.colorScheme.surface)))
                 .padding(28.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Surface(
-                        color = iconTint.copy(alpha = 0.15f),
-                        shape = CircleShape,
-                        border = BorderStroke(1.dp, iconTint.copy(alpha = 0.4f)),
-                    ) {
-                        Text(
-                            text = "KNOWLEDGE HUB",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Black,
-                            color = iconTint,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                            letterSpacing = 1.5.sp,
-                        )
-                    }
+            WasmHeroBannerRow(iconTint = iconTint)
+        }
+    }
+}
 
-                    Spacer(Modifier.height(12.dp))
-
-                    Text(
-                        text = "Football Highlights & Clips - Info & Resources",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Spacer(Modifier.height(6.dp))
-
-                    Text(
-                        text = "Learn about our verified data sources, cross-platform entitlement syncing, and privacy standards.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Spacer(Modifier.width(32.dp))
-
-                Surface(
-                    color = iconTint.copy(alpha = 0.2f),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, iconTint.copy(alpha = 0.4f)),
-                    modifier = Modifier.size(64.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Info,
-                            contentDescription = null,
-                            tint = iconTint,
-                            modifier = Modifier.size(36.dp)
-                        )
-                    }
-                }
+@Composable
+private fun WasmHeroBannerRow(iconTint: androidx.compose.ui.graphics.Color) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        WasmHeroBannerTextColumn(iconTint = iconTint, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(32.dp))
+        Surface(
+            color = iconTint.copy(alpha = 0.2f),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, iconTint.copy(alpha = 0.4f)),
+            modifier = Modifier.size(64.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = iconTint, modifier = Modifier.size(36.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun WasmHeroBannerTextColumn(
+    iconTint: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        Surface(
+            color = iconTint.copy(alpha = 0.15f),
+            shape = CircleShape,
+            border = BorderStroke(1.dp, iconTint.copy(alpha = 0.4f)),
+        ) {
+            Text(
+                text = "KNOWLEDGE HUB",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Black,
+                color = iconTint,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                letterSpacing = 1.5.sp,
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = "Football Highlights & Clips - Info & Resources",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Black,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "Learn about our verified data sources, cross-platform entitlement syncing, and privacy standards.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -126,62 +123,73 @@ internal fun WasmHeroBanner() {
 internal fun SupportDeveloperCard(
     initialExpanded: Boolean = true,
     uriHandler: UriHandler,
-    modifier: Modifier = Modifier
+    offerings: Any? = null,
+    onPurchaseTip: (Any) -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
+    val tipPackages = extractTipJarPackages(offerings)
     CollapsibleInfoCard(
-        title = "Support Developer",
+        title = "Support Developer (Tip Jar)",
         icon = Icons.Default.Favorite,
         initialExpanded = initialExpanded,
-        modifier = modifier
+        modifier = modifier,
     ) {
-        SupportDeveloperContent(uriHandler = uriHandler)
+        SupportDeveloperContent(
+            uriHandler = uriHandler,
+            tipPackages = tipPackages,
+            onPurchaseTip = onPurchaseTip,
+        )
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SupportDeveloperContent(uriHandler: UriHandler) {
+private fun SupportDeveloperContent(
+    uriHandler: UriHandler,
+    tipPackages: List<TipJarPackageOption>,
+    onPurchaseTip: (Any) -> Unit,
+) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
-            text = "If Football Highlights & Clips brings you joy, consider supporting independent development:",
+            text = "Support independent FootballClips development via Google Play Tip Jar or visit our official website:",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
         )
-
-        Spacer(Modifier.height(16.dp))
-
+        Spacer(Modifier.height(14.dp))
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            tipPackages.forEach { tip ->
+                ExpressiveSupportCard(
+                    title = "${tip.title} (${tip.price})",
+                    subtitle = tip.subtitle,
+                    icon = tipJarIconFor(tip.productId),
+                    onClick = { onPurchaseTip(tip.rcPackage) },
+                    modifier = Modifier.widthIn(min = 220.dp),
+                )
+            }
             ExpressiveSupportCard(
-                title = "Website",
-                subtitle = "dirzaaulia.com",
+                title = "Official Website",
+                subtitle = "fc.dirzaaulia.com",
                 icon = Icons.Default.Language,
-                onClick = { uriHandler.openUri("https://dirzaaulia.com") },
-                modifier = Modifier.widthIn(min = 220.dp)
-            )
-
-            ExpressiveSupportCard(
-                title = "Buy me a Coffee",
-                subtitle = "ko-fi.com/dirzaaulia",
-                icon = Icons.Default.Coffee,
-                onClick = { uriHandler.openUri("https://ko-fi.com/dirzaaulia") },
-                modifier = Modifier.widthIn(min = 220.dp)
-            )
-
-            ExpressiveSupportCard(
-                title = "Saweria",
-                subtitle = "saweria.co/dirzaaulia",
-                icon = Icons.Default.VolunteerActivism,
-                onClick = { uriHandler.openUri("https://saweria.co/dirzaaulia") },
-                modifier = Modifier.widthIn(min = 220.dp)
+                onClick = { uriHandler.openUri("https://fc.dirzaaulia.com") },
+                modifier = Modifier.widthIn(min = 220.dp),
             )
         }
+    }
+}
+
+private fun tipJarIconFor(productId: String): ImageVector {
+    val lower = productId.lowercase()
+    return when {
+        lower.contains("coffee") -> Icons.Default.Coffee
+        lower.contains("matchday") -> Icons.Default.SportsSoccer
+        else -> Icons.Default.VolunteerActivism
     }
 }

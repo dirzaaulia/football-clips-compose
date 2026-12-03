@@ -135,6 +135,7 @@ class SheetsMatrixScreenshotTest {
                         clubs = clubs,
                         competitions = comps,
                         isSideSheet = profile.expectedSideSheet,
+                        isPremium = false,
                     )
                 })
                 add(MatrixSnapshotCase("sheet_competitions_$label", profile, scale) {

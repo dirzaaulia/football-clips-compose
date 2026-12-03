@@ -15,6 +15,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,49 +26,45 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.dirzaaulia.footballclips.data.admob.AdBlockerDetector
 import com.dirzaaulia.footballclips.ui.components.common.ExpressiveLoadingIndicator
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.koin.core.context.GlobalContext
 
 @Composable
 fun BannerAdItem(
     modifier: Modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
     style: NativeAdStyle = NativeAdStyle.MATCH,
+    club: String? = null,
+    competition: String? = null,
     onAdFailed: (() -> Unit)? = null,
 ) {
+    val detector = remember { GlobalContext.getOrNull()?.runCatching { get<AdBlockerDetector>() }?.getOrNull() }
+    val isAdBlocked by (detector?.isAdBlocked ?: remember { MutableStateFlow(false) }).collectAsState()
     var isLoading by remember { mutableStateOf(true) }
     var isAdFailed by remember { mutableStateOf(false) }
-
-    if (isAdFailed) return
 
     BoxWithConstraints {
         val isLandscape = maxHeight < 300.dp
         val cardHeight = resolveAdHeight(style, isLandscape, maxHeight)
-        val shape = resolveAdShape(style)
-        val border = resolveAdBorder(style)
-
         Card(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(cardHeight)
-                .animateContentSize(),
-            shape = shape,
+            modifier = modifier.fillMaxWidth().height(cardHeight).animateContentSize(),
+            shape = resolveAdShape(style),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            border = border,
+            border = resolveAdBorder(style),
             elevation = CardDefaults.cardElevation(defaultElevation = if (style == NativeAdStyle.SHORTS) 0.dp else 4.dp),
         ) {
-            AdCardContent(
-                cardHeight = cardHeight,
-                isLoading = isLoading,
-                style = style,
-                onLoaded = {
-                    isLoading = false
-                    isAdFailed = false
-                },
-                onFailed = {
-                    isLoading = false
-                    isAdFailed = true
-                    onAdFailed?.invoke()
-                },
-            )
+            if (isAdBlocked || isAdFailed) {
+                FirstPartyFallbackAdCard(club = club, competition = competition, modifier = Modifier.fillMaxWidth().height(cardHeight))
+            } else {
+                AdCardContent(
+                    cardHeight = cardHeight,
+                    isLoading = isLoading,
+                    style = style,
+                    onLoaded = { isLoading = false; isAdFailed = false },
+                    onFailed = { isLoading = false; isAdFailed = true; onAdFailed?.invoke() },
+                )
+            }
         }
     }
 }

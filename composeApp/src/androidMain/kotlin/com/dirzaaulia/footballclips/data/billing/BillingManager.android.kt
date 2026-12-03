@@ -115,55 +115,81 @@ class AndroidBillingManager(
     }
 
     override fun purchasePackage(packageToPurchase: Any, onComplete: ((Boolean) -> Unit)?) {
-        if (!gateway.isConfigured) {
-            onComplete?.invoke(false)
-            return
-        }
-        val pkgInfo = gateway.extractPackageInfo(packageToPurchase)
-        if (pkgInfo == null) {
-            sendError("Invalid purchase package selected. Please try again.")
-            onComplete?.invoke(false)
-            return
-        }
-        val activity = gateway.currentActivity()
-        if (activity == null) {
+        executePackagePurchase(packageToPurchase = packageToPurchase, isTip = false, onComplete = onComplete)
+    }
+
+    override fun purchaseTipPackage(packageToPurchase: Any, onComplete: ((Boolean) -> Unit)?) {
+        executePackagePurchase(packageToPurchase = packageToPurchase, isTip = true, onComplete = onComplete)
+    }
+
+    private fun executePackagePurchase(
+        packageToPurchase: Any,
+        isTip: Boolean,
+        onComplete: ((Boolean) -> Unit)?,
+    ) {
+        val pkgInfo = resolveReadyPackageInfo(packageToPurchase, onComplete) ?: return
+        val activity = gateway.currentActivity() ?: run {
             sendError("Unable to open Google Play Store. App window not ready.")
             onComplete?.invoke(false)
             return
         }
-
         _isLoading.value = true
-        analytics?.trackPurchaseAttempt(
-            productId = pkgInfo.productId,
-            price = pkgInfo.formattedPrice,
-            isSignedIn = !gateway.isAnonymous,
-        )
+        analytics?.trackPurchaseAttempt(pkgInfo.productId, pkgInfo.formattedPrice, !gateway.isAnonymous)
         gateway.purchase(
             activity = activity,
             packageInfo = pkgInfo,
-            onCompleted = { snapshot ->
-                updatePremiumStatus(snapshot)
-                sendMessage("Purchase completed successfully! Premium features unlocked.")
-                _isLoading.value = false
-                val isActive = snapshot.hasRemoveAdsEntitlement || snapshot.hasAnyActiveEntitlement
-                analytics?.trackPurchaseSuccess(
-                    productId = pkgInfo.productId,
-                    isSignedIn = !snapshot.isAnonymous,
-                )
-                onComplete?.invoke(isActive)
-            },
-            onError = { err, userCancelled ->
-                if (userCancelled) {
-                    analytics?.trackPurchaseCancelled(pkgInfo.productId)
-                    sendMessage("Purchase was cancelled.")
-                } else {
-                    analytics?.trackPurchaseFailed(pkgInfo.productId, err.codeName, err.message)
-                    sendError("Purchase failed: ${err.message}")
-                }
-                _isLoading.value = false
-                onComplete?.invoke(false)
+            onCompleted = { snapshot -> handlePurchaseCompleted(snapshot, pkgInfo, isTip, onComplete) },
+            onError = { err, cancelled -> handlePurchaseFailed(pkgInfo, err, cancelled, onComplete) },
+        )
+    }
+
+    private fun resolveReadyPackageInfo(packageToPurchase: Any, onComplete: ((Boolean) -> Unit)?): BillingPackageInfo? {
+        if (!gateway.isConfigured) {
+            onComplete?.invoke(false)
+            return null
+        }
+        return gateway.extractPackageInfo(packageToPurchase) ?: run {
+            sendError("Invalid purchase package selected. Please try again.")
+            onComplete?.invoke(false)
+            null
+        }
+    }
+
+    private fun handlePurchaseCompleted(
+        snapshot: BillingCustomerSnapshot,
+        pkgInfo: BillingPackageInfo,
+        isTip: Boolean,
+        onComplete: ((Boolean) -> Unit)?,
+    ) {
+        updatePremiumStatus(snapshot)
+        sendMessage(
+            if (isTip) {
+                "Thank you for supporting independent FootballClips development!"
+            } else {
+                "Purchase completed successfully! Premium features unlocked."
             },
         )
+        _isLoading.value = false
+        analytics?.trackPurchaseSuccess(productId = pkgInfo.productId, isSignedIn = !snapshot.isAnonymous)
+        val isActive = snapshot.hasRemoveAdsEntitlement || snapshot.hasAnyActiveEntitlement
+        onComplete?.invoke(if (isTip) true else isActive)
+    }
+
+    private fun handlePurchaseFailed(
+        pkgInfo: BillingPackageInfo,
+        err: BillingErrorInfo,
+        userCancelled: Boolean,
+        onComplete: ((Boolean) -> Unit)?,
+    ) {
+        if (userCancelled) {
+            analytics?.trackPurchaseCancelled(pkgInfo.productId)
+            sendMessage("Purchase was cancelled.")
+        } else {
+            analytics?.trackPurchaseFailed(pkgInfo.productId, err.codeName, err.message)
+            sendError("Purchase failed: ${err.message}")
+        }
+        _isLoading.value = false
+        onComplete?.invoke(false)
     }
 
     override fun restorePurchases(onComplete: ((Boolean) -> Unit)?) {

@@ -7,7 +7,6 @@
 | **Production Web App** | `https://fc.dirzaaulia.com` | Public HTTPS (Firebase Hosting CDN) |
 | **Telemetry & Ops Console** | `https://fc.dirzaaulia.com/telemetry` | Google OAuth2 Restricted (`dirzaaulia11@gmail.com`) |
 | **Edge PostgREST API** | `https://edge.fc.dirzaaulia.com` | Public HTTPS via Caddy 2 Reverse Proxy (`web_anon`) |
-| **Web Database Studio (NocoDB)** | `https://db.fc.dirzaaulia.com` | Password / SSO Authenticated |
 | **Cloud Storage Hub (FileBrowser)** | `https://files.fc.dirzaaulia.com` | Admin Authenticated |
 | **Direct VM Shell (Tailscale SSH)** | `ssh ubuntu@footballclips-oracle` | Tailscale Zero-Trust WireGuard Mesh |
 
@@ -23,7 +22,6 @@ All operations run on an **Oracle Cloud Infrastructure (OCI) Always Free ARM64 A
 | **PostgreSQL 16** | Docker Container (`jarvis-postgres`) | Canonical ACID relational datastore with immutable historical archive trigger (`protect_archive_matches`). |
 | **PostgREST 12** | Docker Container (`jarvis-postgrest`) | Direct high-throughput HTTP-to-SQL REST gateway querying PostgreSQL on port 3000. |
 | **Caddy 2** | Docker Container (`jarvis-caddy`) | Automatic Let's Encrypt TLS 1.3 reverse proxy, edge header sanitization (`header_up -Authorization`). |
-| **NocoDB** | Docker Container (`jarvis-nocodb`) | Airtable-like web spreadsheet database GUI at `https://db.fc.dirzaaulia.com` (replaces legacy pgAdmin). |
 | **AI Gateway & Ollama** | Docker Container (`jarvis-gateway`, `jarvis-ollama`) | ARM64 on-device LLMs (Qwen 2.5 Coder 7B, DeepSeek Coder 16B) for candidate highlight reranking. |
 | **Disaster Recovery** | System Cron & `rclone` | Nightly `pg_dump` compressed backups with 14-day rolling retention and Backblaze B2 replication. |
 
