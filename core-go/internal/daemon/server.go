@@ -15,6 +15,7 @@ import (
 	"github.com/dirzaaulia/footballclips/core-go/adapters/httpapi"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/postgres"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/websub"
+	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
 
 func initFCMClients(repo *postgres.Repository, logger *slog.Logger) (*fcm.Client, *fcm.DataClient) {
@@ -97,8 +98,17 @@ func newWebSubHandler(ctx context.Context, deps *cycleDeps, hlLock *atomic.Bool,
 	return websub.NewHandler(deps.logger, func(n websub.Notification) {
 		deps.logger.Info("[WEBSUB_PUSH_TRIGGER] Instant match highlight sweep",
 			slog.String("video_id", n.VideoID),
+			slog.String("channel_id", n.ChannelID),
 			slog.String("title", n.Title),
 		)
+		_ = deps.repo.RecordEvent(ctx, domain.EventRecord{
+			CreatedAt: time.Now().UTC(),
+			Pipeline:  "WEBSUB",
+			Service:   "fc-daemon",
+			Level:     "INFO",
+			TraceID:   &n.VideoID,
+			Message:   "WebSub push received [" + n.ChannelID + "]: '" + n.Title + "' (" + n.VideoID + ")",
+		})
 		if hlLock.CompareAndSwap(false, true) {
 			defer hlLock.Store(false)
 			runHighlightCycle(ctx, deps)
@@ -167,7 +177,7 @@ func startSchedulers(ctx context.Context, wg *sync.WaitGroup, deps *cycleDeps, h
 	standingsComps := defaultStandingsComps()
 
 	startAdaptiveSyncScheduler(ctx, wg, deps, fallbackComps)
-	startSingleflightTicker(ctx, wg, 2*time.Hour, true, func() { runUpcomingFixturesCycle(ctx, deps, fallbackComps) })
+	startSingleflightTicker(ctx, wg, 24*time.Hour, true, func() { runUpcomingFixturesCycle(ctx, deps, fallbackComps) })
 	startSingleflightTicker(ctx, wg, 2*time.Minute, true, func() {
 		if hlLock.CompareAndSwap(false, true) {
 			defer hlLock.Store(false)
@@ -184,7 +194,7 @@ func startSchedulers(ctx context.Context, wg *sync.WaitGroup, deps *cycleDeps, h
 	startSingleflightTicker(ctx, wg, 24*time.Hour, true, func() { runFCMDailySync(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 24*time.Hour, false, func() { runDeadVideoHealer(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 15*time.Minute, false, func() { refreshOfficialWhitelist(ctx, deps) })
-	startSingleflightTicker(ctx, wg, 72*time.Hour, false, func() { _, _ = renewWebSubLeases(ctx, deps) })
+	startSingleflightTicker(ctx, wg, 72*time.Hour, true, func() { _, _ = renewWebSubLeases(ctx, deps) })
 }
 
 func firstNonEmpty(vals ...string) string {

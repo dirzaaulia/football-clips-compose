@@ -2,6 +2,7 @@ package youtube
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"sync"
@@ -177,8 +178,17 @@ func (c *Client) fetchRSSCandidates(
 			sem <- struct{}{}
 			defer func() { <-sem }()
 
-			vids, err := c.rssClient.FetchRecentVideos(ctx, channelID)
-			if err != nil || len(vids) == 0 {
+			var vids []domain.VideoCandidate
+			if c.rssClient.IsRateLimited() {
+				vids, _ = c.fetchUploadsPlaylistAPI(ctx, channelID)
+			} else {
+				var err error
+				vids, err = c.rssClient.FetchRecentVideos(ctx, channelID)
+				if err != nil && !errors.Is(err, ErrChannelDead) {
+					vids, _ = c.fetchUploadsPlaylistAPI(ctx, channelID)
+				}
+			}
+			if len(vids) == 0 {
 				return
 			}
 			if matched := c.filterCandidates(vids, match); len(matched) > 0 {

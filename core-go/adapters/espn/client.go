@@ -21,27 +21,29 @@ type CompetitionInfo struct {
 
 // Client implements ports.ScoreProvider against the ESPN Soccer API.
 type Client struct {
-	baseURL       string
-	coreBaseURL   string
-	httpClient    *http.Client
-	competitions  map[string]CompetitionInfo
-	backoffMu     sync.RWMutex
-	leagueBackoff map[string]time.Time
-	tacticsMu     sync.RWMutex
-	tacticsCache  *tacticsSwrCache
+	baseURL         string
+	fallbackBaseURL string
+	coreBaseURL     string
+	httpClient      *http.Client
+	competitions    map[string]CompetitionInfo
+	backoffMu       sync.RWMutex
+	leagueBackoff   map[string]time.Time
+	breaker         *hostBreaker
+	tacticsMu       sync.RWMutex
+	tacticsCache    *tacticsSwrCache
 }
 
-const defaultSiteBaseURL = "https://site.api.espn.com/apis/site/v2/sports/soccer"
-
-// NewClient returns a new ESPN API client with default timeout and connection limits.
+// NewClient returns a new ESPN API client with multi-host failover and connection limits.
 func NewClient() *Client {
 	return &Client{
-		baseURL:       defaultSiteBaseURL,
-		coreBaseURL:   defaultCoreBaseURL,
-		httpClient:    &http.Client{Timeout: 15 * time.Second},
-		competitions:  defaultCompetitions,
-		leagueBackoff: make(map[string]time.Time),
-		tacticsCache:  newTacticsSwrCache(),
+		baseURL:         defaultSiteBaseURL,
+		fallbackBaseURL: fallbackSiteBaseURL,
+		coreBaseURL:     defaultCoreBaseURL,
+		httpClient:      &http.Client{Timeout: 15 * time.Second},
+		competitions:    defaultCompetitions,
+		leagueBackoff:   make(map[string]time.Time),
+		breaker:         newHostBreaker(),
+		tacticsCache:    newTacticsSwrCache(),
 	}
 }
 
@@ -83,8 +85,10 @@ func buildDateList(dateFrom, dateTo string) []string {
 func (c *Client) FetchScoreboard(ctx context.Context, compCodes []string, dateFrom, dateTo string) ([]domain.Match, error) {
 	var allMatches []domain.Match
 	var mu sync.Mutex
+	var succeeded, failed int
+	var lastErr error
 	dates := buildDateList(dateFrom, dateTo)
-	sem := make(chan struct{}, 4)
+	sem := make(chan struct{}, 2)
 	var wg sync.WaitGroup
 
 	for _, code := range compCodes {
@@ -101,109 +105,89 @@ func (c *Client) FetchScoreboard(ctx context.Context, compCodes []string, dateFr
 				defer func() { <-sem }()
 
 				matches, err := c.fetchLeagueMatches(ctx, leagueCode, leagueInfo, targetDate)
-				if err == nil && len(matches) > 0 {
-					mu.Lock()
-					allMatches = append(allMatches, matches...)
-					mu.Unlock()
+				mu.Lock()
+				if err != nil {
+					failed++
+					lastErr = err
+				} else {
+					succeeded++
+					if len(matches) > 0 {
+						allMatches = append(allMatches, matches...)
+					}
 				}
+				mu.Unlock()
 			}(code, info, dt)
 		}
 	}
 
 	wg.Wait()
+	if succeeded == 0 && failed > 0 {
+		return nil, fmt.Errorf("all %d espn scoreboard requests failed (last: %w)", failed, lastErr)
+	}
 	return allMatches, nil
 }
 
 func (c *Client) fetchLeagueMatches(ctx context.Context, code string, info CompetitionInfo, dateStr string) ([]domain.Match, error) {
-	url := fmt.Sprintf("%s/%s/scoreboard", c.baseURL, info.Slug)
-	if dateStr != "" {
-		url = fmt.Sprintf("%s/%s/scoreboard?dates=%s", c.baseURL, info.Slug, dateStr)
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return nil, fmt.Errorf("create req %s: %w", info.Slug, err)
-	}
-	req.Header.Set("User-Agent", "FootballClips-Go/1.0")
+	hosts := c.breaker.orderedHosts(c.baseURL, c.fallbackBaseURL)
+	var lastErr error
+	rateLimited := false
 
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("do req %s: %w", info.Slug, err)
-	}
-	defer resp.Body.Close()
+	for _, base := range hosts {
+		u := fmt.Sprintf("%s/%s/scoreboard", base, info.Slug)
+		if dateStr != "" {
+			u = fmt.Sprintf("%s/%s/scoreboard?dates=%s", base, info.Slug, dateStr)
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+		if err != nil {
+			return nil, fmt.Errorf("create req %s: %w", info.Slug, err)
+		}
+		req.Header.Set("User-Agent", "FootballClips-Go/1.0")
 
-	if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusServiceUnavailable {
-		c.setBackoff(info.Slug, 3*time.Minute)
-		return nil, fmt.Errorf("rate limited on %s (code: %d)", info.Slug, resp.StatusCode)
-	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("unexpected status %d for %s", resp.StatusCode, info.Slug)
-	}
+		resp, err := c.httpClient.Do(req)
+		if err != nil {
+			lastErr = fmt.Errorf("do req %s: %w", info.Slug, err)
+			continue
+		}
 
-	var payload struct {
-		Events []RawEvent `json:"events"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
-		return nil, fmt.Errorf("decode scoreboard for %s: %w", info.Slug, err)
-	}
+		if resp.StatusCode == http.StatusOK {
+			var payload struct {
+				Events []RawEvent `json:"events"`
+			}
+			decErr := json.NewDecoder(resp.Body).Decode(&payload)
+			resp.Body.Close()
+			if decErr != nil {
+				return nil, fmt.Errorf("decode scoreboard for %s: %w", info.Slug, decErr)
+			}
+			c.breaker.recordSuccess(base)
+			var results []domain.Match
+			for _, ev := range payload.Events {
+				m, err := ParseEvent(ev, code, info.Name)
+				if err == nil && m != nil {
+					results = append(results, *m)
+				}
+			}
+			return results, nil
+		}
 
-	var results []domain.Match
-	for _, ev := range payload.Events {
-		m, err := ParseEvent(ev, code, info.Name)
-		if err == nil && m != nil {
-			results = append(results, *m)
+		status := resp.StatusCode
+		resp.Body.Close()
+		c.breaker.recordFailure(base, status)
+		if status == http.StatusTooManyRequests || status == http.StatusServiceUnavailable {
+			rateLimited = true
+		}
+		lastErr = fmt.Errorf("espn status %d for %s on %s", status, info.Slug, base)
+		if !shouldFailoverStatus(status) {
+			return nil, lastErr
 		}
 	}
-	return results, nil
-}
 
-// FetchMatchSummary fetches live status and display clock for an event.
-func (c *Client) FetchMatchSummary(ctx context.Context, eventID int64, competitionCode string) (*domain.MatchSummary, error) {
-	info, ok := c.competitions[competitionCode]
-	slug := "eng.1"
-	if ok {
-		slug = info.Slug
+	if rateLimited {
+		c.setBackoff(info.Slug, 3*time.Minute)
 	}
-	url := fmt.Sprintf("%s/%s/summary?event=%d", c.baseURL, slug, eventID)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return nil, fmt.Errorf("create req summary: %w", err)
+	if c.coreBaseURL != "" && !rateLimited {
+		if coreMatches, err := c.fetchCoreFallbackMatches(ctx, code, info, dateStr); err == nil {
+			return coreMatches, nil
+		}
 	}
-	req.Header.Set("User-Agent", "FootballClips-Go/1.0")
-
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("fetch summary %d: %w", eventID, err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("summary status %d for event %d", resp.StatusCode, eventID)
-	}
-
-	var raw struct {
-		Header struct {
-			Competitions []struct {
-				Status struct {
-					DisplayClock string `json:"displayClock"`
-					Type         struct {
-						State  string `json:"state"`
-						Detail string `json:"detail"`
-					} `json:"type"`
-				} `json:"status"`
-			} `json:"competitions"`
-		} `json:"header"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
-		return nil, fmt.Errorf("decode summary: %w", err)
-	}
-	summary := &domain.MatchSummary{
-		EventID:         eventID,
-		CompetitionCode: competitionCode,
-	}
-	if len(raw.Header.Competitions) > 0 {
-		st := raw.Header.Competitions[0].Status
-		summary.DisplayClock = st.DisplayClock
-		summary.Status = NormalizeStatus(st.Type.State, st.Type.Detail)
-	}
-	return summary, nil
+	return nil, lastErr
 }

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/ports"
@@ -13,10 +14,26 @@ import (
 
 // ShortsProbe implements ports.ShortsProbe against public YouTube Shorts endpoints.
 type ShortsProbe struct {
-	httpClient *http.Client
+	httpClient       *http.Client
+	mu               sync.RWMutex
+	rateLimitedUntil time.Time
 }
 
 var _ ports.ShortsProbe = (*ShortsProbe)(nil)
+
+func (p *ShortsProbe) isBackedOff() bool {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	return time.Now().Before(p.rateLimitedUntil)
+}
+
+func (p *ShortsProbe) checkStatusBackoff(code int) {
+	if code == http.StatusTooManyRequests || code == http.StatusForbidden {
+		p.mu.Lock()
+		p.rateLimitedUntil = time.Now().Add(5 * time.Minute)
+		p.mu.Unlock()
+	}
+}
 
 // NewShortsProbe constructs an HTTP probe for YouTube Shorts eligibility and embeddability.
 func NewShortsProbe() *ShortsProbe {
@@ -42,6 +59,9 @@ func (p *ShortsProbe) IsShortForm(ctx context.Context, videoID, title string) bo
 			return false
 		}
 	}
+	if p.isBackedOff() {
+		return false
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodHead, "https://www.youtube.com/shorts/"+videoID, nil)
 	if err != nil {
 		return false
@@ -52,6 +72,7 @@ func (p *ShortsProbe) IsShortForm(ctx context.Context, videoID, title string) bo
 		return false
 	}
 	_ = resp.Body.Close()
+	p.checkStatusBackoff(resp.StatusCode)
 	return resp.StatusCode == http.StatusOK
 }
 
@@ -76,6 +97,9 @@ func (p *ShortsProbe) IsEmbeddableOEmbed(ctx context.Context, videoID string) bo
 
 // IsEmbedPagePlayable inspects /embed/{videoID} HTML for partner/playback locks.
 func (p *ShortsProbe) IsEmbedPagePlayable(ctx context.Context, videoID string) bool {
+	if p.isBackedOff() {
+		return true
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://www.youtube.com/embed/"+videoID, nil)
 	if err != nil {
 		return false
@@ -87,8 +111,9 @@ func (p *ShortsProbe) IsEmbedPagePlayable(ctx context.Context, videoID string) b
 		return false
 	}
 	defer resp.Body.Close()
+	p.checkStatusBackoff(resp.StatusCode)
 	if resp.StatusCode != http.StatusOK {
-		return false
+		return resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusForbidden
 	}
 	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, 512*1024))
 	if err != nil {

@@ -14,8 +14,14 @@ func runSyncCycle(ctx context.Context, d *cycleDeps, fallbackComps []string) tim
 	defer cancel()
 	d.cycleRuns.Add(1)
 
-	comps := resolveTargetComps(cycleCtx, d, fallbackComps)
 	now := time.Now().UTC()
+	allComps := resolveTargetComps(cycleCtx, d, fallbackComps)
+	comps, isFullSweep := resolveLiveWindowComps(cycleCtx, d, now, allComps)
+	if len(comps) == 0 {
+		nextWait := computeNextSyncInterval(cycleCtx, d, now, 0)
+		d.nextSyncDeadline.Store(now.Add(nextWait).Unix())
+		return nextWait
+	}
 	yesterday := now.AddDate(0, 0, -1).Format("2006-01-02")
 	today := now.Format("2006-01-02")
 
@@ -31,11 +37,15 @@ func runSyncCycle(ctx context.Context, d *cycleDeps, fallbackComps []string) tim
 	}
 
 	d.lastSync.Store(now.Unix())
+	if isFullSweep {
+		d.lastFullSync.Store(now.Unix())
+	}
 	if report.LiveMatches > 0 && d.purge != nil {
 		d.purge.PurgeMatchesCache(cycleCtx)
 	}
 	persistTelemetrySnapshot(cycleCtx, d, "SYNC", report.TotalIngested, 0)
 	d.logger.Info("[SYNC_CYCLE_OK]",
+		slog.Int("comps", len(comps)),
 		slog.Int("total", report.TotalIngested),
 		slog.Int("live", report.LiveMatches),
 		slog.Int64("duration_ms", report.DurationMs),
@@ -43,6 +53,31 @@ func runSyncCycle(ctx context.Context, d *cycleDeps, fallbackComps []string) tim
 	nextWait := computeNextSyncInterval(cycleCtx, d, now, report.LiveMatches)
 	d.nextSyncDeadline.Store(now.Add(nextWait).Unix())
 	return nextWait
+}
+
+func resolveLiveWindowComps(ctx context.Context, d *cycleDeps, now time.Time, allComps []string) ([]string, bool) {
+	if now.Unix()-d.lastFullSync.Load() >= 2*3600 {
+		return allComps, true
+	}
+	windowMatches, err := d.repo.GetMatchesForSync(ctx, now.Add(-4*time.Hour), now.Add(45*time.Minute))
+	if err != nil {
+		return allComps, true
+	}
+	seen := make(map[string]struct{})
+	var active []string
+	for _, m := range windowMatches {
+		if m.Status == "FINISHED" || m.Status == "POSTPONED" || m.Status == "CANCELLED" || m.Status == "AWARDED" {
+			continue
+		}
+		if m.CompetitionID == "" {
+			continue
+		}
+		if _, ok := seen[m.CompetitionID]; !ok {
+			seen[m.CompetitionID] = struct{}{}
+			active = append(active, m.CompetitionID)
+		}
+	}
+	return active, false
 }
 
 func runUpcomingFixturesCycle(ctx context.Context, d *cycleDeps, fallbackComps []string) {
@@ -71,7 +106,7 @@ func computeNextSyncInterval(ctx context.Context, d *cycleDeps, now time.Time, l
 	if liveCount > 0 {
 		return 60 * time.Second
 	}
-	upcoming, err := d.repo.GetMatchesForSync(ctx, now.Add(-30*time.Minute), now.Add(2*time.Hour))
+	upcoming, err := d.repo.GetMatchesForSync(ctx, now.Add(-4*time.Hour), now.Add(2*time.Hour))
 	if err != nil {
 		return 30 * time.Minute
 	}

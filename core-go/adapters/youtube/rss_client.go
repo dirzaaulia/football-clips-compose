@@ -3,6 +3,7 @@ package youtube
 import (
 	"context"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"html"
 	"net/http"
@@ -12,6 +13,9 @@ import (
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
+
+// ErrChannelDead indicates the YouTube channel RSS feed returned 404 or 410.
+var ErrChannelDead = errors.New("channel dead")
 
 // AtomFeed maps standard YouTube XML RSS response.
 type AtomFeed struct {
@@ -37,13 +41,14 @@ type cachedFeed struct {
 
 // RSSClient fetches public YouTube video uploads with 0 quota consumption.
 type RSSClient struct {
-	baseURL      string
-	httpClient   *http.Client
-	cacheTTL     time.Duration
-	deadTTL      time.Duration
-	cacheMu      sync.RWMutex
-	cache        map[string]cachedFeed
-	deadChannels map[string]time.Time
+	baseURL          string
+	httpClient       *http.Client
+	cacheTTL         time.Duration
+	deadTTL          time.Duration
+	cacheMu          sync.RWMutex
+	cache            map[string]cachedFeed
+	deadChannels     map[string]time.Time
+	rateLimitedUntil time.Time
 }
 
 // NewRSSClient instantiates the zero-quota RSS discovery client.
@@ -78,6 +83,22 @@ func (c *RSSClient) markChannelDead(channelID string) {
 		}
 	}
 	c.deadChannels[channelID] = now.Add(c.deadTTL)
+}
+
+// IsRateLimited reports whether RSS fetching is temporarily backed off due to 429/403/5xx.
+func (c *RSSClient) IsRateLimited() bool {
+	c.cacheMu.RLock()
+	defer c.cacheMu.RUnlock()
+	return !c.rateLimitedUntil.IsZero() && time.Now().Before(c.rateLimitedUntil)
+}
+
+func (c *RSSClient) markRateLimited() {
+	c.cacheMu.Lock()
+	defer c.cacheMu.Unlock()
+	until := time.Now().Add(5 * time.Minute)
+	if until.After(c.rateLimitedUntil) {
+		c.rateLimitedUntil = until
+	}
 }
 
 // FetchRecentVideos fetches latest 15 uploads from a channel via RSS.
@@ -136,7 +157,11 @@ func (c *RSSClient) fetchFeedHTTP(ctx context.Context, channelID string) ([]doma
 
 	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone {
 		c.markChannelDead(channelID)
-		return nil, fmt.Errorf("channel %s dead (HTTP %d)", channelID, resp.StatusCode)
+		return nil, fmt.Errorf("%w: %s (HTTP %d)", ErrChannelDead, channelID, resp.StatusCode)
+	}
+	if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusForbidden || resp.StatusCode >= 500 {
+		c.markRateLimited()
+		return nil, fmt.Errorf("rss rate limited/blocked (HTTP %d) for channel %s", resp.StatusCode, channelID)
 	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("rss unexpected status %d for channel %s", resp.StatusCode, channelID)

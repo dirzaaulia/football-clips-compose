@@ -51,6 +51,7 @@ type cycleDeps struct {
 	fcmData          *fcm.DataClient
 	logger           *slog.Logger
 	lastSync         atomic.Int64
+	lastFullSync     atomic.Int64
 	nextSyncDeadline atomic.Int64
 	lastHlSuccess    atomic.Int64
 	pendingHl        atomic.Int64

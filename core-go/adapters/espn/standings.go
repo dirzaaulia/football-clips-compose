@@ -65,28 +65,42 @@ func (c *Client) FetchStandings(ctx context.Context, compCode string, season int
 }
 
 func (c *Client) fetchStandingsPayload(ctx context.Context, compCode, slug string, season, activeSeason int) (standingsPayload, error) {
-	url := fmt.Sprintf("https://site.api.espn.com/apis/v2/sports/soccer/%s/standings", slug)
-	if season > 0 && season != activeSeason {
-		url = fmt.Sprintf("%s?season=%d", url, season)
+	var lastErr error
+	for _, base := range c.breaker.orderedHosts(defaultStandBaseURL, fallbackStandURL) {
+		url := fmt.Sprintf("%s/%s/standings", base, slug)
+		if season > 0 && season != activeSeason {
+			url = fmt.Sprintf("%s?season=%d", url, season)
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+		if err != nil {
+			return standingsPayload{}, fmt.Errorf("create standings req %s: %w", compCode, err)
+		}
+		req.Header.Set("User-Agent", "FootballClips-Go/1.0 (Zero-Quota ESPN Engine)")
+		resp, err := c.httpClient.Do(req)
+		if err != nil {
+			lastErr = fmt.Errorf("fetch standings %s: %w", compCode, err)
+			continue
+		}
+		if resp.StatusCode != http.StatusOK {
+			status := resp.StatusCode
+			resp.Body.Close()
+			c.breaker.recordFailure(base, status)
+			lastErr = fmt.Errorf("standings http status %d for %s", status, compCode)
+			if !shouldFailoverStatus(status) {
+				return standingsPayload{}, lastErr
+			}
+			continue
+		}
+		var payload standingsPayload
+		decErr := json.NewDecoder(resp.Body).Decode(&payload)
+		resp.Body.Close()
+		if decErr != nil {
+			return standingsPayload{}, fmt.Errorf("decode standings %s: %w", compCode, decErr)
+		}
+		c.breaker.recordSuccess(base)
+		return payload, nil
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return standingsPayload{}, fmt.Errorf("create standings req %s: %w", compCode, err)
-	}
-	req.Header.Set("User-Agent", "FootballClips-Go/1.0 (Zero-Quota ESPN Engine)")
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return standingsPayload{}, fmt.Errorf("fetch standings %s: %w", compCode, err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return standingsPayload{}, fmt.Errorf("standings http status %d for %s", resp.StatusCode, compCode)
-	}
-	var payload standingsPayload
-	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
-		return standingsPayload{}, fmt.Errorf("decode standings %s: %w", compCode, err)
-	}
-	return payload, nil
+	return standingsPayload{}, lastErr
 }
 
 func extractRawStandingEntries(payload standingsPayload) []rawStandingEntry {

@@ -88,7 +88,7 @@ func (r *Repository) GetActiveClubChannels(ctx context.Context, limit int) ([]st
 	ChannelID string
 }, error) {
 	query := `
-		SELECT team_id, name, youtube_channel_id
+		SELECT COALESCE(team_id, 0), name, youtube_channel_id
 		FROM supported_clubs
 		WHERE is_active = true
 		  AND youtube_channel_id IS NOT NULL
