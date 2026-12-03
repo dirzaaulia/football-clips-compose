@@ -61,6 +61,7 @@ worker/.venv/
 
 # Local assistant MCP configuration (use mcp.example.json for repository template)
 mcp.json
+androidApp/google-services.json
 
 # Oracle Alertmanager secret mount (runtime only)
 oracle/monitoring/secrets/discord_webhook_url

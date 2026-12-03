@@ -84,6 +84,7 @@ class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Co
 
         // Sync cached UMP consent before telemetry flush or AdMob warmup
         val cachedConsent = runCatching { ConsentController.syncFromCache(this) }.getOrDefault(false)
+        FirebaseConsentApplier.apply(this, cachedConsent)
 
         // Install real-time Crashlytics telemetry stream to Go API Gateway
         try {
@@ -93,14 +94,7 @@ class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Co
         }
 
         // Safeguard check to clean up empty or corrupted WorkDatabase files
-        try {
-            val workDb = getDatabasePath("androidx.work.workdb")
-            if ((workDb.exists()) && (workDb.length() == 0L)) {
-                deleteDatabase("androidx.work.workdb")
-            }
-        } catch (t: Throwable) {
-            Log.w("FootballClipsApp", "Safeguard check for WorkDatabase failed: ${t.message}")
-        }
+        cleanupCorruptedWorkDb()
 
         // Initialize RevenueCat before Koin DI resolves BillingManager
         if (BuildConfig.REVENUECAT_API_KEY.isNotBlank()) {
@@ -129,7 +123,7 @@ class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Co
         // Initialize Koin DI
         startKoin {
             androidContext(this@FootballClipsApplication)
-            modules(appModules)
+            modules(appModules + androidAnalyticsModule)
         }
 
         // Initialize Notification Channels eagerly
@@ -189,5 +183,16 @@ class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Co
                 }
             }
         } catch (_: Throwable) {}
+    }
+
+    private fun cleanupCorruptedWorkDb() {
+        try {
+            val workDb = getDatabasePath("androidx.work.workdb")
+            if (workDb.exists() && workDb.length() == 0L) {
+                deleteDatabase("androidx.work.workdb")
+            }
+        } catch (t: Throwable) {
+            Log.w("FootballClipsApp", "Safeguard check for WorkDatabase failed: ${t.message}")
+        }
     }
 }

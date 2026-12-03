@@ -23,10 +23,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.dirzaaulia.footballclips.data.admob.ConsentController
 import com.dirzaaulia.footballclips.ui.adaptive.App
 import com.dirzaaulia.footballclips.update.InAppUpdateManager
-import com.google.firebase.analytics.FirebaseAnalytics
-import com.google.firebase.analytics.FirebaseAnalytics.ConsentStatus
-import com.google.firebase.analytics.FirebaseAnalytics.ConsentType
-import com.google.firebase.crashlytics.FirebaseCrashlytics
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -160,22 +156,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun applyFirebaseConsent(granted: Boolean) {
-        val status = if (granted) ConsentStatus.GRANTED else ConsentStatus.DENIED
-        runCatching {
-            val analytics = FirebaseAnalytics.getInstance(this)
-            analytics.setConsent(
-                mapOf(
-                    ConsentType.AD_STORAGE to status,
-                    ConsentType.ANALYTICS_STORAGE to status,
-                    ConsentType.AD_USER_DATA to status,
-                    ConsentType.AD_PERSONALIZATION to status,
-                ),
-            )
-            analytics.setAnalyticsCollectionEnabled(granted)
-        }
-        runCatching {
-            FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = granted
-        }
+        FirebaseConsentApplier.apply(this, granted)
     }
 
     private fun showUpdateDownloadedDialog() {

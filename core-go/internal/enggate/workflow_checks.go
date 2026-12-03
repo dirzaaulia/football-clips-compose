@@ -126,3 +126,26 @@ func inspectSecurityRules(rel string, lines []string) []Violation {
 	}
 	return out
 }
+
+// VerifyRuntimeConfigs ensures local runtime configs do not contain mock or placeholder Firebase IDs.
+func VerifyRuntimeConfigs(rootDir string) []Violation {
+	rel := "androidApp/google-services.json"
+	raw, err := os.ReadFile(filepath.Join(rootDir, "androidApp", "google-services.json"))
+	if err != nil {
+		return nil
+	}
+	lower := strings.ToLower(string(raw))
+	mockMarkers := []string{"footballclips-mock", "1234567890", "aizasymock"}
+	for _, marker := range mockMarkers {
+		if strings.Contains(lower, marker) {
+			return []Violation{{
+				RuleID:   "ENG010",
+				Severity: "error",
+				File:     rel,
+				Line:     1,
+				Message:  fmt.Sprintf("mock Firebase marker %q is forbidden in %s", marker, rel),
+			}}
+		}
+	}
+	return nil
+}

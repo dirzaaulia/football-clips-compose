@@ -109,3 +109,19 @@ func TestInspectSecurityRules(t *testing.T) {
 		}
 	}
 }
+
+func TestVerifyRuntimeConfigsRejectsMockGoogleServices(t *testing.T) {
+	dir := t.TempDir()
+	gsDir := filepath.Join(dir, "androidApp")
+	if err := os.MkdirAll(gsDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	mock := `{"project_info":{"project_id":"footballclips-mock","project_number":"1234567890"}}`
+	if err := os.WriteFile(filepath.Join(gsDir, "google-services.json"), []byte(mock), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	vs := VerifyRuntimeConfigs(dir)
+	if len(vs) != 1 || vs[0].RuleID != "ENG010" {
+		t.Fatalf("expected ENG010 violation for mock google-services.json, got %+v", vs)
+	}
+}

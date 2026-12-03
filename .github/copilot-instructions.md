@@ -206,6 +206,7 @@ All AI models and autonomous agents working in this repository (Claude, Cursor, 
 4. **Historical Archive Immutability**: Seasons `< 2026` must remain immutable. Never run unconstrained delete/purge operations against archive records in PostgreSQL 16 (`protect_archive_matches`).
 5. **Zero Secret & IP Exposure**: Never hardcode production IP addresses (`168.110.196.30`) or plain-text credentials. Always read from environment variables or `getSecret()`.
 6. **Lean Database Storage**: Never persist tactical boxscore coordinates, formations, statistics, or editorial stories to PostgreSQL `matches`. Stream them 100% on-demand from ESPN API.
+7. **Zero Mock/Fake Production Config Invariant**: Never commit or ship mock, dummy, or placeholder credentials/configs (`footballclips-mock`, `1234567890`, `AIzaSyMock`, test AdMob IDs, or fake endpoints) in runtime or release files (`androidApp/google-services.json`, `local.properties`, `.env.local`, `oracle/`). Release builds and `eng-gate` (`ENG010`) enforce real `highlightdata` Firebase config.
 
 ### Gate 2: Planning, OpenSpec SDD & Approval Gate
 1. For any multi-file refactoring, architectural shift, or feature introduction, generate or update a structured Implementation Plan Artifact (`...plan.md`) and Walkthrough Artifact (`walkthrough.md`).

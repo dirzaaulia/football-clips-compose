@@ -259,10 +259,17 @@ abstract class RequireReleaseSecretsAction @javax.inject.Inject constructor() : 
     @get:Input
     abstract val missingSecrets: ListProperty<String>
 
+    @get:Input
+    abstract val googleServicesError: Property<String>
+
     override fun execute(task: Task) {
         val missing = missingSecrets.get()
         if (missing.isNotEmpty()) {
             throw GradleException("Missing required release secrets: ${missing.joinToString(", ")}")
+        }
+        val gsError = googleServicesError.get()
+        if (gsError.isNotEmpty()) {
+            throw GradleException(gsError)
         }
     }
 }
@@ -277,6 +284,21 @@ val requiredReleaseSecretKeys = listOf(
     "ADMOB_APP_OPEN_ID",
 )
 val missingReleaseSecrets = requiredReleaseSecretKeys.filter { getSecret(it).isBlank() }
+val googleServicesFile = file("google-services.json")
+val releaseGoogleServicesError = when {
+    !googleServicesFile.exists() ->
+        "Missing androidApp/google-services.json. Fetch the real config from Firebase project 'highlightdata'."
+    else -> {
+        val text = googleServicesFile.readText()
+        val mockMarkers = listOf("footballclips-mock", "1234567890", "AIzaSyMock")
+        val hit = mockMarkers.firstOrNull { text.contains(it, ignoreCase = true) }
+        if (hit != null) {
+            "androidApp/google-services.json contains mock marker '$hit'. Replace with real 'highlightdata' config."
+        } else {
+            ""
+        }
+    }
+}
 val releaseKeystoreReady = hasReleaseKeystore
 tasks.configureEach {
     val isReleasePackagingTask = name == "packageRelease" ||
@@ -290,6 +312,7 @@ tasks.configureEach {
         doFirst(guard)
         val secretGuard = objects.newInstance(RequireReleaseSecretsAction::class.java)
         secretGuard.missingSecrets.set(missingReleaseSecrets)
+        secretGuard.googleServicesError.set(releaseGoogleServicesError)
         doFirst(secretGuard)
     }
 }

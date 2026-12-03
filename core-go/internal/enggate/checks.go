@@ -57,6 +57,7 @@ func runWorkspaceChecks(rootDir string, p Policy) []Violation {
 		out = append(out, VerifyOpenSpec(rootDir, p)...)
 	}
 	out = append(out, VerifyWorkflowActionPins(rootDir)...)
+	out = append(out, VerifyRuntimeConfigs(rootDir)...)
 	return out
 }
 

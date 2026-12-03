@@ -24,6 +24,7 @@ class AppAnalyticsImpl(
     private val apiBaseUrl: String = DatabaseConstants.API_GATEWAY_URL,
     private val canCollectAnalytics: () -> Boolean = { ConsentController.canRequestAds.value },
     private val isTelemetryEnabledBuild: () -> Boolean = { isProductionBuild },
+    private val platformSink: PlatformAnalyticsSink = PlatformAnalyticsSink.NoOp,
 ) : AppAnalytics {
 
     private var cachedDeviceId: String? = null
@@ -40,9 +41,10 @@ class AppAnalyticsImpl(
         userId: String?,
     ) {
         if (!isTelemetryEnabledBuild() || !canCollectAnalytics()) return
+        val fullProps = properties.toMutableMap().apply { put("session_id", sessionId) }
+        platformSink.logEvent(name, fullProps)
         scope.launch {
             try {
-                val fullProps = properties.toMutableMap().apply { put("session_id", sessionId) }
                 val jsonProps = fullProps.mapValues { (_, value) -> JsonPrimitive(value) }
                 val dto = AnalyticsEventDto(
                     eventName = name,
