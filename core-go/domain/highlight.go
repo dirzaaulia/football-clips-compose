@@ -92,11 +92,22 @@ func IsBetterHighlight(newCand VideoCandidate, current Match) (bool, string) {
 	if isTierUpgrade(newCand, current, newWW, currWW) {
 		return true, fmt.Sprintf("Authority tier upgraded: Tier %d beats Tier %d", newCand.Tier, current.RegionInfo.Tier)
 	}
+	// Rule 3: Embeddable upgrade at comparable worldwide reach
+	if isEmbeddableUpgrade(newCand, current, newWW, currWW) {
+		return true, fmt.Sprintf("Embeddable highlight replaces non-embeddable at %.1f%% WW", newWW)
+	}
 	if isDurationUpgrade(newCand, current) {
 		return true, fmt.Sprintf("Extended highlights preferred: %ds vs %ds", newCand.DurationSeconds, current.RegionInfo.DurationSeconds)
 	}
 
 	return false, "Current highlight is sufficient and comparable in quality"
+}
+
+func isEmbeddableUpgrade(newCand VideoCandidate, current Match, newWW, currWW float64) bool {
+	if !newCand.IsEmbeddable || current.RegionInfo == nil || current.RegionInfo.Embeddable == nil {
+		return false
+	}
+	return !*current.RegionInfo.Embeddable && newWW >= currWW-5.0
 }
 
 func isTierUpgrade(newCand VideoCandidate, current Match, newWW, currWW float64) bool {

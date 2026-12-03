@@ -38,6 +38,7 @@ func nextSweepCount(reg *domain.RegionInfo) int {
 
 func buildLinkedRegionInfo(match domain.Match, cand domain.VideoCandidate, start time.Time) *domain.RegionInfo {
 	sweepCount := nextSweepCount(match.RegionInfo)
+	emb := cand.IsEmbeddable
 	reg := &domain.RegionInfo{
 		SweepCount:      sweepCount,
 		WatchabilityPct: cand.WatchabilityPct,
@@ -45,6 +46,7 @@ func buildLinkedRegionInfo(match domain.Match, cand domain.VideoCandidate, start
 		Blocked:         cand.BlockedCountries,
 		Tier:            cand.Tier,
 		DurationSeconds: cand.DurationSeconds,
+		Embeddable:      &emb,
 	}
 	if domain.IsOptimalHighlight(cand) {
 		reg.Terminal = true

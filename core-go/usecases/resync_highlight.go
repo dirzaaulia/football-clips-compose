@@ -73,6 +73,7 @@ func (uc *FindHighlightUseCase) discoverFilteredCandidates(
 	}
 	if len(candidates) > 0 {
 		candidates, _ = uc.discovery.EnrichCandidateDetails(ctx, candidates)
+		candidates = uc.filterPlayableEmbeds(ctx, candidates)
 	}
 	return filterExcludedCandidates(candidates, excludedIDs), nil
 }

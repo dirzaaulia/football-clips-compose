@@ -44,6 +44,7 @@ type RegionInfo struct {
 	WatchabilityPct       float64  `json:"watchability_pct,omitempty"`
 	Tier                  int      `json:"tier,omitempty"`
 	DurationSeconds       int      `json:"duration_seconds,omitempty"`
+	Embeddable            *bool    `json:"embeddable,omitempty"`
 }
 
 // IsLive returns true if the match is actively in progress.

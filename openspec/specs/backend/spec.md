@@ -12,6 +12,13 @@ The `fc-daemon` process on Oracle VM ARM64 MUST execute scheduled synchronizatio
 - **Shorts Discovery & Pruning**: Every `30m` (`120s` timeout) across active `supported_clubs` and broadcaster/league channels.
 - **Standings Sync**: Every `6h` (`90s` timeout) across all active league/hybrid/group-cup competitions.
 
+### Requirement: Highlight Embeddability Soft-Preference & Scoring Hierarchy
+Match highlights use a **Soft Preference** model (distinct from the Shorts hard gate) so official worldwide highlights remain watchable even when club channels disable external embeds:
+1. Deterministic scoring (`scoreDeterministicCandidate`) awards `+25.0` for `IsEmbeddable == true`, alongside `WatchabilityPct`, `+15.0` target market reach, `+20.0`/`+10.0` channel tier authority, and `+10.0`/`-15.0` duration bounds.
+2. `filterPlayableEmbeds` (used in both discovery and `ResyncMatch`) probes `/embed/{videoID}` and demotes unplayable embeds via `IsEmbeddable = false` without hard-rejecting official worldwide fallbacks.
+3. `IsOptimalHighlight` requires `Tier == 1 && IsEmbeddable && DurationSeconds >= 180 && !HasBlockedCountries`.
+4. `IsBetterHighlight` upgrades a stored non-embeddable highlight (`RegionInfo.Embeddable == false`) to an embeddable candidate whenever `newWW >= currWW - 5.0`.
+
 ### Requirement: 100% Embeddable & Region-Playable Shorts Gate
 Every Short persisted to `football_shorts` MUST pass all verification gates in `shorts_embeddability.go`:
 1. Vertical short-form verification via title or `HEAD https://www.youtube.com/shorts/{videoID}` (`HTTP 200`).

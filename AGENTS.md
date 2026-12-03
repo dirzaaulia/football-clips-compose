@@ -114,6 +114,9 @@ Applies strictly to **`composeApp` / `androidApp` (Android Native)** and **`web`
     3. `[AI EVAL]` / `[AI_ACCEPTED]`: AI reranking evaluation of candidates using Oracle VM AI Gateway (`jarvis-gateway:8080` / Ollama ARM64).
     4. `[FALLBACK SELECT]` / `[DETERMINISTIC_FALLBACK]`: Title regex ranking if the AI Gateway is busy or unreachable.
     5. `[LINKED]` or `[NOT FOUND]`: Final YouTube video ID linked and saved to PostgreSQL, or marked as unavailable.
+- **Embeddable Rules (Highlights vs Shorts)**:
+  - **Match Highlights**: Soft Preference (`+25.0` score bonus for `IsEmbeddable == true`; `filterPlayableEmbeds` demotes unplayable `/embed/` to `false` without hard-rejecting 100% worldwide official highlights; `IsOptimalHighlight` requires `IsEmbeddable`; `IsBetterHighlight` upgrades non-embeddable to embeddable at comparable WW reach).
+  - **YouTube Shorts**: Strict 100% Embeddable Hard Gate (`shorts_embeddability.go` rejects any Short where `!IsEmbeddable`, `/embed/` probe fails, `WatchabilityPct < 50%`, or `DurationSeconds > 180s`).
 - **Sync Intervals & YouTube Quota Tiering**:
   - Live matches: 1 minute (60s) tick for semi-live score and status updates, executed exclusively on Oracle VM (`footballclips-operations`). Cloud Run `fc-worker-sync` remains paused to eliminate dual-writer race conditions.
   - YouTube Data API v3 Approved Quota: **60,000 units/day** (target daily consumption: **54,000 units/day**). The `QuotaMaximizer` actively maintains healthy utilization for official queries (`search.list` & `videos.list`) to protect Google Cloud quota standing.
