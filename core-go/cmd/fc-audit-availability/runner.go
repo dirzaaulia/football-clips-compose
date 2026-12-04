@@ -57,6 +57,9 @@ func (r *auditRunner) Run(ctx context.Context) error {
 		slog.Bool("dry_run", r.cfg.dryRun),
 	)
 
+	if r.cfg.phase == "official-audit" {
+		return r.runPhaseOfficialAudit(ctx, rows)
+	}
 	if r.cfg.phase == "audit" || r.cfg.phase == "all" {
 		if err := r.runPhase1Audit(ctx, rows); err != nil {
 			return err

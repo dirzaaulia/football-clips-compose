@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Image from 'next/image';
-import { Play, Pause, Volume2, VolumeX } from 'lucide-react';
+import { Play, Pause } from 'lucide-react';
 import { FootballShortRecord } from '@/lib/shorts';
 import ShortsActionRail from './ShortsActionRail';
 import ShortsBottomInfo from './ShortsBottomInfo';
@@ -77,12 +77,8 @@ export default function ShortsReelItem({
   };
 
   return (
-    <div className="h-full w-full flex items-center justify-center p-2 sm:p-4 snap-center">
-      <div className="flex items-end justify-center gap-3 sm:gap-4 h-full max-h-[820px]">
-        {/* Outer Chassis */}
-        <div className="relative aspect-[9/16] h-full max-h-[820px] w-auto rounded-3xl overflow-hidden bg-black border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] select-none shrink-0 group">
-          {/* Ambient Rim Lighting */}
-          <div className="absolute -inset-0.5 bg-gradient-to-b from-[#7098F8]/30 via-transparent to-[#7098F8]/10 rounded-3xl pointer-events-none -z-10 blur-sm" />
+    <div className="h-full w-full flex items-center justify-center snap-center overflow-hidden">
+      <div data-testid="shorts-player-card" className="relative w-full h-full overflow-hidden bg-black select-none group">
 
           {/* Video Player or Poster Thumbnail */}
           {isActive ? (
@@ -138,18 +134,6 @@ export default function ShortsReelItem({
             </div>
           )}
 
-          {/* Top-Right Mute Pill Toggle */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleMute();
-            }}
-            className="absolute top-4 right-4 z-40 p-2.5 rounded-full bg-black/60 backdrop-blur-md text-white border border-white/15 hover:bg-black/80 transition-transform active:scale-90 cursor-pointer"
-            title={isMuted ? 'Unmute' : 'Mute'}
-          >
-            {isMuted ? <VolumeX className="w-5 h-5 text-amber-400" /> : <Volume2 className="w-5 h-5 text-white" />}
-          </button>
-
           {/* Center Pulsing Play/Pause Indicator */}
           {pulseIndicator && (
             <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
@@ -164,10 +148,8 @@ export default function ShortsReelItem({
           )}
 
           {/* Gradient Scrim & Overlays */}
-          <div className="absolute inset-0 z-30 p-4 sm:p-5 flex flex-col justify-between pointer-events-none bg-gradient-to-b from-black/40 via-transparent to-black/90">
-            <div className="h-6" />
-
-            {/* Bottom Metadata & Mobile Side Rail */}
+          <div className="absolute inset-0 z-30 p-4 sm:p-5 flex flex-col justify-end pointer-events-none bg-gradient-to-b from-black/30 via-transparent to-black/90">
+            {/* Bottom Metadata & Unified Action Rail Inside Card */}
             <div className="flex items-end justify-between gap-3 pointer-events-auto">
               <ShortsBottomInfo
                 channelName={short.channel_name}
@@ -175,7 +157,7 @@ export default function ShortsReelItem({
                 title={short.title}
               />
 
-              <div className="md:hidden">
+              <div data-testid="shorts-card-action-rail">
                 <ShortsActionRail
                   videoId={short.youtube_video_id}
                   isMuted={isMuted}
@@ -185,7 +167,6 @@ export default function ShortsReelItem({
               </div>
             </div>
           </div>
-        </div>
       </div>
     </div>
   );

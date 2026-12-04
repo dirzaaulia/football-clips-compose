@@ -2,7 +2,6 @@ package usecases
 
 import (
 	"context"
-	"strings"
 	"testing"
 	"time"
 
@@ -74,11 +73,21 @@ func (s *stubMatchRepo) GetActiveCompetitionIDs(context.Context) ([]string, erro
 	return nil, nil
 }
 
-func TestResyncMatch_ArchiveImmutability(t *testing.T) {
-	uc := NewFindHighlightUseCase(&stubDiscovery{}, &stubAIGateway{}, &stubMatchRepo{}, nil, false)
-	_, err := uc.ResyncMatch(context.Background(), domain.Match{ID: 1, Season: 2025}, []string{"bad1"})
-	if err == nil || !strings.Contains(err.Error(), "archive immutability") {
-		t.Fatalf("expected archive immutability error, got %v", err)
+func TestResyncMatch_AllowsArchiveHighlightRepair(t *testing.T) {
+	disc := &stubDiscovery{
+		candidates: []domain.VideoCandidate{
+			{VideoID: "goodArchiveVid", Title: "PSG vs Arsenal Highlights", WatchabilityPct: 100, Tier: 1},
+		},
+	}
+	uc := NewFindHighlightUseCase(disc, &stubAIGateway{}, &stubMatchRepo{}, nil, false)
+	trace, err := uc.ResyncMatch(context.Background(), domain.Match{
+		ID: 401862897, HomeTeamName: "Paris Saint-Germain", AwayTeamName: "Arsenal", Season: 2025, Status: "FINISHED",
+	}, []string{"gjBpOOmtClw"})
+	if err != nil {
+		t.Fatalf("expected archive highlight repair to succeed, got %v", err)
+	}
+	if trace == nil || trace.LinkedVideoID == nil || *trace.LinkedVideoID != "goodArchiveVid" {
+		t.Fatalf("expected goodArchiveVid linked, got %+v", trace)
 	}
 }
 

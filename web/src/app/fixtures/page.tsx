@@ -65,14 +65,14 @@ export default function FixturesPage() {
           <div className="flex items-center gap-2 mb-1">
             <span className="w-2 h-2 rounded-full bg-[#DFFF00] animate-pulse" />
             <span className="font-tech text-xs uppercase tracking-widest text-[#DFFF00] font-bold">
-              Direct Live Telemetry Engine {selectedSeason - 1}/{String(selectedSeason).slice(-2)}
+              Live Scores &amp; Fixtures • {selectedSeason}/{String(selectedSeason + 1).slice(-2)}
             </span>
           </div>
           <h1 className="font-scoreboard text-3xl sm:text-5xl uppercase text-white tracking-wide leading-none">
             SCORES &amp; MATCH SCHEDULES
           </h1>
           <p className="font-tech text-xs sm:text-sm text-white/60 mt-1">
-            Real-time pitch telemetry, official referee assignments, and instantaneous European broadcast VOD links.
+            Live scores, match schedules, and official highlight links across global competitions.
           </p>
         </div>
 

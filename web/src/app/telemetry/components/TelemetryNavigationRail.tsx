@@ -6,6 +6,7 @@ import {
   BarChart3,
   Radio,
   Film,
+  KeyRound,
 } from 'lucide-react';
 import { TelemetryTab } from '../types';
 
@@ -79,6 +80,14 @@ export function TelemetryNavigationRail({
       icon: BarChart3,
       badge: analyticsCount > 0 ? `${analyticsCount}` : undefined,
       badgeColor: 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30',
+    },
+    {
+      id: 'apikeys' as TelemetryTab,
+      label: 'API Keys & Abuse',
+      subtitle: 'Commercial /v1/* & Quotas',
+      icon: KeyRound,
+      badge: 'v1',
+      badgeColor: 'bg-sky-500/20 text-sky-400 border border-sky-500/30',
     },
   ];
 

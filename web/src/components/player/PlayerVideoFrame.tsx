@@ -56,7 +56,7 @@ export default function PlayerVideoFrame({
                 </div>
               </div>
             </div>
-            <span className="text-xs font-tech font-bold text-white tracking-wide uppercase">Connecting to official highlight stream...</span>
+            <span className="text-xs font-tech font-bold text-white tracking-wide uppercase">Loading highlight player...</span>
             <span className="text-[11px] font-tech text-white/50 mt-1">{homeName} vs {awayName}</span>
           </div>
         )}

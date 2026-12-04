@@ -21,10 +21,10 @@ export default function HomeEditorialHero({ articles, totalCount }: HomeEditoria
         <div className="space-y-1">
           <div className="inline-flex items-center gap-2 text-[11px] font-tech font-bold uppercase tracking-widest text-[#DFFF00]">
             <BookOpen className="w-3.5 h-3.5" />
-            <span>Independent Football Journalism &amp; Tactical Lab</span>
+            <span>Football Analysis &amp; Match Reports</span>
           </div>
           <h1 className="font-scoreboard text-2xl sm:text-4xl text-white uppercase tracking-wider leading-none">
-            Tactical Intelligence, Match Dossiers &amp; Verified Highlights
+            Match Analysis, Reports &amp; Highlights
           </h1>
         </div>
         <div className="flex items-center gap-2.5 text-xs font-tech shrink-0">
@@ -32,7 +32,7 @@ export default function HomeEditorialHero({ articles, totalCount }: HomeEditoria
             href="/articles"
             className="px-3.5 py-2 rounded-xl bg-[#DFFF00] text-[#0A0A0C] font-bold hover:bg-[#cbe800] transition inline-flex items-center gap-1"
           >
-            <span>Explore {totalCount} Dossiers</span>
+            <span>View {totalCount} Articles</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </Link>
           <Link

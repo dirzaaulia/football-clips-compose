@@ -187,7 +187,7 @@ export default function HeroCarousel({
                 {awayName}
               </h1>
               <p className="text-xs text-[#94A3B8] line-clamp-2 mt-1 max-w-xl">
-                Official high-definition European matchday highlights and tactical report.
+                Official match highlights and matchday stats.
               </p>
             </div>
 

@@ -154,11 +154,11 @@ export default async function HomePage() {
         <div className="max-w-[1600px] mx-auto flex items-center justify-between text-[11px] font-tech uppercase tracking-wider text-white/60">
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-[#DFFF00] animate-pulse" />
-            <span className="text-white font-bold">Verified Sports Intelligence</span>
-            <span className="hidden md:inline text-white/65">• Official Broadcast Highlights &amp; Algorithmic Tactical Dossiers</span>
+            <span className="text-white font-bold">Matchday Coverage</span>
+            <span className="hidden md:inline text-white/65">• Official Match Highlights &amp; Reports</span>
           </div>
           <Link href="/articles" className="text-[#DFFF00] hover:underline font-bold flex items-center gap-1">
-            <span>Tactical Lab ({totalArticles} Dossiers)</span>
+            <span>Articles ({totalArticles})</span>
             <ChevronRight className="w-3 h-3" />
           </Link>
         </div>

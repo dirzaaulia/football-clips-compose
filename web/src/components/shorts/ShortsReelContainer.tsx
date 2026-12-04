@@ -5,7 +5,6 @@ import Image from 'next/image';
 import { ChevronUp, ChevronDown } from 'lucide-react';
 import { FootballShortRecord } from '@/lib/shorts';
 import ShortsReelItem from './ShortsReelItem';
-import ShortsActionRail from './ShortsActionRail';
 import { trackShortsSwipe } from '@/lib/analytics';
 
 interface ShortsReelContainerProps {
@@ -99,10 +98,11 @@ export default function ShortsReelContainer({ shorts }: ShortsReelContainerProps
         </div>
       )}
 
-      <div className="relative flex items-center justify-center gap-4 sm:gap-6 h-full py-2 overflow-x-hidden">
+      <div className="relative flex items-center justify-center gap-4 h-full w-full px-2 sm:px-4 py-2 overflow-hidden">
         <div
           ref={containerRef}
-          className="w-[360px] sm:w-[410px] md:w-[430px] h-[calc(100vh-5rem)] max-h-[820px] overflow-x-hidden overflow-y-scroll snap-y snap-mandatory no-scrollbar rounded-3xl border border-white/10 shadow-2xl bg-[#121316]"
+          data-testid="shorts-feed-container"
+          className="w-full max-w-[420px] h-full max-h-[820px] overflow-x-hidden overflow-y-auto snap-y snap-mandatory no-scrollbar rounded-3xl border border-white/15 shadow-2xl bg-black"
         >
           {shorts.map((short, idx) => (
             <div
@@ -111,7 +111,7 @@ export default function ShortsReelContainer({ shorts }: ShortsReelContainerProps
                 itemRefs.current[idx] = el;
               }}
               data-index={idx}
-              className="w-full h-full snap-start snap-always flex items-center justify-center overflow-x-hidden"
+              className="w-full h-full snap-start snap-always flex items-center justify-center overflow-hidden"
             >
               <ShortsReelItem
                 short={short}
@@ -123,17 +123,6 @@ export default function ShortsReelContainer({ shorts }: ShortsReelContainerProps
             </div>
           ))}
         </div>
-
-        {activeShort && (
-          <div className="hidden md:flex flex-col items-center justify-end pb-3">
-            <ShortsActionRail
-              videoId={activeShort.youtube_video_id}
-              isMuted={isMuted}
-              onToggleMute={() => setIsMuted((prev) => !prev)}
-              onShare={() => shareShortRecord(activeShort)}
-            />
-          </div>
-        )}
 
         <div className="hidden md:flex flex-col gap-2">
           <button

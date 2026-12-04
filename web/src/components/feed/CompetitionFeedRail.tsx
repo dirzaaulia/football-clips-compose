@@ -80,7 +80,7 @@ export default function CompetitionFeedRail({
               </span>
             </div>
             <p className="font-tech text-xs text-white/50 mt-0.5">
-              Latest {displayMatches.length} Matches • Official Verified Highlights
+              Latest {displayMatches.length} Matches
             </p>
           </div>
         </div>

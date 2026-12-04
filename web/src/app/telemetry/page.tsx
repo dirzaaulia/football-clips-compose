@@ -16,6 +16,7 @@ import { LiveScoresPipelineView } from './components/LiveScoresPipelineView';
 import { WebSubPipelineView } from './components/WebSubPipelineView';
 import { NotificationsPipelineView } from './components/NotificationsPipelineView';
 import { AnalyticsPipelineView } from './components/AnalyticsPipelineView';
+import { ApiKeysPipelineView } from './components/ApiKeysPipelineView';
 import { ShortsPipelineView } from './components/ShortsPipelineView';
 import { TelemetryFilterBar } from './components/TelemetryFilterBar';
 import { TaxonomyManagementModal } from './components/TaxonomyManagementModal';
@@ -184,6 +185,7 @@ export default function TelemetryPage() {
                 isLoading={state.isLoading}
               />
             )}
+            {activeTab === 'apikeys' && <ApiKeysPipelineView />}
           </div>
         </div>
 

@@ -81,7 +81,7 @@ export default function GooglePlayDownloadModal({
           <div className="p-3 rounded-2xl bg-[#161D26] border border-white/5 space-y-1">
             <div className="flex items-center gap-1.5 text-xs font-bold text-white">
               <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-              <span>60FPS HD Highlights</span>
+              <span>Official Match Highlights</span>
             </div>
             <p className="text-[11px] text-slate-400">Ad-free player with official club &amp; league feeds.</p>
           </div>

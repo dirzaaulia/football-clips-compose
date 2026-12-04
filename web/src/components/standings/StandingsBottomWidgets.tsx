@@ -108,12 +108,12 @@ export default function StandingsBottomWidgets({
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
             </div>
             <p className="text-xs text-white/65 font-tech leading-relaxed">
-              European coefficient projections allocate top domestic positions directly to the UEFA Champions League 36-team league phase.
+              Top domestic finishes qualify for continental club competitions; bottom positions face relegation according to league rules.
             </p>
           </div>
           <div className="pt-3 border-t border-white/5 flex items-center justify-between text-[11px] text-white/50 font-tech">
-            <span>Next Calibration: Matchday Live</span>
-            <span className="text-[#DFFF00] font-bold">99.8% Confidence</span>
+            <span>Updates live on matchday</span>
+            <span className="text-[#DFFF00] font-bold">Standings Zones</span>
           </div>
         </div>
       </div>

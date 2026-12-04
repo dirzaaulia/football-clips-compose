@@ -76,7 +76,7 @@ export default function ExcitementCarousel({
               </span>
             </h2>
             <p className="text-xs text-[#94A3B8] hidden sm:block">
-              Curated heavyweight duels and goal fests with verified official highlights
+              Top matchups and high-scoring games with official highlights
             </p>
           </div>
         </div>

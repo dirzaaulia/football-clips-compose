@@ -87,12 +87,12 @@ export default function StandingsPlayerStatsTab({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-[#1B1B1F] p-3.5 rounded-xl border border-white/10">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#1B1B1F] p-3.5 rounded-xl border border-white/10">
+        <div className="flex flex-wrap items-center gap-2">
           {[
-            { id: 'goals' as LeaderBoardCategory, label: 'Golden Boot (Top Scorers)', icon: Trophy },
-            { id: 'assists' as LeaderBoardCategory, label: 'Playmaker Hub (Top Assists)', icon: Zap },
-            { id: 'contributions' as LeaderBoardCategory, label: 'Goal Contributions (G + A)', icon: Target },
+            { id: 'goals' as LeaderBoardCategory, label: 'Golden Boot', icon: Trophy },
+            { id: 'assists' as LeaderBoardCategory, label: 'Top Assists', icon: Zap },
+            { id: 'contributions' as LeaderBoardCategory, label: 'Goal Contributions (G+A)', icon: Target },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = category === tab.id;
@@ -101,7 +101,7 @@ export default function StandingsPlayerStatsTab({
                 key={tab.id}
                 type="button"
                 onClick={() => setCategory(tab.id)}
-                className={`px-3.5 py-2 rounded-lg font-tech text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg font-tech text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
                   active
                     ? 'bg-[#DFFF00] text-[#0A0A0C] shadow-[0_0_12px_rgba(223,255,0,0.25)]'
                     : 'bg-[#0D0E11] text-white/65 hover:text-white border border-white/10'
@@ -114,7 +114,7 @@ export default function StandingsPlayerStatsTab({
           })}
         </div>
         <span className="text-xs font-tech text-white/50">
-          {stats?.seasonDisplay} • Live Official Player Telemetry
+          {stats?.seasonDisplay}
         </span>
       </div>
 

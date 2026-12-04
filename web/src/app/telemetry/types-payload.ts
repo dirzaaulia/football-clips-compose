@@ -168,4 +168,5 @@ export type TelemetryTab =
   | 'shorts'
   | 'websub'
   | 'notifications'
-  | 'analytics';
+  | 'analytics'
+  | 'apikeys';

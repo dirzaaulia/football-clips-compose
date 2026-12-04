@@ -107,20 +107,19 @@ function TelemetryScorersSidebar() {
         <div className="flex items-center justify-between">
           <span className="font-tech text-[10px] font-bold text-[#DFFF00] uppercase tracking-wider flex items-center gap-1.5">
             <Activity className="w-3.5 h-3.5" />
-            <span>Real-Time Telemetry</span>
+            <span>Live Match Data</span>
           </span>
           <span className="inline-flex items-center gap-1.5 font-tech text-[10px] font-bold text-emerald-400 uppercase">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Edge Sync Active</span>
+            <span>Live Sync Active</span>
           </span>
         </div>
         <div>
           <h4 className="font-scoreboard text-lg text-white uppercase tracking-wider">
-            High-Frequency Match Metadata
+            Live Stats &amp; Highlights
           </h4>
           <p className="text-xs text-white/60 mt-0.5 leading-relaxed font-tech">
-            Ball possession vectors, Zone 14 entries, and automated official highlight
-            verification running across all European fixtures.
+            Possession stats, shot locations, and official match highlights updated across top competitions worldwide.
           </p>
         </div>
         <div className="w-full bg-[#1A1C22] rounded-full h-1.5 overflow-hidden">

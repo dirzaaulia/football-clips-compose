@@ -21,8 +21,8 @@ export default function StandingsTable({ standings, competitionCode }: Standings
         <table className="w-full text-left border-collapse min-w-[820px]">
           <thead>
             <tr className="bg-[#292A2E]/70 border-b border-white/10 text-[11px] font-tech uppercase tracking-wider text-white/55">
-              <th className="py-3.5 pl-5 pr-2 w-14">Pos</th>
-              <th className="py-3.5 px-3">Club</th>
+              <th className="py-3.5 pl-4 pr-2 w-12 sticky left-0 z-20 bg-[#232429]">Pos</th>
+              <th className="py-3.5 px-3 sticky left-12 z-20 bg-[#232429] shadow-[2px_0_8px_rgba(0,0,0,0.35)]">Club</th>
               <th className="py-3.5 px-3 text-center">P</th>
               <th className="py-3.5 px-3 text-center">W</th>
               <th className="py-3.5 px-3 text-center">D</th>
@@ -37,23 +37,20 @@ export default function StandingsTable({ standings, competitionCode }: Standings
           <tbody className="divide-y divide-white/5 font-tech text-xs sm:text-sm">
             {standings.map((row) => {
               const zone = getZoneForPosition(competitionCode, row.position, totalTeams);
-              const form = (row.form || 'WWDWL')
+              const form = (row.form || '')
                 .replace(/[^WDL]/gi, '')
                 .toUpperCase()
                 .split('')
                 .slice(-5);
               const isLeader = row.position === 1;
-              const isUcl = row.position >= 1 && row.position <= 4;
               const isRelegation = row.position > totalTeams - 3 && totalTeams >= 16;
 
               const posBadgeClass = isLeader
                 ? 'bg-[#DFFF00] text-[#0A0A0C] shadow-[0_0_10px_rgba(223,255,0,0.3)]'
-                : isUcl
-                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                 : isRelegation
                 ? 'bg-red-500/20 text-red-400 border border-red-500/30'
                 : zone
-                ? 'bg-sky-500/20 text-sky-400 border border-sky-500/30'
+                ? 'bg-white/10 text-white border border-white/20'
                 : 'text-white/60';
 
               const subLabel = isLeader
@@ -72,8 +69,9 @@ export default function StandingsTable({ standings, competitionCode }: Standings
                   }}
                 >
                   {/* POS */}
-                  <td className="py-3.5 pl-4 pr-2 font-bold">
+                  <td className="py-3.5 pl-4 pr-2 font-bold sticky left-0 z-10 bg-[#1B1B1F] group-hover:bg-[#24252A] transition-colors">
                     <span
+                      style={!isLeader && !isRelegation && zone?.dotColor ? { borderColor: zone.dotColor, color: zone.dotColor } : undefined}
                       className={`inline-flex items-center justify-center w-6 h-6 rounded font-extrabold text-xs ${posBadgeClass}`}
                     >
                       {row.position}
@@ -81,7 +79,7 @@ export default function StandingsTable({ standings, competitionCode }: Standings
                   </td>
 
                   {/* CLUB */}
-                  <td className="py-3.5 px-3">
+                  <td className="py-3.5 px-3 sticky left-12 z-10 bg-[#1B1B1F] group-hover:bg-[#24252A] transition-colors shadow-[2px_0_8px_rgba(0,0,0,0.25)]">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-3 min-w-0">
                         <GlassLogoBadge

@@ -100,21 +100,21 @@ export default function CustomDropdown<T extends string | number>({
         onClick={handleToggle}
         className={`group flex items-center justify-between transition-all duration-200 cursor-pointer shadow-md select-none ${
           isIcon
-            ? 'w-10 h-10 rounded-xl justify-center bg-[#181C20] border'
+            ? 'w-10 h-10 rounded-xl justify-center bg-[#121316] border'
             : variant === 'compact'
-              ? 'px-2.5 py-1.5 rounded-xl text-xs gap-2 bg-[#181C20] border'
-              : 'px-3.5 py-2 rounded-2xl text-xs sm:text-sm gap-2 bg-[#181C20] border'
+              ? 'px-2.5 py-1.5 rounded-xl text-xs gap-2 bg-[#121316] border'
+              : 'px-3.5 py-2 rounded-2xl text-xs sm:text-sm gap-2 bg-[#121316] border'
         } ${
           isAmber
             ? 'border-amber-500/50 bg-amber-500/10 shadow-[0_0_12px_rgba(245,158,11,0.15)] hover:border-amber-400'
-            : 'border-[#334155] hover:border-[#7098F8]/60 hover:bg-[#1E232B]'
+            : 'border-white/15 hover:border-[#DFFF00]/50 hover:bg-[#18191E]'
         }`}
       >
         <div className="flex items-center gap-2 whitespace-nowrap min-w-0">
           {leadingIcon && (
             <span
               className={`shrink-0 transition-transform duration-200 group-hover:scale-105 ${
-                isAmber ? 'text-amber-400' : 'text-[#7098F8]'
+                isAmber ? 'text-amber-400' : 'text-[#DFFF00]'
               }`}
             >
               {leadingIcon}

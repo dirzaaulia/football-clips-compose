@@ -20,8 +20,8 @@ export default function ShortsBottomInfo({
     <div className="space-y-2 flex-1 max-w-[80%] pr-2">
       {/* Category Pill and Channel */}
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#7098F8]/20 border border-[#7098F8]/40 text-[#7098F8] text-[11px] font-bold tracking-wide uppercase backdrop-blur-md">
-          <Sparkles className="w-3 h-3 text-[#7098F8]" />
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#DFFF00]/15 border border-[#DFFF00]/35 text-[#DFFF00] text-[11px] font-bold tracking-wide uppercase backdrop-blur-md">
+          <Sparkles className="w-3 h-3 text-[#DFFF00]" />
           {formattedCategory}
         </span>
         <span className="text-xs font-bold text-white tracking-wide drop-shadow-md">

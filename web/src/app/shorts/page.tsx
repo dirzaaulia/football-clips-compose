@@ -40,7 +40,7 @@ export default function ShortsPage() {
           <Zap className="w-10 h-10 text-[#DFFF00] opacity-80" />
           <h3 className="font-scoreboard text-lg uppercase tracking-wider text-white">No Shorts Available</h3>
           <p className="font-tech text-xs text-white/50 max-w-sm">
-            No clips found right now. Check back soon for fresh European wondergoals and decisive match moments.
+            No clips found right now. Check back soon for fresh goals and key match moments.
           </p>
         </div>
       ) : (

@@ -41,8 +41,12 @@ type Config struct {
 	CFAccessTeamDomain string
 	CFAccessAudience   string
 	PollPepper         string
-	Repo               ports.GatewayRepository
-	TaxonomyRepo       ports.TaxonomyRepository
+	Repo                ports.GatewayRepository
+	APIKeyRepo          ports.APIKeyRepository
+	CommercialRepo      ports.CommercialDataRepository
+	FirstPartyClientKey string
+	OnAPIAbuse          func(ev any)
+	TaxonomyRepo        ports.TaxonomyRepository
 	PollRepo           ports.PollRepository
 	AffiliateRepo      ports.AffiliateRepository
 	AffiliateLinker    ports.AffiliateDeeplinker
@@ -82,6 +86,8 @@ type Server struct {
 	cfVerifier       *jwksVerifier
 	memPolls         *memPollStore
 	pollIPGuard      *pollDeviceGuard
+	keyManager       *apiKeyManager
+	abuse            *abuseDetector
 }
 
 // NewServer builds the Go API Gateway HTTP handler.
@@ -120,7 +126,12 @@ func NewServer(cfg Config) *Server {
 		memPolls:         newMemPollStore(),
 		pollIPGuard:      newPollDeviceGuard(2),
 	}
+	if cfg.APIKeyRepo != nil {
+		s.keyManager = newAPIKeyManager(cfg.APIKeyRepo)
+		s.abuse = newAbuseDetector(cfg.APIKeyRepo, s.keyManager, cfg.Logger, nil)
+	}
 	s.registerRoutes()
+	s.registerCommercialRoutes()
 	return s
 }
 

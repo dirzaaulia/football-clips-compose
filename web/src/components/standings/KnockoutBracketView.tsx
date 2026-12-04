@@ -44,6 +44,38 @@ function formatRoundDisplay(roundName?: string | null): string {
   return roundName;
 }
 
+function KnockoutRoundColumn({
+  roundTitle,
+  roundMatches,
+  isCompactGrid,
+  onPlay,
+}: {
+  roundTitle: string;
+  roundMatches: MatchRecord[];
+  isCompactGrid: boolean;
+  onPlay: (m: MatchRecord) => void;
+}) {
+  const isFinal = roundTitle.toLowerCase() === 'final';
+  return (
+    <div key={roundTitle} className={isCompactGrid ? 'flex flex-col' : 'flex flex-col min-w-[260px] sm:min-w-[300px]'}>
+      <div className="flex items-center gap-2 pb-3 mb-4 border-b border-white/10">
+        {isFinal ? <Award className="w-4 h-4 text-[#DFFF00] shrink-0" /> : <Trophy className="w-4 h-4 text-[#DFFF00] shrink-0" />}
+        <span className={`font-scoreboard text-lg uppercase tracking-wider ${isFinal ? 'text-[#DFFF00]' : 'text-white'}`}>
+          {roundTitle}
+        </span>
+        <span className="text-[10px] font-tech font-bold px-2.5 py-0.5 rounded-full bg-[#121316] text-white/60 border border-white/10 ml-auto">
+          {roundMatches.length} {roundMatches.length === 1 ? 'Match' : 'Ties'}
+        </span>
+      </div>
+      <div className={isCompactGrid ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'flex-1 flex flex-col justify-around gap-4'}>
+        {roundMatches.map((m) => (
+          <KnockoutMatchCard key={m.id} match={m} isFinal={isFinal} onPlay={onPlay} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function KnockoutBracketView({ matches, competitionName }: KnockoutBracketViewProps) {
   const { playVideo } = useVideoPlayer();
   const knockoutMatches = matches.filter((m) => !(m.round_name || '').toLowerCase().includes('league phase'));
@@ -69,31 +101,20 @@ export default function KnockoutBracketView({ matches, competitionName }: Knocko
     );
   }
 
-  return (
-    <div className="w-full overflow-x-auto pb-6 pt-2">
-      <div className="flex items-stretch gap-6 sm:gap-8 min-w-max px-1">
-        {sortedRounds.map(([roundTitle, roundMatches]) => {
-          const isFinal = roundTitle.toLowerCase() === 'final';
-          return (
-            <div key={roundTitle} className="flex flex-col min-w-[260px] sm:min-w-[300px]">
-              <div className="flex items-center gap-2 pb-3 mb-4 border-b border-white/10">
-                {isFinal ? <Award className="w-4 h-4 text-[#DFFF00] shrink-0" /> : <Trophy className="w-4 h-4 text-[#DFFF00] shrink-0" />}
-                <span className={`font-scoreboard text-lg uppercase tracking-wider ${isFinal ? 'text-[#DFFF00]' : 'text-white'}`}>
-                  {roundTitle}
-                </span>
-                <span className="text-[10px] font-tech font-bold px-2.5 py-0.5 rounded-full bg-[#121316] text-white/60 border border-white/10 ml-auto">
-                  {roundMatches.length} {roundMatches.length === 1 ? 'Match' : 'Ties'}
-                </span>
-              </div>
+  const isCompactGrid = sortedRounds.length <= 2;
 
-              <div className="flex-1 flex flex-col justify-around gap-4">
-                {roundMatches.map((m) => (
-                  <KnockoutMatchCard key={m.id} match={m} isFinal={isFinal} onPlay={playVideo} />
-                ))}
-              </div>
-            </div>
-          );
-        })}
+  return (
+    <div className={`w-full pb-6 pt-2 ${isCompactGrid ? '' : 'overflow-x-auto'}`}>
+      <div className={isCompactGrid ? 'grid grid-cols-1 gap-6' : 'flex items-stretch gap-6 sm:gap-8 min-w-max px-1'}>
+        {sortedRounds.map(([roundTitle, roundMatches]) => (
+          <KnockoutRoundColumn
+            key={roundTitle}
+            roundTitle={roundTitle}
+            roundMatches={roundMatches}
+            isCompactGrid={isCompactGrid}
+            onPlay={playVideo}
+          />
+        ))}
       </div>
     </div>
   );

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Trophy } from 'lucide-react';
+import { dedupeStandingsRows } from '@/components/standings/standingsHelper';
 import {
   getStandingsByCompetition,
   getKnockoutMatchesByCompetition,
@@ -37,7 +38,7 @@ export default function StandingsPage() {
   const [isStatsLoading, setIsStatsLoading] = useState(true);
 
   const selectableLeagues = useMemo(
-    () => competitions.filter((c) => c.competitionId && c.competitionId !== 'ALL'),
+    () => competitions.filter((c) => c.competitionId && c.competitionId !== 'ALL' && c.competitionId !== 'INTL'),
     [competitions],
   );
 
@@ -76,14 +77,14 @@ export default function StandingsPage() {
     if (hasTable) {
       tabs.push({
         id: 'TABLE',
-        label: isInternational ? 'Tournament Standings' : (isHybrid ? 'League Phase (36 Teams)' : 'League Table'),
+        label: isInternational ? 'Standings' : (isHybrid ? 'League Phase' : 'League Table'),
       });
     }
     if (hasBrackets) {
-      tabs.push({ id: 'BRACKETS', label: isInternational ? 'Tournament Stages' : 'Knockout Brackets' });
+      tabs.push({ id: 'BRACKETS', label: isInternational ? 'Stages' : 'Brackets' });
     }
     tabs.push({ id: 'PLAYER_STATS', label: 'Player Stats' });
-    tabs.push({ id: 'CLUB_STATS', label: 'Club Telemetry' });
+    tabs.push({ id: 'CLUB_STATS', label: 'Club Stats' });
     return tabs;
   }, [hasTable, hasBrackets, isHybrid, isInternational]);
 
@@ -96,7 +97,7 @@ export default function StandingsPage() {
         getKnockoutMatchesByCompetition(selectedCompCode, selectedSeason),
       ]);
       if (!isCancelled) {
-        setStandings(standingsData);
+        setStandings(dedupeStandingsRows(standingsData));
         setKnockoutMatches(bracketData);
         setIsLoading(false);
       }
@@ -133,19 +134,19 @@ export default function StandingsPage() {
           <div className="flex items-center gap-2 mb-1">
             <span className="inline-block w-2 h-2 rounded-full bg-[#DFFF00] animate-pulse" />
             <span className="font-tech text-xs uppercase tracking-widest text-[#DFFF00] font-bold">
-              Live Broadcast Feed • Standings &amp; Statistical Telemetry
+              Standings &amp; Stats
             </span>
           </div>
           <h1 className="font-scoreboard text-3xl sm:text-5xl uppercase text-white tracking-wide leading-none">
-            LEAGUE STANDINGS &amp; STATS HUB
+            LEAGUE STANDINGS &amp; STATS
           </h1>
           <p className="font-tech text-xs sm:text-sm text-white/60 mt-1">
-            Official {selectedSeason - 1}/{String(selectedSeason).slice(-2)} European tables, Golden Boot leaderboards, playmaker assists, and club xPTS telemetry.
+            {selectedSeason}/{String(selectedSeason + 1).slice(-2)} league tables, top scorers, assists, and club stats.
           </p>
         </div>
 
         {/* Dynamic Segmented View Switcher */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-[#1B1B1F] p-1 rounded-xl border border-white/10 self-start lg:self-auto">
+        <div className="flex items-center gap-1.5 bg-[#121316] p-1 rounded-xl border border-white/10 self-start lg:self-auto overflow-x-auto scrollbar-none max-w-full">
           {availableTabs.map((tab) => {
             const active = effectiveView === tab.id;
             return (
@@ -153,7 +154,7 @@ export default function StandingsPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveView(tab.id)}
-                className={`px-3.5 py-1.5 rounded-lg font-tech text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg font-tech text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-[#DFFF00] text-[#0A0A0C] shadow-[0_0_12px_rgba(223,255,0,0.25)]'
                     : 'text-white/65 hover:text-white'
@@ -168,15 +169,15 @@ export default function StandingsPage() {
 
       {/* Filter Toolbar: Unified League Dropdown + Season Selector + Dynamic Legend */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="w-full sm:w-64">
+        <div className="flex items-center gap-2.5 flex-nowrap w-full md:w-auto">
+          <div className="flex-1 sm:w-64 sm:flex-initial min-w-0">
             <CustomDropdown<string>
               items={selectableLeagues.map((c) => ({
                 value: c.competitionId || 'PL',
                 label: c.name,
                 shortLabel: c.shortName || c.name,
                 icon: c.logo ? (
-                  <div className="relative w-4 h-4 rounded bg-white/10 p-0.5 flex items-center justify-center shrink-0 border border-white/10">
+                  <div className="relative w-4 h-4 rounded bg-white/15 p-0.5 flex items-center justify-center shrink-0 border border-white/15">
                     <CompetitionLogo src={c.logo} name={c.name} />
                   </div>
                 ) : (
@@ -189,7 +190,7 @@ export default function StandingsPage() {
               variant="compact"
             />
           </div>
-          <SeasonSelector variant="compact" />
+          <SeasonSelector variant="compact" className="shrink-0" />
         </div>
 
         {/* Dynamic Competition Zone Legend Strip (Shown only for league table view) */}

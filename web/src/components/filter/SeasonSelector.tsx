@@ -20,7 +20,7 @@ export default function SeasonSelector({
 
   if (variant === 'pill') {
     return (
-      <div className={`flex items-center bg-[#181C20] border border-[#334155] p-1 rounded-xl shadow-sm ${className}`}>
+      <div className={`flex items-center bg-[#121316] border border-white/15 p-1 rounded-xl shadow-sm ${className}`}>
         {AVAILABLE_SEASONS.map((s) => {
           const isSelected = s.year === selectedSeason;
           return (
@@ -31,9 +31,9 @@ export default function SeasonSelector({
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 isSelected
                   ? s.isCurrent
-                    ? 'bg-gradient-to-r from-[#1E3A8A] to-[#7098F8] text-white shadow-sm'
-                    : 'bg-gradient-to-r from-amber-600 to-amber-500 text-white shadow-sm'
-                  : 'text-[#94A3B8] hover:text-white'
+                    ? 'bg-[#DFFF00] text-[#0A0A0C] shadow-sm'
+                    : 'bg-amber-500 text-[#0A0A0C] shadow-sm'
+                  : 'text-white/65 hover:text-white'
               }`}
             >
               {!s.isCurrent && <Archive className="w-3 h-3" />}
@@ -69,7 +69,7 @@ export default function SeasonSelector({
           isArchiveSeason ? (
             <Archive className="w-4 h-4 text-amber-400" />
           ) : (
-            <Calendar className="w-4 h-4 text-[#7098F8]" />
+            <Calendar className="w-4 h-4 text-[#DFFF00]" />
           )
         }
         align={align === 'popout' ? 'popout' : 'left'}

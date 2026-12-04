@@ -30,7 +30,7 @@ export default function Footer() {
               </span>
             </div>
             <p className="text-xs leading-relaxed text-[#A1A1AA] max-w-md font-tech">
-              Official verified match highlights, AI-powered tactical debriefs, live scores, and head-to-head comparators across Premier League, UEFA Champions League, LaLiga, Serie A, and Bundesliga.
+              Official match highlights, live scores, standings, and head-to-head stats across global leagues and cup competitions.
             </p>
             <div className="pt-2 flex items-center gap-3">
               <GooglePlayBadge height={38} />

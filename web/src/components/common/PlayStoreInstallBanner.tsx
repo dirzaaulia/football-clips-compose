@@ -70,7 +70,7 @@ export default function PlayStoreInstallBanner() {
           </div>
 
           <p className="text-[11px] text-slate-300/90 leading-snug">
-            60FPS HD highlights, live goal alerts, and spoiler-free mode on your Android device.
+            Match highlights, live goal alerts, and spoiler-free mode on your Android device.
           </p>
 
           <div className="pt-1 flex items-center justify-between gap-2">

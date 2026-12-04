@@ -101,7 +101,7 @@ func (r *Repository) UpdateMatchHighlight(ctx context.Context, matchID int64, vi
 		    youtube_region_info = $2::jsonb,
 		    highlight_videos = CASE WHEN $3::jsonb IS NOT NULL THEN $3::jsonb ELSE highlight_videos END,
 		    updated_at = NOW()
-		WHERE id = $4 AND season >= 2026`
+		WHERE id = $4`
 	_, err := r.pool.Exec(ctx, query, videoID, regJSON, vidsJSON, matchID)
 	if err != nil {
 		return fmt.Errorf("update highlight for match %d: %w", matchID, err)
@@ -135,7 +135,7 @@ func (r *Repository) UpdateMatchBackupHighlight(
 		        ELSE jsonb_build_array($3::jsonb)
 		    END,
 		    updated_at = NOW()
-		WHERE id = $4 AND season >= 2026`
+		WHERE id = $4`
 	_, err := r.pool.Exec(ctx, query, backupVideoID, regJSON, metaJSON, matchID)
 	if err != nil {
 		return fmt.Errorf("update backup highlight for match %d: %w", matchID, err)
@@ -154,7 +154,7 @@ func (r *Repository) UpdateMatchCheck(ctx context.Context, matchID int64, reg *d
 		SET last_youtube_check = NOW(),
 		    youtube_region_info = COALESCE($1::jsonb, youtube_region_info),
 		    updated_at = NOW()
-		WHERE id = $2 AND season >= 2026`
+		WHERE id = $2`
 	_, err := r.pool.Exec(ctx, query, regJSON, matchID)
 	if err != nil {
 		return fmt.Errorf("update check for match %d: %w", matchID, err)
@@ -177,7 +177,7 @@ func (r *Repository) MarkMatchUnavailable(ctx context.Context, matchID int64, re
 		SET last_youtube_check = NOW(),
 		    youtube_region_info = $1::jsonb,
 		    updated_at = NOW()
-		WHERE id = $2 AND season >= 2026`
+		WHERE id = $2`
 	_, err := r.pool.Exec(ctx, query, regJSON, matchID)
 	if err != nil {
 		return fmt.Errorf("mark unavailable for match %d: %w", matchID, err)
@@ -226,7 +226,7 @@ func (r *Repository) ClearDeadMatchVideos(ctx context.Context, matchID int64, cl
 		    backup_highlight_video_id = CASE WHEN $3 THEN NULL ELSE backup_highlight_video_id END,
 		    backup_youtube_region_info = CASE WHEN $3 THEN NULL ELSE backup_youtube_region_info END,
 		    updated_at = NOW()
-		WHERE id = $1 AND season >= 2026`,
+		WHERE id = $1`,
 		matchID, clearPrimary, clearBackup,
 	)
 	return err

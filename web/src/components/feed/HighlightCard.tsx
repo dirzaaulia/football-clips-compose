@@ -107,11 +107,7 @@ export default function HighlightCard({ match, onPlay }: HighlightCardProps) {
               <span className="px-2 py-0.5 rounded-full text-[9px] font-tech font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 backdrop-blur-md">
                 Available
               </span>
-            ) : (
-              <span className="px-2 py-0.5 rounded-full text-[9px] font-tech font-bold bg-black/75 text-[#DFFF00] border border-[#DFFF00]/30 backdrop-blur-md">
-                HD
-              </span>
-            )}
+            ) : null}
           </div>
 
           {/* High-Voltage Volt Play Action */}

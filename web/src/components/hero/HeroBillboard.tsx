@@ -189,7 +189,7 @@ export default function HeroBillboard({
 
           <p className="font-tech text-xs sm:text-sm text-white/80 line-clamp-2 max-w-2xl leading-relaxed">
             {currentMatch.recap_analysis ||
-              'Tactical masterclass and high-intensity counter-transitions. Watch full match highlights, decisive goals, and strategic press sequences from this European showdown.'}
+              'Watch match highlights, key goals, and live stats from this fixture.'}
           </p>
 
           <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-2">

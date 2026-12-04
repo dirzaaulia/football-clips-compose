@@ -148,8 +148,8 @@ export default function MobileNavDrawer({
 
         {/* Drawer Footer Notice */}
         <div className="px-5 py-3 bg-[#0A0A0C] border-t border-white/5 flex items-center justify-between text-[11px] text-[#A1A1AA] font-tech shrink-0">
-          <span>Verified European Sports Intelligence</span>
-          <span className="text-[#DFFF00]">Opta &amp; ESPN</span>
+          <span>Official Highlights &amp; Live Scores</span>
+          <span className="text-[#DFFF00]">ESPN &amp; YouTube</span>
         </div>
       </div>
     </div>

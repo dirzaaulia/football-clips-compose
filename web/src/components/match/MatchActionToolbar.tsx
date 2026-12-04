@@ -40,8 +40,6 @@ export default function MatchActionToolbar({
         </h1>
         <p className="font-tech text-xs text-white/50 flex items-center gap-2 mt-0.5 flex-wrap">
           <span>{subtitle}</span>
-          <span className="text-white/20">•</span>
-          <span className="text-[#DFFF00]">Official Verified Highlights</span>
         </p>
       </div>
 

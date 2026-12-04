@@ -47,13 +47,7 @@ export default function MatchDetailVideoPlayer({
             </span>
             <span className="px-2.5 py-0.5 rounded bg-black/70 backdrop-blur-md text-white font-tech text-[10px] uppercase tracking-wider flex items-center gap-1 border border-white/10">
               <CheckCircle2 className="w-3 h-3 text-[#DFFF00]" />
-              <span>Verified Broadcast</span>
-            </span>
-          </div>
-
-          <div className="hidden sm:flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded bg-black/60 backdrop-blur-md text-white/70 font-tech text-[10px] border border-white/10">
-              HD
+              <span>Official Channel</span>
             </span>
           </div>
         </div>
@@ -150,7 +144,7 @@ export default function MatchDetailVideoPlayer({
                     <Play className="w-7 h-7 fill-current ml-1" />
                   </div>
                   <span className="mt-3 text-xs font-tech font-extrabold uppercase tracking-wider text-white">
-                    Watch Official Highlights
+                    Watch Match Highlights
                   </span>
                   <span className="text-[10px] text-white/50 font-tech">Click to start playback</span>
                 </div>

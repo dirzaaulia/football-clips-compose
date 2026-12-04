@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { Flame, Play, Activity, ChevronRight, ChevronLeft, Eye } from 'lucide-react';
+import { Play, Activity, ChevronRight, ChevronLeft, Eye } from 'lucide-react';
 import { MatchRecord } from '@/lib/database';
 import { useSpoilerFree } from '@/hooks/useSpoilerFree';
 import GlassLogoBadge from '@/components/common/GlassLogoBadge';
@@ -74,10 +74,6 @@ export default function HeroCinematicBanner({
           <span className="px-3 py-1 rounded-full text-xs font-tech font-bold uppercase tracking-wider bg-black/80 text-white/90 border border-white/15 backdrop-blur-md">
             {activeMatch.competition_name || 'FEATURED MATCH'}
           </span>
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-tech font-black uppercase tracking-wider bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/50 shadow-[0_0_15px_rgba(223,255,0,0.3)] backdrop-blur-md">
-            <Flame className="w-3.5 h-3.5 fill-[#DFFF00]" />
-            <span>9.8 HYPE SCORE</span>
-          </div>
           {activeMatch.status === 'IN_PLAY' && (
             <div className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-tech font-black uppercase tracking-wider bg-[#FF2E4D]/20 text-[#FF2E4D] border border-[#FF2E4D]/60 animate-pulse">
               <span className="w-2 h-2 rounded-full bg-[#FF2E4D]" />
