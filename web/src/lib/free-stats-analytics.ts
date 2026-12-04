@@ -83,21 +83,23 @@ export async function fetchHistoricalH2HFromDatabase(
   teamBName: string,
 ): Promise<MatchRecord[]> {
   try {
-    const cleanA = escapePostgrestFilter(teamAName.split(' ')[0].trim());
-    const cleanB = teamBName.split(' ')[0].trim().toLowerCase();
-    if (!cleanA) return [];
+    const tokensA = teamAName.trim().toLowerCase().split(/\s+/).filter((t) => t.length > 2 && t !== 'fc');
+    const tokensB = teamBName.trim().toLowerCase().split(/\s+/).filter((t) => t.length > 2 && t !== 'fc');
+    const anchorA = escapePostgrestFilter(tokensA[tokensA.length - 1] || teamAName.trim());
+    if (!anchorA || tokensB.length === 0) return [];
     const { data, error } = await database
       .from('matches')
       .select<Record<string, unknown>[]>('*')
-      .or(`home_team_name.ilike.%${cleanA}%,away_team_name.ilike.%${cleanA}%`)
+      .or(`home_team_name.ilike.%${anchorA}%,away_team_name.ilike.%${anchorA}%`)
       .order('utc_date', { ascending: false })
       .limit(80);
 
     if (error || !data) return [];
+    const matchesTeam = (raw: string, tokens: string[]) => tokens.every((t) => raw.toLowerCase().includes(t));
     return data.map(normalizeMatch).filter((m) => {
-      const h = (m.home_team_name || m.home_team || '').toLowerCase();
-      const a = (m.away_team_name || m.away_team || '').toLowerCase();
-      return h.includes(cleanB) || a.includes(cleanB);
+      const h = m.home_team_name || m.home_team || '';
+      const a = m.away_team_name || m.away_team || '';
+      return (matchesTeam(h, tokensA) && matchesTeam(a, tokensB)) || (matchesTeam(h, tokensB) && matchesTeam(a, tokensA));
     });
   } catch {
     return [];
