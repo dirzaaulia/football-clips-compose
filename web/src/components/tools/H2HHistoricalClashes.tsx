@@ -15,6 +15,31 @@ interface H2HHistoricalClashesProps {
   seriesSummary?: string;
 }
 
+function computeDbH2HRecord(dbClashes: MatchRecord[], teamAName: string) {
+  const keyA = teamAName.split(' ')[0].toLowerCase();
+  let winsA = 0;
+  let draws = 0;
+  let winsB = 0;
+  for (const m of dbClashes) {
+    if (m.home_score == null || m.away_score == null) continue;
+    const isHomeA = (m.home_team_name || m.home_team || '').toLowerCase().includes(keyA);
+    const diff = isHomeA ? m.home_score - m.away_score : m.away_score - m.home_score;
+    if (diff > 0) winsA += 1;
+    else if (diff < 0) winsB += 1;
+    else draws += 1;
+  }
+  const total = Math.max(1, winsA + draws + winsB);
+  return {
+    winsA,
+    draws,
+    winsB,
+    hasRecord: winsA + draws + winsB > 0,
+    pctA: Math.round((winsA / total) * 100),
+    pctD: Math.round((draws / total) * 100),
+    pctB: Math.max(0, 100 - Math.round((winsA / total) * 100) - Math.round((draws / total) * 100)),
+  };
+}
+
 export default function H2HHistoricalClashes({
   teamA,
   teamB,
@@ -22,12 +47,7 @@ export default function H2HHistoricalClashes({
   espnClashes,
   seriesSummary,
 }: H2HHistoricalClashesProps) {
-  const powerA = Math.max(0.5, teamA.goalsPerMatch * 1.1 + teamA.xGPerMatch + teamA.cleanSheetPct / 100);
-  const powerB = Math.max(0.5, teamB.goalsPerMatch * 1.1 + teamB.xGPerMatch + teamB.cleanSheetPct / 100);
-  const rawTotal = powerA + powerB + 1.2;
-  const winPctA = Math.round((powerA / rawTotal) * 100);
-  const winPctB = Math.round((powerB / rawTotal) * 100);
-  const drawPct = Math.max(10, 100 - winPctA - winPctB);
+  const record = computeDbH2HRecord(dbClashes, teamA.name);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -130,32 +150,28 @@ export default function H2HHistoricalClashes({
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <span className="font-tech text-xs font-bold uppercase tracking-widest text-[#DFFF00]">
-              Win Probability Estimate
+              Recorded H2H Split
             </span>
             <Zap className="w-4 h-4 text-[#DFFF00]" />
           </div>
-
-          <div className="flex items-center justify-between text-xs font-tech font-bold">
-            <span className="text-[#DFFF00]">
-              {teamA.shortName} {winPctA}%
-            </span>
-            <span className="text-white/60">Draw {drawPct}%</span>
-            <span className="text-sky-400">
-              {teamB.shortName} {winPctB}%
-            </span>
-          </div>
-
-          <div className="w-full h-3 rounded-full bg-[#0D0E11] overflow-hidden flex gap-0.5 p-0.5 border border-white/10">
-            <div
-              className="h-full bg-[#DFFF00] rounded-l-full"
-              style={{ width: `${winPctA}%` }}
-            />
-            <div className="h-full bg-zinc-500" style={{ width: `${drawPct}%` }} />
-            <div
-              className="h-full bg-sky-400 rounded-r-full"
-              style={{ width: `${winPctB}%` }}
-            />
-          </div>
+          {record.hasRecord ? (
+            <>
+              <div className="flex items-center justify-between text-xs font-tech font-bold">
+                <span className="text-[#DFFF00]">{teamA.shortName} {record.winsA}W</span>
+                <span className="text-white/60">{record.draws}D</span>
+                <span className="text-sky-400">{teamB.shortName} {record.winsB}W</span>
+              </div>
+              <div className="w-full h-3 rounded-full bg-[#0D0E11] overflow-hidden flex gap-0.5 p-0.5 border border-white/10">
+                <div className="h-full bg-[#DFFF00] rounded-l-full" style={{ width: `${record.pctA}%` }} />
+                <div className="h-full bg-zinc-500" style={{ width: `${record.pctD}%` }} />
+                <div className="h-full bg-sky-400 rounded-r-full" style={{ width: `${record.pctB}%` }} />
+              </div>
+            </>
+          ) : (
+            <div className="text-xs font-tech text-white/50">
+              No completed historical H2H scorelines recorded between these clubs in the database.
+            </div>
+          )}
         </div>
 
         <div className="p-4 rounded-xl bg-[#0D0E11] border border-white/5 space-y-2">

@@ -2,7 +2,12 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Swords, Activity, Sparkles } from 'lucide-react';
-import { fetchLeaguePlayerStats, LeaguePlayerLeader } from '@/lib/free-stats';
+import {
+  fetchAthleteSeasonStats,
+  fetchLeaguePlayerStats,
+  type AthleteSeasonStats,
+  type LeaguePlayerLeader,
+} from '@/lib/free-stats';
 import GlassLogoBadge from '@/components/common/GlassLogoBadge';
 import PlayerRadarSpiderChart from '@/components/tools/PlayerRadarSpiderChart';
 
@@ -39,6 +44,8 @@ export default function TacticalDuelsMomentum() {
   const [scorers, setScorers] = useState<LeaguePlayerLeader[]>([]);
   const [playerAId, setPlayerAId] = useState<string>('');
   const [playerBId, setPlayerBId] = useState<string>('');
+  const [statsA, setStatsA] = useState<AthleteSeasonStats | null>(null);
+  const [statsB, setStatsB] = useState<AthleteSeasonStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -64,6 +71,21 @@ export default function TacticalDuelsMomentum() {
 
   const playerA = useMemo(() => scorers.find((p) => p.playerId === playerAId) || scorers[0], [scorers, playerAId]);
   const playerB = useMemo(() => scorers.find((p) => p.playerId === playerBId) || scorers[1] || scorers[0], [scorers, playerBId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!playerA?.playerId || !playerB?.playerId) return;
+    Promise.all([
+      fetchAthleteSeasonStats(playerA.playerId, selectedLeague),
+      fetchAthleteSeasonStats(playerB.playerId, selectedLeague),
+    ]).then(([a, b]) => {
+      if (!cancelled) {
+        setStatsA(a);
+        setStatsB(b);
+      }
+    });
+    return () => { cancelled = true; };
+  }, [playerA?.playerId, playerB?.playerId, selectedLeague]);
 
   return (
     <div className="w-full space-y-6 select-none">
@@ -140,51 +162,67 @@ export default function TacticalDuelsMomentum() {
             <span>Calibrating player telemetry...</span>
           </div>
         ) : playerA && playerB ? (
-          <div className="p-5 rounded-xl bg-[#121316] border border-white/10 space-y-5 shadow-2xl">
-            <div className="grid grid-cols-2 gap-4 items-center font-tech">
-              <div className="flex items-center gap-3">
-                <GlassLogoBadge src={playerA.teamLogo} alt={playerA.teamName} size={40} />
-                <div className="min-w-0">
-                  <span className="text-base font-bold text-white block truncate">{playerA.name}</span>
-                  <span className="text-xs text-[#DFFF00] block truncate">#{playerA.rank} Top Scorer • {playerA.teamName}</span>
-                </div>
-              </div>
-              <div className="flex items-center justify-end gap-3 text-right">
-                <div className="min-w-0">
-                  <span className="text-base font-bold text-white block truncate">{playerB.name}</span>
-                  <span className="text-xs text-sky-400 block truncate">#{playerB.rank} Top Scorer • {playerB.teamName}</span>
-                </div>
-                <GlassLogoBadge src={playerB.teamLogo} alt={playerB.teamName} size={40} />
-              </div>
-            </div>
-
-            {/* Duel Metric Bars */}
-            <div className="space-y-3 pt-2 border-t border-white/5">
-              <DuelProgressBar valA={playerA.goals} valB={playerB.goals} label="League Goals" />
-              <DuelProgressBar valA={playerA.assists} valB={playerB.assists} label="Goal Assists" />
-              <DuelProgressBar valA={playerA.contributions} valB={playerB.contributions} label="Total G+A Contributions" />
-              <DuelProgressBar valA={playerA.appearances} valB={playerB.appearances} label="Appearances" />
-            </div>
-
-            {/* Opta / FBref 5-Axis Spider Radar */}
-            <PlayerRadarSpiderChart playerA={playerA} playerB={playerB} />
-
-            <div className="pt-3 border-t border-white/5 flex items-center justify-between text-xs font-tech text-white/50">
-              <span className="flex items-center gap-1 text-white/70">
-                <Sparkles className="w-3.5 h-3.5 text-[#DFFF00]" />
-                Direct Goal Contribution Rate / 90:
-              </span>
-              <span className="font-scoreboard text-base text-white">
-                <strong className="text-[#DFFF00]">{playerA.perMatch.toFixed(2)}</strong> vs{' '}
-                <strong className="text-sky-400">{playerB.perMatch.toFixed(2)}</strong>
-              </span>
-            </div>
-          </div>
+          <DuelShowcaseCard playerA={playerA} playerB={playerB} statsA={statsA} statsB={statsB} />
         ) : (
           <div className="py-12 text-center font-tech text-xs text-white/50">
             No player telemetry available for this competition.
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+function DuelShowcaseHeader({ playerA, playerB }: { playerA: LeaguePlayerLeader; playerB: LeaguePlayerLeader }) {
+  return (
+    <div className="grid grid-cols-2 gap-4 items-center font-tech">
+      <div className="flex items-center gap-3">
+        <GlassLogoBadge src={playerA.teamLogo} alt={playerA.teamName} size={40} />
+        <div className="min-w-0">
+          <span className="text-base font-bold text-white block truncate">{playerA.name}</span>
+          <span className="text-xs text-[#DFFF00] block truncate">#{playerA.rank} Top Scorer • {playerA.teamName}</span>
+        </div>
+      </div>
+      <div className="flex items-center justify-end gap-3 text-right">
+        <div className="min-w-0">
+          <span className="text-base font-bold text-white block truncate">{playerB.name}</span>
+          <span className="text-xs text-sky-400 block truncate">#{playerB.rank} Top Scorer • {playerB.teamName}</span>
+        </div>
+        <GlassLogoBadge src={playerB.teamLogo} alt={playerB.teamName} size={40} />
+      </div>
+    </div>
+  );
+}
+
+function DuelShowcaseCard({
+  playerA,
+  playerB,
+  statsA,
+  statsB,
+}: {
+  playerA: LeaguePlayerLeader;
+  playerB: LeaguePlayerLeader;
+  statsA: AthleteSeasonStats | null;
+  statsB: AthleteSeasonStats | null;
+}) {
+  return (
+    <div className="p-5 rounded-xl bg-[#121316] border border-white/10 space-y-5 shadow-2xl">
+      <DuelShowcaseHeader playerA={playerA} playerB={playerB} />
+      <div className="space-y-3 pt-2 border-t border-white/5">
+        <DuelProgressBar valA={statsA?.goals ?? playerA.goals} valB={statsB?.goals ?? playerB.goals} label="League Goals" />
+        <DuelProgressBar valA={statsA?.assists ?? playerA.assists} valB={statsB?.assists ?? playerB.assists} label="Goal Assists" />
+        <DuelProgressBar valA={statsA?.shots ?? 0} valB={statsB?.shots ?? 0} label="Total Shots" />
+        <DuelProgressBar valA={statsA?.shotsOnTarget ?? 0} valB={statsB?.shotsOnTarget ?? 0} label="Shots on Target" />
+        <DuelProgressBar valA={statsA?.shotAccuracyPct ?? 0} valB={statsB?.shotAccuracyPct ?? 0} label="Shot Accuracy %" />
+        <DuelProgressBar valA={statsA?.foulsDrawn ?? 0} valB={statsB?.foulsDrawn ?? 0} label="Fouls Drawn" />
+        <DuelProgressBar valA={statsA?.starts ?? playerA.appearances} valB={statsB?.starts ?? playerB.appearances} label="Starts / Appearances" />
+      </div>
+      <PlayerRadarSpiderChart playerA={playerA} playerB={playerB} />
+      <div className="pt-3 border-t border-white/5 flex items-center justify-between text-xs font-tech text-white/50">
+        <span className="flex items-center gap-1 text-white/70"><Sparkles className="w-3.5 h-3.5 text-[#DFFF00]" />Direct Goal Contribution Rate / 90:</span>
+        <span className="font-scoreboard text-base text-white">
+          <strong className="text-[#DFFF00]">{playerA.perMatch.toFixed(2)}</strong> vs <strong className="text-sky-400">{playerB.perMatch.toFixed(2)}</strong>
+        </span>
       </div>
     </div>
   );

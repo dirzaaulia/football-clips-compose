@@ -42,10 +42,10 @@ export default function ToolsTabsClient() {
   }, []);
 
   const tabs = [
-    { id: 'spatial' as ToolTab, label: 'Attacking Zones & Pitch Control', icon: Network },
-    { id: 'duels' as ToolTab, label: 'Player Duels & Momentum', icon: Activity },
-    { id: 'h2h' as ToolTab, label: 'H2H & Club Comparator', icon: Swords },
-    { id: 'form' as ToolTab, label: 'League Form Matrix', icon: Sparkles },
+    { id: 'spatial' as ToolTab, label: 'Attacking Zones', icon: Network },
+    { id: 'duels' as ToolTab, label: 'Player Duels', icon: Activity },
+    { id: 'h2h' as ToolTab, label: 'H2H Comparator', icon: Swords },
+    { id: 'form' as ToolTab, label: 'Form Matrix', icon: Sparkles },
     { id: 'broadcast' as ToolTab, label: 'Broadcast Directory', icon: Tv },
   ];
 

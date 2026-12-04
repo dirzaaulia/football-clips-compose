@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Compass, Crosshair } from 'lucide-react';
+import type { ClubSpatialAggregate } from '@/lib/tools-tactics-aggregator';
 
 export type CorridorType = 'zone14' | 'leftHalf' | 'rightHalf' | 'leftWing' | 'rightWing' | 'box';
 
@@ -10,127 +11,151 @@ export interface DynamicClubTactics {
   name: string;
   shortName: string;
   league: string;
-  zone14Infiltration: number;
-  passRetention: string;
-  leftFlankPct: number;
-  zone14Pct: number;
-  rightFlankPct: number;
-  xgCreated: string;
-  boxEntries: number;
+  played: number;
+  goalsForPerMatch: number;
+  goalsAgainstPerMatch: number;
+  ppg: number;
+  goalDiff: number;
 }
 
-export default function Zone14TacticalCanvas({
+function getCorridorStyle(activeCorridor: CorridorType): string {
+  switch (activeCorridor) {
+    case 'zone14':
+      return 'right-16 top-1/2 -translate-y-1/2 w-16 h-20 bg-[#DFFF00]/15 border-dashed border-[#DFFF00]/70';
+    case 'leftHalf':
+      return 'right-16 top-2 h-14 w-24 bg-sky-400/15 border-dashed border-sky-400/60';
+    case 'rightHalf':
+      return 'right-16 bottom-2 h-14 w-24 bg-emerald-500/15 border-dashed border-emerald-500/60';
+    case 'leftWing':
+      return 'right-4 top-1 h-10 w-36 bg-amber-500/15 border-amber-500/50';
+    case 'rightWing':
+      return 'right-4 bottom-1 h-10 w-36 bg-amber-500/15 border-amber-500/50';
+    default:
+      return 'right-2 top-1/2 -translate-y-1/2 w-20 h-28 bg-rose-500/15 border-rose-500/70';
+  }
+}
+
+function getCorridorLabel(activeCorridor: CorridorType): string {
+  switch (activeCorridor) {
+    case 'zone14':
+      return 'ZONE 14 CENTRAL';
+    case 'leftHalf':
+      return 'LEFT HALF-SPACE';
+    case 'rightHalf':
+      return 'RIGHT HALF-SPACE';
+    case 'leftWing':
+      return 'LEFT WING';
+    case 'rightWing':
+      return 'RIGHT WING';
+    default:
+      return 'PENALTY BOX';
+  }
+}
+
+function PitchHeaderStrip({
   currentClub,
-  activeCorridor,
+  spatial,
 }: {
   currentClub: DynamicClubTactics;
-  activeCorridor: CorridorType;
+  spatial: ClubSpatialAggregate | null;
 }) {
-  const dangerRating = activeCorridor === 'zone14'
-    ? '8.9 / 10 • Critical Corridor'
-    : activeCorridor === 'box'
-    ? '9.4 / 10 • Maximum Threat'
-    : activeCorridor.includes('Half')
-    ? '7.8 / 10 • Half-Space Overload'
-    : '6.9 / 10 • Flank Crossing Channel';
-
   return (
-    <div className="relative aspect-[16/9] w-full rounded-xl bg-[#0B0C10] border border-white/10 overflow-hidden flex flex-col justify-between p-4 shadow-2xl">
-      {/* Alternating Dark Turf Bands */}
-      <div className="absolute inset-0 opacity-20 pointer-events-none flex">
-        {[...Array(6)].map((_, i) => (
-          <div key={i} className={`flex-1 h-full ${i % 2 === 0 ? 'bg-white/5' : 'bg-transparent'}`} />
-        ))}
+    <div className="flex flex-wrap items-center justify-between gap-2 font-tech text-xs bg-[#121316] px-3 py-2 rounded-xl border border-white/10">
+      <div className="flex items-center gap-1.5 text-white/80">
+        <Compass className="w-3.5 h-3.5 text-[#DFFF00]" />
+        <span className="font-bold text-white">{currentClub.name}</span>
+        <span className="text-white/50">
+          {spatial?.hasSpatialData ? `(${spatial.matchesAnalyzed} recent matches)` : '(Standings Rate)'}
+        </span>
       </div>
-
-      {/* Pitch Lines & Goal Areas */}
-      <div className="absolute inset-3 border border-white/20 rounded-lg pointer-events-none">
-        <div className="absolute left-1/2 top-0 bottom-0 w-px bg-white/20" />
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full border border-white/20" />
-        <div className="absolute right-0 top-1/2 -translate-y-1/2 w-16 h-28 border-l border-t border-b border-white/20" />
-        <div className="absolute right-0 top-1/2 -translate-y-1/2 w-6 h-14 border-l border-t border-b border-white/20" />
-
-        {/* 5-Corridor Highlight Overlay */}
-        <CorridorHighlight activeCorridor={activeCorridor} />
-      </div>
-
-      {/* Top HUD Stats Overlay */}
-      <div className="relative z-10 flex items-center justify-between font-tech text-xs">
-        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#121316]/90 border border-white/10 text-white/70">
-          <Compass className="w-3.5 h-3.5 text-[#DFFF00]" />
-          <span>{currentClub.name} Spatial Attack Profile</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="px-2.5 py-1 rounded-lg bg-[#121316]/90 border border-white/10 text-white">
-            {currentClub.passRetention} Retention
+      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+        {spatial?.avgPossession != null && (
+          <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-white">
+            {spatial.avgPossession}% Avg Poss
           </span>
-          <span className="px-2.5 py-1 rounded-lg bg-[#121316]/90 border border-[#DFFF00]/40 text-[#DFFF00] font-bold">
-            {currentClub.xgCreated}
-          </span>
-        </div>
-      </div>
-
-      {/* Bottom HUD Metrics Overlay */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/5 font-tech text-xs">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-white/70">
-            <Crosshair className="w-3.5 h-3.5 text-[#DFFF00]" />
-            <span>Volume: <strong className="text-white">{currentClub.zone14Infiltration} entries</strong></span>
-          </div>
-          <span className="px-2 py-0.5 rounded bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30 font-bold text-[10px]">
-            {dangerRating}
-          </span>
-        </div>
-        <div className="flex items-center gap-3 text-[11px] text-white/50">
-          <span>Left Wing: <strong className="text-white">{currentClub.leftFlankPct}%</strong></span>
-          <span>Zone 14: <strong className="text-[#DFFF00]">{currentClub.zone14Pct}%</strong></span>
-          <span>Right Wing: <strong className="text-white">{currentClub.rightFlankPct}%</strong></span>
-        </div>
+        )}
+        <span className="px-2 py-0.5 rounded bg-[#DFFF00]/15 border border-[#DFFF00]/30 text-[#DFFF00] font-bold">
+          {spatial?.hasSpatialData ? `${spatial.totalXg.toFixed(2)} Real xG` : `${currentClub.goalsForPerMatch.toFixed(2)} GF/90`}
+        </span>
       </div>
     </div>
   );
 }
 
-function CorridorHighlight({ activeCorridor }: { activeCorridor: CorridorType }) {
-  const getStyle = () => {
-    switch (activeCorridor) {
-      case 'zone14':
-        return 'right-16 top-1/2 -translate-y-1/2 w-16 h-20 bg-[#DFFF00]/15 border-dashed border-[#DFFF00]/70';
-      case 'leftHalf':
-        return 'right-16 top-2 h-14 w-24 bg-sky-400/15 border-dashed border-sky-400/60';
-      case 'rightHalf':
-        return 'right-16 bottom-2 h-14 w-24 bg-emerald-500/15 border-dashed border-emerald-500/60';
-      case 'leftWing':
-        return 'right-4 top-1 h-10 w-36 bg-amber-500/15 border-amber-500/50';
-      case 'rightWing':
-        return 'right-4 bottom-1 h-10 w-36 bg-amber-500/15 border-amber-500/50';
-      default:
-        return 'right-2 top-1/2 -translate-y-1/2 w-20 h-28 bg-rose-500/15 border-rose-500/70';
-    }
-  };
-
-  const getLabel = () => {
-    switch (activeCorridor) {
-      case 'zone14':
-        return 'ZONE 14 CENTRAL DANGER';
-      case 'leftHalf':
-        return 'LEFT HALF-SPACE CHANNEL';
-      case 'rightHalf':
-        return 'RIGHT HALF-SPACE CHANNEL';
-      case 'leftWing':
-        return 'LEFT FLANK OVERLAP';
-      case 'rightWing':
-        return 'RIGHT FLANK OVERLAP';
-      default:
-        return 'PENALTY BOX PENETRATION';
-    }
-  };
-
+function PitchFooterStrip({
+  currentClub,
+  spatial,
+}: {
+  currentClub: DynamicClubTactics;
+  spatial: ClubSpatialAggregate | null;
+}) {
+  if (!spatial?.hasSpatialData) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-tech text-white/65 bg-[#121316] px-3 py-2 rounded-xl border border-white/10">
+        <span>Attack: <strong className="text-[#DFFF00]">{currentClub.goalsForPerMatch.toFixed(2)} GF/90</strong></span>
+        <span>Defense: <strong className="text-sky-400">{currentClub.goalsAgainstPerMatch.toFixed(2)} GA/90</strong></span>
+        <span>Pace: <strong className="text-white">{currentClub.ppg.toFixed(2)} PPG</strong></span>
+        <span>Goal Diff: <strong className="text-white">{currentClub.goalDiff >= 0 ? `+${currentClub.goalDiff}` : currentClub.goalDiff}</strong></span>
+      </div>
+    );
+  }
   return (
-    <div className={`absolute border rounded-lg transition-all duration-300 flex items-center justify-center ${getStyle()}`}>
-      <span className="text-[9px] font-tech font-extrabold uppercase text-[#DFFF00] tracking-wider px-2 py-0.5 rounded bg-black/75 shadow-lg">
-        {getLabel()}
-      </span>
+    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-tech text-white/65 bg-[#121316] px-3 py-2 rounded-xl border border-white/10">
+      <div className="flex items-center gap-1.5">
+        <Crosshair className="w-3.5 h-3.5 text-[#DFFF00]" />
+        <span><strong className="text-white">{spatial.totalShots}</strong> Shots (<strong className="text-[#DFFF00]">{spatial.totalGoals}</strong> Goals)</span>
+      </div>
+      <div className="flex items-center gap-3">
+        <span>Left: <strong className="text-white">{spatial.leftWingPct}%</strong></span>
+        <span>Zone 14: <strong className="text-[#DFFF00]">{spatial.zone14Pct}%</strong></span>
+        <span>Right: <strong className="text-white">{spatial.rightWingPct}%</strong></span>
+      </div>
+    </div>
+  );
+}
+
+export default function Zone14TacticalCanvas({
+  currentClub,
+  activeCorridor,
+  spatial,
+}: {
+  currentClub: DynamicClubTactics;
+  activeCorridor: CorridorType;
+  spatial: ClubSpatialAggregate | null;
+}) {
+  const shots = spatial?.shots || [];
+  return (
+    <div className="space-y-2.5">
+      <PitchHeaderStrip currentClub={currentClub} spatial={spatial} />
+      <div className="relative aspect-[16/9] w-full rounded-xl bg-[#0B0C10] border border-white/10 overflow-hidden shadow-2xl">
+        <div className="absolute inset-0 opacity-20 pointer-events-none flex">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className={`flex-1 h-full ${i % 2 === 0 ? 'bg-white/5' : 'bg-transparent'}`} />
+          ))}
+        </div>
+        <div className="absolute inset-3 border border-white/20 rounded-lg pointer-events-none">
+          <div className="absolute left-1/2 top-0 bottom-0 w-px bg-white/20" />
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full border border-white/20" />
+          <div className="absolute right-0 top-1/2 -translate-y-1/2 w-16 h-28 border-l border-t border-b border-white/20" />
+          <div className="absolute right-0 top-1/2 -translate-y-1/2 w-6 h-14 border-l border-t border-b border-white/20" />
+          <div className={`absolute border rounded-lg transition-all duration-300 flex items-center justify-center ${getCorridorStyle(activeCorridor)}`}>
+            <span className="text-[9px] font-tech font-extrabold uppercase text-[#DFFF00] tracking-wider px-2 py-0.5 rounded bg-black/80">
+              {getCorridorLabel(activeCorridor)}
+            </span>
+          </div>
+          {shots.map((s) => (
+            <span
+              key={s.id}
+              title={`${s.player} (${s.clock}) • ${s.outcome}`}
+              style={{ left: `${Math.min(98, Math.max(2, s.x))}%`, top: `${Math.min(95, Math.max(5, s.y))}%` }}
+              className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-auto ${
+                s.is_goal ? 'w-3 h-3 bg-[#DFFF00] ring-2 ring-white' : 'w-2 h-2 bg-sky-400/80 border border-white/60'
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+      <PitchFooterStrip currentClub={currentClub} spatial={spatial} />
     </div>
   );
 }

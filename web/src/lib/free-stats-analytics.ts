@@ -46,7 +46,7 @@ export function computeClubAnalyticsFromStandings(
       Math.min(played, Math.round(played * Math.exp(-concededPerMatch * 0.85))),
     );
 
-    const form = (s.form || 'WWDWL')
+    const form = (s.form || '')
       .replace(/[^WDL]/gi, '')
       .toUpperCase()
       .split('')
@@ -89,7 +89,7 @@ export async function fetchHistoricalH2HFromDatabase(
     const { data, error } = await database
       .from('matches')
       .select<Record<string, unknown>[]>('*')
-      .or(`home_team.ilike.%${cleanA}%,away_team.ilike.%${cleanA}%`)
+      .or(`home_team_name.ilike.%${cleanA}%,away_team_name.ilike.%${cleanA}%`)
       .order('utc_date', { ascending: false })
       .limit(80);
 

@@ -1,25 +1,15 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Tv, Globe, ExternalLink, Search, ShieldCheck, Video } from 'lucide-react';
+import { Tv } from 'lucide-react';
 import { detectUserCountryCode } from '@/lib/broadcast';
-
-interface BroadcasterRight {
-  competition_id: string;
-  country_code: string;
-  country_name: string;
-  broadcaster_name: string;
-  stream_url: string;
-  official_youtube_channel?: string | null;
-  tier?: string;
-}
+import BroadcastCard, { resolveTierKind, type BroadcasterRight } from './BroadcastCard';
+import BroadcastDirectoryControls, { type CountryOption, type TierCounts } from './BroadcastDirectoryControls';
 
 interface CountryDirectory {
   name: string;
   rights: Record<string, BroadcasterRight>;
 }
-
-const POPULAR_COUNTRIES = ['ID', 'US', 'GB', 'ES', 'DE', 'FR', 'IT', 'BR', 'JP', 'AU', 'SA', 'CA'];
 
 const COMP_NAMES: Record<string, string> = {
   PL: 'Premier League',
@@ -41,190 +31,130 @@ const COMP_NAMES: Record<string, string> = {
   PPL: 'Liga Portugal',
 };
 
-function getCountryCodeBadge(code: string): string {
-  const clean = (code || '').trim().toUpperCase();
-  return clean.length === 2 ? clean : 'GLB';
+function summarizeCountryTier(rights: Record<string, BroadcasterRight>) {
+  const kinds = Object.values(rights || {}).map((r) => resolveTierKind(r.tier));
+  if (kinds.includes('local')) return 'local' as const;
+  if (kinds.includes('regional')) return 'regional' as const;
+  return 'global' as const;
+}
+
+function summarizeDirectory(directory: Record<string, CountryDirectory>) {
+  const countries: CountryOption[] = [];
+  const counts: TierCounts = { local: 0, regional: 0, global: 0, total: 0 };
+  for (const [code, data] of Object.entries(directory)) {
+    const tierKind = summarizeCountryTier(data.rights || {});
+    countries.push({ code, name: data.name || code, tierKind });
+    counts.total += 1;
+    counts[tierKind] += 1;
+  }
+  countries.sort((a, b) => a.name.localeCompare(b.name));
+  return { countries, counts };
+}
+
+function BroadcastDirectoryGrid({
+  isLoading,
+  activeName,
+  items,
+}: {
+  isLoading: boolean;
+  activeName: string;
+  items: Array<{ compId: string; compName: string; right: BroadcasterRight }>;
+}) {
+  if (isLoading) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="h-28 rounded-xl bg-white/5 animate-pulse" />
+        ))}
+      </div>
+    );
+  }
+  if (items.length === 0) {
+    return (
+      <div className="py-10 text-center rounded-xl bg-[#18191E] border border-white/5 font-tech text-xs text-white/60">
+        No broadcasters match the active filters in {activeName}.
+      </div>
+    );
+  }
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+      {items.map(({ compId, compName, right }) => (
+        <BroadcastCard key={compId} compId={compId} compName={compName} right={right} />
+      ))}
+    </div>
+  );
 }
 
 export default function BroadcastDirectory() {
   const [directory, setDirectory] = useState<Record<string, CountryDirectory>>({});
   const [selectedCode, setSelectedCode] = useState('ID');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [compFilter, setCompFilter] = useState('ALL');
+  const [tierFilter, setTierFilter] = useState<'all' | 'local' | 'regional' | 'global'>('all');
+  const [carrierQuery, setCarrierQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    async function loadDirectory() {
-      try {
-        const detected = detectUserCountryCode();
-        setSelectedCode(detected);
-        const res = await fetch('/broadcast_directory.json');
-        if (res.ok) {
-          const json = await res.json();
-          setDirectory(json.countries || json || {});
-        }
-      } catch (err) {
-        console.warn('Failed to load global broadcast directory:', err);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    loadDirectory();
+    fetch('/broadcast_directory.json')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        setSelectedCode(detectUserCountryCode());
+        if (json) setDirectory(json.countries || json);
+      })
+      .catch((err) => console.warn('Failed to load broadcast directory:', err))
+      .finally(() => setIsLoading(false));
   }, []);
 
-  const countryList = useMemo(() => {
-    return Object.entries(directory).map(([code, data]) => ({
-      code,
-      name: data.name || code,
-      flag: getCountryCodeBadge(code),
-      rightsCount: Object.keys(data.rights || {}).length,
-    })).sort((a, b) => a.name.localeCompare(b.name));
-  }, [directory]);
-
-  const filteredCountries = useMemo(() => {
-    if (!searchQuery.trim()) return countryList;
-    const q = searchQuery.toLowerCase().trim();
-    return countryList.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q)
-    );
-  }, [countryList, searchQuery]);
-
+  const { countries, counts } = useMemo(() => summarizeDirectory(directory), [directory]);
   const activeCountry = useMemo(
-    () => directory[selectedCode] || directory['US'] || { name: 'Global', rights: {} },
+    () => directory[selectedCode] || directory.US || { name: 'Global', rights: {} },
     [directory, selectedCode],
   );
-  const rightsList = useMemo(() => {
-    return Object.entries(activeCountry.rights || {}).map(([compId, r]) => ({
-      compId,
-      compName: COMP_NAMES[compId] || compId,
-      ...r,
-    }));
-  }, [activeCountry]);
+  const visibleRights = useMemo(() => {
+    const q = carrierQuery.trim().toLowerCase();
+    return Object.entries(activeCountry.rights || {})
+      .map(([compId, right]) => ({ compId, compName: COMP_NAMES[compId] || compId, right }))
+      .filter(({ compId, compName, right }) => {
+        if (compFilter !== 'ALL' && compId !== compFilter) return false;
+        const kind = resolveTierKind(right.tier);
+        if (tierFilter === 'local' && kind !== 'local') return false;
+        if (tierFilter === 'regional' && kind !== 'regional') return false;
+        if (tierFilter === 'global' && kind !== 'global' && kind !== 'official_d2c') return false;
+        return !q || right.broadcaster_name.toLowerCase().includes(q) || compName.toLowerCase().includes(q);
+      });
+  }, [activeCountry, compFilter, tierFilter, carrierQuery]);
+
+  const compOptions = useMemo(() => Object.entries(COMP_NAMES).map(([id, name]) => ({ id, name })), []);
 
   return (
-    <div className="space-y-6">
-      {/* Search & Selector Bar */}
-      <div className="p-4 rounded-3xl bg-[#0F141C] border border-white/10 space-y-3.5 shadow-lg">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Tv className="w-5 h-5 text-cyan-400" />
-            <h3 className="text-sm font-black text-white tracking-tight">
-              Global Verified Broadcasters ({countryList.length} Countries)
-            </h3>
-          </div>
-
-          {/* Quick Search Input */}
-          <div className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search country or code (e.g. Japan, ID, UK)..."
-              className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-[#161D26] border border-white/10 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-500/50 transition-colors"
-            />
-          </div>
+    <div className="rounded-2xl bg-[#121316] border border-white/10 p-4 sm:p-5 space-y-4 shadow-xl">
+      <div className="flex items-center gap-2.5">
+        <div className="p-2 rounded-xl bg-[#DFFF00]/10 border border-[#DFFF00]/30 text-[#DFFF00]">
+          <Tv className="w-4 h-4" />
         </div>
-
-        {/* Popular Country Chips or Filtered Matches */}
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-          {searchQuery ? (
-            filteredCountries.slice(0, 15).map((c) => (
-              <button
-                key={c.code}
-                onClick={() => { setSelectedCode(c.code); setSearchQuery(''); }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                  selectedCode === c.code
-                    ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20'
-                    : 'bg-[#161D26] text-slate-300 border border-white/5 hover:text-white'
-                }`}
-              >
-                <span>{c.flag}</span>
-                <span>{c.name}</span>
-              </button>
-            ))
-          ) : (
-            POPULAR_COUNTRIES.map((code) => {
-              const item = countryList.find((c) => c.code === code);
-              if (!item) return null;
-              return (
-                <button
-                  key={code}
-                  onClick={() => setSelectedCode(code)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                    selectedCode === code
-                      ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20'
-                      : 'bg-[#161D26] text-slate-300 border border-white/5 hover:text-white'
-                  }`}
-                >
-                  <span>{item.flag}</span>
-                  <span>{item.name}</span>
-                </button>
-              );
-            })
-          )}
+        <div>
+          <h2 className="font-scoreboard text-lg sm:text-xl text-white tracking-wide uppercase">
+            Global Broadcast Directory
+          </h2>
+          <p className="font-tech text-[11px] text-white/55">
+            Honest 3-tier rights classification for {activeCountry.name} ({selectedCode}) across 17 competitions
+          </p>
         </div>
       </div>
-
-      {/* Broadcaster Directory Cards */}
-      {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-40 rounded-2xl bg-[#161D26] animate-pulse border border-white/5" />
-          ))}
-        </div>
-      ) : rightsList.length === 0 ? (
-        <div className="p-8 rounded-2xl bg-[#0F141C] border border-white/10 text-center text-slate-400">
-          No official broadcast data listed for {activeCountry.name}. Check back soon.
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {rightsList.map((comp) => (
-            <div
-              key={comp.compId}
-              className="p-5 rounded-2xl bg-[#0F141C] border border-white/10 hover:border-cyan-500/40 transition-all flex flex-col justify-between space-y-4 shadow-sm"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-xs font-black text-cyan-400 uppercase tracking-wider">
-                    {comp.compName}
-                  </span>
-                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-                    <ShieldCheck className="w-2.5 h-2.5" />
-                    Verified
-                  </span>
-                </div>
-                <h4 className="text-base font-extrabold text-white">{comp.broadcaster_name}</h4>
-                <p className="text-xs text-slate-400 mt-1">
-                  Official carrier for <strong className="text-white">{activeCountry.name}</strong>.
-                </p>
-              </div>
-
-              <div className="pt-3 border-t border-white/5 flex items-center justify-between">
-                {comp.official_youtube_channel ? (
-                  <span className="flex items-center gap-1 text-[11px] text-rose-400">
-                    <Video className="w-3.5 h-3.5" />
-                    <span>{comp.official_youtube_channel}</span>
-                  </span>
-                ) : (
-                  <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                    <Globe className="w-3.5 h-3.5" />
-                    <span>Territorial Rights</span>
-                  </span>
-                )}
-                <a
-                  href={comp.stream_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-xs font-bold text-cyan-400 transition-all"
-                >
-                  <span>Stream</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      <BroadcastDirectoryControls
+        countries={countries}
+        selectedCode={selectedCode}
+        activeName={activeCountry.name}
+        onSelectCountry={setSelectedCode}
+        compFilter={compFilter}
+        onCompFilterChange={setCompFilter}
+        tierFilter={tierFilter}
+        onTierFilterChange={setTierFilter}
+        carrierQuery={carrierQuery}
+        onCarrierQueryChange={setCarrierQuery}
+        competitions={compOptions}
+        counts={counts}
+      />
+      <BroadcastDirectoryGrid isLoading={isLoading} activeName={activeCountry.name} items={visibleRights} />
     </div>
   );
 }

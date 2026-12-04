@@ -32,6 +32,21 @@ export interface LeagueStatsPayload {
   contributions: LeaguePlayerLeader[];
 }
 
+export interface AthleteSeasonStats {
+  playerId: string;
+  starts: number;
+  goals: number;
+  assists: number;
+  shots: number;
+  shotsOnTarget: number;
+  shotAccuracyPct: number;
+  foulsCommitted: number;
+  foulsDrawn: number;
+  yellowCards: number;
+  redCards: number;
+  offsides: number;
+}
+
 interface RawStatEntry {
   name?: string;
   value?: number;
@@ -39,6 +54,7 @@ interface RawStatEntry {
 
 interface RawLeaderItem {
   value?: number;
+  displayValue?: string;
   team?: RawTeamRef;
   athlete?: {
     id?: string | number;
@@ -75,8 +91,8 @@ function parseLeaderRow(item: RawLeaderItem, idx: number, mode: 'goals' | 'assis
   const team = ath.team || item.team || {};
   const statsArr = ath.statistics || [];
   const getStat = (key: string) => Number(statsArr.find((s) => s.name === key)?.value ?? 0);
-
-  const appearances = Math.max(1, getStat('appearances') || 1);
+  const dispMatches = item.displayValue?.match(/Matches:\s*(\d+)/i)?.[1];
+  const appearances = Math.max(1, getStat('appearances') || (dispMatches ? Number(dispMatches) : 1));
   const goals = mode === 'goals' ? Number(item.value ?? getStat('totalGoals')) : getStat('totalGoals');
   const assists = mode === 'assists' ? Number(item.value ?? getStat('goalAssists')) : getStat('goalAssists');
   const contributions = goals + assists;
@@ -117,8 +133,8 @@ export async function fetchLeaguePlayerStats(competitionCode: string): Promise<L
     const goalsCat = (data.stats || []).find((s) => s.name === 'goalsLeaders');
     const assistsCat = (data.stats || []).find((s) => s.name === 'assistsLeaders');
 
-    const scorers = (goalsCat?.leaders || []).slice(0, 30).map((row, i) => parseLeaderRow(row, i, 'goals'));
-    const assists = (assistsCat?.leaders || []).slice(0, 30).map((row, i) => parseLeaderRow(row, i, 'assists'));
+    const scorers = (goalsCat?.leaders || []).slice(0, 50).map((row, i) => parseLeaderRow(row, i, 'goals'));
+    const assists = (assistsCat?.leaders || []).slice(0, 50).map((row, i) => parseLeaderRow(row, i, 'assists'));
 
     const combinedMap = new Map<string, LeaguePlayerLeader>();
     for (const s of scorers) combinedMap.set(s.playerId, { ...s });
@@ -177,6 +193,49 @@ export async function fetchPlayerCutoutPhoto(playerName: string): Promise<string
     return photo;
   } catch {
     boundedSet(PHOTO_CACHE, key, null);
+    return null;
+  }
+}
+
+const ATHLETE_STATS_CACHE = new Map<string, AthleteSeasonStats | null>();
+
+export async function fetchAthleteSeasonStats(
+  playerId: string,
+  competitionCode?: string,
+): Promise<AthleteSeasonStats | null> {
+  const key = `${playerId}_${competitionCode || ''}`;
+  if (ATHLETE_STATS_CACHE.has(key)) return ATHLETE_STATS_CACHE.get(key) ?? null;
+  try {
+    const res = await fetch(`https://site.web.api.espn.com/apis/common/v3/sports/soccer/athletes/${playerId}/stats`);
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      categories?: Array<{ names?: string[]; statistics?: Array<{ leagueSlug?: string; stats?: string[] }> }>;
+    };
+    const cat = json.categories?.[0];
+    const names = cat?.names || [];
+    const slug = competitionCode ? ESPN_COMPETITION_SLUGS[competitionCode] : undefined;
+    const row = (slug ? cat?.statistics?.find((s) => s.leagueSlug === slug) : null) || cat?.statistics?.[0];
+    if (!row?.stats) return null;
+    const val = (code: string) => Number(row.stats?.[names.indexOf(code)] ?? 0) || 0;
+    const shots = val('SHOT');
+    const sog = val('SOG');
+    const parsed: AthleteSeasonStats = {
+      playerId,
+      starts: val('STRT'),
+      goals: val('G'),
+      assists: val('A'),
+      shots,
+      shotsOnTarget: sog,
+      shotAccuracyPct: shots > 0 ? Math.round((sog / shots) * 100) : 0,
+      foulsCommitted: val('FC'),
+      foulsDrawn: val('FA'),
+      yellowCards: val('YC'),
+      redCards: val('RC'),
+      offsides: val('OFF'),
+    };
+    boundedSet(ATHLETE_STATS_CACHE, key, parsed);
+    return parsed;
+  } catch {
     return null;
   }
 }

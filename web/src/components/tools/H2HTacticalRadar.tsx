@@ -110,28 +110,6 @@ export default function H2HTacticalRadar({ teamA, teamB }: H2HTacticalRadarProps
             <polygon points={polyB} fill="#38BDF8" fillOpacity="0.25" stroke="#38BDF8" strokeWidth="1.2" />
           </svg>
         </div>
-
-        {/* 15-Minute Goal Distribution Phases */}
-        <div className="space-y-2">
-          <span className="text-[10px] uppercase font-bold text-white/50 tracking-wider block">
-            15-Minute Attack Intensity Profile
-          </span>
-          <div className="grid grid-cols-6 gap-1 text-center text-[10px]">
-            {['0-15', '16-30', '31-45', '46-60', '61-75', '76-90+'].map((phase, idx) => {
-              const heightA = 20 + ((idx * 13) % 45);
-              const heightB = 15 + ((idx * 17) % 40);
-              return (
-                <div key={phase} className="space-y-1">
-                  <div className="h-16 bg-[#0D0E11] rounded-md p-1 flex items-end justify-center gap-0.5 border border-white/5">
-                    <div className="w-2 bg-[#DFFF00] rounded-t-sm transition-all" style={{ height: `${heightA}%` }} />
-                    <div className="w-2 bg-sky-400 rounded-t-sm transition-all" style={{ height: `${heightB}%` }} />
-                  </div>
-                  <span className="text-[9px] text-white/40 block">{phase}&apos;</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
       </div>
     </div>
   );
