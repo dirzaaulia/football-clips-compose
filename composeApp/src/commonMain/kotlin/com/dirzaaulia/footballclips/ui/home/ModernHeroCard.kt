@@ -149,19 +149,6 @@ private fun HeroTopTags(
             }
         }
 
-        Surface(
-            color = Color.Black.copy(alpha = 0.75f),
-            shape = RoundedCornerShape(6.dp),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
-        ) {
-            Text(
-                text = "1080p60",
-                color = Color.White.copy(alpha = 0.9f),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-            )
-        }
     }
 }
 

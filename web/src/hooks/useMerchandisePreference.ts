@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { useProStatus } from './useProStatus';
 
 const STORAGE_KEY = 'fc-merchandise-enabled';
 const EVENT_NAME = 'fc-merchandise-toggle';
@@ -37,10 +38,11 @@ export function useMerchandisePreference(): {
   rawPreference: boolean;
   setMerchandiseEnabled: (enabled: boolean) => void;
 } {
+  const isPro = useProStatus();
   const rawPreference = useSyncExternalStore(subscribe, getStoredPreference, getServerSnapshot);
 
   return {
-    isMerchandiseEnabled: rawPreference,
+    isMerchandiseEnabled: isPro ? rawPreference : true,
     rawPreference,
     setMerchandiseEnabled: setMerchandisePreference,
   };

@@ -12,9 +12,9 @@ import {
 } from 'lucide-react';
 import { useMyClubs } from '@/hooks/useMyClubs';
 import { useSpoilerFree } from '@/hooks/useSpoilerFree';
-import { useMerchandisePreference } from '@/hooks/useMerchandisePreference';
 import SettingsAccountCard from './SettingsAccountCard';
 import SettingsNotificationCard from './SettingsNotificationCard';
+import MerchandisePreferenceCard from './MerchandisePreferenceCard';
 import { trackCheckUpdates } from '@/lib/analytics';
 import { openCookieSettings } from '@/lib/consent';
 
@@ -63,47 +63,29 @@ function SpoilerFreePreferenceCard() {
   );
 }
 
-function MerchandisePreferenceCard() {
-  const { rawPreference: merchandiseEnabled, setMerchandiseEnabled } =
-    useMerchandisePreference();
-
-  const handleToggle = () => {
-    setMerchandiseEnabled(!merchandiseEnabled);
-  };
-
+function SpoilerFreePreferenceCard() {
+  const { isSpoilerFree, toggleSpoilerFree } = useSpoilerFree();
   return (
     <button
       type="button"
       role="switch"
-      aria-checked={merchandiseEnabled}
-      onClick={handleToggle}
-      className="w-full text-left p-4 sm:p-5 rounded-2xl bg-[#1A1C22] border border-white/10 hover:border-[#DFFF00]/40 shadow-md flex items-center justify-between gap-4 transition-all cursor-pointer"
+      aria-checked={isSpoilerFree}
+      onClick={toggleSpoilerFree}
+      className="w-full text-left p-4 rounded-2xl bg-[#1A1C22] border border-white/10 hover:border-[#DFFF00]/40 shadow-md flex items-center justify-between gap-3 cursor-pointer group transition-all"
     >
-      <div className="flex items-center gap-3.5 min-w-0">
+      <div className="flex items-center gap-3 min-w-0">
         <div className="w-10 h-10 rounded-xl bg-[#DFFF00]/10 border border-[#DFFF00]/30 flex items-center justify-center shrink-0">
-          <ShoppingBag className="w-5 h-5 text-[#DFFF00]" />
+          {isSpoilerFree ? <EyeOff className="w-5 h-5 text-[#DFFF00]" /> : <Eye className="w-5 h-5 text-white/60" />}
         </div>
         <div className="min-w-0">
-          <div className="text-sm font-bold text-white font-tech">
-            Partner Links &amp; Fan Gear
+          <div className="text-sm font-bold text-white font-tech">Spoiler-Free Mode</div>
+          <div className="text-xs text-white/50 truncate font-tech">
+            {isSpoilerFree ? 'Match scores blurred until tapped' : 'Live & final scores visible'}
           </div>
-          <p className="text-xs text-white/50 truncate font-tech">
-            {merchandiseEnabled ? 'Showing optional broadcaster & jersey links' : 'Partner links hidden'}
-          </p>
         </div>
       </div>
-      <div className="shrink-0">
-        <span
-          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-            merchandiseEnabled ? 'bg-[#DFFF00]' : 'bg-white/10'
-          }`}
-        >
-          <span
-            className={`inline-block h-4 w-4 transform rounded-full bg-[#0A0A0C] transition-transform ${
-              merchandiseEnabled ? 'translate-x-6' : 'translate-x-1'
-            }`}
-          />
-        </span>
+      <div className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${isSpoilerFree ? 'bg-[#DFFF00]' : 'bg-white/10'}`}>
+        <span className={`inline-block h-4 w-4 transform rounded-full bg-[#0A0A0C] transition-transform ${isSpoilerFree ? 'translate-x-6' : 'translate-x-1'}`} />
       </div>
     </button>
   );
@@ -215,7 +197,7 @@ export default function SettingsHubCards({
         </div>
       </div>
 
-      <MerchandisePreferenceCard />
+      <MerchandisePreferenceCard onOpenPaywall={onOpenPaywall} />
       <div className="p-4 rounded-2xl bg-[#1A1C22] border border-white/10 shadow-md flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="text-sm font-bold text-white font-tech">Privacy &amp; Cookie Settings</div>
@@ -229,7 +211,7 @@ export default function SettingsHubCards({
           Cookie Settings
         </button>
       </div>
-      <SettingsNotificationCard />
+      {favoriteCount > 0 && <SettingsNotificationCard />}
     </div>
   );
 }

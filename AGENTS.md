@@ -253,6 +253,7 @@ Applies strictly to `core-go/` and cross-platform verification:
 Applies strictly to both Web (Next.js OTT) and Android Native (CMP):
 
 ### Strict Zero-Emoji Invariant
+- **Zero Unnecessary AI Jargon / Unverified Claims**: Never invent or render inflated buzzword badges/labels (e.g., `HD`, `1080p60`, `60FPS HD`, `Verified Broadcast`, `Official Verified Highlights`, `Verified Sports Intelligence`, `Algorithmic`, `9.8 HYPE SCORE`, `99.8% Confidence`, `Opta`) or claim `European`-only scope when covering global competitions. Use plain, factual product copy.
 - **Zero Raw Emojis**: Never render raw Unicode emojis (such as ⚽, 🟥, 🟨, 🔄) in production user interfaces, scoreboard feeds, match events, timeline scrubbers, or editorial stories.
 - **Vector Icons Only**: All match events and statuses must be rendered using dedicated, sharp vector SVG / Compose vector icons with explicit design token colors:
   - Goals: Vector soccer ball icon with Volt Lime (`#DFFF00`) tint and subtle glow.
