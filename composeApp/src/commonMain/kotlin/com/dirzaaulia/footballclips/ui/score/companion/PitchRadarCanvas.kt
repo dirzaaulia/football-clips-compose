@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,6 +69,7 @@ internal fun PitchCanvas(
         tactics?.passNetwork?.home ?: PassNetworkSideDto()
     }
     val tapRadiusPx = with(LocalDensity.current) { 48.dp.toPx() }
+    val textMeasurer = rememberTextMeasurer()
 
     Box(modifier = modifier) {
         Canvas(
@@ -93,8 +95,8 @@ internal fun PitchCanvas(
             when (viewMode) {
                 PitchViewMode.SHOTS -> drawShotMap(plays, selectedPlay, hColor, aColor, tacticsShots, selectedShot?.id)
                 PitchViewMode.HEATMAP -> if (isProLabUnlocked) drawHeatmap(plays, hColor, aColor, heatmapPoints)
-                PitchViewMode.PASSES -> if (isProLabUnlocked) drawPassNetwork(network, if (passNetworkSide == "away") aColor else hColor, selectedPassNode?.name)
-                PitchViewMode.CONTROL -> if (isProLabUnlocked) tactics?.zoneControl?.let { drawZoneControlGrid(it, hColor, aColor) }
+                PitchViewMode.PASSES -> if (isProLabUnlocked) drawPassNetwork(network, if (passNetworkSide == "away") aColor else hColor, selectedPassNode?.name, textMeasurer)
+                PitchViewMode.CONTROL -> if (isProLabUnlocked) tactics?.zoneControl?.let { drawZoneControlGrid(it, hColor, aColor, textMeasurer) }
                 PitchViewMode.REPLAY -> {
                     drawPlayNodes(plays, selectedPlay, hColor, aColor, homeTeamName, awayTeamName)
                     drawSelectedFmPlay(selectedPlay, replayAnim.first, replayAnim.second, replayAnim.third, hColor, aColor, homeTeamName, awayTeamName)
@@ -147,7 +149,7 @@ private fun PitchEmptyStateOverlay(
         viewMode == PitchViewMode.PASSES && (!network.available || network.nodes.isEmpty()) ->
             "Pass network unavailable: upstream feed omits sufficient passing coordinates."
         viewMode == PitchViewMode.CONTROL && !zoneControlAvailable ->
-            "18-zone pitch control activates automatically for Tier-1 spatial fixtures."
+            "Zone control requires at least 10 match events with pitch coordinates."
         else -> null
     } ?: return
     Surface(

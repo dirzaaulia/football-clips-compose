@@ -203,9 +203,9 @@ internal fun formatOneDecimal(value: Double): String {
 @Composable
 internal fun PitchDeckHeader(dataTier: String?) {
     val tierLabel = when (dataTier) {
-        "TIER_1_SPATIAL" -> "Spatial Tier 1"
-        "TIER_2_BOXSCORE" -> "Boxscore Tier 2"
-        else -> "Basic Tier 3"
+        "TIER_1_SPATIAL" -> "Live Pitch Map"
+        "TIER_2_BOXSCORE" -> "Match Stats"
+        else -> "Match Summary"
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(text = "TACTICAL MATCH CENTRE", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.5.sp)

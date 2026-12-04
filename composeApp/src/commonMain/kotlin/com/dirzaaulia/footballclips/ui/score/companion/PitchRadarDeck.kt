@@ -45,6 +45,7 @@ fun PitchRadarDeck(
     }
     val activeMode = selectedMode.takeIf { it in availableModes } ?: availableModes.firstOrNull() ?: PitchViewMode.REPLAY
     var passSide by rememberSaveable(tactics?.matchId) { mutableStateOf("home") }
+    var heatmapSide by rememberSaveable(tactics?.matchId) { mutableStateOf("ALL") }
     var currentMinute by rememberSaveable(tactics?.matchId) { mutableStateOf(selectedMinuteOverride ?: 0) }
     LaunchedEffect(selectedMinuteOverride) {
         selectedMinuteOverride?.let { currentMinute = it.coerceIn(0, 120) }
@@ -67,6 +68,11 @@ fun PitchRadarDeck(
     }
     val filteredShots = remember(tactics?.shotMap, currentMinute, shotFilter) {
         filterShotsByOutcome(tactics?.shotMap.orEmpty(), currentMinute, shotFilter)
+    }
+    val filteredHeatmap = remember(tactics?.heatmapPoints, currentMinute, heatmapSide) {
+        tactics?.heatmapPoints.orEmpty().filter { pt ->
+            pt.minute <= currentMinute && (heatmapSide == "ALL" || pt.side.equals(heatmapSide, ignoreCase = true))
+        }
     }
     var selectedPlay by remember(filteredPlays) { mutableStateOf(filteredPlays.lastOrNull()) }
     var selectedShot by remember(filteredShots) { mutableStateOf(filteredShots.lastOrNull()) }
@@ -106,7 +112,7 @@ fun PitchRadarDeck(
                 activeMode = activeMode,
                 tactics = tactics,
                 filteredShots = filteredShots,
-                currentMinute = currentMinute,
+                heatmapPoints = filteredHeatmap,
                 passSide = passSide,
                 selectedShot = selectedShot,
                 onSelectShot = { selectedShot = it },
@@ -116,12 +122,26 @@ fun PitchRadarDeck(
                 awayTeam = awayTeam,
                 isProLabUnlocked = isProLabUnlocked,
             )
+            PitchModeLegendSection(
+                activeMode = activeMode,
+                shots = filteredShots,
+                selectedShot = selectedShot,
+                onSelectShot = { selectedShot = it },
+                heatmapSide = heatmapSide,
+                onSelectHeatmapSide = { heatmapSide = it },
+                heatmapPoints = filteredHeatmap,
+                zoneControl = tactics?.zoneControl,
+                homeTeam = homeTeam,
+                awayTeam = awayTeam,
+                homeColor = hColor,
+                awayColor = aColor,
+            )
         }
         PitchTimeScrubber(
             currentMinute = currentMinute,
             isPlaying = isPlaying,
             onTogglePlay = { isPlaying = !isPlaying },
-            onReset = { isPlaying = false; currentMinute = 120; onMinuteChange?.invoke(120) },
+            onReset = { isPlaying = false; currentMinute = 0; onMinuteChange?.invoke(0) },
             onMinuteChange = { isPlaying = false; currentMinute = it; onMinuteChange?.invoke(it) },
         )
         PitchFooterSection(
@@ -144,11 +164,18 @@ private fun resolveAvailablePitchModes(
 ): List<PitchViewMode> {
     val modes = mutableListOf<PitchViewMode>()
     if (tactics?.shotMap?.isNotEmpty() == true) modes.add(PitchViewMode.SHOTS)
-    if (tactics?.heatmapPoints?.isNotEmpty() == true) modes.add(PitchViewMode.HEATMAP)
-    if (tactics?.passNetwork?.home?.available == true || tactics?.passNetwork?.away?.available == true) {
+    if ((tactics?.heatmapPoints?.size ?: 0) >= 10) modes.add(PitchViewMode.HEATMAP)
+    val homePassesOk = tactics?.passNetwork?.home?.let {
+        it.available && it.totalPassesAnalyzed >= 5 && it.nodes.size >= 3 && it.links.isNotEmpty()
+    } == true
+    val awayPassesOk = tactics?.passNetwork?.away?.let {
+        it.available && it.totalPassesAnalyzed >= 5 && it.nodes.size >= 3 && it.links.isNotEmpty()
+    } == true
+    if (homePassesOk || awayPassesOk) {
         modes.add(PitchViewMode.PASSES)
     }
-    if (tactics?.zoneControl?.available == true && tactics.zoneControl.cells.isNotEmpty()) {
+    val totalZoneEvents = tactics?.zoneControl?.cells?.sumOf { it.eventsCount } ?: 0
+    if (tactics?.zoneControl?.available == true && totalZoneEvents >= 10) {
         modes.add(PitchViewMode.CONTROL)
     }
     if (plays.any { (it.xPercent ?: 0f) > 1f && (it.yPercent ?: 0f) > 1f }) {
@@ -167,7 +194,7 @@ private fun PitchRadarDeckCanvasBlock(
     activeMode: PitchViewMode,
     tactics: MatchTacticsDto?,
     filteredShots: List<com.dirzaaulia.footballclips.data.model.remote.ShotEventDto>,
-    currentMinute: Int,
+    heatmapPoints: List<com.dirzaaulia.footballclips.data.model.remote.HeatmapPointDto>,
     passSide: String,
     selectedShot: com.dirzaaulia.footballclips.data.model.remote.ShotEventDto?,
     onSelectShot: (com.dirzaaulia.footballclips.data.model.remote.ShotEventDto) -> Unit,
@@ -186,7 +213,7 @@ private fun PitchRadarDeckCanvasBlock(
         viewMode = activeMode,
         tactics = tactics,
         tacticsShots = filteredShots,
-        heatmapPoints = tactics?.heatmapPoints.orEmpty().filter { it.minute <= currentMinute },
+        heatmapPoints = heatmapPoints,
         passNetworkSide = passSide,
         selectedShot = selectedShot,
         onSelectShot = onSelectShot,

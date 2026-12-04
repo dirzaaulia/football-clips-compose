@@ -107,7 +107,7 @@ private fun DrawScope.drawTacticalShotEvents(shots: List<ShotEventDto>, selected
             shot.outcome.contains("block", ignoreCase = true) -> Color(0xFFF59E0B)
             else -> Color(0xFFFF2E4D)
         }
-        val radius = (3.4f + (shot.xg.toFloat() * 10f)).coerceIn(3.4f, 9.5f)
+        val radius = (4.5f + (shot.xg.toFloat() * 10f)).coerceIn(4.5f, 10.5f)
         drawShotGlyph(sx = sx, sy = sy, tx = tx, ty = ty, color = col, radiusDp = radius, selected = shot.id == selectedId)
     }
 }
@@ -140,34 +140,57 @@ internal fun DrawScope.drawHeatmap(
     awayColor: Color? = null,
     heatmapPoints: List<HeatmapPointDto> = emptyList(),
 ) {
-    val hColor = homeColor ?: Color(0xFFDFFF00)
-    val aColor = awayColor ?: Color(0xFF38BDF8)
-    if (heatmapPoints.isNotEmpty()) {
-        heatmapPoints.forEach { pt ->
-            val cx = (pt.x.toFloat().coerceIn(3f, 97f) / 100f) * size.width
-            val cy = (pt.y.toFloat().coerceIn(4f, 96f) / 100f) * size.height
-            val baseCol = if (pt.side == "away") aColor else hColor
-            val radius = (22f + pt.weight.toFloat() * 16f).dp.toPx()
-            drawGaussianCell(center = Offset(cx, cy), radius = radius, teamColor = baseCol)
+    val points = if (heatmapPoints.isNotEmpty()) {
+        heatmapPoints.map { Triple(it.x.toFloat().coerceIn(2f, 98f), it.y.toFloat().coerceIn(3f, 97f), it.weight.toFloat().coerceAtLeast(0.3f)) }
+    } else {
+        plays.mapNotNull { p ->
+            val px = p.xPercent ?: return@mapNotNull null
+            val py = p.yPercent ?: return@mapNotNull null
+            Triple(px.coerceIn(2f, 98f), py.coerceIn(3f, 97f), if (p.isGoal) 1.0f else 0.6f)
         }
-        return
     }
-    for (p in plays) {
-        val px = (p.xPercent ?: 50f) / 100f * size.width
-        val py = (p.yPercent ?: 50f) / 100f * size.height
-        val col = if (px < size.width / 2f) hColor else aColor
-        drawGaussianCell(center = Offset(px, py), radius = 24.dp.toPx(), teamColor = col)
+    if (points.isEmpty()) return
+    drawThermalDensityGrid(points = points)
+}
+
+private fun DrawScope.drawThermalDensityGrid(points: List<Triple<Float, Float, Float>>) {
+    val cols = 12
+    val rows = 8
+    val grid = Array(cols) { FloatArray(rows) }
+    var maxVal = 0.001f
+    for (c in 0 until cols) {
+        val cxPct = (c + 0.5f) * (100f / cols)
+        for (r in 0 until rows) {
+            val cyPct = (r + 0.5f) * (100f / rows)
+            var sum = 0f
+            for ((px, py, w) in points) {
+                val dx = (cxPct - px) / 14f
+                val dy = (cyPct - py) / 16f
+                val d2 = dx * dx + dy * dy
+                if (d2 < 3.5f) sum += w / (1f + d2 * 1.4f)
+            }
+            grid[c][r] = sum
+            if (sum > maxVal) maxVal = sum
+        }
+    }
+    val marginX = size.width * 0.02f
+    val marginY = size.height * 0.03f
+    val cellW = (size.width - marginX * 2f) / cols
+    val cellH = (size.height - marginY * 2f) / rows
+    for (c in 0 until cols) {
+        for (r in 0 until rows) {
+            val norm = (grid[c][r] / maxVal).coerceIn(0f, 1f)
+            if (norm < 0.14f) continue
+            val col = resolveThermalColor(norm)
+            val left = marginX + c * cellW
+            val top = marginY + r * cellH
+            drawRect(color = col.copy(alpha = 0.16f + norm * 0.46f), topLeft = Offset(left, top), size = Size(cellW + 1f, cellH + 1f))
+        }
     }
 }
 
-private fun DrawScope.drawGaussianCell(center: Offset, radius: Float, teamColor: Color) {
-    val brush = Brush.radialGradient(
-        0.0f to Color(0xFFDFFF00).copy(alpha = 0.42f),
-        0.35f to Color(0xFFF59E0B).copy(alpha = 0.28f),
-        0.65f to teamColor.copy(alpha = 0.16f),
-        1.0f to Color.Transparent,
-        center = center,
-        radius = radius,
-    )
-    drawCircle(brush = brush, radius = radius, center = center)
+private fun resolveThermalColor(norm: Float): Color = when {
+    norm >= 0.72f -> Color(0xFFEF4444)
+    norm >= 0.42f -> Color(0xFFF59E0B)
+    else -> Color(0xFF10B981)
 }

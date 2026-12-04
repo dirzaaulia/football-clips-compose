@@ -75,7 +75,7 @@ fun MatchTacticalBoxscore(
         }
     }
     var selectedTabKey by rememberSaveable(match.id) { mutableStateOf("") }
-    var syncedMinute by rememberSaveable(match.id) { mutableStateOf(120) }
+    var syncedMinute by rememberSaveable(match.id) { mutableStateOf(0) }
     val activeTab = tabs.firstOrNull { it == selectedTabKey } ?: tabs.firstOrNull().orEmpty()
     val selectedTabIndex = tabs.indexOf(activeTab).coerceAtLeast(0)
 
