@@ -7,7 +7,7 @@ import (
 )
 
 func main() {
-	var isProd, isInternal, isForce, isPrompt, isSilent, dryRun, skipBuild bool
+	var isProd, isInternal, isForce, isPrompt, isSilent, isHotfix, dryRun, skipBuild bool
 	var explicitTrack string
 	var explicitPriority int
 
@@ -17,16 +17,21 @@ func main() {
 	flag.BoolVar(&isForce, "force", false, "Immediate force update (Priority 5)")
 	flag.BoolVar(&isPrompt, "prompt", false, "Flexible update prompt (Priority 2)")
 	flag.BoolVar(&isSilent, "silent", false, "Silent release (Priority 0)")
+	flag.BoolVar(&isHotfix, "hotfix", false, "Increment VERSION_PATCH for an isolated hotfix release")
 	flag.IntVar(&explicitPriority, "priority", -1, "Explicit update priority (0-5)")
 	flag.BoolVar(&dryRun, "dry-run", false, "Validate without pushing git or publishing")
 	flag.BoolVar(&skipBuild, "skip-build", false, "Skip local pre-flight compile check")
 	flag.Parse()
 
-	cfg := resolveConfig(isProd, isInternal, explicitTrack, isForce, isPrompt, isSilent, explicitPriority, dryRun, skipBuild)
+	cfg := resolveConfig(isProd, isInternal, explicitTrack, isForce, isPrompt, isSilent, isHotfix, explicitPriority, dryRun, skipBuild)
 	rootDir := findRepoRoot()
 
 	props, propPath := readVersionProperties(rootDir)
-	currBuild, _ := strconv.Atoi(props["VERSION_BUILD"])
+	if cfg.hotfix {
+		patchNum, _ := strconv.Atoi(props["VERSION_PATCH"])
+		props["VERSION_PATCH"] = strconv.Itoa(patchNum + 1)
+	}
+	currBuild := resolveMaxBuildNumber(rootDir, props["VERSION_BUILD"])
 	targetBuild := currBuild
 	if !cfg.dryRun {
 		targetBuild = currBuild + 1

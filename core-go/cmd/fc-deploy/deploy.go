@@ -7,17 +7,19 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 )
 
 type deployConfig struct {
 	track     string
 	priority  int
+	hotfix    bool
 	dryRun    bool
 	skipBuild bool
 }
 
-func resolveConfig(isProd, isInternal bool, expTrack string, isForce, isPrompt, isSilent bool, expPriority int, dryRun, skipBuild bool) deployConfig {
+func resolveConfig(isProd, isInternal bool, expTrack string, isForce, isPrompt, isSilent, isHotfix bool, expPriority int, dryRun, skipBuild bool) deployConfig {
 	track := "internal"
 	if isProd {
 		track = "production"
@@ -44,7 +46,7 @@ func resolveConfig(isProd, isInternal bool, expTrack string, isForce, isPrompt, 
 		priority = expPriority
 	}
 
-	return deployConfig{track: track, priority: priority, dryRun: dryRun, skipBuild: skipBuild}
+	return deployConfig{track: track, priority: priority, hotfix: isHotfix, dryRun: dryRun, skipBuild: skipBuild}
 }
 
 func findRepoRoot() string {
@@ -108,14 +110,50 @@ func runPreflight(rootDir string) {
 	fmt.Println("[OK] Pre-flight compilation passed!")
 }
 
+func resolveMaxBuildNumber(rootDir, localBuild string) int {
+	maxBuild, _ := strconv.Atoi(strings.TrimSpace(localBuild))
+	if out, err := exec.Command("git", "-C", rootDir, "tag", "-l", "v*").Output(); err == nil {
+		for _, tag := range strings.Split(string(out), "\n") {
+			parts := strings.Split(strings.TrimSpace(tag), "-")
+			if n, err := strconv.Atoi(parts[len(parts)-1]); err == nil && n > maxBuild {
+				maxBuild = n
+			}
+		}
+	}
+	if out, err := exec.Command("git", "-C", rootDir, "show", "origin/main:version.properties").Output(); err == nil {
+		for _, line := range strings.Split(string(out), "\n") {
+			if strings.HasPrefix(strings.TrimSpace(line), "VERSION_BUILD=") {
+				val := strings.TrimPrefix(strings.TrimSpace(line), "VERSION_BUILD=")
+				if n, err := strconv.Atoi(strings.TrimSpace(val)); err == nil && n > maxBuild {
+					maxBuild = n
+				}
+			}
+		}
+	}
+	return maxBuild
+}
+
+func currentGitBranch(rootDir string) string {
+	out, err := exec.Command("git", "-C", rootDir, "rev-parse", "--abbrev-ref", "HEAD").Output()
+	if err != nil {
+		return "main"
+	}
+	branch := strings.TrimSpace(string(out))
+	if branch == "" || branch == "HEAD" {
+		return "main"
+	}
+	return branch
+}
+
 func commitAndTag(rootDir string, buildNum int, verName string, cfg deployConfig) {
 	commitMsg := fmt.Sprintf("chore(release): bump VERSION_BUILD to %d [track: %s, priority: %d]", buildNum, cfg.track, cfg.priority)
 	tagName := fmt.Sprintf("v%s-%d", strings.Split(verName, " ")[0], buildNum)
+	branch := currentGitBranch(rootDir)
 
 	execCmd(rootDir, "git", "add", "version.properties")
 	execCmd(rootDir, "git", "commit", "-m", commitMsg)
 	execCmd(rootDir, "git", "tag", "-a", tagName, "-m", fmt.Sprintf("Release %s", verName))
-	execCmd(rootDir, "git", "push", "origin", "main")
+	execCmd(rootDir, "git", "push", "origin", branch)
 	execCmd(rootDir, "git", "push", "origin", tagName)
 }
 

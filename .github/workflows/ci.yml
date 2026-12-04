@@ -2,9 +2,9 @@ name: FootballClips Industry-Grade CI
 
 on:
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "hotfix/**", "release/**"]
   pull_request:
-    branches: [main]
+    branches: [main, "hotfix/**", "release/**"]
   workflow_dispatch:
 
 permissions:
