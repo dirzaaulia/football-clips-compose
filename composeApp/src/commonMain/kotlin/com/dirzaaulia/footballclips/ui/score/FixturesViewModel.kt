@@ -8,6 +8,7 @@ import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import com.dirzaaulia.footballclips.data.model.remote.BigLeague
 import com.dirzaaulia.footballclips.data.repository.OracleVmRepository
 import com.dirzaaulia.footballclips.data.repository.ProfilesRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -22,7 +23,7 @@ import kotlinx.coroutines.launch
 
 class FixturesViewModel(
     internal val oracleVmRepository: OracleVmRepository,
-    private val preferenceManager: PreferenceManager,
+    internal val preferenceManager: PreferenceManager,
     private val billingManager: BillingManager,
     private val profilesRepository: ProfilesRepository,
 ) : ViewModel() {
@@ -136,14 +137,9 @@ class FixturesViewModel(
         if (_isMyClubsFilterActive.value) getMatches()
     }
 
+    internal var matchesJob: Job? = null
+
     init {
-        viewModelScope.launch {
-            oracleVmRepository.refreshClubs()
-            oracleVmRepository.refreshCompetitions()
-        }
-        _selectedDate.value = availableDates.firstOrNull { it.isToday }?.date
-        observeAdsRemoved()
-        startLiveSyncTicker()
-        viewModelScope.launch { preferenceManager.selectedSeason.collect { getMatches() } }
+        initializeFixturesFeed()
     }
 }

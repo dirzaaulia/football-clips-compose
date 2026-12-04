@@ -12,7 +12,8 @@ fun StandingsViewModel.getStandings(
     season: Int = selectedSeason.value,
 ) {
     val compId = competitionId ?: "PL"
-    viewModelScope.launch {
+    standingsJob?.cancel()
+    standingsJob = viewModelScope.launch {
         _standingsState.value = StandingsState.Loading
         val matchRes = oracleVmRepository.getMatches(
             competitionId = compId,

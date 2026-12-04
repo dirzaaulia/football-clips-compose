@@ -10,6 +10,8 @@ import com.dirzaaulia.footballclips.domain.model.Match
 import com.dirzaaulia.footballclips.domain.model.toMatch
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 internal suspend fun fetchOracleMatches(
@@ -83,7 +85,10 @@ internal suspend fun HomeViewModel.fetchRelatedHighlights(compId: String?, curre
     }
 }
 
-internal suspend fun HomeViewModel.getOracleHighlights(isRefresh: Boolean = true) {
+internal suspend fun HomeViewModel.getOracleHighlights(
+    isRefresh: Boolean = true,
+    season: Int = selectedSeason.value,
+) {
     if (!isRefresh && !hasMoreOracle) return
 
     if (oracleVmRepository.competitions.value.isEmpty()) {
@@ -97,7 +102,7 @@ internal suspend fun HomeViewModel.getOracleHighlights(isRefresh: Boolean = true
             competitionId = _selectedCompetitionId.value,
             limit = oracleLimit,
             offset = requestOffset,
-            season = selectedSeason.value,
+            season = season,
             query = searchQuery,
         )
     ) {
@@ -163,7 +168,9 @@ internal fun HomeViewModel.initializeHomeFeed() {
     }
     startLiveTicker()
     viewModelScope.launch {
-        preferenceManager.selectedSeason.collect { refreshData() }
+        preferenceManager.selectedSeason
+            .distinctUntilChanged()
+            .collectLatest { season -> refreshData(season) }
     }
 }
 

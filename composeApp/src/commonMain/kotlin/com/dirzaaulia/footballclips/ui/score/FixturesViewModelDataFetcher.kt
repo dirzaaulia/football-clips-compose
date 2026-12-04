@@ -10,11 +10,27 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
+
+fun FixturesViewModel.initializeFixturesFeed() {
+    viewModelScope.launch {
+        oracleVmRepository.refreshClubs()
+        oracleVmRepository.refreshCompetitions()
+    }
+    _selectedDate.value = availableDates.firstOrNull { it.isToday }?.date
+    observeAdsRemoved()
+    startLiveSyncTicker()
+    viewModelScope.launch {
+        preferenceManager.selectedSeason
+            .distinctUntilChanged()
+            .collectLatest { season -> getMatches(season = season) }
+    }
+}
 
 fun FixturesViewModel.selectCompetition(competitionId: String?) {
     val normalized = competitionId?.takeIf { it.isNotBlank() }
@@ -29,13 +45,17 @@ fun FixturesViewModel.selectDate(date: String?) {
     getMatches()
 }
 
-fun FixturesViewModel.getMatches(silent: Boolean = false) {
+fun FixturesViewModel.getMatches(
+    silent: Boolean = false,
+    season: Int = selectedSeason.value,
+) {
     if (!silent) {
         _uiState.value = ScoreState.Loading
     }
-    viewModelScope.launch {
+    matchesJob?.cancel()
+    matchesJob = viewModelScope.launch {
         try {
-            val currSeason = selectedSeason.value
+            val currSeason = season
             val isArchiveSeason = currSeason != 2026
             val selectedDateStr = selectedDate.value
             val statusFilter = selectedStatusFilter.value

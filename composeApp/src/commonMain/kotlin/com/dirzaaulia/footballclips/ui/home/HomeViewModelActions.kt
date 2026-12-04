@@ -8,10 +8,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-fun HomeViewModel.refreshData() {
-    viewModelScope.launch {
+fun HomeViewModel.refreshData(season: Int = selectedSeason.value) {
+    refreshJob?.cancel()
+    refreshJob = viewModelScope.launch {
         _uiState.value = HomeState.Loading
-        getOracleHighlights(isRefresh = true)
+        getOracleHighlights(isRefresh = true, season = season)
         updateUiState()
     }
 }

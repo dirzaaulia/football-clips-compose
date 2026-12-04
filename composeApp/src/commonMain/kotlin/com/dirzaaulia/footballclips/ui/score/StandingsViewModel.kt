@@ -7,11 +7,14 @@ import com.dirzaaulia.footballclips.data.local.PreferenceManager
 import com.dirzaaulia.footballclips.data.model.remote.BigLeague
 import com.dirzaaulia.footballclips.data.repository.OracleVmRepository
 import com.dirzaaulia.footballclips.data.repository.ProfilesRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -69,15 +72,19 @@ class StandingsViewModel(
         viewModelScope.launch { preferenceManager.setSelectedSeason(season) }
     }
 
+    internal var standingsJob: Job? = null
+
     init {
         viewModelScope.launch {
             oracleVmRepository.refreshCompetitions()
             oracleVmRepository.refreshClubs()
         }
         viewModelScope.launch {
-            preferenceManager.selectedSeason.collect {
-                getStandings()
-            }
+            preferenceManager.selectedSeason
+                .distinctUntilChanged()
+                .collectLatest { season ->
+                    getStandings(season = season)
+                }
         }
     }
 }

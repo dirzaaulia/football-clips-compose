@@ -12,6 +12,7 @@ import com.dirzaaulia.footballclips.data.repository.OracleVmRepository
 import com.dirzaaulia.footballclips.data.repository.ProfilesRepository
 import com.dirzaaulia.footballclips.domain.model.Match
 import com.dirzaaulia.footballclips.domain.usecase.ResolvePremiumStateUseCase
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -135,6 +136,7 @@ class HomeViewModel(
     internal val oracleMatches = mutableListOf<Match>()
     internal var selectedLeagues = mutableSetOf<String>()
     internal var searchQuery = ""
+    internal var refreshJob: Job? = null
 
     init {
         initializeHomeFeed()

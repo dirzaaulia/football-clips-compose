@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -30,7 +31,7 @@ actual class PreferenceManager(
     private val _inMemorySpoilerFree = MutableStateFlow<Boolean?>(null)
     private val _inMemorySpoilerConfigured = MutableStateFlow<Boolean?>(null)
     private val _inMemoryFavoriteClubs = MutableStateFlow<Set<String>?>(null)
-    private val _inMemorySelectedSeason = MutableStateFlow<Int?>(null)
+    private val _inMemorySelectedSeason = MutableStateFlow(2026)
     private val _inMemoryMerchandiseEnabled = MutableStateFlow<Boolean?>(null)
     private val _inMemoryNotifyLiveGoals = MutableStateFlow<Boolean?>(null)
     private val _inMemoryNotifyKickoffWhistle = MutableStateFlow<Boolean?>(null)
@@ -142,14 +143,10 @@ actual class PreferenceManager(
         syncTelemetry(updated, removedClubId = removedId)
     }
 
-    actual val selectedSeason: Flow<Int> = combine(
-        context.settingsDataStore.data.map { it[PreferenceKeys.selectedSeason] ?: 2026 },
-        _inMemorySelectedSeason,
-    ) { d, m -> m ?: d }
+    actual val selectedSeason: Flow<Int> = _inMemorySelectedSeason.asStateFlow()
 
     actual suspend fun setSelectedSeason(season: Int) {
         _inMemorySelectedSeason.value = season
-        safeWritePref { it[PreferenceKeys.selectedSeason] = season }
     }
 
     actual val isMerchandiseEnabled: Flow<Boolean> =
