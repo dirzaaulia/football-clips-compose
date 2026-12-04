@@ -61,11 +61,6 @@ jobs:
         env:
           GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: printf '%s' "$GOOGLE_SERVICES_B64" | base64 --decode > androidApp/google-services.json
-      - name: Run Kotlin preflight & unit tests
-        run: >
-          ./gradlew checkLineBudget
-          :composeApp:testAndroidHostTest :androidApp:testDebugUnitTest
-          :androidApp:compileReleaseKotlin --no-daemon
       - name: Decode release keystore and Play Console credentials
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -74,6 +69,16 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
           printf '%s' "$PLAY_JSON_B64" | base64 --decode > "$RUNNER_TEMP/play-service-account.json"
           chmod 600 "$RUNNER_TEMP/release.keystore" "$RUNNER_TEMP/play-service-account.json"
+      - name: Run Kotlin preflight & unit tests
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: >
+          ./gradlew checkLineBudget
+          :composeApp:testAndroidHostTest :androidApp:testDebugUnitTest
+          :androidApp:compileReleaseKotlin --no-daemon
       - name: Publish Release Bundle via Gradle Play Publisher
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
