@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CookieConsentBanner from '@/components/common/CookieConsentBanner';
 import SettingsHubCards from '@/components/info/SettingsHubCards';
+import { clearFavoritesAction, toggleFavoriteClubAction } from '@/hooks/useMyClubs';
 import { hasStoredConsent } from '@/lib/consent';
 
 describe('Cookie Consent Mode v2 & Settings A11y switches', () => {
@@ -87,12 +88,19 @@ describe('Cookie Consent Mode v2 & Settings A11y switches', () => {
     );
   });
 
-  it('renders Settings preferences using semantic role=switch buttons', async () => {
+  it('renders Settings preferences using semantic role=switch buttons when favorite clubs exist', async () => {
+    clearFavoritesAction();
     await act(async () => {
       root.render(<SettingsHubCards onOpenMyClubs={vi.fn()} />);
     });
+    expect(container.querySelectorAll('button[role="switch"]').length).toBe(1);
+
+    await act(async () => {
+      toggleFavoriteClubAction('359');
+    });
     const switches = container.querySelectorAll('button[role="switch"]');
-    expect(switches.length).toBeGreaterThanOrEqual(4);
+    expect(switches.length).toBeGreaterThanOrEqual(5);
     expect(switches[0].getAttribute('aria-checked')).not.toBeNull();
+    clearFavoritesAction();
   });
 });

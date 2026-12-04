@@ -1,7 +1,13 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { Bell } from 'lucide-react';
+import {
+  readNotificationPrefs,
+  setNotificationPref,
+  subscribeNotificationPrefs,
+  type NotificationPrefsMap,
+} from '@/lib/firebase/notificationPrefs';
 
 interface NotificationToggleItemProps {
   label: string;
@@ -45,43 +51,49 @@ function NotificationToggleItem({
   );
 }
 
-export default function SettingsNotificationCard() {
-  const [notifHighlights, setNotifHighlights] = useState(true);
-  const [notifKickoff, setNotifKickoff] = useState(true);
-  const [notifGoals, setNotifGoals] = useState(true);
-  const [notifFullTime, setNotifFullTime] = useState(true);
+const SERVER_SNAPSHOT: NotificationPrefsMap = {
+  notif_hl: true,
+  notif_ko: true,
+  notif_goals: true,
+  notif_ft: true,
+};
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setNotifHighlights(localStorage.getItem('notif_hl') !== 'false');
-      setNotifKickoff(localStorage.getItem('notif_ko') !== 'false');
-      setNotifGoals(localStorage.getItem('notif_goals') !== 'false');
-      setNotifFullTime(localStorage.getItem('notif_ft') !== 'false');
-    }, 0);
-    return () => clearTimeout(timer);
-  }, []);
+let cachedPrefsJson = '';
+let cachedPrefs: NotificationPrefsMap = SERVER_SNAPSHOT;
 
-  const handleToggle = (key: string, val: boolean, setter: (v: boolean) => void) => {
-    setter(val);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(key, String(val));
-    }
-  };
+function getClientPrefsSnapshot(): NotificationPrefsMap {
+  const next = readNotificationPrefs();
+  const nextJson = JSON.stringify(next);
+  if (nextJson !== cachedPrefsJson) {
+    cachedPrefsJson = nextJson;
+    cachedPrefs = next;
+  }
+  return cachedPrefs;
+}
+
+export default function SettingsNotificationCard({ compact = false }: { compact?: boolean }) {
+  const prefs = useSyncExternalStore(
+    subscribeNotificationPrefs,
+    getClientPrefsSnapshot,
+    () => SERVER_SNAPSHOT,
+  );
 
   return (
-    <div className="p-4 sm:p-5 rounded-2xl bg-[#1A1C22] border border-white/10 shadow-md space-y-4">
+    <div className={`${compact ? 'p-3.5 rounded-xl bg-[#1A1C22]/90 space-y-2.5' : 'p-4 sm:p-5 rounded-2xl bg-[#1A1C22] space-y-4'} border border-white/10 shadow-md`}>
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#DFFF00]/10 border border-[#DFFF00]/30 flex items-center justify-center shrink-0">
-            <Bell className="w-5 h-5 text-[#DFFF00]" />
+          <div className={`${compact ? 'w-8 h-8' : 'w-10 h-10'} rounded-xl bg-[#DFFF00]/10 border border-[#DFFF00]/30 flex items-center justify-center shrink-0`}>
+            <Bell className={`${compact ? 'w-4 h-4' : 'w-5 h-5'} text-[#DFFF00]`} />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-white font-tech">
+            <h3 className={`${compact ? 'text-xs sm:text-sm' : 'text-sm'} font-bold text-white font-tech`}>
               Match &amp; Highlight Notifications
             </h3>
-            <p className="text-xs text-white/50 font-tech">
-              Real-time alerts tailored for your selected favorite clubs
-            </p>
+            {!compact && (
+              <p className="text-xs text-white/60 font-tech">
+                Real-time alerts tailored for your selected favorite clubs
+              </p>
+            )}
           </div>
         </div>
         <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-tech font-bold text-white/70 uppercase tracking-wider">
@@ -93,26 +105,26 @@ export default function SettingsNotificationCard() {
         <NotificationToggleItem
           label="Highlights Ready"
           description="Instant alert when official match video is linked"
-          checked={notifHighlights}
-          onChange={(val) => handleToggle('notif_hl', val, setNotifHighlights)}
+          checked={prefs.notif_hl}
+          onChange={(val) => setNotificationPref('notif_hl', val)}
         />
         <NotificationToggleItem
           label="Kickoff Imminent (15m)"
           description="Pre-match reminder before your club kicks off"
-          checked={notifKickoff}
-          onChange={(val) => handleToggle('notif_ko', val, setNotifKickoff)}
+          checked={prefs.notif_ko}
+          onChange={(val) => setNotificationPref('notif_ko', val)}
         />
         <NotificationToggleItem
           label="Live Goal Alerts"
           description="Real-time score updates during active matches"
-          checked={notifGoals}
-          onChange={(val) => handleToggle('notif_goals', val, setNotifGoals)}
+          checked={prefs.notif_goals}
+          onChange={(val) => setNotificationPref('notif_goals', val)}
         />
         <NotificationToggleItem
           label="Full Time Result"
           description="Final whistle score summary for followed clubs"
-          checked={notifFullTime}
-          onChange={(val) => handleToggle('notif_ft', val, setNotifFullTime)}
+          checked={prefs.notif_ft}
+          onChange={(val) => setNotificationPref('notif_ft', val)}
         />
       </div>
     </div>

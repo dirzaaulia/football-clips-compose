@@ -98,38 +98,15 @@ export default function HighlightGridCard({
         )}
 
         {/* Dual Vignette Scrim */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#121316] via-transparent to-black/40" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#121316] via-transparent to-black/30" />
 
-        {/* Top Flex Header: Competition Emblem Badge (Left) + Kickoff/LIVE Pill (Right) */}
-        <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none z-10">
-          {/* Left: Competition Badge with Official Emblem */}
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/85 backdrop-blur-md border border-white/10 min-w-0 max-w-[calc(100%-105px)] shadow-sm">
-            {compMeta.logo ? (
-              <div className="relative w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0">
-                <Image
-                  src={compMeta.logo}
-                  alt={compMeta.shortName}
-                  fill
-                  className="object-contain"
-                  unoptimized
-                />
-              </div>
-            ) : (
-              <Trophy className="w-3.5 h-3.5 text-[#DFFF00] shrink-0" />
-            )}
-            <span className="font-tech text-xs text-[#DFFF00] uppercase tracking-wider font-mono font-bold truncate">
-              {compMeta.shortName}
-            </span>
+        {/* Top-Right: LIVE Indicator only when live (Clean DAZN/YouTube Thumbnail) */}
+        {match.status === 'IN_PLAY' && (
+          <div className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-black/85 backdrop-blur-md font-tech text-xs text-[#DFFF00] font-mono font-bold border border-[#DFFF00]/40 shadow-sm flex items-center gap-1.5 z-10 pointer-events-none">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#DFFF00] animate-pulse" />
+            <span>LIVE</span>
           </div>
-
-          {/* Right: Kickoff Time / LIVE Status Badge */}
-          <div className="shrink-0 px-2.5 py-1 rounded-full bg-black/85 backdrop-blur-md font-tech text-xs text-white font-mono font-bold border border-white/10 shadow-sm flex items-center gap-1.5">
-            {match.status === 'IN_PLAY' && (
-              <span className="w-1.5 h-1.5 rounded-full bg-[#DFFF00] animate-pulse" />
-            )}
-            <span>{match.status === 'IN_PLAY' ? 'LIVE' : kickoffFormatted}</span>
-          </div>
-        </div>
+        )}
 
         {/* Center: High Voltage Kinetic Play Glyph */}
         <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
@@ -166,8 +143,34 @@ export default function HighlightGridCard({
       </div>
 
       {/* Card Info Body */}
-      <div className="p-4 flex flex-col flex-1 justify-between gap-2.5">
-        <div className="space-y-2">
+      <div className="p-4 flex flex-col flex-1 justify-between gap-3">
+        <div className="space-y-2.5">
+          {/* Dedicated Zero-Truncation Competition & Kickoff Metadata Row */}
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pb-2.5 border-b border-white/10">
+            <div className="flex items-center gap-2 min-w-0">
+              {compMeta.logo ? (
+                <div className="relative w-4 h-4 shrink-0">
+                  <Image
+                    src={compMeta.logo}
+                    alt={compMeta.name}
+                    fill
+                    className="object-contain"
+                    unoptimized
+                  />
+                </div>
+              ) : (
+                <Trophy className="w-4 h-4 text-[#DFFF00] shrink-0" />
+              )}
+              <span className="font-tech text-xs text-[#DFFF00] uppercase tracking-wider font-bold leading-snug">
+                {compMeta.name}
+              </span>
+            </div>
+
+            <span className="text-xs font-mono font-bold text-white/75 whitespace-nowrap">
+              {match.status === 'IN_PLAY' ? 'LIVE NOW' : kickoffFormatted}
+            </span>
+          </div>
+
           <div className="flex items-center gap-2.5">
             {match.home_team_crest ? (
               <div className="relative w-6 h-6 shrink-0">

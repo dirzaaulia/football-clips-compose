@@ -22,26 +22,13 @@ type fcmMessageEnvelope struct {
 }
 
 type fcmTopicMessage struct {
-	Topic        string            `json:"topic"`
-	Notification fcmNotification   `json:"notification"`
-	Data         map[string]string `json:"data,omitempty"`
-	Android      fcmAndroidConfig  `json:"android"`
-}
-
-type fcmNotification struct {
-	Title string `json:"title"`
-	Body  string `json:"body"`
+	Topic   string            `json:"topic"`
+	Data    map[string]string `json:"data,omitempty"`
+	Android fcmAndroidConfig  `json:"android"`
 }
 
 type fcmAndroidConfig struct {
-	Priority     string                 `json:"priority"`
-	Notification fcmAndroidNotification `json:"notification"`
-}
-
-type fcmAndroidNotification struct {
-	ChannelID string `json:"channel_id"`
-	Icon      string `json:"icon"`
-	Color     string `json:"color"`
+	Priority string `json:"priority"`
 }
 
 // Client dispatches topic-based push notifications via FCM v1.
@@ -137,18 +124,19 @@ func (c *Client) postTopic(ctx context.Context, topic, title, body string, data 
 }
 
 func marshalFCMMessage(topic, title, body string, data map[string]string) ([]byte, error) {
+	payload := make(map[string]string, len(data)+2)
+	for k, v := range data {
+		payload[k] = v
+	}
+	payload["title"] = title
+	payload["body"] = body
+
 	return json.Marshal(fcmMessageEnvelope{
 		Message: fcmTopicMessage{
-			Topic:        topic,
-			Notification: fcmNotification{Title: title, Body: body},
-			Data:         data,
+			Topic: topic,
+			Data:  payload,
 			Android: fcmAndroidConfig{
 				Priority: "high",
-				Notification: fcmAndroidNotification{
-					ChannelID: "fc_channel_live_scores",
-					Icon:      "ic_notification",
-					Color:     "#00E5FF",
-				},
 			},
 		},
 	})

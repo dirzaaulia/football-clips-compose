@@ -79,7 +79,9 @@ internal fun InfoSettingsLandscapeGrid(
         }
         item { DataSourceCard(initialExpanded = false) }
         item { AccountPurchasesCard(initialExpanded = false) }
-        item(span = { GridItemSpan(maxLineSpan) }) { NotificationSettingsCard() }
+        if (favoriteCount > 0) {
+            item(span = { GridItemSpan(maxLineSpan) }) { NotificationSettingsCard() }
+        }
         if (showPrivacyOptions) {
             item(span = { GridItemSpan(maxLineSpan) }) { AdPrivacySettingsCard() }
         }
@@ -147,7 +149,9 @@ internal fun InfoSettingsWideLayout(
                 onOpenMyClubs = onOpenMyClubs,
                 modifier = Modifier.weight(1f).widthIn(min = 280.dp),
             )
-            NotificationSettingsCard(modifier = Modifier.fillMaxWidth())
+            if (favoriteCount > 0) {
+                NotificationSettingsCard(modifier = Modifier.fillMaxWidth())
+            }
             if (showPrivacyOptions) {
                 AdPrivacySettingsCard(modifier = Modifier.fillMaxWidth())
             }

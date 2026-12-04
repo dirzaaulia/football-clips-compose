@@ -21,12 +21,11 @@ export function ApiKeysPipelineView() {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
-    setErr(null);
     try {
       const [k, a] = await Promise.all([adminListApiKeys(), adminListApiAbuse()]);
       setKeys(k);
       setAbuses(a);
+      setErr(null);
     } catch (ex: unknown) {
       setErr(ex instanceof Error ? ex.message : 'Failed to load API keys');
     } finally {
@@ -34,7 +33,12 @@ export function ApiKeysPipelineView() {
     }
   }, []);
 
-  useEffect(() => { void loadData(); }, [loadData]);
+  useEffect(() => {
+    Promise.all([adminListApiKeys(), adminListApiAbuse()])
+      .then(([k, a]) => { setKeys(k); setAbuses(a); setErr(null); })
+      .catch((ex: unknown) => setErr(ex instanceof Error ? ex.message : 'Failed to load API keys'))
+      .finally(() => setLoading(false));
+  }, []);
 
   const toggleStatus = async (k: ApiKeyItem) => {
     const action = k.status === 'ACTIVE' ? 'suspend' : 'unsuspend';

@@ -10,8 +10,51 @@ try {
     appId: '1:768846387082:web:71d9d9361a0b3c66099b22',
   });
 
+  const readNotifPrefs = () =>
+    new Promise((resolve) => {
+      try {
+        const req = indexedDB.open('fc-prefs-db', 1);
+        req.onerror = () => resolve(null);
+        req.onsuccess = () => {
+          try {
+            if (!req.result.objectStoreNames.contains('prefs')) return resolve(null);
+            const tx = req.result.transaction('prefs', 'readonly');
+            const getReq = tx.objectStore('prefs').get('notif_prefs');
+            getReq.onsuccess = () => resolve(getReq.result || null);
+            getReq.onerror = () => resolve(null);
+          } catch {
+            resolve(null);
+          }
+        };
+      } catch {
+        resolve(null);
+      }
+    });
+
+  const isEventAllowed = (prefs, eventType) => {
+    if (!prefs) return true;
+    switch ((eventType || '').toLowerCase()) {
+      case 'highlight':
+      case 'highlight_ready':
+        return prefs.notif_hl !== false;
+      case 'kickoff':
+      case 'upcoming':
+        return prefs.notif_ko !== false;
+      case 'score':
+        return prefs.notif_goals !== false;
+      case 'fulltime':
+        return prefs.notif_ft !== false;
+      default:
+        return true;
+    }
+  };
+
   const messaging = firebase.messaging();
-  messaging.onBackgroundMessage((payload) => {
+  messaging.onBackgroundMessage(async (payload) => {
+    const prefs = await readNotifPrefs();
+    if (!isEventAllowed(prefs, payload.data?.event_type)) {
+      return;
+    }
     const notificationTitle =
       payload.notification?.title || payload.data?.title || 'Football Highlights & Clips Alert';
     const notificationOptions = {

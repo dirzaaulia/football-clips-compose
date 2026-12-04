@@ -2,6 +2,7 @@ import { initializeApp, getApps } from 'firebase/app';
 import { getMessaging, getToken, onMessage, Messaging } from 'firebase/messaging';
 import { deleteClubFollow, postClubFollow } from '@/lib/api-gateway';
 import { getWebDeviceId } from '@/lib/telemetry/device-sync';
+import { isNotificationEventAllowed } from './notificationPrefs';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || undefined,
@@ -111,8 +112,11 @@ export function setupForegroundMessageListener(
   const messaging = getFirebaseMessaging();
   if (!messaging) return () => {};
   return onMessage(messaging, (payload) => {
-    const title = payload.notification?.title || 'FootballClips Match Alert';
-    const body = payload.notification?.body || '';
+    if (!isNotificationEventAllowed(payload.data?.event_type)) {
+      return;
+    }
+    const title = payload.notification?.title || payload.data?.title || 'FootballClips Match Alert';
+    const body = payload.notification?.body || payload.data?.body || '';
     const url = payload.fcmOptions?.link || payload.data?.url;
     onNotification({ title, body, url });
   });

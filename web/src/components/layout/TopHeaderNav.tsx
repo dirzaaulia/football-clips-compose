@@ -83,7 +83,7 @@ export default function TopHeaderNav({
         <div className="flex items-center gap-2.5 shrink-0">
           {/* Season Badge */}
           <span className="hidden sm:inline-flex items-center text-xs font-tech font-bold px-2.5 py-0.5 rounded bg-white/10 text-white/90 border border-white/10 tracking-wider">
-            {selectedSeason - 1}/{String(selectedSeason).slice(-2)}
+            {selectedSeason}/{String(selectedSeason + 1).slice(-2)}
           </span>
 
           {/* Spoiler Guard Toggle */}

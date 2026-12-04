@@ -67,7 +67,9 @@ internal fun InfoSettingsPortraitLayout(
             favoriteCount = favoriteCount,
             onOpenMyClubs = onOpenMyClubs,
         )
-        NotificationSettingsCard()
+        if (favoriteCount > 0) {
+            NotificationSettingsCard()
+        }
         if (showPrivacyOptions) {
             AdPrivacySettingsCard()
         }

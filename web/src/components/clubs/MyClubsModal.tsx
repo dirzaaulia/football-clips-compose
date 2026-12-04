@@ -12,6 +12,7 @@ import ModalSideSheet from '@/components/common/ModalSideSheet';
 import CustomDropdown from '@/components/common/CustomDropdown';
 import NotificationOptInModal from './NotificationOptInModal';
 import { ClubFollowListItem } from './ClubFollowListItem';
+import SettingsNotificationCard from '@/components/info/SettingsNotificationCard';
 import { requestWebNotificationPermission, syncWebPushSubscription, getStoredWebPushToken } from '@/lib/firebase/messaging';
 
 interface MyClubsModalProps {
@@ -173,6 +174,12 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
           ))
         )}
       </div>
+
+      {favoriteCount > 0 && (
+        <div className="px-4 py-3 border-t border-white/10 bg-[#0D0E11] shrink-0">
+          <SettingsNotificationCard compact />
+        </div>
+      )}
 
       <div className="p-4 border-t border-white/10 bg-[#0A0A0C] flex items-center justify-between gap-3 text-xs shrink-0">
         {favoriteCount > 0 ? (

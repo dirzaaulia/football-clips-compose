@@ -102,7 +102,11 @@ private fun MerchandiseSettingsInfo(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "Show official team gear links on Amazon",
+                text = if (isPremium) {
+                    "Show official team gear links on Amazon"
+                } else {
+                    "Always shown on Free plan • Upgrade to Pro to hide partner gear links"
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
