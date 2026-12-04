@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 class HomeViewModel(
@@ -150,6 +153,7 @@ class HomeViewModel(
     internal var selectedCountries = mutableSetOf<String>()
     internal var selectedLeagues = mutableSetOf<String>()
     internal var searchQuery = ""
+    internal var refreshJob: Job? = null
 
     init {
         observeBillingErrors()
@@ -162,9 +166,11 @@ class HomeViewModel(
         }
         startLiveTicker()
         viewModelScope.launch {
-            preferenceManager.selectedSeason.collect {
-                refreshData()
-            }
+            preferenceManager.selectedSeason
+                .distinctUntilChanged()
+                .collectLatest { season ->
+                    refreshData(season)
+                }
         }
     }
 }

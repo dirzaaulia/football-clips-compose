@@ -13,12 +13,13 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-fun HomeViewModel.refreshData() {
-    viewModelScope.launch {
+fun HomeViewModel.refreshData(season: Int = selectedSeason.value) {
+    refreshJob?.cancel()
+    refreshJob = viewModelScope.launch {
         _uiState.value = HomeState.Loading
-        getOracleHighlights(isRefresh = true)
+        getOracleHighlights(isRefresh = true, season = season)
         updateUiState()
-        val isArchiveSeason = selectedSeason.value != 2026
+        val isArchiveSeason = season != 2026
         if (!isArchiveSeason && (_showExternalHighlights.value || oracleMatches.isEmpty())) {
             getExternalHighlights(isRefresh = true)
         }

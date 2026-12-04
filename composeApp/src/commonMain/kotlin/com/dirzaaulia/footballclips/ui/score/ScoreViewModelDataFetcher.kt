@@ -17,10 +17,11 @@ import kotlinx.datetime.plus
 
 fun ScoreViewModel.getStandings(
     competitionId: String? = selectedCompetitionId.value,
-    season: Int = selectedSeason.value
+    season: Int = selectedSeason.value,
 ) {
     val compId = competitionId ?: "PL"
-    viewModelScope.launch {
+    standingsJob?.cancel()
+    standingsJob = viewModelScope.launch {
         _standingsState.value = StandingsState.Loading
 
         val matchRes = oracleVmRepository.getMatches(
@@ -97,11 +98,12 @@ fun ScoreViewModel.selectDate(date: String?) {
     getMatches()
 }
 
-fun ScoreViewModel.getMatches() {
-    viewModelScope.launch {
+fun ScoreViewModel.getMatches(season: Int = selectedSeason.value) {
+    matchesJob?.cancel()
+    matchesJob = viewModelScope.launch {
         _uiState.value = ScoreState.Loading
         try {
-            val currSeason = selectedSeason.value
+            val currSeason = season
             val isArchiveSeason = currSeason != 2026
             val selectedDateStr = selectedDate.value
             val statusFilter = selectedStatusFilter.value

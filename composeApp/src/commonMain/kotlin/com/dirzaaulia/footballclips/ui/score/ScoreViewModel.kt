@@ -8,6 +8,7 @@ import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import com.dirzaaulia.footballclips.data.model.remote.BigLeague
 import com.dirzaaulia.footballclips.data.repository.OracleVmRepository
 import com.dirzaaulia.footballclips.data.repository.ProfilesRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -15,7 +16,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -134,6 +137,8 @@ class ScoreViewModel(
 
     internal val _standingsState = MutableStateFlow<StandingsState>(StandingsState.Loading)
     val standingsState: StateFlow<StandingsState> = _standingsState.asStateFlow()
+    internal var matchesJob: Job? = null
+    internal var standingsJob: Job? = null
 
     val selectedSeason: StateFlow<Int> = preferenceManager.selectedSeason
         .stateIn(viewModelScope, SharingStarted.Eagerly, 2026)
@@ -152,10 +157,12 @@ class ScoreViewModel(
         observeAdsRemoved()
         startLiveSyncTicker()
         viewModelScope.launch {
-            preferenceManager.selectedSeason.collect {
-                getMatches()
-                getStandings()
-            }
+            preferenceManager.selectedSeason
+                .distinctUntilChanged()
+                .collectLatest { season ->
+                    getMatches(season = season)
+                    getStandings(season = season)
+                }
         }
     }
 }

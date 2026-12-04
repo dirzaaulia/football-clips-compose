@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -66,7 +67,7 @@ actual class PreferenceManager(
     private val _inMemorySpoilerFree = MutableStateFlow<Boolean?>(null)
     private val _inMemorySpoilerConfigured = MutableStateFlow<Boolean?>(null)
     private val _inMemoryFavoriteClubs = MutableStateFlow<Set<String>?>(null)
-    private val _inMemorySelectedSeason = MutableStateFlow<Int?>(null)
+    private val _inMemorySelectedSeason = MutableStateFlow(2026)
     private val _inMemoryMerchandiseEnabled = MutableStateFlow<Boolean?>(null)
     private val _inMemoryNotifyLiveGoals = MutableStateFlow<Boolean?>(null)
     private val _inMemoryNotifyKickoffWhistle = MutableStateFlow<Boolean?>(null)
@@ -179,25 +180,10 @@ actual class PreferenceManager(
         syncTelemetry(updated)
     }
 
-    actual val selectedSeason: Flow<Int> = combine(
-        context.dataStore.data.map { preferences ->
-            val diskSeason = preferences[selectedSeasonKey] ?: 2026
-            if (diskSeason < 2026) 2026 else diskSeason
-        },
-        _inMemorySelectedSeason,
-    ) { fromDisk, inMem ->
-        val resolved = inMem ?: fromDisk
-        if (resolved < 2026) 2026 else resolved
-    }
+    actual val selectedSeason: Flow<Int> = _inMemorySelectedSeason.asStateFlow()
 
     actual suspend fun setSelectedSeason(season: Int) {
         _inMemorySelectedSeason.value = season
-        try {
-            context.dataStore.edit { preferences ->
-                preferences[selectedSeasonKey] = season
-            }
-        } catch (_: Exception) {
-        }
     }
 
     actual val isMerchandiseEnabled: Flow<Boolean> = combine(

@@ -105,7 +105,10 @@ internal suspend fun HomeViewModel.fetchRelatedHighlights(compId: String?, curre
     }
 }
 
-internal suspend fun HomeViewModel.getOracleHighlights(isRefresh: Boolean = true) {
+internal suspend fun HomeViewModel.getOracleHighlights(
+    isRefresh: Boolean = true,
+    season: Int = selectedSeason.value,
+) {
     if (isRefresh) {
         oracleOffset = 0
         oracleMatches.clear()
@@ -122,7 +125,7 @@ internal suspend fun HomeViewModel.getOracleHighlights(isRefresh: Boolean = true
         competitionId = _selectedCompetitionId.value,
         limit = oracleLimit,
         offset = oracleOffset,
-        season = selectedSeason.value,
+        season = season,
         query = searchQuery,
     )
 
