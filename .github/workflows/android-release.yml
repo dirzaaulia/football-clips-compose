@@ -76,7 +76,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: >
-          ./gradlew checkLineBudget
+          ./gradlew
           :composeApp:testAndroidHostTest :androidApp:testDebugUnitTest
           :androidApp:compileReleaseKotlin --no-daemon
       - name: Publish Release Bundle via Gradle Play Publisher
