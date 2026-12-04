@@ -92,6 +92,9 @@ api.fc.dirzaaulia.com, edge.fc.dirzaaulia.com {
     handle @go_tactics {
         reverse_proxy host.docker.internal:8094 {
             header_up X-Real-IP {client_ip}
+            header_down -Access-Control-Allow-Origin
+            header_down -Access-Control-Allow-Credentials
+            header_down -Access-Control-Expose-Headers
         }
     }
 
@@ -99,6 +102,9 @@ api.fc.dirzaaulia.com, edge.fc.dirzaaulia.com {
     handle @go_gateway {
         reverse_proxy host.docker.internal:8094 {
             header_up X-Real-IP {client_ip}
+            header_down -Access-Control-Allow-Origin
+            header_down -Access-Control-Allow-Credentials
+            header_down -Access-Control-Expose-Headers
         }
     }
 
@@ -110,6 +116,9 @@ api.fc.dirzaaulia.com, edge.fc.dirzaaulia.com {
         reverse_proxy jarvis-postgrest:3000 {
             header_up -Authorization
             header_up -apikey
+            header_down -Access-Control-Allow-Origin
+            header_down -Access-Control-Allow-Credentials
+            header_down -Access-Control-Expose-Headers
         }
     }
 
@@ -119,6 +128,9 @@ api.fc.dirzaaulia.com, edge.fc.dirzaaulia.com {
         reverse_proxy jarvis-postgrest:3000 {
             header_up -Authorization
             header_up -apikey
+            header_down -Access-Control-Allow-Origin
+            header_down -Access-Control-Allow-Credentials
+            header_down -Access-Control-Expose-Headers
         }
     }
 }
