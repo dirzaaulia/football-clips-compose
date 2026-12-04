@@ -3,6 +3,7 @@ package com.dirzaaulia.footballclips.data.admob
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.LinkProperties
+import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,6 +49,19 @@ actual class AdBlockerDetector(
 
     init {
         refreshNetworkSignals()
+        registerNetworkObserver()
+    }
+
+    private fun registerNetworkObserver() {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        runCatching {
+            cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) = refreshNetworkSignals()
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = refreshNetworkSignals()
+                override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) = refreshNetworkSignals()
+                override fun onLost(network: Network) = refreshNetworkSignals()
+            })
+        }
     }
 
     actual fun isPrivateDnsActive(): Boolean {

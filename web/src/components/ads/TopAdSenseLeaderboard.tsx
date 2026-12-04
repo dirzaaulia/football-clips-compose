@@ -2,6 +2,8 @@
 
 import React, { useEffect, useRef } from 'react';
 import { useProStatus } from '@/hooks/useProStatus';
+import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
+import AffiliateFallbackBanner from './AffiliateFallbackBanner';
 
 interface TopAdSenseLeaderboardProps {
   slotId?: string;
@@ -13,6 +15,7 @@ export default function TopAdSenseLeaderboard({
   className = '',
 }: TopAdSenseLeaderboardProps) {
   const hasPro = useProStatus();
+  const isAdBlocked = useAdBlockDetector();
   const clientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-6717632447198427';
   const insRef = useRef<HTMLModElement>(null);
   const isPushed = useRef(false);
@@ -35,6 +38,11 @@ export default function TopAdSenseLeaderboard({
       // Ignored
     }
   }, [hasPro]);
+
+  if (hasPro) return null;
+  if (isAdBlocked) {
+    return <AffiliateFallbackBanner compact className={className} />;
+  }
 
   // Temporarily suppressed during AdSense site review to prevent "Valuable inventory: No content" rejection
   // Auto Ads via head script handles evaluation; manual slots re-enable post-approval.

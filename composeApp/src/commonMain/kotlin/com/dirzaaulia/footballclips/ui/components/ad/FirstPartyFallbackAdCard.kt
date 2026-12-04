@@ -29,6 +29,7 @@ import com.dirzaaulia.footballclips.data.affiliate.AffiliateOfferRepository
 import com.dirzaaulia.footballclips.data.affiliate.AmazonUrlBuilder
 import com.dirzaaulia.footballclips.ui.theme.VoltLime
 import com.dirzaaulia.footballclips.ui.theme.VoltLimeDarkText
+import com.dirzaaulia.footballclips.util.getDeviceCountryCode
 import org.koin.core.context.GlobalContext
 
 @Composable
@@ -42,12 +43,15 @@ fun FirstPartyFallbackAdCard(
         GlobalContext.getOrNull()?.runCatching { get<AffiliateOfferRepository>() }?.getOrNull()
     }
     val initialOffer = remember(club) {
+        val cc = runCatching { getDeviceCountryCode() }.getOrNull()?.uppercase() ?: "US"
+        val label = club?.takeIf { it.isNotBlank() } ?: "Football Club"
         AffiliateOfferDto(
-            title = club?.let { "$it Official Matchday Gear" } ?: "Official Football Matchday Gear",
-            subtitle = "Authentic kits, scarves & matchday merchandise",
-            cta = "Shop Kit",
-            destinationUrl = AmazonUrlBuilder.buildClubMerchandiseUrl(clubName = club ?: "Football Club"),
-            disclosure = AffiliateConfiguration.AFFILIATE_DISCLOSURE,
+            title = "$label Matchday Gear",
+            subtitle = if (AffiliateConfiguration.isIndonesia(cc)) "Tokopedia Official Store • Indonesia" else "Authentic kits, scarves & matchday gear",
+            cta = if (AffiliateConfiguration.isIndonesia(cc)) "Shop Tokopedia" else "Shop Gear",
+            destinationUrl = AmazonUrlBuilder.buildClubMerchandiseUrl(clubName = label, countryCode = cc),
+            disclosure = if (AffiliateConfiguration.isIndonesia(cc)) "Affiliate partner link supporting FootballClips." else AffiliateConfiguration.AFFILIATE_DISCLOSURE,
+            countryCode = cc,
         )
     }
     val offer by produceState(initialValue = initialOffer, club, competition) {

@@ -34,17 +34,35 @@ const REGIONAL_TAG_ENV: Record<string, string | undefined> = {
 };
 
 export interface GatewayAffiliateOffer {
-  id: string;
-  country_code: string;
   network: string;
   title: string;
   subtitle: string;
-  cta_label: string;
+  cta: string;
   destination_url: string;
+  image_url?: string;
   disclosure: string;
+  is_sponsored: boolean;
+  country_code: string;
 }
 
+const SEA_SHOPEE_DOMAINS: Record<string, string> = {
+  ID: 'shopee.co.id',
+  MY: 'shopee.com.my',
+  PH: 'shopee.ph',
+  TH: 'shopee.co.th',
+  VN: 'shopee.vn',
+};
+
 export { resolveClubKitPhoto } from './clubKits';
+
+export function inferBrowserCountry(): string {
+  if (typeof navigator === 'undefined') return 'US';
+  const lang = navigator.language || '';
+  const parts = lang.split('-');
+  if (parts.length >= 2 && parts[1].length === 2) return parts[1].toUpperCase();
+  if (lang.toLowerCase().startsWith('id')) return 'ID';
+  return 'US';
+}
 
 export function resolveAmazonMarketplace(country?: string | null): string {
   if (!country) return DEFAULT_MARKETPLACE;
@@ -69,11 +87,61 @@ export function buildClubGearUrl(
   gearType: 'jersey' | 'scarf' | 'hat' | 'gear' = 'jersey',
   country?: string | null,
 ): string {
-  const marketplace = resolveAmazonMarketplace(country);
-  const tag = resolveAssociateTag(country);
-  const cleanClub = clubName.replace(/\b(FC|CF|AFC|SC|SV|FK|SSC)\b/gi, '').trim();
+  const upper = (country || inferBrowserCountry()).toUpperCase();
+  const cleanClub = (clubName || 'Football Club').replace(/\b(FC|CF|AFC|SC|SV|FK|SSC)\b/gi, '').trim() || 'Football Club';
+  if (upper === 'ID') {
+    const q = encodeURIComponent(`jersey ${cleanClub} original`);
+    return `https://www.tokopedia.com/search?st=product&q=${q}`;
+  }
+  const shopeeHost = SEA_SHOPEE_DOMAINS[upper];
+  if (shopeeHost) {
+    const q = encodeURIComponent(`${cleanClub} official ${gearType}`);
+    return `https://${shopeeHost}/search?keyword=${q}`;
+  }
+  const marketplace = resolveAmazonMarketplace(upper);
+  const tag = resolveAssociateTag(upper);
   const query = encodeURIComponent(`${cleanClub} official ${gearType}`);
   return `https://${marketplace}/s?k=${query}&tag=${tag}`;
+}
+
+export function buildRegionalFallbackOffer(club?: string | null, country?: string | null): GatewayAffiliateOffer {
+  const cc = (country || inferBrowserCountry()).toUpperCase().slice(0, 2);
+  const label = (club || '').trim() || 'Football Club';
+  const url = buildClubGearUrl(label, 'jersey', cc);
+  if (cc === 'ID') {
+    return {
+      network: 'tokopedia',
+      title: `${label} Official Gear`,
+      subtitle: 'Tokopedia Official Store • Indonesia',
+      cta: 'Shop Tokopedia',
+      destination_url: url,
+      disclosure: 'Affiliate partner link supporting FootballClips.',
+      is_sponsored: true,
+      country_code: cc,
+    };
+  }
+  if (SEA_SHOPEE_DOMAINS[cc]) {
+    return {
+      network: `shopee_${cc.toLowerCase()}`,
+      title: `${label} Official Gear`,
+      subtitle: `Shopee ${cc} Official Store`,
+      cta: 'Shop Shopee',
+      destination_url: url,
+      disclosure: 'Affiliate partner link supporting FootballClips.',
+      is_sponsored: true,
+      country_code: cc,
+    };
+  }
+  return {
+    network: 'amazon',
+    title: `${label} Matchday Gear`,
+    subtitle: 'Authentic kits, scarves & gear via regional partner',
+    cta: 'Shop Gear',
+    destination_url: url,
+    disclosure: AMAZON_AFFILIATE_DISCLOSURE,
+    is_sponsored: true,
+    country_code: cc,
+  };
 }
 
 export function buildAmazonSearchUrl(searchTerms: string, country?: string | null): string {

@@ -3,11 +3,14 @@
 import React, { useEffect, useRef, useSyncExternalStore } from 'react';
 import { hasAnalyticsConsent } from '@/lib/analytics';
 import { useProStatus } from '@/hooks/useProStatus';
+import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
+import AffiliateFallbackBanner from './AffiliateFallbackBanner';
 
 interface AdSenseBannerProps {
   slotId?: string;
   format?: 'auto' | 'rectangle' | 'horizontal';
   className?: string;
+  club?: string;
 }
 
 function subscribeConsent(callback: () => void) {
@@ -24,8 +27,10 @@ export default function AdSenseBanner({
   slotId,
   format = 'auto',
   className = '',
+  club,
 }: AdSenseBannerProps) {
   const isPro = useProStatus();
+  const isAdBlocked = useAdBlockDetector();
   const hasConsent = useSyncExternalStore(
     subscribeConsent,
     () => hasAnalyticsConsent(),
@@ -36,18 +41,24 @@ export default function AdSenseBanner({
   const clientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-6717632447198427';
 
   useEffect(() => {
-    if (!isEnabled || isPro || !hasConsent || !slotId || pushedRef.current) return;
+    if (!isEnabled || isPro || isAdBlocked || !hasConsent || !slotId || pushedRef.current) return;
     pushedRef.current = true;
     try {
       const win = window as unknown as { adsbygoogle?: unknown[] };
       win.adsbygoogle = win.adsbygoogle || [];
       win.adsbygoogle.push({});
     } catch {
-      // Ad blocker or pending script load; container preserves height to prevent CLS.
+      // Fallback handled via useAdBlockDetector
     }
-  }, [isEnabled, isPro, hasConsent, slotId]);
+  }, [isEnabled, isPro, isAdBlocked, hasConsent, slotId]);
 
-  if (!isEnabled || isPro || !hasConsent || !slotId) {
+  if (isPro) {
+    return null;
+  }
+  if (isAdBlocked) {
+    return <AffiliateFallbackBanner club={club} className={className} />;
+  }
+  if (!isEnabled || !hasConsent || !slotId) {
     return null;
   }
 

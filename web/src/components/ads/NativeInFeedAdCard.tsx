@@ -2,6 +2,8 @@
 
 import React, { useEffect, useRef } from 'react';
 import { useProStatus } from '@/hooks/useProStatus';
+import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
+import AffiliateFallbackBanner from './AffiliateFallbackBanner';
 
 interface NativeInFeedAdCardProps {
   slotId?: string;
@@ -15,6 +17,7 @@ export default function NativeInFeedAdCard({
   className = '',
 }: NativeInFeedAdCardProps) {
   const hasPro = useProStatus();
+  const isAdBlocked = useAdBlockDetector();
   const clientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-6717632447198427';
   const insRef = useRef<HTMLModElement>(null);
   const isPushed = useRef(false);
@@ -39,6 +42,11 @@ export default function NativeInFeedAdCard({
       // Ignored
     }
   }, [hasPro]);
+
+  if (hasPro) return null;
+  if (isAdBlocked) {
+    return <AffiliateFallbackBanner className={className} />;
+  }
 
   // Temporarily suppressed during AdSense site review to prevent "Valuable inventory: No content" rejection
   // Auto Ads via head script handles evaluation; manual slots re-enable post-approval.

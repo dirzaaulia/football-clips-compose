@@ -60,6 +60,10 @@ func (s *Server) buildAutoPilotAffiliateFeed(
 	if len(offers) == 0 {
 		appendUniqueOffer(&offers, seen, s.resolveSingleAutoPilotOffer(ctx, country, "Football Club", primaryComp))
 	}
+	if country == "ID" {
+		shopeeFallback := "https://shopee.co.id/search?keyword=jersey+bola+original"
+		appendUniqueOffer(&offers, seen, *buildShopeeOffer("ID", "Matchday Club", appendAffiliateParam(shopeeFallback, "SHOPEE_AFFILIATE_PARAM"), "shopee_id"))
+	}
 	appendUniqueOffer(&offers, seen, buildHouseProOffer(country))
 	return offers
 }

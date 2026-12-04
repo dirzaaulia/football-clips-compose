@@ -97,7 +97,7 @@ function TeamMerchandiseCard({
 
   const jerseyPhoto = resolveClubKitPhoto(teamName, crestUrl);
   const affiliateUrl = offer?.destination_url || buildClubGearUrl(teamName, 'jersey', country);
-  const ctaLabel = offer?.cta_label || 'Shop Official Gear';
+  const ctaLabel = offer?.cta || 'Shop Official Gear';
   const isCustomPhoto = jerseyPhoto && jerseyPhoto !== crestUrl;
 
   return (

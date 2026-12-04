@@ -51,17 +51,24 @@ actual fun BannerAdView(
     }
 
     LaunchedEffect(style, canRequestAds, adBlocked) {
+        detector?.refreshNetworkSignals()
+        if (adBlocked || detector?.isAdBlocked?.value == true) {
+            useFirstPartyFallback = true
+            onAdLoaded()
+            return@LaunchedEffect
+        }
         if (!canRequestAds) {
             nativeAdState?.destroy()
             nativeAdState = null
             useBannerFallback = false
-            useFirstPartyFallback = false
-            onAdFailed("CONSENT_DENIED")
-            return@LaunchedEffect
-        }
-        if (adBlocked) {
-            useFirstPartyFallback = true
-            onAdLoaded()
+            if (detector?.isPrivateDnsActive() == true) {
+                detector.recordAdNetworkFailure()
+                useFirstPartyFallback = true
+                onAdLoaded()
+            } else {
+                useFirstPartyFallback = false
+                onAdFailed("CONSENT_DENIED")
+            }
             return@LaunchedEffect
         }
         val appContext = activity?.applicationContext ?: context.applicationContext
@@ -113,13 +120,14 @@ private fun RenderBannerOrFallback(
     onShowFirstParty: () -> Unit,
     onAdFailed: (String) -> Unit,
 ) {
-    if (!canRequestAds) return
     when {
         useFirstPartyFallback -> FirstPartyFallbackAdCard(modifier = modifier)
+        !canRequestAds -> Unit
         useBannerFallback -> BannerFallbackAdView(
             style = style,
             onAdLoaded = onAdLoaded,
             onAdFailed = { err ->
+                detector?.recordAdNetworkFailure()
                 detector?.refreshNetworkSignals()
                 if (detector?.isAdBlocked?.value == true || detector?.isPrivateDnsActive() == true) {
                     onShowFirstParty()

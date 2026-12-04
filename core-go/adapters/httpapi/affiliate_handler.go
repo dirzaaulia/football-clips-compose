@@ -41,48 +41,111 @@ func (s *Server) writeAffiliateOffer(w http.ResponseWriter, offer domain.Affilia
 	writeJSON(w, http.StatusOK, offer)
 }
 
+var seaShopeeDomains = map[string]string{
+	"ID": "https://shopee.co.id/search?keyword=",
+	"MY": "https://shopee.com.my/search?keyword=",
+	"PH": "https://shopee.ph/search?keyword=",
+	"TH": "https://shopee.co.th/search?keyword=",
+	"VN": "https://shopee.vn/search?keyword=",
+}
+
+var amazonCountryDomains = map[string]string{
+	"US": "www.amazon.com", "CA": "www.amazon.ca", "MX": "www.amazon.com.mx", "BR": "www.amazon.com.br",
+	"GB": "www.amazon.co.uk", "IE": "www.amazon.co.uk",
+	"DE": "www.amazon.de", "AT": "www.amazon.de", "CH": "www.amazon.de", "CZ": "www.amazon.de",
+	"HU": "www.amazon.de", "SK": "www.amazon.de", "SI": "www.amazon.de", "HR": "www.amazon.de",
+	"RO": "www.amazon.de", "BG": "www.amazon.de", "GR": "www.amazon.de", "CY": "www.amazon.de",
+	"DK": "www.amazon.de", "FI": "www.amazon.de", "EE": "www.amazon.de", "LV": "www.amazon.de",
+	"FR": "www.amazon.fr", "LU": "www.amazon.fr", "MC": "www.amazon.fr",
+	"ES": "www.amazon.es", "PT": "www.amazon.es",
+	"IT": "www.amazon.it", "NL": "www.amazon.nl", "PL": "www.amazon.pl", "LT": "www.amazon.pl",
+	"SE": "www.amazon.se", "NO": "www.amazon.se", "BE": "www.amazon.com.be", "TR": "www.amazon.com.tr",
+	"JP": "www.amazon.co.jp", "KR": "www.amazon.co.jp", "TW": "www.amazon.co.jp",
+	"IN": "www.amazon.in", "AU": "www.amazon.com.au", "NZ": "www.amazon.com.au",
+	"SG": "www.amazon.sg", "AE": "www.amazon.ae", "QA": "www.amazon.ae", "KW": "www.amazon.ae",
+	"BH": "www.amazon.ae", "OM": "www.amazon.ae", "JO": "www.amazon.ae", "LB": "www.amazon.ae",
+	"SA": "www.amazon.sa", "EG": "www.amazon.eg", "AR": "www.amazon.com.br", "UY": "www.amazon.com.br",
+}
+
 func (s *Server) resolveSeaDeeplinkOffer(r *http.Request, country, club string) *domain.AffiliateOffer {
-	if s.cfg.AffiliateLinker == nil || club == "" {
-		return nil
-	}
-	storeDomain, ok := map[string]string{
-		"ID": "https://shopee.co.id/search?keyword=",
-		"MY": "https://shopee.com.my/search?keyword=",
-		"SG": "https://shopee.sg/search?keyword=",
-		"PH": "https://shopee.ph/search?keyword=",
-		"TH": "https://shopee.co.th/search?keyword=",
-		"VN": "https://shopee.vn/search?keyword=",
-	}[country]
+	storeBase, ok := seaShopeeDomains[country]
 	if !ok {
 		return nil
 	}
-	rawURL := storeDomain + url.QueryEscape(club+" jersey official")
-	tracked, err := s.cfg.AffiliateLinker.GenerateDeeplink(r.Context(), country, rawURL)
-	if err != nil || tracked == "" {
-		return nil
+	label := strings.TrimSpace(club)
+	if label == "" {
+		label = "Football Club"
 	}
+	shopeeURL := storeBase + url.QueryEscape(label+" jersey official")
+	if country == "ID" {
+		tokopediaOffer := buildTokopediaOffer(label)
+		if s.cfg.AffiliateLinker != nil {
+			if tracked, err := s.cfg.AffiliateLinker.GenerateDeeplink(r.Context(), country, shopeeURL); err == nil && tracked != "" {
+				return buildShopeeOffer(country, label, tracked, "involve_asia")
+			}
+		}
+		if strings.EqualFold(strings.TrimSpace(os.Getenv("ID_DEFAULT_STORE")), "shopee") {
+			return buildShopeeOffer(country, label, appendAffiliateParam(shopeeURL, "SHOPEE_AFFILIATE_PARAM"), "shopee_id")
+		}
+		return &tokopediaOffer
+	}
+	if s.cfg.AffiliateLinker != nil {
+		if tracked, err := s.cfg.AffiliateLinker.GenerateDeeplink(r.Context(), country, shopeeURL); err == nil && tracked != "" {
+			return buildShopeeOffer(country, label, tracked, "involve_asia")
+		}
+	}
+	return buildShopeeOffer(country, label, appendAffiliateParam(shopeeURL, "SHOPEE_AFFILIATE_PARAM"), "shopee_"+strings.ToLower(country))
+}
+
+func buildTokopediaOffer(label string) domain.AffiliateOffer {
+	rawURL := "https://www.tokopedia.com/search?st=product&q=" + url.QueryEscape("jersey "+label+" original")
+	return domain.AffiliateOffer{
+		Network:        "tokopedia",
+		Title:          fmt.Sprintf("%s Official Gear", label),
+		Subtitle:       "Tokopedia Official Store • Indonesia",
+		CTA:            "Shop Tokopedia",
+		DestinationURL: appendAffiliateParam(rawURL, "TOKOPEDIA_AFFILIATE_PARAM"),
+		Disclosure:     "Affiliate partner link supporting FootballClips.",
+		IsSponsored:    true,
+		CountryCode:    "ID",
+	}
+}
+
+func buildShopeeOffer(country, label, destURL, network string) *domain.AffiliateOffer {
 	return &domain.AffiliateOffer{
-		Network:        "involve_asia",
-		Title:          fmt.Sprintf("%s Official Gear", club),
-		Subtitle:       "Shopee / Southeast Asia Official Store",
-		CTA:            "Shop Gear",
-		DestinationURL: tracked,
+		Network:        network,
+		Title:          fmt.Sprintf("%s Official Gear", label),
+		Subtitle:       fmt.Sprintf("Shopee %s Official Store", country),
+		CTA:            "Shop Shopee",
+		DestinationURL: destURL,
 		Disclosure:     "Affiliate partner link supporting FootballClips.",
 		IsSponsored:    true,
 		CountryCode:    country,
 	}
 }
 
+func appendAffiliateParam(rawURL, envKey string) string {
+	extra := strings.TrimLeft(strings.TrimSpace(os.Getenv(envKey)), "?&")
+	if extra == "" {
+		return rawURL
+	}
+	if strings.Contains(rawURL, "?") {
+		return rawURL + "&" + extra
+	}
+	return rawURL + "?" + extra
+}
+
 func buildAmazonOrHouseOffer(country, club string) domain.AffiliateOffer {
 	tag := resolveRegionalAmazonTag(country)
-	if tag == "" || club == "" {
-		return buildHouseProOffer(country)
-	}
 	domainHost := resolveAmazonDomain(country)
-	q := url.QueryEscape(strings.TrimSpace(club) + " official jersey")
+	label := strings.TrimSpace(club)
+	if label == "" {
+		label = "Official Football"
+	}
+	q := url.QueryEscape(label + " jersey")
 	return domain.AffiliateOffer{
 		Network:        "amazon",
-		Title:          fmt.Sprintf("Official %s Matchday Kit", club),
+		Title:          fmt.Sprintf("%s Matchday Kit", label),
 		Subtitle:       "Supplied via Amazon Associates",
 		CTA:            "Shop Gear",
 		DestinationURL: fmt.Sprintf("https://%s/s?k=%s&tag=%s", domainHost, q, tag),
@@ -109,38 +172,15 @@ func resolveRegionalAmazonTag(country string) string {
 	if tag := strings.TrimSpace(os.Getenv("AMAZON_TAG_" + country)); tag != "" {
 		return tag
 	}
-	if country == "US" {
-		if usTag := strings.TrimSpace(os.Getenv("AMAZON_ASSOCIATE_TAG")); usTag != "" {
-			return usTag
-		}
-		return "drzfc-20"
+	if baseTag := strings.TrimSpace(os.Getenv("AMAZON_ASSOCIATE_TAG")); baseTag != "" {
+		return baseTag
 	}
-	if strings.EqualFold(strings.TrimSpace(os.Getenv("AMAZON_ONELINK_ENABLED")), "true") {
-		return "drzfc-20"
-	}
-	return ""
+	return "drzfc-20"
 }
 
 func resolveAmazonDomain(country string) string {
-	if os.Getenv("AMAZON_TAG_"+country) == "" {
-		return "www.amazon.com"
+	if host, ok := amazonCountryDomains[strings.ToUpper(strings.TrimSpace(country))]; ok {
+		return host
 	}
-	switch country {
-	case "GB":
-		return "www.amazon.co.uk"
-	case "DE":
-		return "www.amazon.de"
-	case "FR":
-		return "www.amazon.fr"
-	case "ES":
-		return "www.amazon.es"
-	case "IT":
-		return "www.amazon.it"
-	case "JP":
-		return "www.amazon.co.jp"
-	case "CA":
-		return "www.amazon.ca"
-	default:
-		return "www.amazon.com"
-	}
+	return "www.amazon.com"
 }

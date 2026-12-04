@@ -145,7 +145,6 @@ private fun ShortAdPage(
         BannerAdItem(
             modifier = Modifier.fillMaxSize(),
             style = NativeAdStyle.SHORTS,
-            onAdFailed = onAdFailed,
         )
     }
 }

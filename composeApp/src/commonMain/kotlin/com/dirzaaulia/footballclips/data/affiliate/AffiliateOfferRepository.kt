@@ -127,16 +127,39 @@ class AffiliateOfferRepositoryImpl(
     }
 
     private fun buildFallbackOffer(cc: String, club: String?): AffiliateOfferDto {
-        val label = club?.takeIf { it.isNotBlank() } ?: "Matchday Club"
-        return AffiliateOfferDto(
-            network = "amazon",
-            title = "$label Official Matchday Gear",
-            subtitle = "Jerseys, scarves & collectibles from trusted regional store",
-            cta = "Explore Kits",
-            destinationUrl = AmazonUrlBuilder.buildClubMerchandiseUrl(clubName = label, countryCode = cc),
-            disclosure = AffiliateConfiguration.AFFILIATE_DISCLOSURE,
-            isSponsored = true,
-            countryCode = cc,
-        )
+        val label = club?.takeIf { it.isNotBlank() } ?: "Football Club"
+        val destUrl = AmazonUrlBuilder.buildClubMerchandiseUrl(clubName = label, countryCode = cc)
+        return when {
+            AffiliateConfiguration.isIndonesia(cc) -> AffiliateOfferDto(
+                network = "tokopedia",
+                title = "$label Official Gear",
+                subtitle = "Tokopedia Official Store • Indonesia",
+                cta = "Shop Tokopedia",
+                destinationUrl = destUrl,
+                disclosure = "Affiliate partner link supporting FootballClips.",
+                isSponsored = true,
+                countryCode = cc,
+            )
+            AffiliateConfiguration.resolveSeaShopeeDomain(cc) != null -> AffiliateOfferDto(
+                network = "shopee_${cc.lowercase()}",
+                title = "$label Official Gear",
+                subtitle = "Shopee $cc Official Store",
+                cta = "Shop Shopee",
+                destinationUrl = destUrl,
+                disclosure = "Affiliate partner link supporting FootballClips.",
+                isSponsored = true,
+                countryCode = cc,
+            )
+            else -> AffiliateOfferDto(
+                network = "amazon",
+                title = "$label Matchday Gear",
+                subtitle = "Jerseys, scarves & collectibles from regional store",
+                cta = "Shop Gear",
+                destinationUrl = destUrl,
+                disclosure = AffiliateConfiguration.AFFILIATE_DISCLOSURE,
+                isSponsored = true,
+                countryCode = cc,
+            )
+        }
     }
 }

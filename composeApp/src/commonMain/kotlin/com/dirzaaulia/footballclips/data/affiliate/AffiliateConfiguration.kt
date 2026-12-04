@@ -80,6 +80,19 @@ object AffiliateConfiguration {
         "UY" to "amazon.com.br",
     )
 
+    val SEA_SHOPEE_MARKETPLACES: Map<String, String> = mapOf(
+        "ID" to "shopee.co.id",
+        "MY" to "shopee.com.my",
+        "PH" to "shopee.ph",
+        "TH" to "shopee.co.th",
+        "VN" to "shopee.vn",
+    )
+
+    fun isIndonesia(countryCode: String?): Boolean = countryCode?.trim()?.uppercase() == "ID"
+
+    fun resolveSeaShopeeDomain(countryCode: String?): String? =
+        countryCode?.trim()?.uppercase()?.let { SEA_SHOPEE_MARKETPLACES[it] }
+
     fun resolveMarketplace(countryCode: String?): String {
         if (countryCode.isNullOrBlank()) return DEFAULT_MARKETPLACE
         val normalized = countryCode.trim().uppercase()
