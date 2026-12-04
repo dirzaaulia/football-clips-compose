@@ -91,10 +91,12 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
   const titleHeader = (
     <div className="flex items-center justify-between w-full pr-3 gap-6">
       <div className="flex items-center gap-2.5 min-w-0">
-        <Star className="w-5 h-5 text-[#7098F8] fill-[#7098F8] shrink-0" />
-        <span className="font-extrabold text-sm sm:text-base text-white truncate">My Favorite Clubs</span>
+        <Star className="w-5 h-5 text-[#DFFF00] fill-[#DFFF00] shrink-0" />
+        <span className="font-scoreboard text-lg sm:text-xl uppercase tracking-wider text-white truncate">
+          My Favorite Clubs
+        </span>
         {(favoriteCount > 0 || !isPro) && (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1E3A8A] text-[#7098F8] border border-[#7098F8]/40 shrink-0">
+          <span className="px-2.5 py-0.5 rounded-full text-xs font-tech font-bold bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30 shrink-0">
             {isPro ? `${favoriteCount} Pro` : `${favoriteCount}/3`}
           </span>
         )}
@@ -102,14 +104,14 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
 
       <button
         onClick={handleNotificationToggle}
-        className={`ml-auto px-3 py-1.5 rounded-xl border flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer shrink-0 shadow-sm ${
+        className={`ml-auto px-3 py-1.5 rounded-xl border flex items-center gap-1.5 text-xs font-tech font-bold transition-all cursor-pointer shrink-0 shadow-sm ${
           notificationsEnabled
-            ? 'bg-blue-600/20 text-[#4FC3F7] border-[#4FC3F7]/40 hover:bg-blue-600/30'
-            : 'bg-[#181C20] text-[#94A3B8] hover:text-white border-[#334155]'
+            ? 'bg-[#DFFF00]/15 text-[#DFFF00] border-[#DFFF00]/40 hover:bg-[#DFFF00]/25'
+            : 'bg-[#1A1C22] text-white/75 hover:text-white border-white/10 hover:border-white/25'
         }`}
         title={notificationsEnabled ? 'Match alerts active' : 'Turn on match alerts'}
       >
-        <Bell className={`w-3.5 h-3.5 ${notificationsEnabled ? 'fill-current text-[#4FC3F7]' : ''}`} />
+        <Bell className={`w-3.5 h-3.5 ${notificationsEnabled ? 'fill-current text-[#DFFF00]' : ''}`} />
         <span>{notificationsEnabled ? 'Alerts On' : 'Alerts'}</span>
       </button>
     </div>
@@ -117,18 +119,18 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
 
   return (
     <ModalSideSheet isOpen={isOpen} onClose={onClose} title={titleHeader} widthClass="sm:max-w-[480px] md:max-w-[520px]">
-      <div className="p-4 border-b border-[#334155]/50 space-y-3 bg-[#101418]/60 shrink-0">
+      <div className="p-4 border-b border-white/10 space-y-3 bg-[#0A0A0C]/80 shrink-0">
         <div className="relative">
-          <Search className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-white/50 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search clubs (e.g. Arsenal, Madrid)..."
-            className="w-full bg-[#181C20] border border-[#334155] rounded-xl pl-10 pr-9 py-2 text-xs text-white placeholder-[#94A3B8]/60 focus:outline-none focus:border-[#7098F8]"
+            className="w-full bg-[#1A1C22] border border-white/10 rounded-xl pl-10 pr-9 py-2.5 text-xs sm:text-sm text-white placeholder:text-white/45 font-tech focus:outline-none focus:border-[#DFFF00] transition-colors"
           />
           {search && (
-            <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white">
+            <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/60 hover:text-white cursor-pointer">
               <X className="w-3.5 h-3.5" />
             </button>
           )}
@@ -138,18 +140,18 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
           items={leagueTabs.map((tab) => ({
             value: tab.code,
             label: tab.name,
-            icon: <Trophy className="w-3.5 h-3.5 text-[#7098F8]" />,
+            icon: <Trophy className="w-3.5 h-3.5 text-[#DFFF00]" />,
           }))}
           value={selectedLeague}
           onChange={setSelectedLeague}
-          leadingIcon={<Trophy className="w-4 h-4 text-[#7098F8]" />}
+          leadingIcon={<Trophy className="w-4 h-4 text-[#DFFF00]" />}
           prefix="League"
           className="w-full"
           menuWidth="w-full"
           ariaLabel="Filter clubs by league"
         />
         {limitNotice && (
-          <div className="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-400/30 text-[11px] font-semibold text-amber-200">
+          <div className="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-400/30 text-xs font-semibold text-amber-200">
             {limitNotice}
           </div>
         )}
@@ -157,7 +159,7 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
 
       <div className="flex-1 overflow-y-auto p-4 space-y-2">
         {filteredClubs.length === 0 ? (
-          <div className="py-12 text-center text-[#94A3B8] text-xs">No clubs match &quot;{search}&quot;.</div>
+          <div className="py-12 text-center text-white/60 text-xs font-tech">No clubs match &quot;{search}&quot;.</div>
         ) : (
           filteredClubs.map((club) => (
             <ClubFollowListItem
@@ -172,21 +174,21 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
         )}
       </div>
 
-      <div className="p-4 border-t border-[#334155]/60 bg-[#101418] flex items-center justify-between gap-3 text-xs shrink-0">
+      <div className="p-4 border-t border-white/10 bg-[#0A0A0C] flex items-center justify-between gap-3 text-xs shrink-0">
         {favoriteCount > 0 ? (
-          <button onClick={clearAll} className="text-[#94A3B8] hover:text-rose-400 font-semibold transition-colors cursor-pointer">
+          <button onClick={clearAll} className="text-white/70 hover:text-rose-400 font-tech font-semibold transition-colors cursor-pointer">
             Clear all ({favoriteCount})
           </button>
         ) : (
-          <span className="text-[#94A3B8] flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#7098F8]" />
+          <span className="text-white/70 font-tech flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-[#DFFF00]" />
             Tap stars to follow
           </span>
         )}
 
         <button
           onClick={onClose}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#1E3A8A] to-[#7098F8] text-white font-bold hover:brightness-110 transition-all cursor-pointer shadow-sm"
+          className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#DFFF00] text-[#0A0A0C] font-black hover:brightness-95 transition-all cursor-pointer shadow-[0_0_15px_rgba(223,255,0,0.3)]"
         >
           <Check className="w-4 h-4" />
           <span>Done</span>

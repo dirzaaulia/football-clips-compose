@@ -22,14 +22,14 @@
 }
 
 (cors_allowed) {
-    @allowed_origin header Origin https://fc.dirzaaulia.com https://dirzaaulia.com https://control.fc.dirzaaulia.com https://footballclips.web.app https://footballclips-telemetry.web.app
+    @allowed_origin header_regexp Origin ^https://(fc\.dirzaaulia\.com|dirzaaulia\.com|control\.fc\.dirzaaulia\.com|footballclips\.web\.app|footballclips-telemetry\.web\.app)$
     @preflight {
         method OPTIONS
-        header Origin https://fc.dirzaaulia.com https://dirzaaulia.com https://control.fc.dirzaaulia.com https://footballclips.web.app https://footballclips-telemetry.web.app
+        header_regexp Origin ^https://(fc\.dirzaaulia\.com|dirzaaulia\.com|control\.fc\.dirzaaulia\.com|footballclips\.web\.app|footballclips-telemetry\.web\.app)$
     }
     handle @preflight {
-        header @allowed_origin Access-Control-Allow-Origin "{http.request.header.Origin}"
-        header @allowed_origin Access-Control-Allow-Credentials "true"
+        header Access-Control-Allow-Origin "{http.request.header.Origin}"
+        header Access-Control-Allow-Credentials "true"
         header Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
         header Access-Control-Allow-Headers "Authorization, Content-Type, Cf-Access-Jwt-Assertion, X-Device-Id, Prefer"
         header Access-Control-Expose-Headers "Content-Range, X-Cache-Status"
@@ -38,7 +38,7 @@
     }
     @non_allowed_preflight {
         method OPTIONS
-        not header Origin https://fc.dirzaaulia.com https://dirzaaulia.com https://control.fc.dirzaaulia.com https://footballclips.web.app https://footballclips-telemetry.web.app
+        not header_regexp Origin ^https://(fc\.dirzaaulia\.com|dirzaaulia\.com|control\.fc\.dirzaaulia\.com|footballclips\.web\.app|footballclips-telemetry\.web\.app)$
     }
     handle @non_allowed_preflight {
         respond "CORS origin denied" 403

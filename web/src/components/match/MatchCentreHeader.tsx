@@ -173,6 +173,7 @@ export default function MatchCentreHeader({
               href={`https://www.youtube.com/watch?v=${videoId}`}
               target="_blank"
               rel="noopener noreferrer"
+              aria-label="Watch on YouTube"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#121316] hover:bg-[#1A1C22] text-xs font-tech font-bold text-white/80 hover:text-white border border-white/10 hover:border-white/20 transition-all"
             >
               <span className="hidden sm:inline">Watch on YouTube</span>

@@ -222,6 +222,7 @@ Before presenting completion, execute and verify all applicable automated gates:
 2. **Android Release**: `./gradlew :androidApp:compileReleaseKotlin` (for deployments).
 3. **Next.js Web**: `npm run build` in `web/` MUST compile all routes with 0 errors.
 4. **Golang Backend**: `cd core-go && go test ./...` MUST pass 100% of tests.
+5. **UI & End-to-End Visual Verification**: Any UI/canvas change MUST be verified with real rendered UI tests (Playwright Chromium E2E against `web/out/` + live/deployed visual inspection for Web; Compose UI test + Roborazzi snapshot verification for Android) — never rely on compile/unit checks alone.
 
 ### Gate 4: Documentation & Multi-Agent Mirror Invariant
 Whenever rules, architectural standards, or workflows are updated:

@@ -2,7 +2,6 @@
 
 import React, { useMemo } from 'react';
 import { FormationNode } from './WebPitchFormationHelper';
-import { derivePassingNetworkEdges } from './WebPitchXgHelper';
 import { WebPitchPlay } from './WebPitchRadar';
 
 interface WebPitchPlayersOverlayProps {
@@ -17,24 +16,6 @@ interface WebPitchPlayersOverlayProps {
   plays?: WebPitchPlay[];
 }
 
-function computeDynamicNode(node: FormationNode, minute: number): FormationNode {
-  const isGK = node.player.position === 'GK' || node.player.position === 'G';
-  if (isGK) return node;
-
-  // Tactical block shift: early high press -> mid block -> late compactness
-  let deltaX = 0;
-  if (minute <= 25) {
-    deltaX = node.isHome ? 2.2 : -2.2;
-  } else if (minute >= 75) {
-    deltaX = node.isHome ? -1.8 : 1.8;
-  } else if (minute > 45 && minute <= 65) {
-    deltaX = node.isHome ? 1.4 : -1.4;
-  }
-
-  const safeX = Math.max(7.5, Math.min(97.5, node.x + deltaX));
-  return { ...node, x: safeX };
-}
-
 export default function WebPitchPlayersOverlay({
   homeNodes,
   awayNodes,
@@ -43,29 +24,12 @@ export default function WebPitchPlayersOverlay({
   selectedPlayerName,
   onPlayerClick,
   activePlayPlayer,
-  timelineMinute = 90,
+  timelineMinute = 0,
   plays = [],
 }: WebPitchPlayersOverlayProps) {
-  const dynamicHomeNodes = useMemo(
-    () => homeNodes.map((n) => computeDynamicNode(n, timelineMinute)),
-    [homeNodes, timelineMinute],
-  );
-  const dynamicAwayNodes = useMemo(
-    () => awayNodes.map((n) => computeDynamicNode(n, timelineMinute)),
-    [awayNodes, timelineMinute],
-  );
-
-  const allNodes = useMemo(
-    () => [...dynamicHomeNodes, ...dynamicAwayNodes],
-    [dynamicHomeNodes, dynamicAwayNodes],
-  );
-
-  const passingLinks = useMemo(
-    () => derivePassingNetworkEdges(dynamicHomeNodes, dynamicAwayNodes),
-    [dynamicHomeNodes, dynamicAwayNodes],
-  );
-
+  const allNodes = useMemo(() => [...homeNodes, ...awayNodes], [homeNodes, awayNodes]);
   const activeEvent = useMemo(() => {
+    if (timelineMinute <= 0) return undefined;
     return plays.find((p) => {
       const m = p.clock.match(/(\d+)/);
       const min = m ? parseInt(m[1], 10) : -1;
@@ -75,33 +39,16 @@ export default function WebPitchPlayersOverlay({
 
   return (
     <g className="formation-players-overlay">
-      {/* Tactical Passing Network Connection Links */}
-      <g className="passing-network-links" opacity="0.6">
-        {passingLinks.map((link, idx) => {
-          const isSelected = Boolean(
-            selectedPlayerName &&
-              (link.fromName.toLowerCase().includes(selectedPlayerName.toLowerCase()) ||
-                link.toName.toLowerCase().includes(selectedPlayerName.toLowerCase())),
-          );
-          const color = link.isHome ? homeColor : awayColor;
-
-          return (
-            <line
-              key={`link-${idx}`}
-              x1={link.fromX}
-              y1={link.fromY}
-              x2={link.toX}
-              y2={link.toY}
-              stroke={color}
-              strokeWidth={isSelected ? '0.6' : '0.25'}
-              strokeDasharray={isSelected ? 'none' : '1,1'}
-              opacity={isSelected ? 0.9 : 0.25}
-            />
-          );
-        })}
+      {/* Pitch Attacking Direction Header */}
+      <g className="pointer-events-none" opacity="0.85">
+        <text x="6" y="5.2" fontSize="2.1" fill={homeColor} fontWeight="800" fontFamily="monospace">
+          HOME ATTACK →
+        </text>
+        <text x="99" y="5.2" fontSize="2.1" textAnchor="end" fill={awayColor} fontWeight="800" fontFamily="monospace">
+          ← AWAY ATTACK
+        </text>
       </g>
 
-      {/* Chronological Event Banner Overlay (Goal / Sub / Card) */}
       {activeEvent && (
         <g transform="translate(52.5, 7.5)">
           <rect
@@ -129,88 +76,114 @@ export default function WebPitchPlayersOverlay({
         </g>
       )}
 
-      {/* Player Tokens (Zero CSS scale transforms to prevent coordinate jitter) */}
-      {allNodes.map((node) => {
-        const isSelected = Boolean(
-          selectedPlayerName &&
-            node.player.name.toLowerCase().includes(selectedPlayerName.toLowerCase()),
-        );
-        const isActiveKicker = Boolean(
-          activePlayPlayer &&
-            node.player.name.toLowerCase().includes(activePlayPlayer.toLowerCase()),
-        );
-        const isGK = node.player.position === 'GK' || node.player.position === 'G';
-        const teamColor = node.isHome ? homeColor : awayColor;
-        const jerseyColor = isGK ? '#F59E0B' : teamColor;
-        const shortName = node.player.name.trim().split(' ').slice(-1)[0] || 'Player';
+      {allNodes.map((node) => (
+        <PitchPlayerToken
+          key={`${node.isHome ? 'h' : 'a'}-${node.player.name}-${node.player.jersey || '0'}`}
+          node={node}
+          teamColor={node.isHome ? homeColor : awayColor}
+          isSelected={Boolean(
+            selectedPlayerName &&
+              node.player.name.toLowerCase().includes(selectedPlayerName.toLowerCase()),
+          )}
+          isActiveKicker={Boolean(
+            activePlayPlayer &&
+              node.player.name.toLowerCase().includes(activePlayPlayer.toLowerCase()),
+          )}
+          onClick={() => onPlayerClick?.(node)}
+        />
+      ))}
+    </g>
+  );
+}
 
-        return (
-          <g
-            key={`${node.isHome ? 'h' : 'a'}-${node.player.name}-${node.player.jersey || '0'}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onPlayerClick?.(node);
-            }}
-            className="cursor-pointer group select-none"
-          >
-            {/* Active Glow Halo */}
-            {(isSelected || isActiveKicker) && (
-              <circle cx={node.x} cy={node.y} r="4.6" fill={jerseyColor} opacity="0.35">
-                <animate attributeName="r" values="3.6;5.6;3.6" dur="1.5s" repeatCount="indefinite" />
-                <animate attributeName="opacity" values="0.45;0.1;0.45" dur="1.5s" repeatCount="indefinite" />
-              </circle>
-            )}
+function PitchPlayerToken({
+  node,
+  teamColor,
+  isSelected,
+  isActiveKicker,
+  onClick,
+}: {
+  node: FormationNode;
+  teamColor: string;
+  isSelected: boolean;
+  isActiveKicker: boolean;
+  onClick: () => void;
+}) {
+  const isGK = node.player.position === 'GK' || node.player.position === 'G';
+  const jerseyColor = isGK ? '#F59E0B' : teamColor;
+  const shortName = node.player.name.trim().split(' ').slice(-1)[0] || 'Player';
+  const pillX = Math.max(10.5, Math.min(94.5, node.x));
+  const pillY = node.y < 12 ? node.y + 4.4 : node.y - 3.8;
+  const label = node.player.jersey || (node.player.position ? node.player.position.slice(0, 2) : '•');
 
-            {/* Stable Circular Disc with zero scale transforms */}
-            <circle
-              cx={node.x}
-              cy={node.y}
-              r={isSelected ? '2.8' : '2.5'}
-              fill={isSelected ? '#FFFFFF' : '#0B0D11'}
-              stroke={isSelected ? '#FFFFFF' : jerseyColor}
-              strokeWidth={isSelected ? '0.75' : '0.5'}
-            />
+  return (
+    <g onClick={(e) => { e.stopPropagation(); onClick(); }} className="cursor-pointer group select-none">
+      <PlayerJerseyCircle x={node.x} y={node.y} jerseyColor={jerseyColor} label={label} isSelected={isSelected} isActiveKicker={isActiveKicker} />
+      <PlayerSurnamePill x={pillX} y={pillY} shortName={shortName} jerseyColor={jerseyColor} isSelected={isSelected} />
+    </g>
+  );
+}
 
-            {/* Squad Number */}
-            <text
-              x={node.x}
-              y={node.y + 0.9}
-              fontSize="1.9"
-              textAnchor="middle"
-              fill={isSelected ? '#0B0D11' : '#FFFFFF'}
-              fontWeight="900"
-              fontFamily="monospace"
-            >
-              {node.player.jersey || (node.player.position ? node.player.position.slice(0, 2) : '•')}
-            </text>
+function PlayerJerseyCircle({
+  x,
+  y,
+  jerseyColor,
+  label,
+  isSelected,
+  isActiveKicker,
+}: {
+  x: number;
+  y: number;
+  jerseyColor: string;
+  label: string;
+  isSelected: boolean;
+  isActiveKicker: boolean;
+}) {
+  return (
+    <>
+      {(isSelected || isActiveKicker) && (
+        <circle cx={x} cy={y} r="4.6" fill={jerseyColor} opacity="0.35">
+          <animate attributeName="r" values="3.6;5.6;3.6" dur="1.5s" repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0.45;0.1;0.45" dur="1.5s" repeatCount="indefinite" />
+        </circle>
+      )}
+      <circle cx={x} cy={y} r={isSelected ? '2.8' : '2.5'} fill={isSelected ? '#FFFFFF' : '#0B0D11'} stroke={isSelected ? '#FFFFFF' : jerseyColor} strokeWidth={isSelected ? '0.75' : '0.5'} />
+      <text x={x} y={y + 0.9} fontSize="1.9" textAnchor="middle" fill={isSelected ? '#0B0D11' : '#FFFFFF'} fontWeight="900" fontFamily="monospace">
+        {label}
+      </text>
+    </>
+  );
+}
 
-            {/* Surname Badge */}
-            <g transform={`translate(${node.x}, ${node.y < 12 ? node.y + 4.4 : node.y - 3.8})`}>
-              <rect
-                x="-8.5"
-                y="-1.7"
-                width="17"
-                height="3.4"
-                rx="1.2"
-                fill="#0F172A"
-                fillOpacity="0.9"
-                stroke={isSelected ? jerseyColor : 'rgba(255,255,255,0.22)'}
-                strokeWidth="0.3"
-              />
-              <text
-                x="0"
-                y="0.4"
-                fontSize="1.4"
-                textAnchor="middle"
-                fill="#FFFFFF"
-                fontWeight="800"
-              >
-                {shortName}
-              </text>
-            </g>
-          </g>
-        );
-      })}
+function PlayerSurnamePill({
+  x,
+  y,
+  shortName,
+  jerseyColor,
+  isSelected,
+}: {
+  x: number;
+  y: number;
+  shortName: string;
+  jerseyColor: string;
+  isSelected: boolean;
+}) {
+  return (
+    <g transform={`translate(${x}, ${y})`}>
+      <rect
+        x="-8.5"
+        y="-1.7"
+        width="17"
+        height="3.4"
+        rx="1.2"
+        fill="#0F172A"
+        fillOpacity="0.92"
+        stroke={isSelected ? jerseyColor : 'rgba(255,255,255,0.22)'}
+        strokeWidth="0.3"
+      />
+      <text x="0" y="0.4" fontSize="1.4" textAnchor="middle" fill="#FFFFFF" fontWeight="800">
+        {shortName}
+      </text>
     </g>
   );
 }

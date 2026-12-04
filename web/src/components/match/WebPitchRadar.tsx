@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { ActivePassNodeStrip, BoxscoreTacticalNotice, WebPitchRadarHeader } from './WebPitchRadarComponents';
+import { ActivePassNodeStrip, BoxscoreTacticalNotice, WebPitchRadarHeader, ZeroMinuteShotsNotice } from './WebPitchRadarComponents';
 import { MatchFormations } from '@/lib/database';
 import { MatchTacticsResponse } from '@/lib/tactics-client';
 import WebPitchRadarCanvas from './WebPitchRadarCanvas';
@@ -9,7 +9,7 @@ import WebPitchRadarControls, { PitchViewMode, ShotFilterType } from './WebPitch
 import WebPitchTimelineScrubber from './WebPitchTimelineScrubber';
 import MatchTacticalIntelligenceFooter from './MatchTacticalIntelligenceFooter';
 import { computeAvailablePitchModes, formatTierLabel, mergeTacticsShotPlays, resolvePitchMomentum } from './WebPitchTacticsHelper';
-import { ensureLegibleHex } from '@/lib/colors';
+import { resolveDistinctTeamColors } from '@/lib/colors';
 
 export type { PitchViewMode } from './WebPitchRadarControls';
 
@@ -65,7 +65,7 @@ export default function WebPitchRadar({
   const [heatmapTeam, setHeatmapTeam] = useState<'ALL' | 'HOME' | 'AWAY'>('ALL');
   const [shotFilter, setShotFilter] = useState<ShotFilterType>('ALL');
   const [isHalfPitch, setIsHalfPitch] = useState(false);
-  const [internalMinute, setInternalMinute] = useState(120);
+  const [internalMinute, setInternalMinute] = useState(0);
   const [isPlayingTimeline, setIsPlayingTimeline] = useState(false);
 
   const timelineMinute = controlledMinute ?? internalMinute;
@@ -77,8 +77,7 @@ export default function WebPitchRadar({
     [onTimelineMinuteChange],
   );
 
-  const hColor = ensureLegibleHex(homeColor, '#DFFF00');
-  const aColor = ensureLegibleHex(awayColor, '#38BDF8');
+  const { homeColor: hColor, awayColor: aColor } = resolveDistinctTeamColors(homeColor, awayColor);
   const mergedPlays = useMemo(() => mergeTacticsShotPlays(plays, tactics), [plays, tactics]);
   const momentum = useMemo(() => resolvePitchMomentum(mergedPlays, tactics), [mergedPlays, tactics]);
 
@@ -175,9 +174,13 @@ export default function WebPitchRadar({
       <WebPitchTimelineScrubber
         momentum={momentum} currentMinute={timelineMinute} onMinuteChange={handleMinuteChange}
         isPlaying={isPlayingTimeline} onTogglePlay={() => setIsPlayingTimeline((prev) => !prev)}
-        onReset={() => { setIsPlayingTimeline(false); handleMinuteChange(120); }}
+        onReset={() => { setIsPlayingTimeline(false); handleMinuteChange(0); }}
         plays={mergedPlays} homeColor={hColor} awayColor={aColor}
       />
+
+      {viewMode === 'SHOTS' && timelineMinute === 0 && shotPlays.length === 0 && (
+        <ZeroMinuteShotsNotice onJumpFullTime={() => handleMinuteChange(120)} />
+      )}
 
       {availableModes.length > 0 && (
         <WebPitchRadarControls

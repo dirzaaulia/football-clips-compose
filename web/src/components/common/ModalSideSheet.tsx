@@ -55,10 +55,10 @@ export default function ModalSideSheet({
       <div
         role="dialog"
         aria-modal="true"
-        className={`relative z-10 w-full ${widthClass} bg-[#181C20] border-t sm:border-t-0 sm:border-l border-[#334155] shadow-2xl flex flex-col h-[90vh] sm:h-full mt-auto sm:mt-0 rounded-t-3xl sm:rounded-none sm:rounded-l-3xl overflow-hidden animate-in slide-in-from-bottom sm:slide-in-from-right duration-250 ease-out`}
+        className={`relative z-10 w-full ${widthClass} bg-[#121316] border-t sm:border-t-0 sm:border-l border-white/10 shadow-2xl flex flex-col h-[90vh] sm:h-full mt-auto sm:mt-0 rounded-t-3xl sm:rounded-none sm:rounded-l-3xl overflow-hidden animate-in slide-in-from-bottom sm:slide-in-from-right duration-250 ease-out`}
       >
         {/* Header Bar */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#334155]/60 bg-[#101418] shrink-0">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10 bg-[#0A0A0C]/95 backdrop-blur-md shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             {typeof title === 'string' ? (
               <h2 className="text-sm sm:text-base font-extrabold text-white truncate tracking-tight">
@@ -74,7 +74,7 @@ export default function ModalSideSheet({
             <button
               onClick={onClose}
               aria-label="Close sheet"
-              className="p-1.5 rounded-xl text-[#94A3B8] hover:text-white hover:bg-[#1E2227] transition-all cursor-pointer"
+              className="p-1.5 rounded-xl text-white/60 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>

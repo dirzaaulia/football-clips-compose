@@ -35,20 +35,20 @@ export default function MyClubsStoreShelf({
 
   if (followedClubs.length === 0) {
     return (
-      <div className={`p-4 rounded-2xl bg-[#14181D] border border-[#334155]/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs ${className}`}>
+      <div className={`p-4 rounded-2xl bg-[#121316] border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs ${className}`}>
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-[#1E3A8A]/30 text-[#7098F8] border border-[#7098F8]/30">
+          <div className="p-2.5 rounded-xl bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30">
             <ShoppingBag className="w-5 h-5" />
           </div>
           <div>
             <h4 className="font-extrabold text-white text-sm">Personalized Club Stores</h4>
-            <p className="text-[#94A3B8] text-xs">Follow your favorite clubs in My Clubs to unlock direct official gear and kit stores.</p>
+            <p className="text-white/70 text-xs font-tech">Follow your favorite clubs in My Clubs to unlock direct official gear and kit stores.</p>
           </div>
         </div>
         {onOpenMyClubs && (
           <button
             onClick={onOpenMyClubs}
-            className="px-3.5 py-1.5 rounded-xl bg-[#1E3A8A] hover:bg-[#2563EB] text-white font-bold transition-all shrink-0 cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-[#DFFF00] hover:brightness-95 text-[#0A0A0C] font-black transition-all shrink-0 cursor-pointer shadow-[0_0_12px_rgba(223,255,0,0.25)]"
           >
             Select My Clubs
           </button>
@@ -60,23 +60,23 @@ export default function MyClubsStoreShelf({
   return (
     <section className={`space-y-3.5 my-6 ${className}`}>
       {/* Header */}
-      <div className="flex items-center justify-between pb-2 border-b border-[#334155]/60">
+      <div className="flex items-center justify-between pb-2 border-b border-white/10">
         <div className="flex items-center gap-2">
-          <ShoppingBag className="w-4 h-4 text-[#7098F8]" />
-          <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
+          <ShoppingBag className="w-4 h-4 text-[#DFFF00]" />
+          <h2 className="font-scoreboard text-lg sm:text-xl uppercase text-white tracking-wider">
             My Clubs Official Stores &amp; Match Gear
           </h2>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1E3A8A]/40 text-[#7098F8] border border-[#7098F8]/30">
+          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30">
             {followedClubs.length} Followed
           </span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="hidden sm:inline text-[11px] text-[#94A3B8]">
+          <span className="hidden sm:inline text-xs text-white/65 font-tech">
             {marketplace}
           </span>
           <Link
             href="/store"
-            className="flex items-center gap-1 text-xs font-bold text-[#7098F8] hover:text-[#4FC3F7] transition-colors"
+            className="flex items-center gap-1 text-xs font-tech font-bold text-[#DFFF00] hover:underline transition-colors"
           >
             <span>All Stores</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -97,10 +97,10 @@ export default function MyClubsStoreShelf({
               href={affiliateUrl}
               target="_blank"
               rel="noopener noreferrer sponsored"
-              className="group bg-[#181C20] hover:bg-[#1E2227] border border-[#334155]/60 hover:border-[#7098F8]/60 rounded-2xl p-3.5 transition-all shadow-sm hover:shadow-[0_0_16px_rgba(112,152,248,0.15)] flex flex-col justify-between"
+              className="group bg-[#121316] hover:bg-[#1A1C22] border border-white/10 hover:border-[#DFFF00]/40 rounded-2xl p-3.5 transition-all shadow-sm hover:shadow-[0_0_20px_rgba(223,255,0,0.1)] flex flex-col justify-between"
             >
               <div>
-                <div className="relative w-full h-32 rounded-xl bg-gradient-to-b from-[#101418] to-[#1E2227] border border-[#334155]/40 flex items-center justify-center overflow-hidden mb-3">
+                <div className="relative w-full h-32 rounded-xl bg-gradient-to-b from-[#0A0A0C] to-[#1A1C22] border border-white/10 flex items-center justify-center overflow-hidden mb-3">
                   {isCustomPhoto ? (
                     <Image
                       src={jerseyPhoto}
@@ -118,7 +118,7 @@ export default function MyClubsStoreShelf({
                       />
                     </div>
                   ) : (
-                    <ShoppingBag className="w-8 h-8 text-[#7098F8]/40" />
+                    <ShoppingBag className="w-8 h-8 text-[#DFFF00]/40" />
                   )}
 
                   {club.crest_url && isCustomPhoto && (
@@ -133,24 +133,24 @@ export default function MyClubsStoreShelf({
                 </div>
 
                 <div className="space-y-1">
-                  <h4 className="text-xs sm:text-sm font-bold text-white group-hover:text-[#7098F8] transition-colors line-clamp-1">
+                  <h4 className="text-xs sm:text-sm font-bold text-white group-hover:text-[#DFFF00] transition-colors line-clamp-1">
                     {club.name}
                   </h4>
-                  <span className="text-[10px] text-[#94A3B8] uppercase tracking-wider font-semibold block">
+                  <span className="text-xs text-white/70 font-tech uppercase tracking-wider font-semibold block">
                     {club.competition_name || 'Official Store'}
                   </span>
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#94A3B8] pt-1">
+                  <div className="flex items-center gap-1.5 text-xs text-white/75 pt-1">
                     <div className="flex items-center text-amber-400">
                       <Star className="w-3 h-3 fill-current" />
                       <span className="font-bold ml-1 text-white">4.8</span>
                     </div>
                     <span>•</span>
-                    <span className="text-[#4FC3F7] font-semibold">Authentic Gear</span>
+                    <span className="text-[#DFFF00] font-semibold">Authentic Gear</span>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-3.5 w-full py-1.5 px-3 rounded-xl bg-[#1E3A8A]/50 group-hover:bg-[#1E3A8A] text-[#7098F8] group-hover:text-white border border-[#7098F8]/30 flex items-center justify-center gap-1.5 text-xs font-bold transition-all">
+              <div className="mt-3.5 w-full py-2 px-3 rounded-xl bg-[#1A1C22] group-hover:bg-[#DFFF00] text-[#DFFF00] group-hover:text-[#0A0A0C] border border-white/10 group-hover:border-[#DFFF00] flex items-center justify-center gap-1.5 text-xs font-bold transition-all">
                 <ShoppingBag className="w-3.5 h-3.5" />
                 <span>Visit Store on Amazon</span>
                 <ExternalLink className="w-3 h-3" />
@@ -160,7 +160,7 @@ export default function MyClubsStoreShelf({
         })}
       </div>
 
-      <p className="text-[10px] text-[#94A3B8]/60 leading-relaxed pt-1">
+      <p className="text-xs text-white/55 leading-relaxed pt-1">
         {AMAZON_AFFILIATE_DISCLOSURE}
       </p>
     </section>

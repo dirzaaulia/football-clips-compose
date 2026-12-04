@@ -26,8 +26,8 @@ export function ClubFollowListItem({
       onClick={() => onToggle(club.id)}
       className={`flex items-center justify-between p-3 rounded-2xl border transition-all cursor-pointer select-none ${
         isFav
-          ? 'bg-[#1E3A8A]/30 border-[#7098F8]/60 shadow-[0_0_12px_rgba(112,152,248,0.15)]'
-          : 'bg-[#1E2227] border-[#334155]/60 hover:border-[#7098F8]/40'
+          ? 'bg-[#DFFF00]/10 border-[#DFFF00]/50 shadow-[0_0_16px_rgba(223,255,0,0.12)]'
+          : 'bg-[#1A1C22] border-white/10 hover:border-[#DFFF00]/40'
       }`}
     >
       <div className="flex items-center gap-3 min-w-0">
@@ -41,7 +41,7 @@ export function ClubFollowListItem({
           <h4 className="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-tight">
             {club.name}
           </h4>
-          <span className="text-[10px] text-[#94A3B8] uppercase tracking-wider font-semibold">
+          <span className="text-xs text-white/70 font-tech uppercase tracking-wider font-semibold">
             {club.competition_name || club.leagueName || 'Club'}
           </span>
         </div>
@@ -55,7 +55,7 @@ export function ClubFollowListItem({
             rel="noopener noreferrer sponsored"
             onClick={(e) => e.stopPropagation()}
             title={`Shop ${club.name} gear on Amazon`}
-            className="p-1.5 rounded-xl border border-[#334155] bg-[#181C20] hover:bg-[#1E2227] text-[#7098F8] hover:text-white transition-all cursor-pointer"
+            className="p-2 rounded-xl border border-white/10 bg-[#121316] hover:bg-white/10 text-[#DFFF00] hover:text-white transition-all cursor-pointer"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
           </a>
@@ -64,10 +64,10 @@ export function ClubFollowListItem({
         <button
           type="button"
           aria-label={`Toggle ${club.name}`}
-          className={`p-1.5 rounded-xl border transition-all ${
+          className={`p-2 rounded-xl border transition-all cursor-pointer ${
             isFav
-              ? 'bg-[#7098F8] text-[#101418] border-[#7098F8]'
-              : 'bg-[#181C20] text-[#94A3B8] border-[#334155] hover:text-white'
+              ? 'bg-[#DFFF00] text-[#0A0A0C] border-[#DFFF00] shadow-[0_0_10px_rgba(223,255,0,0.3)]'
+              : 'bg-[#121316] text-white/60 border-white/10 hover:text-white hover:border-white/25'
           }`}
         >
           <Star className={`w-3.5 h-3.5 ${isFav ? 'fill-current' : ''}`} />

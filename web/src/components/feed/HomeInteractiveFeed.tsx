@@ -58,11 +58,7 @@ export default function HomeInteractiveFeed({
     trackScreenView('Home');
     const qParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') : null;
     const qTimer = qParam?.trim() ? setTimeout(() => setSearchQuery(qParam.trim()), 0) : null;
-    const maybeOpenEdu = () => {
-      if (typeof window !== 'undefined' && hasConsentDecision() && !localStorage.getItem('is_spoiler_free_configured')) {
-        setShowEducation(true);
-      }
-    };
+    const maybeOpenEdu = () => { if (typeof window !== 'undefined' && hasConsentDecision() && !localStorage.getItem('is_spoiler_free_configured')) setShowEducation(true); };
     const eduTimer = setTimeout(maybeOpenEdu, 800);
     window.addEventListener('fc-consent-changed', maybeOpenEdu);
     const timer = setTimeout(() => setIsMountEntrance(false), 300);
@@ -119,8 +115,9 @@ export default function HomeInteractiveFeed({
 
   const heroCandidateMatches = useMemo(() => {
     if (initialMatches.length > 0) return initialMatches;
-    return recentMatches || [];
-  }, [initialMatches, recentMatches]);
+    if (recentMatches && recentMatches.length > 0) return recentMatches;
+    return matches;
+  }, [initialMatches, recentMatches, matches]);
 
   return (
     <div className="w-full">
@@ -129,7 +126,7 @@ export default function HomeInteractiveFeed({
         matches={heroCandidateMatches}
         match={heroCandidateMatches[0]}
         onPlay={(m) => { setActiveVideoMatch(m); playVideo(m); }}
-        isLoading={isMountEntrance && heroCandidateMatches.length === 0}
+        isLoading={(isMountEntrance || isFeedLoading) && heroCandidateMatches.length === 0}
       />
 
       {/* 2. Top-Level Tab Selector (Highlights & Clips vs Editorial & Analysis) */}

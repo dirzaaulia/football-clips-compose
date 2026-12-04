@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import { MatchRecord } from '@/lib/database';
 import { MatchTacticsResponse } from '@/lib/tactics-client';
-import { ensureLegibleHex } from '@/lib/colors';
+import { resolveDistinctTeamColors } from '@/lib/colors';
 import WidgetErrorBoundary from '@/components/common/WidgetErrorBoundary';
 import MatchMomentumChart from './MatchMomentumChart';
 import { MiniGoalPitchMap } from './MiniGoalPitchMap';
@@ -28,8 +28,7 @@ export default function MatchStatsView({
   onOpenRadar,
   activeMinute,
 }: MatchStatsViewProps) {
-  const homeColor = ensureLegibleHex(match.home_color, '#DFFF00');
-  const awayColor = ensureLegibleHex(match.away_color, '#38BDF8');
+  const { homeColor, awayColor } = resolveDistinctTeamColors(match.home_color, match.away_color);
 
   const resolvedStats = useMemo(() => {
     const rawH = { ...(match.statistics?.home || {}) };

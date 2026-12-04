@@ -35,7 +35,7 @@ export default function MatchTacticalBoxscore({
   const { isSpoilerFree } = useSpoilerFree();
   const [internalRevealed, setInternalRevealed] = useState(false);
   const [isReportRevealed, setIsReportRevealed] = useState(false);
-  const [scrubMinute, setScrubMinute] = useState(120);
+  const [scrubMinute, setScrubMinute] = useState(0);
 
   const { formations, editorial_headline: headline, editorial_story: story } = match;
   const activeFormations = formations || espnSummary?.formations;

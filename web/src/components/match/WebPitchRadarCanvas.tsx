@@ -2,7 +2,7 @@
 
 import React, { useRef, useMemo } from 'react';
 import { WebPitchPlay } from './WebPitchRadar';
-import { ensureLegibleHex } from '@/lib/colors';
+import { resolveDistinctTeamColors } from '@/lib/colors';
 import { MatchFormations } from '@/lib/database';
 import { calculateStarterPositions } from './WebPitchFormationHelper';
 import WebPitchPlayersOverlay from './WebPitchPlayersOverlay';
@@ -65,8 +65,7 @@ export default function WebPitchRadarCanvas({
   timelineMinute = 120,
 }: WebPitchRadarCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const hColor = ensureLegibleHex(homeColor, '#DFFF00');
-  const aColor = ensureLegibleHex(awayColor, '#38BDF8');
+  const { homeColor: hColor, awayColor: aColor } = resolveDistinctTeamColors(homeColor, awayColor);
 
   const homeNodes = useMemo(() => calculateStarterPositions(formations?.home, true), [formations?.home]);
   const awayNodes = useMemo(() => calculateStarterPositions(formations?.away, false), [formations?.away]);

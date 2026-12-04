@@ -47,29 +47,7 @@ export function buildClientFallbackTactics(
       const t = (ev.type_text || ev.type || '').toLowerCase();
       return ev.scoring_play || t.includes('shot') || t.includes('goal') || t.includes('attempt');
     })
-    .map((ev) => ({
-      id: ev.id,
-      minute: parseInt(ev.clock, 10) || 0,
-      clock: ev.clock,
-      period: ev.period || 1,
-      side: ev.side === 'away' ? 'away' : 'home',
-      team_name:
-        (ev.side === 'away' ? match.away_team_name || match.away_team : match.home_team_name || match.home_team) ||
-        'Club',
-      player: ev.player || 'Unknown Player',
-      assist: ev.assist ?? null,
-      x: ev.x_coord ?? 80,
-      y: ev.y_coord ?? 50,
-      target_x: ev.target_x ?? null,
-      target_y: ev.target_y ?? null,
-      goal_y: ev.goal_position_y ?? null,
-      xg: ev.scoring_play ? 0.32 : 0.09,
-      is_goal: Boolean(ev.scoring_play),
-      is_on_target: Boolean(ev.scoring_play || (ev.type_text || '').toLowerCase().includes('saved')),
-      is_big_chance: Boolean(ev.scoring_play),
-      outcome: ev.scoring_play ? 'goal' : 'shot',
-      body_part: 'foot',
-    }));
+    .map((ev) => mapFallbackShotEvent(ev, match));
 
   const hShots = Number(stats?.home?.totalShots || shotEvents.filter((s) => s.side === 'home').length || 0);
   const aShots = Number(stats?.away?.totalShots || shotEvents.filter((s) => s.side === 'away').length || 0);
@@ -141,5 +119,33 @@ export function buildClientFallbackTactics(
       generated_at: new Date().toISOString(),
     },
     generated_at: new Date().toISOString(),
+  };
+}
+
+function mapFallbackShotEvent(
+  ev: NonNullable<EspnSummaryResult['events']>[number],
+  match: MatchRecord,
+): ShotEventDto {
+  const isGoal = Boolean(ev.scoring_play || ev.type === 'goal');
+  const side: 'home' | 'away' = ev.side === 'away' ? 'away' : 'home';
+  const minute = parseInt(ev.clock, 10) || 45;
+  const scale = (v: number) => (v <= 1.001 ? Math.round(v * 1000) / 10 : v);
+  return {
+    id: ev.id,
+    minute,
+    clock: ev.clock || `${minute}'`,
+    period: ev.period || (minute > 45 ? 2 : 1),
+    side,
+    team_name: side === 'away' ? (match.away_team_name || match.away_team) : (match.home_team_name || match.home_team),
+    player: ev.player,
+    assist: ev.assist ?? null,
+    x: scale(Number(ev.x_coord)),
+    y: scale(Number(ev.y_coord)),
+    xg: isGoal ? 0.38 : 0.11,
+    is_goal: isGoal,
+    is_on_target: isGoal || ev.type === 'shot_saved' || Boolean(ev.type_text?.toLowerCase().includes('save')),
+    is_big_chance: isGoal,
+    outcome: isGoal ? 'Goal' : ev.type_text || ev.text || ev.type,
+    body_part: 'Right Foot',
   };
 }

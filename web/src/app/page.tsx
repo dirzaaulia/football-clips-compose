@@ -5,9 +5,11 @@ import {
   database,
   getLiveMatches,
   getStandingsByCompetition,
+  normalizeMatch,
   MatchRecord,
   StandingRecord,
 } from '@/lib/database';
+import { enrichDatabaseMatch } from '@/lib/middleware-highlights';
 import { getPublishedArticles, EditorialArticle } from '@/lib/editorial-repository';
 import HomeInteractiveFeed from '@/components/feed/HomeInteractiveFeed';
 import HomeEditorialHero from '@/components/feed/HomeEditorialHero';
@@ -94,49 +96,30 @@ function EditorialSpotlightRail({ articles }: { articles: EditorialArticle[] }) 
   );
 }
 
-export default async function HomePage() {
+async function fetchHomePageData() {
   const FEED_COLS =
-    'id,competition_id,competition_name,utc_date,status,home_team,away_team,home_team_name,away_team_name,home_team_crest,away_team_crest,home_score,away_score,highlight_video_id,playback_mode,matchday,season,country_name';
+    'id,competition_id,competition_name,utc_date,status,home_team_id,away_team_id,home_team_name,away_team_name,home_team_crest,away_team_crest,home_score,away_score,highlight_video_id,matchday,season';
+  const intlComps = ['UNL', 'CNL', 'WCQ_CONMEBOL', 'WCQ_AFC', 'WCQ_UEFA', 'WCQ_CONCACAF', 'WCQ_CAF', 'FRI'];
   let initialMatches: MatchRecord[] = [];
   let initialLiveMatches: MatchRecord[] = [];
   let recentHighlights: MatchRecord[] = [];
   let snapshotStandings: StandingRecord[] = [];
   let snapshotLabel = 'UCL 36-Team League Phase Snapshot';
-
   try {
     const [matchesRes, liveRes, recentHighlightsRes, intlHighlightsRes, uclStandings] = await Promise.all([
-      database
-        .from('matches')
-        .select(FEED_COLS)
-        .not('highlight_video_id', 'is', null)
-        .order('utc_date', { ascending: false })
-        .limit(24),
+      database.from('matches').select(FEED_COLS).not('highlight_video_id', 'is', null).order('utc_date', { ascending: false }).limit(8),
       getLiveMatches(),
-      database
-        .from('matches')
-        .select(FEED_COLS)
-        .not('highlight_video_id', 'is', null)
-        .order('utc_date', { ascending: false })
-        .limit(12),
-      database
-        .from('matches')
-        .select(FEED_COLS)
-        .in('competition_id', ['UNL', 'CNL', 'WCQ_CONMEBOL', 'WCQ_AFC', 'WCQ_UEFA', 'WCQ_CONCACAF', 'WCQ_CAF', 'FRI'])
-        .not('highlight_video_id', 'is', null)
-        .order('utc_date', { ascending: false })
-        .limit(6),
+      database.from('matches').select(FEED_COLS).not('highlight_video_id', 'is', null).order('utc_date', { ascending: false }).limit(4),
+      database.from('matches').select(FEED_COLS).in('competition_id', intlComps).not('highlight_video_id', 'is', null).order('utc_date', { ascending: false }).limit(2),
       getStandingsByCompetition('uefa.champions'),
     ]);
-
-    const intlHighlights = (intlHighlightsRes.data as unknown as MatchRecord[]) || [];
-    const generalMatches = (matchesRes.data as unknown as MatchRecord[]) || [];
-    const generalRecent = (recentHighlightsRes.data as unknown as MatchRecord[]) || [];
-
-    initialMatches = [...new Map([...intlHighlights, ...generalMatches].map((m) => [m.id, m])).values()];
-    recentHighlights = [...new Map([...intlHighlights, ...generalRecent].map((m) => [m.id, m])).values()];
+    const intl = ((intlHighlightsRes.data as unknown as Record<string, unknown>[]) || []).map(normalizeMatch).map(enrichDatabaseMatch);
+    const general = ((matchesRes.data as unknown as Record<string, unknown>[]) || []).map(normalizeMatch).map(enrichDatabaseMatch);
+    const recent = ((recentHighlightsRes.data as unknown as Record<string, unknown>[]) || []).map(normalizeMatch).map(enrichDatabaseMatch);
+    initialMatches = [...new Map([...intl, ...general].map((m) => [m.id, m])).values()];
+    recentHighlights = [...new Map([...intl, ...recent].map((m) => [m.id, m])).values()];
     initialLiveMatches = liveRes || [];
     snapshotStandings = uclStandings || [];
-
     if (snapshotStandings.length === 0) {
       snapshotStandings = await getStandingsByCompetition('eng.1');
       snapshotLabel = 'Premier League Standings Snapshot';
@@ -144,20 +127,21 @@ export default async function HomePage() {
   } catch (err) {
     console.error('Failed to pre-fetch matches for SSR:', err);
   }
-
   const allArticles = await getPublishedArticles();
   const compactArticles: EditorialArticle[] = allArticles.map((art) => ({ ...art, content: [] }));
+  return { initialMatches, initialLiveMatches, recentHighlights, snapshotStandings, snapshotLabel, compactArticles, totalArticles: allArticles.length };
+}
+
+export default async function HomePage() {
+  const { initialMatches, initialLiveMatches, recentHighlights, snapshotStandings, snapshotLabel, compactArticles, totalArticles } =
+    await fetchHomePageData();
   const featuredArticles = compactArticles.slice(0, 6);
   const websiteSchema = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'Football Highlights & Clips',
     url: SITE_URL,
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: `${SITE_URL}/?q={search_term_string}`,
-      'query-input': 'required name=search_term_string',
-    },
+    potentialAction: { '@type': 'SearchAction', target: `${SITE_URL}/?q={search_term_string}`, 'query-input': 'required name=search_term_string' },
   };
 
   return (
@@ -171,20 +155,20 @@ export default async function HomePage() {
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-[#DFFF00] animate-pulse" />
             <span className="text-white font-bold">Verified Sports Intelligence</span>
-            <span className="hidden md:inline text-white/40">• Official Broadcast Highlights &amp; Algorithmic Tactical Dossiers</span>
+            <span className="hidden md:inline text-white/65">• Official Broadcast Highlights &amp; Algorithmic Tactical Dossiers</span>
           </div>
           <Link href="/articles" className="text-[#DFFF00] hover:underline font-bold flex items-center gap-1">
-            <span>Tactical Lab ({allArticles.length} Dossiers)</span>
+            <span>Tactical Lab ({totalArticles} Dossiers)</span>
             <ChevronRight className="w-3 h-3" />
           </Link>
         </div>
       </div>
-      <HomeEditorialHero articles={featuredArticles} totalCount={allArticles.length} />
+      <HomeEditorialHero articles={featuredArticles} totalCount={totalArticles} />
       <HomeInteractiveFeed
         initialMatches={initialMatches}
         initialLiveMatches={initialLiveMatches}
         recentMatches={recentHighlights}
-        articles={compactArticles}
+        articles={featuredArticles}
       />
       <div className="max-w-[1600px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-10 py-8 space-y-8">
         <EditorialSpotlightRail articles={featuredArticles} />

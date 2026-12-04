@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.dirzaaulia.footballclips.data.model.remote.MatchTacticsDto
 import com.dirzaaulia.footballclips.data.model.remote.PassNodeDto
 import com.dirzaaulia.footballclips.domain.model.PitchPlay
+import com.dirzaaulia.footballclips.util.resolveDistinctTeamColors
 import kotlinx.coroutines.delay
 
 enum class PitchViewMode { SHOTS, HEATMAP, PASSES, CONTROL, REPLAY }
@@ -38,15 +39,15 @@ fun PitchRadarDeck(
     selectedMinuteOverride: Int? = null,
     onMinuteChange: ((Int) -> Unit)? = null,
 ) {
-    val availableModes = remember(tactics) { resolveAvailablePitchModes(tactics) }
-    var selectedMode by rememberSaveable(tactics?.matchId) { mutableStateOf(availableModes.first()) }
-    val activeMode = if (selectedMode in availableModes) selectedMode else availableModes.first()
+    val availableModes = remember(tactics, plays) { resolveAvailablePitchModes(tactics, plays) }
+    var selectedMode by rememberSaveable(tactics?.matchId) {
+        mutableStateOf(availableModes.firstOrNull() ?: PitchViewMode.REPLAY)
+    }
+    val activeMode = selectedMode.takeIf { it in availableModes } ?: availableModes.firstOrNull() ?: PitchViewMode.REPLAY
     var passSide by rememberSaveable(tactics?.matchId) { mutableStateOf("home") }
-    var currentMinute by rememberSaveable(tactics?.matchId) { mutableStateOf(selectedMinuteOverride ?: 120) }
+    var currentMinute by rememberSaveable(tactics?.matchId) { mutableStateOf(selectedMinuteOverride ?: 0) }
     LaunchedEffect(selectedMinuteOverride) {
-        if (selectedMinuteOverride != null && selectedMinuteOverride != currentMinute) {
-            currentMinute = selectedMinuteOverride.coerceIn(0, 120)
-        }
+        selectedMinuteOverride?.let { currentMinute = it.coerceIn(0, 120) }
     }
     var isPlaying by remember { mutableStateOf(false) }
     PitchReplayPlaybackEffect(
@@ -70,8 +71,7 @@ fun PitchRadarDeck(
     var selectedPlay by remember(filteredPlays) { mutableStateOf(filteredPlays.lastOrNull()) }
     var selectedShot by remember(filteredShots) { mutableStateOf(filteredShots.lastOrNull()) }
     var selectedPassNode by remember(passSide, tactics?.matchId) { mutableStateOf<PassNodeDto?>(null) }
-    val hColor = homeColor ?: Color(0xFFDFFF00)
-    val aColor = awayColor ?: Color(0xFF38BDF8)
+    val (hColor, aColor) = resolveDistinctTeamColors(homeColor, awayColor)
 
     Column(
         modifier = modifier.fillMaxWidth().background(Color(0xFF121316), RoundedCornerShape(16.dp)).padding(12.dp),
@@ -96,26 +96,27 @@ fun PitchRadarDeck(
             homeTeam = homeTeam,
             awayTeam = awayTeam,
         )
-        PitchCanvas(
-            plays = filteredPlays,
-            selectedPlay = selectedPlay,
-            homeColor = hColor,
-            awayColor = aColor,
-            onSelectPlay = { selectedPlay = it; onPlaySelected?.invoke(it) },
-            viewMode = activeMode,
-            tactics = tactics,
-            tacticsShots = filteredShots,
-            heatmapPoints = tactics?.heatmapPoints.orEmpty().filter { it.minute <= currentMinute },
-            passNetworkSide = passSide,
-            selectedShot = selectedShot,
-            onSelectShot = { selectedShot = it },
-            selectedPassNode = selectedPassNode,
-            onSelectPassNode = { selectedPassNode = it },
-            homeTeamName = homeTeam,
-            awayTeamName = awayTeam,
-            isProLabUnlocked = isProLabUnlocked,
-            modifier = Modifier.fillMaxWidth().aspectRatio(1.54f),
-        )
+        if (availableModes.isNotEmpty()) {
+            PitchRadarDeckCanvasBlock(
+                plays = filteredPlays,
+                selectedPlay = selectedPlay,
+                hColor = hColor,
+                aColor = aColor,
+                onSelectPlay = { selectedPlay = it; onPlaySelected?.invoke(it) },
+                activeMode = activeMode,
+                tactics = tactics,
+                filteredShots = filteredShots,
+                currentMinute = currentMinute,
+                passSide = passSide,
+                selectedShot = selectedShot,
+                onSelectShot = { selectedShot = it },
+                selectedPassNode = selectedPassNode,
+                onSelectPassNode = { selectedPassNode = it },
+                homeTeam = homeTeam,
+                awayTeam = awayTeam,
+                isProLabUnlocked = isProLabUnlocked,
+            )
+        }
         PitchTimeScrubber(
             currentMinute = currentMinute,
             isPlaying = isPlaying,
@@ -137,7 +138,10 @@ fun PitchRadarDeck(
     }
 }
 
-private fun resolveAvailablePitchModes(tactics: MatchTacticsDto?): List<PitchViewMode> {
+private fun resolveAvailablePitchModes(
+    tactics: MatchTacticsDto?,
+    plays: List<PitchPlay>,
+): List<PitchViewMode> {
     val modes = mutableListOf<PitchViewMode>()
     if (tactics?.shotMap?.isNotEmpty() == true) modes.add(PitchViewMode.SHOTS)
     if (tactics?.heatmapPoints?.isNotEmpty() == true) modes.add(PitchViewMode.HEATMAP)
@@ -147,8 +151,52 @@ private fun resolveAvailablePitchModes(tactics: MatchTacticsDto?): List<PitchVie
     if (tactics?.zoneControl?.available == true && tactics.zoneControl.cells.isNotEmpty()) {
         modes.add(PitchViewMode.CONTROL)
     }
-    modes.add(PitchViewMode.REPLAY)
+    if (plays.any { (it.xPercent ?: 0f) > 1f && (it.yPercent ?: 0f) > 1f }) {
+        modes.add(PitchViewMode.REPLAY)
+    }
     return modes
+}
+
+@Composable
+private fun PitchRadarDeckCanvasBlock(
+    plays: List<PitchPlay>,
+    selectedPlay: PitchPlay?,
+    hColor: Color,
+    aColor: Color,
+    onSelectPlay: (PitchPlay) -> Unit,
+    activeMode: PitchViewMode,
+    tactics: MatchTacticsDto?,
+    filteredShots: List<com.dirzaaulia.footballclips.data.model.remote.ShotEventDto>,
+    currentMinute: Int,
+    passSide: String,
+    selectedShot: com.dirzaaulia.footballclips.data.model.remote.ShotEventDto?,
+    onSelectShot: (com.dirzaaulia.footballclips.data.model.remote.ShotEventDto) -> Unit,
+    selectedPassNode: PassNodeDto?,
+    onSelectPassNode: (PassNodeDto) -> Unit,
+    homeTeam: String,
+    awayTeam: String,
+    isProLabUnlocked: Boolean,
+) {
+    PitchCanvas(
+        plays = plays,
+        selectedPlay = selectedPlay,
+        homeColor = hColor,
+        awayColor = aColor,
+        onSelectPlay = onSelectPlay,
+        viewMode = activeMode,
+        tactics = tactics,
+        tacticsShots = filteredShots,
+        heatmapPoints = tactics?.heatmapPoints.orEmpty().filter { it.minute <= currentMinute },
+        passNetworkSide = passSide,
+        selectedShot = selectedShot,
+        onSelectShot = onSelectShot,
+        selectedPassNode = selectedPassNode,
+        onSelectPassNode = onSelectPassNode,
+        homeTeamName = homeTeam,
+        awayTeamName = awayTeam,
+        isProLabUnlocked = isProLabUnlocked,
+        modifier = Modifier.fillMaxWidth().aspectRatio(1.54f),
+    )
 }
 
 @Composable

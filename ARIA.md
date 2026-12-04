@@ -20,4 +20,5 @@ Boot guide for `D:\Projects\ARIA` on **FootballClips** (`Go + Next.js + KMP`). P
 - **L2 Go**: `cd core-go && go vet ./... && go test -race -count=1 ./... && go build ./...`
 - **L3/L4 Web**: `cd web && npx eslint . --max-warnings=0 && npx tsc --noEmit --incremental false && npm test -- --run && npm run build && npm run budget`
 - **L3/L4 Android**: `./gradlew :composeApp:compileAndroidMain :androidApp:compileReleaseKotlin :composeApp:testAndroidHostTest :androidApp:testDebugUnitTest :composeApp:verifyRoborazziAndroidHostTest :composeApp:koverVerify checkLineBudget --offline`
+- **L4 UI E2E**: `cd web && npx playwright test` (Playwright UI verification required for every UI/canvas edit).
 - **Office Init**: `blueprint/starter-pack/init-blueprint.ps1` / `init-blueprint.sh`

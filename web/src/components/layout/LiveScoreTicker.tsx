@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useSpoilerFree } from '@/hooks/useSpoilerFree';
 import { Clock, CheckCircle2 } from 'lucide-react';
 import TickerMarqueeRow, {
@@ -14,6 +14,9 @@ export default function LiveScoreTicker() {
   const [loading, setLoading] = useState(true);
   const [selectedComp] = useState<string>('ALL');
   const [unblurredIds, setUnblurredIds] = useState<Set<number>>(new Set());
+  const [isOverflowing, setIsOverflowing] = useState(false);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const { isSpoilerFree } = useSpoilerFree();
 
   const toggleUnblur = useCallback((id: number, e: React.MouseEvent) => {
@@ -97,18 +100,28 @@ export default function LiveScoreTicker() {
     return matches.filter((m) => m.competition_id === selectedComp);
   }, [matches, selectedComp]);
 
-  const marqueeMatches = useMemo(() => {
-    if (filteredMatches.length === 0) return [];
-    let result = [...filteredMatches];
-    while (result.length < 8) {
-      result = [...result, ...filteredMatches];
-    }
-    return result;
+  const marqueeDuration = useMemo(() => {
+    return Math.max(20, Math.round(filteredMatches.length * 5.5));
+  }, [filteredMatches.length]);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    const content = contentRef.current;
+    if (!track || !content) return;
+
+    const measure = () => {
+      setIsOverflowing(content.scrollWidth > track.clientWidth + 2);
+    };
+
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(track);
+    observer.observe(content);
+    return () => observer.disconnect();
   }, [filteredMatches]);
 
-  const marqueeDuration = useMemo(() => {
-    return Math.max(25, Math.round(marqueeMatches.length * 4.5));
-  }, [marqueeMatches.length]);
+  const shouldAnimate = filteredMatches.length > 1 && isOverflowing;
 
   if (loading && matches.length === 0) return null;
   if (filteredMatches.length === 0) return null;
@@ -145,25 +158,37 @@ export default function LiveScoreTicker() {
           )}
         </div>
 
-        {/* Marquee Track Container with Fade Masks */}
-        <div className="group flex items-center overflow-hidden flex-1 relative [mask-image:linear-gradient(to_right,transparent,black_15px,black_calc(100%-15px),transparent)]">
+        {/* Marquee Track Container (stationary when fitting, animated only when multiple matches overflow) */}
+        <div
+          ref={trackRef}
+          className={`group flex items-center flex-1 relative ${
+            shouldAnimate
+              ? 'overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_15px,black_calc(100%-15px),transparent)]'
+              : 'overflow-x-auto no-scrollbar'
+          }`}
+        >
           <TickerMarqueeRow
-            matches={marqueeMatches}
+            rowRef={contentRef}
+            matches={filteredMatches}
             mode={mode}
             duration={marqueeDuration}
             isSpoilerFree={isSpoilerFree}
             unblurredIds={unblurredIds}
             onToggleUnblur={toggleUnblur}
+            isAnimated={shouldAnimate}
           />
-          <TickerMarqueeRow
-            matches={marqueeMatches}
-            mode={mode}
-            duration={marqueeDuration}
-            isSpoilerFree={isSpoilerFree}
-            unblurredIds={unblurredIds}
-            onToggleUnblur={toggleUnblur}
-            ariaHidden
-          />
+          {shouldAnimate && (
+            <TickerMarqueeRow
+              matches={filteredMatches}
+              mode={mode}
+              duration={marqueeDuration}
+              isSpoilerFree={isSpoilerFree}
+              unblurredIds={unblurredIds}
+              onToggleUnblur={toggleUnblur}
+              isAnimated
+              ariaHidden
+            />
+          )}
         </div>
       </div>
     </div>

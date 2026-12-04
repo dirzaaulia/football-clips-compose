@@ -30,6 +30,7 @@ export default function HeroBillboard({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isRevealed, setIsRevealed] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
+  const [thumbFallback, setThumbFallback] = useState(false);
 
   const candidateMatches = useMemo(() => {
     if (matches.length > 0) return matches;
@@ -47,11 +48,12 @@ export default function HeroBillboard({
       setCurrentIndex((prev) => (prev + 1) % slides.length);
       setIsRevealed(false);
       setImgLoaded(false);
+      setThumbFallback(false);
     }, 6500);
     return () => clearInterval(interval);
   }, [slides.length]);
 
-  if (isLoading || slides.length === 0) {
+  if (isLoading) {
     return (
       <div className="relative w-full h-[75vh] sm:h-[80vh] lg:h-[88vh] min-h-[580px] lg:min-h-[660px] bg-[#0A0A0C] p-6 sm:p-12 lg:p-16 flex flex-col justify-end animate-pulse select-none overflow-hidden">
         <div className="space-y-4 max-w-2xl pb-4">
@@ -67,10 +69,16 @@ export default function HeroBillboard({
     );
   }
 
+  if (slides.length === 0) {
+    return null;
+  }
+
   const activeSlide = slides[currentIndex] || slides[0];
   const stepSlide = (delta: number) => {
     setCurrentIndex((prev) => (prev + delta + slides.length) % slides.length);
     setIsRevealed(false);
+    setImgLoaded(false);
+    setThumbFallback(false);
   };
 
   if (activeSlide.type === 'ad') {
@@ -95,15 +103,17 @@ export default function HeroBillboard({
   const currentMatch = activeSlide.match;
   const homeName = currentMatch.home_team_name || currentMatch.home_team;
   const awayName = currentMatch.away_team_name || currentMatch.away_team;
-  const videoId = currentMatch.highlight_video_id;
-  const thumbUrl = videoId ? `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg` : null;
+  const videoId = currentMatch.highlight_video_id || currentMatch.external_video_id;
+  const thumbUrl = videoId
+    ? `https://i.ytimg.com/vi/${videoId}/${thumbFallback ? 'hqdefault' : 'maxresdefault'}.jpg`
+    : null;
   const isHidden = isSpoilerFree && !isRevealed;
   const hasScores = currentMatch.home_score !== null && currentMatch.away_score !== null;
 
   return (
     <section className="relative w-full overflow-hidden bg-[#0A0A0C] select-none shadow-2xl group">
       <div className="relative w-full h-[75vh] sm:h-[80vh] lg:h-[88vh] min-h-[580px] lg:min-h-[660px] flex flex-col justify-end">
-        {!imgLoaded && (
+        {!imgLoaded && thumbUrl && (
           <div className="absolute inset-0 bg-gradient-to-r from-white/5 via-white/10 to-white/5 animate-pulse z-0" />
         )}
 
@@ -115,6 +125,13 @@ export default function HeroBillboard({
               fill
               priority
               onLoad={() => setImgLoaded(true)}
+              onError={() => {
+                if (!thumbFallback) {
+                  setThumbFallback(true);
+                } else {
+                  setImgLoaded(true);
+                }
+              }}
               className={`object-cover object-center scale-100 group-hover:scale-[1.02] transition-transform duration-1000 ease-out ${
                 isHidden ? 'blur-2xl scale-110 opacity-30' : 'opacity-70'
               }`}

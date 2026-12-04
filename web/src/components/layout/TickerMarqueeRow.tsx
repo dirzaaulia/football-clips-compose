@@ -39,6 +39,8 @@ export default function TickerMarqueeRow({
   unblurredIds,
   onToggleUnblur,
   ariaHidden = false,
+  isAnimated = true,
+  rowRef,
 }: {
   matches: TickerMatchItem[];
   mode: TickerMode;
@@ -47,12 +49,17 @@ export default function TickerMarqueeRow({
   unblurredIds: Set<number>;
   onToggleUnblur: (id: number, e: React.MouseEvent) => void;
   ariaHidden?: boolean;
+  isAnimated?: boolean;
+  rowRef?: React.Ref<HTMLDivElement>;
 }) {
   return (
     <div
+      ref={rowRef}
       aria-hidden={ariaHidden}
-      className="flex items-center gap-2.5 pr-2.5 shrink-0 animate-marquee group-hover:[animation-play-state:paused]"
-      style={{ animationDuration: `${duration}s` }}
+      className={`flex items-center gap-2.5 pr-2.5 shrink-0 ${
+        isAnimated ? 'animate-marquee group-hover:[animation-play-state:paused]' : ''
+      }`}
+      style={isAnimated ? { animationDuration: `${duration}s` } : undefined}
     >
       {matches.map((match, idx) => {
         const isLive = mode === 'LIVE' || match.status === 'IN_PLAY';

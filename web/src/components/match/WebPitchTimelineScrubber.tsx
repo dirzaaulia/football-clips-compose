@@ -28,37 +28,16 @@ export default function WebPitchTimelineScrubber({
   homeColor,
   awayColor,
 }: WebPitchTimelineScrubberProps) {
-  const eventPips = useMemo(() => {
-    return plays
-      .map((p) => {
-        const m = p.clock.match(/(\d+)/);
-        const min = m ? parseInt(m[1], 10) : -1;
-        const t = (p.type_text || p.type || '').toLowerCase();
-        const isGoal = t.includes('goal');
-        const isCard = t.includes('card');
-        return { id: p.id, minute: min, isGoal, isCard };
-      })
-      .filter((p) => p.minute >= 0 && p.minute <= 120);
-  }, [plays]);
-
-  // Generate SVG path for SofaScore-style momentum wave
-  const wavePath = useMemo(() => {
-    if (momentum.length === 0) return '';
-    const points = momentum.map((pt) => {
-      const x = (pt.minute / 120) * 100;
-      // y ranges from 0 to 30. Center is 15. Net momentum -10..10 maps to 26..4
-      const y = 15 - (pt.netMomentum / 10) * 11;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    });
-    return `M 0,15 L ${points.join(' L ')} L 100,15 Z`;
-  }, [momentum]);
+  const eventPips = useMemo(() => buildEventPips(plays), [plays]);
+  const wavePath = useMemo(() => buildMomentumWavePath(momentum), [momentum]);
+  const pct = `${(currentMinute / 120) * 100}%`;
 
   return (
     <div className="bg-[#0E1116] border border-white/10 rounded-2xl p-3 space-y-2 select-none shadow-md">
-      {/* Top Header: Momentum Wave Legend & Controls */}
-      <div className="flex items-center justify-between gap-2 text-xs font-tech">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-tech">
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={onTogglePlay}
             className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
             aria-label={isPlaying ? 'Pause replay' : 'Play replay'}
@@ -66,66 +45,107 @@ export default function WebPitchTimelineScrubber({
             {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
           </button>
           <button
+            type="button"
             onClick={onReset}
             className="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 text-white/60 hover:text-white flex items-center justify-center transition cursor-pointer"
             aria-label="Reset replay"
           >
             <RotateCcw className="w-3 h-3" />
           </button>
-          <span className="font-mono font-black text-white text-xs sm:text-sm">{currentMinute}&apos;</span>
+          <button
+            type="button"
+            onClick={() => onMinuteChange(120)}
+            className={`px-2 py-1 rounded-md text-[10px] font-mono font-black uppercase border transition cursor-pointer ${
+              currentMinute >= 120
+                ? 'bg-[#DFFF00] text-[#0A0A0C] border-[#DFFF00]'
+                : 'bg-white/5 text-white/75 border-white/10 hover:text-white'
+            }`}
+          >
+            FT
+          </button>
+          <span className="font-mono font-black text-white text-xs sm:text-sm" data-testid="scrubber-minute">
+            {currentMinute}&apos;
+          </span>
         </div>
 
         <div className="flex items-center gap-3 text-xs text-white/60 font-tech">
           <span className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: homeColor }} />
-            <span>Home Dominance</span>
+            <span>Home</span>
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: awayColor }} />
-            <span>Away Dominance</span>
+            <span>Away</span>
           </span>
         </div>
       </div>
 
-      {/* SofaScore-Style Momentum Wave Graph Canvas */}
-      <div className="relative w-full h-8 bg-black/40 rounded-lg overflow-hidden border border-white/5">
-        <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="w-full h-full">
-          <line x1="0" y1="15" x2="100" y2="15" stroke="rgba(255,255,255,0.15)" strokeWidth="0.5" strokeDasharray="1,1" />
+      {/* Unified Video-Player Seekbar + Momentum Wave + Event Pips */}
+      <div className="relative w-full h-10 bg-black/50 rounded-lg overflow-hidden border border-white/10">
+        <div
+          className="absolute inset-y-0 left-0 bg-[#DFFF00]/[0.07] pointer-events-none"
+          style={{ width: pct }}
+        />
+        <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="w-full h-full pointer-events-none">
+          <line x1="0" y1="15" x2="100" y2="15" stroke="rgba(255,255,255,0.16)" strokeWidth="0.5" strokeDasharray="1,1" />
           <path d={wavePath} fill="rgba(223,255,0,0.18)" stroke="#DFFF00" strokeWidth="0.8" />
-          {/* Active Minute Indicator Line */}
-          <line
-            x1={(currentMinute / 120) * 100}
-            y1="0"
-            x2={(currentMinute / 120) * 100}
-            y2="30"
-            stroke="#FFFFFF"
-            strokeWidth="0.8"
-          />
         </svg>
 
-        {/* Event Pips on Wave */}
         {eventPips.map((ep) => (
           <div
             key={ep.id}
-            className="absolute top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full pointer-events-none"
+            className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2 h-2 rounded-full pointer-events-none border border-black/60"
             style={{
               left: `${(ep.minute / 120) * 100}%`,
               backgroundColor: ep.isGoal ? '#DFFF00' : ep.isCard ? '#F59E0B' : '#38BDF8',
             }}
           />
         ))}
+
+        <div
+          className="absolute inset-y-0 w-0.5 bg-white shadow-[0_0_8px_rgba(255,255,255,0.9)] pointer-events-none z-10"
+          style={{ left: pct }}
+        >
+          <span className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-[#DFFF00] border-2 border-[#0A0A0C] shadow" />
+        </div>
+
+        <input
+          type="range"
+          min={0}
+          max={120}
+          value={currentMinute}
+          onChange={(e) => onMinuteChange(parseInt(e.target.value, 10))}
+          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
+          aria-label="Match timeline minute scrubber"
+        />
       </div>
 
-      {/* Scrubbing Range Slider */}
-      <input
-        type="range"
-        min={0}
-        max={120}
-        value={currentMinute}
-        onChange={(e) => onMinuteChange(parseInt(e.target.value, 10))}
-        className="w-full h-1.5 bg-white/10 rounded-lg appearance-none cursor-pointer accent-[#DFFF00]"
-        aria-label="Match timeline minute scrubber"
-      />
+      <div className="flex justify-between text-[10px] font-mono text-white/40 px-0.5">
+        <span>0&apos; Kickoff</span>
+        <span>HT 45&apos;</span>
+        <span>FT 90&apos;+</span>
+      </div>
     </div>
   );
+}
+
+function buildEventPips(plays: WebPitchPlay[]) {
+  return plays
+    .map((p) => {
+      const m = p.clock.match(/(\d+)/);
+      const min = m ? parseInt(m[1], 10) : -1;
+      const t = (p.type_text || p.type || '').toLowerCase();
+      return { id: p.id, minute: min, isGoal: t.includes('goal'), isCard: t.includes('card') };
+    })
+    .filter((p) => p.minute >= 0 && p.minute <= 120);
+}
+
+function buildMomentumWavePath(momentum: MomentumPoint[]): string {
+  if (momentum.length === 0) return '';
+  const points = momentum.map((pt) => {
+    const x = (pt.minute / 120) * 100;
+    const y = 15 - (pt.netMomentum / 10) * 11;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  return `M 0,15 L ${points.join(' L ')} L 100,15 Z`;
 }

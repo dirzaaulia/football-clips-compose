@@ -35,6 +35,7 @@ import com.dirzaaulia.footballclips.data.model.remote.PassNetworkSideDto
 import com.dirzaaulia.footballclips.data.model.remote.PassNodeDto
 import com.dirzaaulia.footballclips.data.model.remote.ShotEventDto
 import com.dirzaaulia.footballclips.domain.model.PitchPlay
+import com.dirzaaulia.footballclips.util.resolveDistinctTeamColors
 
 private val REPLAY_TRAJECTORY_DASH = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
 
@@ -60,8 +61,7 @@ internal fun PitchCanvas(
     modifier: Modifier = Modifier,
 ) {
     val replayAnim = if (viewMode == PitchViewMode.REPLAY) rememberPitchPulseAnimations() else Triple(0f, 0f, 0f)
-    val hColor = homeColor ?: Color(0xFFDFFF00)
-    val aColor = awayColor ?: Color(0xFF38BDF8)
+    val (hColor, aColor) = resolveDistinctTeamColors(homeColor, awayColor)
     val network = if (passNetworkSide == "away") {
         tactics?.passNetwork?.away ?: PassNetworkSideDto()
     } else {

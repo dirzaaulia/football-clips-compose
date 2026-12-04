@@ -93,3 +93,20 @@ export function BoxscoreTacticalNotice() {
     </div>
   );
 }
+
+export function ZeroMinuteShotsNotice({ onJumpFullTime }: { onJumpFullTime: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#0A0A0C] border border-[#DFFF00]/25 px-3.5 py-2.5 text-xs font-tech">
+      <span className="text-white/75">
+        0&apos; Kickoff — Press <strong className="text-white">Play</strong> or drag the timeline to replay shots by minute.
+      </span>
+      <button
+        type="button"
+        onClick={onJumpFullTime}
+        className="px-2.5 py-1 rounded-lg bg-[#DFFF00] text-[#0A0A0C] font-mono font-black uppercase text-[11px] cursor-pointer"
+      >
+        Show All (FT)
+      </button>
+    </div>
+  );
+}
