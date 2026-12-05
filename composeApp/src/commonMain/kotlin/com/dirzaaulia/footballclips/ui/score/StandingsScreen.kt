@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dirzaaulia.footballclips.data.model.remote.BigLeague
+import com.dirzaaulia.footballclips.domain.model.Match
 import com.dirzaaulia.footballclips.ui.components.ad.BannerAdItem
 import com.dirzaaulia.footballclips.ui.components.ad.NativeAdStyle
 import com.dirzaaulia.footballclips.ui.components.common.EmptyState
@@ -44,6 +45,7 @@ fun StandingsScreen(
     onShowMyClubs: () -> Unit = {},
     onLeagueSelected: (Int?, String?) -> Unit = { _, _ -> },
     onSeasonSelected: (Int) -> Unit = {},
+    onMatchClick: (Match) -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -109,6 +111,7 @@ fun StandingsScreen(
                                 horizontalPadding = horizontalPadding,
                                 bottomLegendPadding = bottomLegendPadding,
                                 selectedCompetitionId = selectedCompetitionId,
+                                onMatchClick = onMatchClick,
                             )
                         }
                     }
@@ -128,6 +131,7 @@ private fun StandingsContent(
     horizontalPadding: androidx.compose.ui.unit.Dp,
     bottomLegendPadding: androidx.compose.ui.unit.Dp,
     selectedCompetitionId: String?,
+    onMatchClick: (Match) -> Unit,
 ) {
     if (isCup) {
         if (state.knockoutMatches.isEmpty()) {
@@ -143,6 +147,7 @@ private fun StandingsContent(
             ) {
                 KnockoutBracketView(
                     matches = state.knockoutMatches,
+                    onMatchClick = onMatchClick,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
@@ -186,6 +191,7 @@ private fun StandingsContent(
             if (hybridStage == "knockout") {
                 KnockoutBracketView(
                     matches = state.knockoutMatches,
+                    onMatchClick = onMatchClick,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),

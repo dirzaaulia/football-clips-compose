@@ -48,12 +48,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dirzaaulia.footballclips.data.affiliate.AffiliateConfiguration
 import com.dirzaaulia.footballclips.data.local.PreferenceManager
+import com.dirzaaulia.footballclips.data.model.remote.BigLeague
 import com.dirzaaulia.footballclips.data.model.remote.SupportedClub
 import com.dirzaaulia.footballclips.data.repository.OracleVmRepository
 import com.dirzaaulia.footballclips.util.getDeviceCountryCode
 import org.koin.compose.koinInject
 
-private val LEAGUE_FILTERS = listOf(
+private val DEFAULT_LEAGUE_FILTERS = listOf(
     "ALL" to "All",
     "PL" to "Premier League",
     "PD" to "La Liga",
@@ -72,12 +73,14 @@ fun ClubStoreScreen(
     val preferenceManager: PreferenceManager = koinInject()
 
     val allClubs by repository.supportedClubs.collectAsStateWithLifecycle()
+    val competitions by repository.competitions.collectAsStateWithLifecycle()
     val favoriteClubs by preferenceManager.favoriteClubs.collectAsStateWithLifecycle(initialValue = emptySet())
     val deviceCountry = runCatching { getDeviceCountryCode() }.getOrNull()
     val marketplace = AffiliateConfiguration.resolveMarketplace(deviceCountry)
 
     ClubStoreContent(
         allClubs = allClubs,
+        competitions = competitions,
         favoriteClubs = favoriteClubs,
         marketplace = marketplace,
         onBack = onBack,
@@ -89,6 +92,7 @@ fun ClubStoreScreen(
 @Composable
 fun ClubStoreContent(
     allClubs: List<SupportedClub>,
+    competitions: List<BigLeague> = emptyList(),
     favoriteClubs: Set<String>,
     marketplace: String,
     onBack: () -> Unit,
@@ -135,7 +139,14 @@ fun ClubStoreContent(
                 )
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
+                val filterItems = remember(competitions) {
+                    if (competitions.isEmpty()) DEFAULT_LEAGUE_FILTERS
+                    else listOf("ALL" to "All") + competitions.map { comp ->
+                        comp.competitionId to (comp.shortName?.takeIf { it.isNotBlank() } ?: comp.name)
+                    }
+                }
                 ClubStoreLeagueFilterRow(
+                    filters = filterItems,
                     selectedLeague = selectedLeague,
                     onLeagueSelected = { selectedLeague = it },
                 )
@@ -193,17 +204,12 @@ private fun ClubStoreTopBar(
 }
 
 @Composable
-private fun ClubStoreLeagueFilterRow(
-    selectedLeague: String,
-    onLeagueSelected: (String) -> Unit,
-) {
+private fun ClubStoreLeagueFilterRow(filters: List<Pair<String, String>>, selectedLeague: String, onLeagueSelected: (String) -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        LEAGUE_FILTERS.forEach { (code, label) ->
+        filters.forEach { (code, label) ->
             val isSelected = selectedLeague == code
             FilterChip(
                 selected = isSelected,

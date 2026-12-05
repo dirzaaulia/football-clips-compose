@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/dirzaaulia/footballclips/core-go/domain"
 	"github.com/dirzaaulia/footballclips/core-go/ports"
 	"github.com/dirzaaulia/footballclips/core-go/usecases"
 )
@@ -128,7 +129,11 @@ func NewServer(cfg Config) *Server {
 	}
 	if cfg.APIKeyRepo != nil {
 		s.keyManager = newAPIKeyManager(cfg.APIKeyRepo)
-		s.abuse = newAbuseDetector(cfg.APIKeyRepo, s.keyManager, cfg.Logger, nil)
+		s.abuse = newAbuseDetector(cfg.APIKeyRepo, s.keyManager, cfg.Logger, func(ev domain.APIAbuseEvent) {
+			if cfg.OnAPIAbuse != nil {
+				cfg.OnAPIAbuse(ev)
+			}
+		})
 	}
 	s.registerRoutes()
 	s.registerCommercialRoutes()

@@ -84,7 +84,11 @@ jobs:
             sudo mkdir -p "$RELEASE_DIR" /opt/fc/oracle/migrations
             sudo install -m 755 /tmp/fc-daemon-linux-arm64 "$RELEASE_DIR/fc-daemon"
             sudo cp -a /tmp/fc-migrations/. /opt/fc/oracle/migrations/
-            if command -v goose >/dev/null 2>&1 && [ -f /opt/fc/.env ]; then
+            if [ -f /opt/fc/.env ]; then
+              if ! command -v goose >/dev/null 2>&1; then
+                echo "ERROR: goose CLI is required on Oracle VM when /opt/fc/.env exists" >&2
+                exit 1
+              fi
               set -a && source /opt/fc/.env && set +a
               goose -dir /opt/fc/oracle/migrations postgres "${DATABASE_URL}" up
             fi

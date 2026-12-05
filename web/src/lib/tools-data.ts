@@ -96,14 +96,14 @@ export function standingToTacticalProfile(s: StandingRecord, leagueName: string)
     press = 'Moderate';
   }
 
-  const rawForm = (s.form || 'WDLWW').toUpperCase();
+  const rawForm = (s.form || '').toUpperCase();
   const recentForm = rawForm
     .split('')
     .filter((c): c is 'W' | 'D' | 'L' => c === 'W' || c === 'D' || c === 'L')
     .slice(-5);
-  if (recentForm.length === 0) recentForm.push('W', 'D', 'W', 'W', 'D');
 
-  const cleanSheetPct = Math.min(85, Math.max(15, Math.round(((games * 2.2 - ga) / (games * 2.2)) * 100)));
+  const winPct = Math.round(((s.won || 0) / games) * 100);
+  const pointsPerMatch = Number(((s.points || 0) / games).toFixed(2));
 
   return {
     id: String(s.team_id || s.id),
@@ -114,9 +114,9 @@ export function standingToTacticalProfile(s: StandingRecord, leagueName: string)
     archetype,
     goalsPerMatch: gpm,
     concededPerMatch: cpm,
-    cleanSheetPct,
-    possessionAvg: Math.min(68, Math.max(42, Math.round(50 + (gpm - cpm) * 6))),
-    xGPerMatch: Number((gpm * 0.95 + 0.1).toFixed(2)),
+    cleanSheetPct: winPct,
+    possessionAvg: Math.min(100, Math.round((pointsPerMatch / 3) * 100)),
+    xGPerMatch: pointsPerMatch,
     pressIntensity: press,
     recentForm,
   };

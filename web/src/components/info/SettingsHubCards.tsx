@@ -67,12 +67,19 @@ export default function SettingsHubCards({
   onOpenPaywall,
 }: SettingsHubCardsProps) {
   const { favoriteCount } = useMyClubs();
-  const [checkedUpdates, setCheckedUpdates] = useState(false);
+  const [gatewayStatus, setGatewayStatus] = useState<'idle' | 'checking' | 'ok' | 'error'>('idle');
 
-  const handleCheckUpdates = () => {
+  const handleCheckUpdates = async () => {
     trackCheckUpdates();
-    setCheckedUpdates(true);
-    setTimeout(() => setCheckedUpdates(false), 4000);
+    setGatewayStatus('checking');
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_GATEWAY_URL || 'https://api.fc.dirzaaulia.com'}/v1/geo`, {
+        signal: AbortSignal.timeout(3_000),
+      });
+      setGatewayStatus(res.ok ? 'ok' : 'error');
+    } catch {
+      setGatewayStatus('error');
+    }
   };
 
   return (
@@ -144,10 +151,10 @@ export default function SettingsHubCards({
             </div>
             <div className="min-w-0">
               <div className="text-sm font-bold text-white font-tech">
-                App Updates &amp; Platform
+                App Version &amp; Sync Status
               </div>
               <p className="text-xs text-white/50 truncate font-tech">
-                FootballClips v3.0 (Oracle Edge Tier)
+                FootballClips Web • Live Gateway
               </p>
             </div>
           </div>
@@ -156,13 +163,17 @@ export default function SettingsHubCards({
             onClick={handleCheckUpdates}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/10 hover:border-[#DFFF00]/40 text-xs font-tech font-bold text-white transition-all cursor-pointer shrink-0"
           >
-            {checkedUpdates ? (
+            {gatewayStatus === 'ok' ? (
               <>
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="text-emerald-400">Up to date</span>
+                <span className="text-emerald-400">Online</span>
               </>
+            ) : gatewayStatus === 'checking' ? (
+              <span className="text-white/70">Checking...</span>
+            ) : gatewayStatus === 'error' ? (
+              <span className="text-amber-400">Offline</span>
             ) : (
-              <span>Check Updates</span>
+              <span>Check Sync</span>
             )}
           </button>
         </div>

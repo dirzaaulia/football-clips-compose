@@ -121,10 +121,7 @@ private fun ShortsPagerContent(
                 )
             }
             is ShortsFeedItem.Ad -> {
-                ShortAdPage(
-                    adIndex = item.adIndex,
-                    onAdFailed = { onAction(ShortsUiAction.OnAdFailed(item.adIndex)) },
-                )
+                ShortAdPage()
             }
         }
     }
@@ -132,8 +129,6 @@ private fun ShortsPagerContent(
 
 @Composable
 private fun ShortAdPage(
-    adIndex: Int,
-    onAdFailed: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(

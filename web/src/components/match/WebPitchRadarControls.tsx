@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Target, Users, Shield, X, Info, Share2, Grid3x3 } from 'lucide-react';
+import { Target, Users, Shield, X, Share2, Grid3x3 } from 'lucide-react';
 import { WebPitchPlay } from './WebPitchRadar';
+import WebShotStepper, { WebHeatmapLegend } from './WebShotStepper';
 
 export type ShotFilterType = 'ALL' | 'HOME' | 'AWAY' | 'GOALS';
 export type PitchViewMode = 'SHOTS' | 'ZONES' | 'PASSES' | 'CONTROL' | 'FORMATIONS';
@@ -129,11 +130,10 @@ export default function WebPitchRadarControls({
 
       {viewMode === 'CONTROL' && (
         <div className="flex items-center justify-between gap-2 px-4 py-2 bg-[#0A0A0C] border border-white/10 rounded-xl text-xs text-white/65">
-          <span>18-zone territorial occupancy &amp; Zone 14 danger share from spatial play coordinates.</span>
-          <span className="text-[#DFFF00] font-black uppercase shrink-0">Zone 14 Focus</span>
+          <span>Zone dominance share across pitch thirds.</span>
+          <span className="text-[#DFFF00] font-black uppercase shrink-0">Zone 14</span>
         </div>
       )}
-
       {viewMode === 'SHOTS' && (
         <div className="space-y-2 bg-[#0A0A0C] border border-white/10 rounded-xl p-3 text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -156,6 +156,7 @@ export default function WebPitchRadarControls({
               );
             })}
           </div>
+          <WebShotStepper plays={plays} selectedPlay={selectedPlay} onSelectPlay={onSelectPlay} />
           {allGoals.length > 0 && (
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2 border-t border-white/5">
               <span className="text-[#DFFF00] uppercase font-black shrink-0">Jump to Goal:</span>
@@ -207,10 +208,7 @@ export default function WebPitchRadarControls({
               );
             })}
           </div>
-          <div className="flex items-start gap-2 bg-white/[0.03] border border-white/5 p-2 rounded-lg text-white/60">
-            <Info className="w-4 h-4 text-[#DFFF00] shrink-0 mt-0.5" />
-            <span>Zone 14 (dashed central box) &amp; Gaussian density field computed strictly from verified play coordinates.</span>
-          </div>
+          <WebHeatmapLegend />
         </div>
       )}
     </div>

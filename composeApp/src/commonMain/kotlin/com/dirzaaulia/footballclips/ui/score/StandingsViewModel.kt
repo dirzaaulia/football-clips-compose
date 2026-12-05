@@ -26,6 +26,7 @@ class StandingsViewModel(
 ) : ViewModel() {
 
     val competitions: StateFlow<List<BigLeague>> = oracleVmRepository.competitions
+    val supportedClubs = oracleVmRepository.supportedClubs
 
     internal val _standingsState = MutableStateFlow<StandingsState>(StandingsState.Loading)
     val standingsState: StateFlow<StandingsState> = _standingsState.asStateFlow()
@@ -70,6 +71,11 @@ class StandingsViewModel(
     fun setSeason(season: Int) {
         if (selectedSeason.value == season) return
         viewModelScope.launch { preferenceManager.setSelectedSeason(season) }
+    }
+
+    fun toggleFavoriteClub(clubId: String) = viewModelScope.launch {
+        if (!favoriteClubs.value.contains(clubId) && !isAdsRemoved.value && favoriteClubs.value.size >= 3) return@launch
+        preferenceManager.toggleFavoriteClub(clubId)
     }
 
     internal var standingsJob: Job? = null

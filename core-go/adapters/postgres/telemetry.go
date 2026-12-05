@@ -71,6 +71,7 @@ func (r *Repository) PruneOldWorkerNoise(ctx context.Context) (int64, error) {
 		`DELETE FROM public.app_crashes WHERE created_at < NOW() - INTERVAL '60 days'`,
 		`DELETE FROM public.highlight_reports WHERE status <> 'pending' AND created_at < NOW() - INTERVAL '60 days'`,
 		`DELETE FROM public.processed_webhook_events WHERE processed_at < NOW() - INTERVAL '90 days'`,
+		`DELETE FROM public.api_usage_logs WHERE created_at < NOW() - INTERVAL '30 days'`,
 	}
 	var total int64
 	for _, q := range queries {

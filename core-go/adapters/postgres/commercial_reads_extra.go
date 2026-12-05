@@ -6,13 +6,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dirzaaulia/footballclips/core-go/domain"
 	"github.com/dirzaaulia/footballclips/core-go/ports"
 )
 
 // ListStandingsPublic returns standings rows for a competition and season.
 func (r *Repository) ListStandingsPublic(ctx context.Context, competition string, season int) ([]map[string]any, error) {
 	if season <= 0 {
-		season = 2026
+		season = domain.ActiveSeason(time.Now().UTC())
 	}
 	rows, err := r.pool.Query(ctx, `
 		SELECT position, team_id, team_name, COALESCE(team_crest, ''), played_games,
@@ -84,21 +85,9 @@ func (r *Repository) ListClubsPublic(ctx context.Context, competition, search st
 // ListHighlightsPublic returns matches that already have linked highlights.
 func (r *Repository) ListHighlightsPublic(ctx context.Context, competition string, embedOnly bool, page, perPage int) ([]map[string]any, int, error) {
 	hasHL := true
-	items, total, err := r.ListMatchesPublic(ctx, ports.CommercialMatchesQuery{
-		Competition: competition, HasHighlight: &hasHL, Page: page, PerPage: perPage,
+	return r.ListMatchesPublic(ctx, ports.CommercialMatchesQuery{
+		Competition: competition, HasHighlight: &hasHL, EmbeddableOnly: embedOnly, Page: page, PerPage: perPage,
 	})
-	if err != nil || !embedOnly {
-		return items, total, err
-	}
-	filtered := make([]map[string]any, 0, len(items))
-	for _, it := range items {
-		hl, _ := it["highlight"].(map[string]any)
-		reg, _ := hl["region_info"].(map[string]any)
-		if emb, ok := reg["embeddable"].(bool); !ok || emb {
-			filtered = append(filtered, it)
-		}
-	}
-	return filtered, total, nil
 }
 
 // ListShortsPublic returns paginated verified embeddable football shorts.

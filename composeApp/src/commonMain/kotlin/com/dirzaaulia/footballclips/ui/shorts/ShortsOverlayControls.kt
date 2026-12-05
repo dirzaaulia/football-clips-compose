@@ -60,7 +60,6 @@ fun ShortsOverlayControls(
     onShare: () -> Unit,
     onOpenYouTube: () -> Unit,
     modifier: Modifier = Modifier,
-    onLike: () -> Unit = {},
 ) {
     var showPulse by remember { mutableStateOf(false) }
 

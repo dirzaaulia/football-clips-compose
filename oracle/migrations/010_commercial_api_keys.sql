@@ -1,3 +1,4 @@
+-- +goose Up
 -- 010_commercial_api_keys.sql
 -- Commercial Football Data API Gateway: API Keys, Tiered Quotas, Usage Metering & Abuse Detection
 
@@ -58,3 +59,17 @@ CREATE TABLE IF NOT EXISTS public.api_abuse_events (
 );
 
 CREATE INDEX IF NOT EXISTS idx_api_abuse_events_key ON public.api_abuse_events (key_id, created_at DESC);
+
+ALTER TABLE public.api_keys ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.api_usage_daily ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.api_usage_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.api_abuse_events ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.api_keys, public.api_usage_daily, public.api_usage_logs, public.api_abuse_events FROM web_anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.api_keys, public.api_usage_daily, public.api_usage_logs, public.api_abuse_events TO fc_operations;
+
+-- +goose Down
+DROP TABLE IF EXISTS public.api_abuse_events;
+DROP TABLE IF EXISTS public.api_usage_logs;
+DROP TABLE IF EXISTS public.api_usage_daily;
+DROP TABLE IF EXISTS public.api_keys;

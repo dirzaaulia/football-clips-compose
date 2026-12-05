@@ -83,7 +83,7 @@ export default function WebPitchCanvasHUD({
 
         <div className="flex items-center gap-1.5 text-white/70 uppercase font-black tracking-widest text-xs">
           <Activity className="w-3.5 h-3.5 text-[#DFFF00]" />
-          <span>Shot Telemetry</span>
+          <span>Shot Map</span>
         </div>
 
         <div className="flex items-center gap-2">

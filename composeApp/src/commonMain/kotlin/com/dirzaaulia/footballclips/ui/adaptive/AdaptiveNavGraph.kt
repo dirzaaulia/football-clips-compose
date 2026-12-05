@@ -14,6 +14,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
+import com.dirzaaulia.footballclips.ui.components.common.MyClubsBottomSheet
 import com.dirzaaulia.footballclips.ui.home.HomeScreen
 import com.dirzaaulia.footballclips.ui.home.HomeViewModel
 import com.dirzaaulia.footballclips.ui.info.InfoScreen
@@ -58,6 +59,7 @@ internal fun AdaptiveNavGraph(
         addSecondaryNavRoutes(
             navController = navController,
             homeViewModel = homeViewModel,
+            onVideoClick = onVideoClick,
         )
     }
 }
@@ -94,6 +96,7 @@ private fun NavGraphBuilder.addPrimaryNavRoutes(
 private fun NavGraphBuilder.addSecondaryNavRoutes(
     navController: NavHostController,
     homeViewModel: HomeViewModel,
+    onVideoClick: (HighlightUiItem, (Boolean) -> Unit) -> Unit,
 ) {
     composable(NavDestination.Standings.route) {
         val standingsViewModel: StandingsViewModel = koinViewModel()
@@ -103,6 +106,8 @@ private fun NavGraphBuilder.addSecondaryNavRoutes(
         val selectedSeason by standingsViewModel.selectedSeason.collectAsStateWithLifecycle()
         val isAdsRemoved by standingsViewModel.isAdsRemoved.collectAsStateWithLifecycle()
         val favoriteClubs by standingsViewModel.favoriteClubs.collectAsStateWithLifecycle()
+        val supportedClubs by standingsViewModel.supportedClubs.collectAsStateWithLifecycle()
+        val showMyClubsSheet by standingsViewModel.showMyClubsSheet.collectAsStateWithLifecycle()
         StandingsScreen(
             state = standingsState,
             isAdsRemoved = isAdsRemoved,
@@ -113,9 +118,20 @@ private fun NavGraphBuilder.addSecondaryNavRoutes(
             onShowMyClubs = { standingsViewModel.setMyClubsSheetVisible(true) },
             onLeagueSelected = { _, compId -> standingsViewModel.selectCompetition(compId ?: "PL") },
             onSeasonSelected = { season -> standingsViewModel.setSeason(season) },
+            onMatchClick = { match -> onVideoClick(HighlightUiItem.OracleMatch(match)) {} },
             onNavigateToSettings = { navController.navigate(NavDestination.Info.route) },
             onRetry = { standingsViewModel.getStandings() },
         )
+        if (showMyClubsSheet) {
+            MyClubsBottomSheet(
+                selectedClubIds = favoriteClubs,
+                onToggleClub = { clubId -> standingsViewModel.toggleFavoriteClub(clubId) },
+                onDismissRequest = { standingsViewModel.setMyClubsSheetVisible(false) },
+                clubs = supportedClubs,
+                competitions = dynamicCompetitions,
+                isPremium = isAdsRemoved,
+            )
+        }
     }
     composable(NavDestination.Store.route) {
         ClubStoreScreen(onBack = { navController.popBackStack() })
@@ -123,7 +139,6 @@ private fun NavGraphBuilder.addSecondaryNavRoutes(
     composable(NavDestination.Info.route) {
         InfoScreen(
             sharedHomeViewModel = homeViewModel,
-            onNavigateToStore = { navController.navigate(NavDestination.Store.route) },
             onBack = { navController.popBackStack() },
         )
     }

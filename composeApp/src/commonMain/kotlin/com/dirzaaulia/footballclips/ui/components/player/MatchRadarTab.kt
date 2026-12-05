@@ -59,43 +59,18 @@ internal fun MatchRadarTab(
 
 private fun buildPitchPlays(match: Match, isLive: Boolean): List<PitchPlay> {
     val events = match.events
-    if (!events.isNullOrEmpty()) {
-        return events.map { it.toPitchPlay(match.homeTeamName, match.awayTeamName) }
-    }
-    return if (isLive) {
-        listOf(
-            PitchPlay(
-                id = "live_status",
-                clock = match.displayClock ?: "LIVE",
-                type = "match_in_play",
-                typeText = "Match in Play",
-                text = "${match.homeTeamName} vs ${match.awayTeamName} is underway!",
-                xPercent = 50f,
-                yPercent = 50f,
-            ),
-        )
-    } else {
-        emptyList()
-    }
+    if (events.isNullOrEmpty()) return emptyList()
+    return events.mapNotNull { it.toPitchPlay(match.homeTeamName, match.awayTeamName) }
 }
 
-private fun MatchEvent.toPitchPlay(homeTeamName: String, awayTeamName: String): PitchPlay {
+private fun MatchEvent.toPitchPlay(homeTeamName: String, awayTeamName: String): PitchPlay? {
+    val xPos = xCoord ?: return null
+    val yPos = yCoord ?: return null
     val isHome = side.equals("home", ignoreCase = true)
     val team = if (isHome) homeTeamName else if (side.equals("away", ignoreCase = true)) awayTeamName else null
-    val isGoalPlay = scoringPlay || type?.contains("goal", ignoreCase = true) == true
-    val isCornerPlay = type?.contains("corner", ignoreCase = true) == true
-    val isShotPlay = type?.contains("shot", ignoreCase = true) == true
-
-    val xPos = xCoord ?: when {
-        isGoalPlay -> if (isHome) 88f else 12f
-        isShotPlay -> if (isHome) 78f else 22f
-        isCornerPlay -> if (isHome) 98f else 2f
-        else -> 50f
-    }
-    val yPos = yCoord ?: if (isCornerPlay) 6f else 50f
 
     return PitchPlay(
-        id = id ?: "${clock}_${type}_${player}",
+        id = id ?: "${clock}_${type}_$player",
         clock = clock ?: "0'",
         period = period ?: 1,
         type = type ?: "event",
@@ -105,7 +80,7 @@ private fun MatchEvent.toPitchPlay(homeTeamName: String, awayTeamName: String): 
         player = player,
         xPercent = xPos,
         yPercent = yPos,
-        targetXPercent = targetXCoord ?: if (isShotPlay) (if (isHome) 100f else 0f) else null,
-        targetYPercent = targetYCoord ?: if (isShotPlay) 50f else null,
+        targetXPercent = targetXCoord,
+        targetYPercent = targetYCoord,
     )
 }

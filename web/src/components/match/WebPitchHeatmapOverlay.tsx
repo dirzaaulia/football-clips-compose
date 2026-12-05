@@ -58,7 +58,7 @@ export default function WebPitchHeatmapOverlay({
       }));
   }, [heatmapPoints, plays, timelineMinute, heatmapTeam, homeTeam, awayTeam]);
 
-  const { homeZ14Count, awayZ14Count, homeZ14Shots, awayZ14Shots, homeThird, middleThird, awayThird, homeTilt, awayTilt } = useMemo(() => {
+  const { homeZ14Count, awayZ14Count, homeZ14Shots, awayZ14Shots, homeThird, middleThird, awayThird, homeTilt, awayTilt, thermalCells } = useMemo(() => {
     let hCount = 0; let aCount = 0; let hShots = 0; let aShots = 0;
     const valid = plays.filter((p): p is WebPitchPlay & { x_percent: number; y_percent: number } => p.x_percent != null && p.y_percent != null);
     for (const p of valid) {
@@ -70,45 +70,70 @@ export default function WebPitchHeatmapOverlay({
         aCount++; if (isShot) aShots++;
       }
     }
-    if (valid.length === 0) return { homeZ14Count: hCount, awayZ14Count: aCount, homeZ14Shots: hShots, awayZ14Shots: aShots, homeThird: 33, middleThird: 34, awayThird: 33, homeTilt: 50, awayTilt: 50 };
-    const total = valid.length;
-    const dCount = valid.filter((p) => p.x_percent < 33).length;
-    const mCount = valid.filter((p) => p.x_percent >= 33 && p.x_percent <= 66).length;
-    const aCountT = valid.filter((p) => p.x_percent > 66).length;
-    const homeFin = valid.filter((p) => (p.side === 'home' || p.team_name?.toLowerCase().includes(homeTeam.toLowerCase())) && p.x_percent > 66).length;
-    const awayFin = valid.filter((p) => (p.side === 'away' || p.team_name?.toLowerCase().includes(awayTeam.toLowerCase())) && p.x_percent < 33).length;
+    const cols = 12; const rows = 8;
+    const grid = Array.from({ length: cols }, () => new Float32Array(rows));
+    let maxVal = 0.001;
+    for (let c = 0; c < cols; c++) {
+      const cxPct = (c + 0.5) * (100 / cols);
+      for (let r = 0; r < rows; r++) {
+        const cyPct = (r + 0.5) * (100 / rows);
+        let sum = 0;
+        for (const d of densityDots) {
+          const dx = (cxPct - d.x) / 14;
+          const dy = (cyPct - d.y) / 16;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < 3.5) sum += 1 / (1 + d2 * 1.4);
+        }
+        grid[c][r] = sum;
+        if (sum > maxVal) maxVal = sum;
+      }
+    }
+    const cells: Array<{ key: string; x: number; y: number; w: number; h: number; fill: string; opacity: number }> = [];
+    const cellW = 101 / cols; const cellH = 64 / rows;
+    for (let c = 0; c < cols; c++) {
+      for (let r = 0; r < rows; r++) {
+        const norm = Math.min(1, Math.max(0, grid[c][r] / maxVal));
+        if (norm < 0.14) continue;
+        const fill = norm >= 0.72 ? '#EF4444' : norm >= 0.42 ? '#F59E0B' : '#10B981';
+        cells.push({
+          key: `cell-${c}-${r}`,
+          x: 2 + c * cellW,
+          y: 2 + r * cellH,
+          w: cellW + 0.15,
+          h: cellH + 0.15,
+          fill,
+          opacity: 0.18 + norm * 0.48,
+        });
+      }
+    }
+    if (densityDots.length === 0) {
+      return { homeZ14Count: hCount, awayZ14Count: aCount, homeZ14Shots: hShots, awayZ14Shots: aShots, homeThird: 33, middleThird: 34, awayThird: 33, homeTilt: 50, awayTilt: 50, thermalCells: cells };
+    }
+    const total = densityDots.length;
+    const dCount = densityDots.filter((d) => d.x < 33.4).length;
+    const mCount = densityDots.filter((d) => d.x >= 33.4 && d.x <= 66.6).length;
+    const aCountT = densityDots.filter((d) => d.x > 66.6).length;
+    const homeFin = densityDots.filter((d) => d.isHome && d.x > 66.6).length;
+    const awayFin = densityDots.filter((d) => !d.isHome && d.x < 33.4).length;
     const hTilt = Math.min(85, Math.max(15, Math.round((homeFin / Math.max(1, homeFin + awayFin)) * 100)));
     return {
       homeZ14Count: hCount, awayZ14Count: aCount, homeZ14Shots: hShots, awayZ14Shots: aShots,
       homeThird: Math.round((dCount / total) * 100), middleThird: Math.round((mCount / total) * 100), awayThird: Math.round((aCountT / total) * 100),
-      homeTilt: hTilt, awayTilt: 100 - hTilt,
+      homeTilt: hTilt, awayTilt: 100 - hTilt, thermalCells: cells,
     };
-  }, [plays, homeTeam, awayTeam]);
+  }, [plays, densityDots, homeTeam]);
 
   return (
     <g className="tactical-zones-overlay select-none">
-      <defs>
-        <radialGradient id="gaussianHomeHeat" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#DFFF00" stopOpacity="0.62" />
-          <stop offset="30%" stopColor="#F59E0B" stopOpacity="0.38" />
-          <stop offset="65%" stopColor={homeColor} stopOpacity="0.18" />
-          <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="gaussianAwayHeat" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#DFFF00" stopOpacity="0.56" />
-          <stop offset="35%" stopColor="#F59E0B" stopOpacity="0.34" />
-          <stop offset="70%" stopColor={awayColor} stopOpacity="0.2" />
-          <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      {densityDots.map((d) => (
-        <circle
-          key={d.key}
-          cx={2 + (d.x / 100) * 101}
-          cy={2 + (d.y / 100) * 64}
-          r={d.radius}
-          fill={d.isHome ? 'url(#gaussianHomeHeat)' : 'url(#gaussianAwayHeat)'}
+      {thermalCells.map((cell) => (
+        <rect
+          key={cell.key}
+          x={cell.x}
+          y={cell.y}
+          width={cell.w}
+          height={cell.h}
+          fill={cell.fill}
+          fillOpacity={cell.opacity}
           pointerEvents="none"
         />
       ))}

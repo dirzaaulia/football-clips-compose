@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import { useProStatus } from '@/hooks/useProStatus';
 import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
+import { hasAnalyticsConsent } from '@/lib/analytics';
 import AffiliateFallbackBanner from './AffiliateFallbackBanner';
 
 interface NativeInFeedAdCardProps {
@@ -23,7 +24,8 @@ export default function NativeInFeedAdCard({
   const isPushed = useRef(false);
 
   useEffect(() => {
-    if (hasPro) return;
+    if (hasPro || isAdBlocked || !hasAnalyticsConsent()) return;
+    if (process.env.NEXT_PUBLIC_ADSENSE_ENABLED !== 'true') return;
     if (typeof window === 'undefined') return;
     if (isPushed.current) return;
 

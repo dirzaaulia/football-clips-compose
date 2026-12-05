@@ -26,10 +26,11 @@ type CommercialMatchesQuery struct {
 	Status       string
 	DateFrom     *time.Time
 	DateTo       *time.Time
-	TeamID       int64
-	HasHighlight *bool
-	Page         int
-	PerPage      int
+	TeamID         int64
+	HasHighlight   *bool
+	EmbeddableOnly bool
+	Page           int
+	PerPage        int
 }
 
 // CommercialDataRepository serves general-purpose read endpoints for /v1/*.

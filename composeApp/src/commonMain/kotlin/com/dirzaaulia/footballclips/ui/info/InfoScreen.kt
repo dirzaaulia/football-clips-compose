@@ -50,7 +50,6 @@ import org.koin.compose.viewmodel.koinViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InfoScreen(
-    onNavigateToStore: () -> Unit = {},
     onBack: () -> Unit = {},
     modifier: Modifier = Modifier,
     sharedHomeViewModel: HomeViewModel? = null,

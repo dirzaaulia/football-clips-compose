@@ -28,7 +28,7 @@ export default function H2HTacticalRadar({ teamA, teamB }: H2HTacticalRadarProps
     const formB = Math.min(100, Math.round((teamB.goalsPerMatch / 3.0) * 100));
 
     return {
-      labels: ['Attack (xG)', 'Def Solidity', 'Possession', 'Clean Sheets', 'Scoring Form'],
+      labels: ['Points/G', 'Defense', 'Pts %', 'Win Rate', 'Goals/G'],
       teamAValues: [atkA, defA, posA, csA, formA],
       teamBValues: [atkB, defB, posB, csB, formB],
     };
@@ -87,21 +87,35 @@ export default function H2HTacticalRadar({ teamA, teamB }: H2HTacticalRadarProps
               />
             ))}
 
-            {/* 5 Axis Spoke Lines */}
-            {radarData.labels.map((_, i) => {
+            {/* 5 Axis Spoke Lines & Labels */}
+            {radarData.labels.map((label, i) => {
               const angle = (Math.PI * 2 / 5) * i - Math.PI / 2;
               const x2 = 50 + 38 * Math.cos(angle);
               const y2 = 50 + 38 * Math.sin(angle);
+              const lx = 50 + 47 * Math.cos(angle);
+              const ly = 50 + 47 * Math.sin(angle);
               return (
-                <line
-                  key={i}
-                  x1="50"
-                  y1="50"
-                  x2={x2}
-                  y2={y2}
-                  stroke="rgba(255,255,255,0.12)"
-                  strokeWidth="0.5"
-                />
+                <g key={label}>
+                  <line
+                    x1="50"
+                    y1="50"
+                    x2={x2}
+                    y2={y2}
+                    stroke="rgba(255,255,255,0.12)"
+                    strokeWidth="0.5"
+                  />
+                  <text
+                    x={lx}
+                    y={ly}
+                    fill="rgba(255,255,255,0.65)"
+                    fontSize="5"
+                    fontWeight="bold"
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                  >
+                    {label}
+                  </text>
+                </g>
               );
             })}
 
@@ -109,6 +123,16 @@ export default function H2HTacticalRadar({ teamA, teamB }: H2HTacticalRadarProps
             <polygon points={polyA} fill="#DFFF00" fillOpacity="0.25" stroke="#DFFF00" strokeWidth="1.2" />
             <polygon points={polyB} fill="#38BDF8" fillOpacity="0.25" stroke="#38BDF8" strokeWidth="1.2" />
           </svg>
+        </div>
+
+        <div className="space-y-2 text-xs">
+          {radarData.labels.map((label, idx) => (
+            <div key={label} className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/5">
+              <span className="text-[#DFFF00] font-bold">{radarData.teamAValues[idx]}</span>
+              <span className="text-white/60 uppercase tracking-wider text-[10px]">{label}</span>
+              <span className="text-sky-400 font-bold">{radarData.teamBValues[idx]}</span>
+            </div>
+          ))}
         </div>
       </div>
     </div>

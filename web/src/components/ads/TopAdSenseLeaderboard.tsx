@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import { useProStatus } from '@/hooks/useProStatus';
 import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
+import { hasAnalyticsConsent } from '@/lib/analytics';
 import AffiliateFallbackBanner from './AffiliateFallbackBanner';
 
 interface TopAdSenseLeaderboardProps {
@@ -21,7 +22,8 @@ export default function TopAdSenseLeaderboard({
   const isPushed = useRef(false);
 
   useEffect(() => {
-    if (hasPro || typeof window === 'undefined' || isPushed.current) return;
+    if (hasPro || isAdBlocked || !hasAnalyticsConsent() || typeof window === 'undefined' || isPushed.current) return;
+    if (process.env.NEXT_PUBLIC_ADSENSE_ENABLED !== 'true') return;
 
     const isDev =
       window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';

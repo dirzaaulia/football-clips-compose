@@ -84,6 +84,9 @@ func (r *Repository) ListMatchesPublic(ctx context.Context, q ports.CommercialMa
 			clauses = append(clauses, "highlight_video_id IS NULL")
 		}
 	}
+	if q.EmbeddableOnly {
+		clauses = append(clauses, "COALESCE((youtube_region_info->>'embeddable')::boolean, false) IS TRUE")
+	}
 	where := strings.Join(clauses, " AND ")
 	var total int
 	if err := r.pool.QueryRow(ctx, "SELECT COUNT(*) FROM public.matches WHERE "+where, args...).Scan(&total); err != nil {
