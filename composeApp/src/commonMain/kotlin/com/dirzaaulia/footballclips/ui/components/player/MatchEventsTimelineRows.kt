@@ -94,7 +94,7 @@ private fun SpineCenterAxis(clockText: String, clubColor: Color, isLast: Boolean
             Box(contentAlignment = Alignment.Center) {
                 Text(
                     text = clockText,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
                     color = clubColor,
                     textAlign = TextAlign.Center,
@@ -193,14 +193,14 @@ private fun TimelineEventSecondaryLine(
             text = "Ast: $assist",
             style = MaterialTheme.typography.labelSmall,
             color = clubColor,
-            fontSize = 9.sp,
+            fontSize = 11.sp,
             maxLines = 1,
         )
         isSub -> Text(
             text = "Out: $assist",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 9.sp,
+            fontSize = 11.sp,
             maxLines = 1,
         )
     }

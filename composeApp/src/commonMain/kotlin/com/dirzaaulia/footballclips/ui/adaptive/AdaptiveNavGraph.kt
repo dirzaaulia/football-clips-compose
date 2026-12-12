@@ -7,6 +7,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
@@ -39,28 +42,61 @@ internal fun AdaptiveNavGraph(
     onVideoClick: (HighlightUiItem, (Boolean) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showSharedHubSheet by remember { mutableStateOf(false) }
+    var showSharedPaywall by remember { mutableStateOf(false) }
+    AdaptiveNavHost(
+        navController = navController,
+        homeViewModel = homeViewModel,
+        fixturesViewModel = fixturesViewModel,
+        shortsViewModel = shortsViewModel,
+        onNavigateToFixtures = onNavigateToFixtures,
+        onOpenHub = { showSharedHubSheet = true },
+        onShowPaywall = { showSharedPaywall = true },
+        onVideoClick = onVideoClick,
+        modifier = modifier,
+    )
+    AdaptiveSharedHubSheets(
+        navController = navController,
+        homeViewModel = homeViewModel,
+        showHubSheet = showSharedHubSheet,
+        showPaywall = showSharedPaywall,
+        onDismissHub = { showSharedHubSheet = false },
+        onOpenMyClubs = { fixturesViewModel.setMyClubsSheetVisible(true) },
+        onOpenPaywallFromHub = {
+            homeViewModel.appAnalytics.trackPaywallView("quick_hub")
+            showSharedHubSheet = false
+            showSharedPaywall = true
+        },
+        onDismissPaywall = { showSharedPaywall = false },
+    )
+}
+
+@Composable
+private fun AdaptiveNavHost(
+    navController: NavHostController,
+    homeViewModel: HomeViewModel,
+    fixturesViewModel: FixturesViewModel,
+    shortsViewModel: ShortsViewModel,
+    onNavigateToFixtures: () -> Unit,
+    onOpenHub: () -> Unit,
+    onShowPaywall: () -> Unit,
+    onVideoClick: (HighlightUiItem, (Boolean) -> Unit) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     NavHost(
         navController = navController,
         startDestination = NavDestination.Home.route,
         modifier = modifier.fillMaxSize(),
-        enterTransition = { fadeIn(animationSpec = tween(350)) + slideInVertically(animationSpec = tween(350)) { it / 16 } },
-        exitTransition = { fadeOut(animationSpec = tween(200)) },
-        popEnterTransition = { fadeIn(animationSpec = tween(350)) },
-        popExitTransition = { fadeOut(animationSpec = tween(200)) },
+        enterTransition = { fadeIn(tween(350)) + slideInVertically(tween(350)) { it / 16 } },
+        exitTransition = { fadeOut(tween(200)) },
+        popEnterTransition = { fadeIn(tween(350)) },
+        popExitTransition = { fadeOut(tween(200)) },
     ) {
         addPrimaryNavRoutes(
-            navController = navController,
-            homeViewModel = homeViewModel,
-            fixturesViewModel = fixturesViewModel,
-            shortsViewModel = shortsViewModel,
-            onNavigateToFixtures = onNavigateToFixtures,
-            onVideoClick = onVideoClick,
+            navController, homeViewModel, fixturesViewModel, shortsViewModel,
+            onNavigateToFixtures, onOpenHub, onShowPaywall, onVideoClick,
         )
-        addSecondaryNavRoutes(
-            navController = navController,
-            homeViewModel = homeViewModel,
-            onVideoClick = onVideoClick,
-        )
+        addSecondaryNavRoutes(navController, homeViewModel, onOpenHub, onShowPaywall, onVideoClick)
     }
 }
 
@@ -70,6 +106,8 @@ private fun NavGraphBuilder.addPrimaryNavRoutes(
     fixturesViewModel: FixturesViewModel,
     shortsViewModel: ShortsViewModel,
     onNavigateToFixtures: () -> Unit,
+    onOpenHub: () -> Unit,
+    onShowPaywall: () -> Unit,
     onVideoClick: (HighlightUiItem, (Boolean) -> Unit) -> Unit,
 ) {
     composable(NavDestination.Home.route) {
@@ -89,6 +127,8 @@ private fun NavGraphBuilder.addPrimaryNavRoutes(
             viewModel = fixturesViewModel,
             onVideoClick = onVideoClick,
             onNavigateToSettings = { navController.navigate(NavDestination.Info.route) },
+            onOpenHub = onOpenHub,
+            onShowPaywall = onShowPaywall,
         )
     }
 }
@@ -96,42 +136,12 @@ private fun NavGraphBuilder.addPrimaryNavRoutes(
 private fun NavGraphBuilder.addSecondaryNavRoutes(
     navController: NavHostController,
     homeViewModel: HomeViewModel,
+    onOpenHub: () -> Unit,
+    onShowPaywall: () -> Unit,
     onVideoClick: (HighlightUiItem, (Boolean) -> Unit) -> Unit,
 ) {
     composable(NavDestination.Standings.route) {
-        val standingsViewModel: StandingsViewModel = koinViewModel()
-        val standingsState by standingsViewModel.standingsState.collectAsStateWithLifecycle()
-        val dynamicCompetitions by standingsViewModel.competitions.collectAsStateWithLifecycle()
-        val selectedCompetitionId by standingsViewModel.selectedCompetitionId.collectAsStateWithLifecycle()
-        val selectedSeason by standingsViewModel.selectedSeason.collectAsStateWithLifecycle()
-        val isAdsRemoved by standingsViewModel.isAdsRemoved.collectAsStateWithLifecycle()
-        val favoriteClubs by standingsViewModel.favoriteClubs.collectAsStateWithLifecycle()
-        val supportedClubs by standingsViewModel.supportedClubs.collectAsStateWithLifecycle()
-        val showMyClubsSheet by standingsViewModel.showMyClubsSheet.collectAsStateWithLifecycle()
-        StandingsScreen(
-            state = standingsState,
-            isAdsRemoved = isAdsRemoved,
-            selectedCompetitionId = selectedCompetitionId,
-            dynamicCompetitions = dynamicCompetitions,
-            selectedSeason = selectedSeason,
-            favoriteClubsCount = favoriteClubs.size,
-            onShowMyClubs = { standingsViewModel.setMyClubsSheetVisible(true) },
-            onLeagueSelected = { _, compId -> standingsViewModel.selectCompetition(compId ?: "PL") },
-            onSeasonSelected = { season -> standingsViewModel.setSeason(season) },
-            onMatchClick = { match -> onVideoClick(HighlightUiItem.OracleMatch(match)) {} },
-            onNavigateToSettings = { navController.navigate(NavDestination.Info.route) },
-            onRetry = { standingsViewModel.getStandings() },
-        )
-        if (showMyClubsSheet) {
-            MyClubsBottomSheet(
-                selectedClubIds = favoriteClubs,
-                onToggleClub = { clubId -> standingsViewModel.toggleFavoriteClub(clubId) },
-                onDismissRequest = { standingsViewModel.setMyClubsSheetVisible(false) },
-                clubs = supportedClubs,
-                competitions = dynamicCompetitions,
-                isPremium = isAdsRemoved,
-            )
-        }
+        StandingsRouteContent(navController, onOpenHub, onShowPaywall, onVideoClick)
     }
     composable(NavDestination.Store.route) {
         ClubStoreScreen(onBack = { navController.popBackStack() })
@@ -140,6 +150,48 @@ private fun NavGraphBuilder.addSecondaryNavRoutes(
         InfoScreen(
             sharedHomeViewModel = homeViewModel,
             onBack = { navController.popBackStack() },
+        )
+    }
+}
+
+@Composable
+private fun StandingsRouteContent(
+    navController: NavHostController,
+    onOpenHub: () -> Unit,
+    onShowPaywall: () -> Unit,
+    onVideoClick: (HighlightUiItem, (Boolean) -> Unit) -> Unit,
+) {
+    val standingsViewModel: StandingsViewModel = koinViewModel()
+    val standingsState by standingsViewModel.standingsState.collectAsStateWithLifecycle()
+    val dynamicCompetitions by standingsViewModel.competitions.collectAsStateWithLifecycle()
+    val selectedCompetitionId by standingsViewModel.selectedCompetitionId.collectAsStateWithLifecycle()
+    val selectedSeason by standingsViewModel.selectedSeason.collectAsStateWithLifecycle()
+    val isAdsRemoved by standingsViewModel.isAdsRemoved.collectAsStateWithLifecycle()
+    val favoriteClubs by standingsViewModel.favoriteClubs.collectAsStateWithLifecycle()
+    val supportedClubs by standingsViewModel.supportedClubs.collectAsStateWithLifecycle()
+    val showMyClubsSheet by standingsViewModel.showMyClubsSheet.collectAsStateWithLifecycle()
+    StandingsScreen(
+        state = standingsState,
+        isAdsRemoved = isAdsRemoved,
+        selectedCompetitionId = selectedCompetitionId,
+        dynamicCompetitions = dynamicCompetitions,
+        selectedSeason = selectedSeason,
+        favoriteClubsCount = favoriteClubs.size,
+        onShowMyClubs = { standingsViewModel.setMyClubsSheetVisible(true) },
+        onLeagueSelected = { _, compId -> standingsViewModel.selectCompetition(compId ?: "PL") },
+        onSeasonSelected = { standingsViewModel.setSeason(it) },
+        onMatchClick = { onVideoClick(HighlightUiItem.OracleMatch(it)) {} },
+        onNavigateToSettings = { navController.navigate(NavDestination.Info.route) },
+        onOpenHub = onOpenHub,
+        onShowPaywall = onShowPaywall,
+        onRetry = { standingsViewModel.getStandings() },
+    )
+    if (showMyClubsSheet) {
+        MyClubsBottomSheet(
+            selectedClubIds = favoriteClubs,
+            onToggleClub = { standingsViewModel.toggleFavoriteClub(it) },
+            onDismissRequest = { standingsViewModel.setMyClubsSheetVisible(false) },
+            clubs = supportedClubs, competitions = dynamicCompetitions, isPremium = isAdsRemoved,
         )
     }
 }

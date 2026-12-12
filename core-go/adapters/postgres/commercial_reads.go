@@ -30,7 +30,7 @@ func clampPagination(page, perPage int) (int, int, int) {
 // ListCompetitionsPublic returns all active supported competitions.
 func (r *Repository) ListCompetitionsPublic(ctx context.Context) ([]map[string]any, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, name, COALESCE(country, ''), COALESCE(type, 'LEAGUE'), COALESCE(emblem_url, ''), display_order
+		SELECT id, name, COALESCE(country_code, ''), COALESCE(type, 'LEAGUE'), COALESCE(emblem_url, ''), display_order
 		FROM public.competitions
 		WHERE is_active = true
 		ORDER BY display_order ASC, id ASC`)
@@ -46,7 +46,7 @@ func (r *Repository) ListCompetitionsPublic(ctx context.Context) ([]map[string]a
 			return nil, fmt.Errorf("scan competition: %w", err)
 		}
 		out = append(out, map[string]any{
-			"id": id, "name": name, "country": country, "type": ctype, "emblem_url": emblem, "display_order": order,
+			"id": id, "name": name, "country_code": country, "type": ctype, "emblem_url": emblem, "display_order": order,
 		})
 	}
 	return out, rows.Err()
@@ -137,8 +137,10 @@ func (r *Repository) GetMatchByIDPublic(ctx context.Context, matchID int64) (map
 }
 
 func scanPublicMatchRow(s pgx.Row) (map[string]any, error) {
-	var id, homeID, awayID int64
-	var compID, compName, status, homeName, homeCrest, awayName, awayCrest string
+	var id int64
+	var homeID, awayID *int64
+	var compID, compName, status, homeName, awayName string
+	var homeCrest, awayCrest *string
 	var utcDate time.Time
 	var matchday, homeScore, awayScore, season *int
 	var hlID *string

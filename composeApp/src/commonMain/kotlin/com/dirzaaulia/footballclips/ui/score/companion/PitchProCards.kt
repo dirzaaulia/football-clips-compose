@@ -24,6 +24,7 @@ import com.dirzaaulia.footballclips.data.model.remote.PassLinkDto
 import com.dirzaaulia.footballclips.data.model.remote.PassNodeDto
 import com.dirzaaulia.footballclips.data.model.remote.PlayerRatingDto
 import com.dirzaaulia.footballclips.data.model.remote.ShotEventDto
+import com.dirzaaulia.footballclips.ui.theme.AppBrand
 
 internal fun resolveRatingColors(rating: Double): Pair<Color, Color> = when {
     rating >= 8.0 -> Color(0xFF10B981) to Color(0xFF042F1E)
@@ -46,7 +47,7 @@ internal fun PitchRatingPill(
         Text(
             text = formatOneDecimal(rating),
             color = fg,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Black,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
         )
@@ -107,7 +108,7 @@ private fun HudTagChip(text: String) {
         Text(
             text = text,
             color = Color(0xFFCBD5E1),
-            fontSize = 9.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
         )
@@ -161,8 +162,12 @@ internal fun PitchPassNodeDetailCard(
 }
 
 @Composable
-internal fun PitchProLabLockedNotice() {
+internal fun PitchProLabLockedNotice(
+    onClick: (() -> Unit)? = null,
+) {
     Surface(
+        onClick = { onClick?.invoke() },
+        enabled = onClick != null,
         shape = RoundedCornerShape(10.dp),
         color = Color(0xFF0A0A0C),
         border = BorderStroke(1.dp, Color(0xFFDFFF00).copy(alpha = 0.28f)),
@@ -172,14 +177,14 @@ internal fun PitchProLabLockedNotice() {
             Text(
                 text = "PRO TACTICAL LAB — PRO LIFETIME",
                 color = Color(0xFFDFFF00),
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 0.6.sp,
             )
             Text(
-                text = "Unlock Cumulative xG Race & Finishing Efficiency, 3-Lane Attacking Channels & Zone 14 Overload, Pass Network Top 3 Combos, Real Gaussian Heatmap + MOTM Duel & Coach Dossier with FootballClips Pro Lifetime.",
+                text = "Unlock Cumulative xG Race & Finishing Efficiency, 3-Lane Attacking Channels & Zone 14 Overload, Pass Network Top 3 Combos, Real Gaussian Heatmap + MOTM Duel & Coach Dossier with ${AppBrand.PRO_NAME} Lifetime.",
                 color = Color(0xFF94A3B8),
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 lineHeight = 14.sp,
             )
         }
@@ -206,7 +211,7 @@ internal fun PitchProLabDepthStrip(
             Text(
                 text = "PRO TACTICAL LAB",
                 color = Color(0xFFDFFF00),
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 0.6.sp,
             )

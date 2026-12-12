@@ -9,7 +9,7 @@ export const REVENUECAT_API_KEY =
   process.env.NEXT_PUBLIC_REVENUECAT_API_KEY ||
   '';
 
-function isTrustedCheckoutOrigin(origin: string): boolean {
+export function isTrustedCheckoutOrigin(origin: string): boolean {
   try {
     const host = new URL(origin).hostname.toLowerCase();
     return (
@@ -37,7 +37,13 @@ export async function getRevenueCatClient(userId?: string) {
   if (typeof window === 'undefined' || !REVENUECAT_API_KEY) return null;
   try {
     const { Purchases } = await import('@revenuecat/purchases-js');
-    if (Purchases.isConfigured()) return Purchases.getSharedInstance();
+    if (Purchases.isConfigured()) {
+      const instance = Purchases.getSharedInstance();
+      if (userId && instance.getAppUserId() !== userId) {
+        await instance.changeUser(userId);
+      }
+      return instance;
+    }
     return Purchases.configure(REVENUECAT_API_KEY, userId || getOrCreateAnonymousUserId());
   } catch (error) {
     console.warn('RevenueCat SDK init warning:', error);

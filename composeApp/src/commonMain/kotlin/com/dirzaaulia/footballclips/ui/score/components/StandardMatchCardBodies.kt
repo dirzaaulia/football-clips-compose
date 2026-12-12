@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,208 +28,190 @@ import com.dirzaaulia.footballclips.ui.theme.MatchPulseRed
 import com.dirzaaulia.footballclips.util.toProxyUrl
 
 @Composable
-internal fun StandardMatchHorizontalBody(
+internal fun DualRowFixtureBody(
     match: Match,
-    shouldShowName: Boolean,
+    showStatus: Boolean,
+    showTeamName: Boolean,
     isSpoilerFree: Boolean,
     isRevealed: Boolean,
     onRevealClick: (() -> Unit)?,
+    actionSlot: @Composable () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        TeamItem(match.homeTeamName, match.homeTeamCrest, Modifier.weight(1f), shouldShowName)
-        StandardMatchCenterColumn(match, isSpoilerFree, isRevealed, onRevealClick)
-        TeamItem(match.awayTeamName, match.awayTeamCrest, Modifier.weight(1f), shouldShowName)
-    }
-}
-
-@Composable
-private fun StandardMatchCenterColumn(
-    match: Match,
-    isSpoilerFree: Boolean,
-    isRevealed: Boolean,
-    onRevealClick: (() -> Unit)?,
-) {
-    Column(
-        modifier = Modifier.padding(horizontal = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (match.isLive || match.isFinished) {
-            StandardMatchCenterScore(match, isSpoilerFree, isRevealed, onRevealClick)
-        } else {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(8.dp),
-            ) {
-                Text(
-                    text = "VS",
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.outline,
-                )
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = match.formattedLocalKickoff,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
+        if (showStatus) {
+            FixtureLeftStatusColumn(match = match)
         }
-    }
-}
-
-@Composable
-private fun StandardMatchCenterScore(
-    match: Match,
-    isSpoilerFree: Boolean,
-    isRevealed: Boolean,
-    onRevealClick: (() -> Unit)?,
-) {
-    if (isSpoilerFree && !isRevealed && !match.isLive) {
-        Text(
-            text = "? - ?",
-            modifier = Modifier
-                .padding(horizontal = 12.dp, vertical = 6.dp)
-                .then(if (onRevealClick != null) Modifier.clickable { onRevealClick() } else Modifier),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Black,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            letterSpacing = 2.sp,
+        DualRowTeamsScoreColumn(
+            match = match,
+            showTeamName = showTeamName,
+            isSpoilerFree = isSpoilerFree,
+            isRevealed = isRevealed,
+            onRevealClick = onRevealClick,
+            modifier = Modifier.weight(1f),
         )
-    } else {
-        Text(
-            text = "${match.homeScore ?: 0} - ${match.awayScore ?: 0}",
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.ExtraBold,
-            color = if (match.isLive) MatchPulseRed else MaterialTheme.colorScheme.onSurface,
-            letterSpacing = 2.sp,
-        )
-        if (match.hasPenalties) {
-            Text(
-                text = "(${match.homePenalties} - ${match.awayPenalties} pen)",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
-        }
-        if (match.isLive) {
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = "KO ${match.kickoffTime}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
-        }
+        actionSlot()
     }
 }
 
 @Composable
-internal fun StandardMatchStackedBody(
+private fun DualRowTeamsScoreColumn(
     match: Match,
+    showTeamName: Boolean,
     isSpoilerFree: Boolean,
     isRevealed: Boolean,
     onRevealClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
 ) {
     val hasScore = match.isLive || match.isFinished
     val hideScore = isSpoilerFree && !isRevealed && !match.isLive
     val revealHandler = if (hideScore) onRevealClick else null
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        StackedTeamScoreRow(
+    val homeWon = match.isFinished && !hideScore && (match.homeScore ?: 0) > (match.awayScore ?: 0)
+    val awayWon = match.isFinished && !hideScore && (match.awayScore ?: 0) > (match.homeScore ?: 0)
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        DualTeamScoreLine(
             name = match.homeTeamName,
             crest = match.homeTeamCrest,
-            scoreText = resolveStackedScore(hasScore, hideScore, match.homeScore),
+            scoreText = resolveFixtureScoreText(hasScore, hideScore, match.homeScore),
             isLive = match.isLive,
+            isMutedLoser = awayWon,
+            showTeamName = showTeamName,
             onRevealClick = revealHandler,
         )
-        StackedTeamScoreRow(
+        DualTeamScoreLine(
             name = match.awayTeamName,
             crest = match.awayTeamCrest,
-            scoreText = resolveStackedScore(hasScore, hideScore, match.awayScore),
+            scoreText = resolveFixtureScoreText(hasScore, hideScore, match.awayScore),
             isLive = match.isLive,
+            isMutedLoser = homeWon,
+            showTeamName = showTeamName,
             onRevealClick = revealHandler,
         )
-        StackedMatchMetaLine(match = match, hideScore = hideScore)
+        if (!hideScore && match.hasPenalties) {
+            Text("PEN ${match.homePenalties} - ${match.awayPenalties}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
-private fun resolveStackedScore(hasScore: Boolean, hideScore: Boolean, score: Int?): String? = when {
+@Composable
+private fun FixtureLeftStatusColumn(match: Match) {
+    val isLargeFont = LocalDensity.current.fontScale >= 1.5f
+    val colWidth = if (isLargeFont) 76.dp else 54.dp
+    Column(
+        modifier = Modifier.width(colWidth),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        when {
+            match.isLive -> LiveClockPill(match = match)
+            match.isFinished -> {
+                Text(
+                    text = if (match.hasPenalties) "PEN" else "FT",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            else -> {
+                Text(
+                    text = match.kickoffTime,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Black,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(1.dp))
+                Text(
+                    text = match.dateOnly.take(6),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 11.sp,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiveClockPill(match: Match) {
+    val isPaused = match.status.equals("PAUSED", ignoreCase = true) ||
+        match.displayClock?.equals("HT", ignoreCase = true) == true
+    val cleanClock = match.displayClock?.replace("''", "'")?.replace("\"", "'")?.trim()
+    val label = when {
+        isPaused -> "HT"
+        !cleanClock.isNullOrBlank() -> cleanClock
+        else -> "LIVE"
+    }
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = MatchPulseRed.copy(alpha = 0.14f),
+    ) {
+        Text(
+            text = label,
+            color = MatchPulseRed,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Black,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+        )
+    }
+}
+
+private fun resolveFixtureScoreText(
+    hasScore: Boolean,
+    hideScore: Boolean,
+    score: Int?,
+): String? = when {
     !hasScore -> null
     hideScore -> "?"
     else -> "${score ?: 0}"
 }
 
 @Composable
-private fun StackedTeamScoreRow(
+private fun DualTeamScoreLine(
     name: String,
     crest: String?,
     scoreText: String?,
     isLive: Boolean,
+    isMutedLoser: Boolean,
+    showTeamName: Boolean,
     onRevealClick: (() -> Unit)?,
 ) {
+    val isLargeFont = LocalDensity.current.fontScale >= 1.5f
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (onRevealClick != null) Modifier.clickable(onClick = onRevealClick) else Modifier),
+        modifier = Modifier.fillMaxWidth().then(if (onRevealClick != null) Modifier.clickable(onClick = onRevealClick) else Modifier),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        GlassLogoBadge(
-            model = crest?.toProxyUrl(),
-            contentDescription = name,
-            size = 28.dp,
-            padding = 3.dp,
-        )
-        Spacer(modifier = Modifier.width(10.dp))
-        Text(
-            text = name,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (scoreText != null) {
-            Spacer(modifier = Modifier.width(8.dp))
+        GlassLogoBadge(crest?.toProxyUrl(), contentDescription = name, size = 22.dp, padding = 2.dp)
+        if (showTeamName) {
             Text(
-                text = scoreText,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Black,
-                color = if (isLive) MatchPulseRed else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                softWrap = false,
+                text = name,
+                color = if (isMutedLoser) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                fontSize = 13.sp,
+                fontWeight = if (isMutedLoser) FontWeight.Medium else FontWeight.SemiBold,
+                maxLines = if (isLargeFont) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
+        } else {
+            Spacer(modifier = Modifier.weight(1f))
         }
-    }
-}
-
-@Composable
-private fun StackedMatchMetaLine(
-    match: Match,
-    hideScore: Boolean,
-) {
-    val metaText = when {
-        !match.isLive && !match.isFinished -> "VS \u00B7 ${match.formattedLocalKickoff}"
-        !hideScore && match.hasPenalties -> "(${match.homePenalties} - ${match.awayPenalties} pen)"
-        match.isLive -> "KO ${match.kickoffTime}"
-        else -> null
-    }
-    if (metaText != null) {
-        Text(
-            text = metaText,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (scoreText != null) {
+            val scoreColor = when {
+                isLive -> MatchPulseRed
+                isMutedLoser -> MaterialTheme.colorScheme.onSurfaceVariant
+                else -> MaterialTheme.colorScheme.onSurface
+            }
+            Text(scoreText, color = scoreColor, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
+        }
     }
 }

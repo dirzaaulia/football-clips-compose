@@ -129,7 +129,23 @@ func appendCompiledRegexes(dst []compiledRegexRule, e domain.TaxonomyEntry, labe
 
 // StartAutoRefresh starts a background ticker that periodically reloads taxonomy rules from DB.
 func (r *TaxonomyRegistry) StartAutoRefresh(ctx context.Context, repo ports.TaxonomyRepository, interval time.Duration) {
+	r.StartAutoRefreshWithWait(ctx, nil, repo, interval)
+}
+
+// StartAutoRefreshWithWait starts a background ticker tracked by wg when provided.
+func (r *TaxonomyRegistry) StartAutoRefreshWithWait(
+	ctx context.Context,
+	wg *sync.WaitGroup,
+	repo ports.TaxonomyRepository,
+	interval time.Duration,
+) {
+	if wg != nil {
+		wg.Add(1)
+	}
 	go func() {
+		if wg != nil {
+			defer wg.Done()
+		}
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 		for {

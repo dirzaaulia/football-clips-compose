@@ -13,7 +13,6 @@ import com.dirzaaulia.footballclips.ui.components.hub.QuickActionHubSheet
 internal fun HomeScreenSheetHost(
     showPaywall: Boolean,
     showFilterSheet: Boolean,
-    showDevScreen: Boolean,
     showMyClubsSheet: Boolean,
     showHubSheet: Boolean,
     isPremium: Boolean,
@@ -24,8 +23,6 @@ internal fun HomeScreenSheetHost(
     isBillingLoading: Boolean,
     filterState: FilterState,
     isLoadingMore: Boolean,
-    isDebugPremium: Boolean,
-    isForceNonPremium: Boolean,
     favoriteClubs: Set<String>,
     supportedClubs: List<SupportedClub>,
     isMerchandiseEnabled: Boolean,
@@ -33,7 +30,6 @@ internal fun HomeScreenSheetHost(
     onSignIn: () -> Unit,
     onDismissPaywall: () -> Unit,
     onDismissFilter: () -> Unit,
-    onDismissDev: () -> Unit,
     onDismissMyClubs: () -> Unit,
     onDismissHub: () -> Unit,
     onNavigateToSettings: () -> Unit,
@@ -43,7 +39,6 @@ internal fun HomeScreenSheetHost(
     HomeScreenDialogs(
         showPaywall = showPaywall,
         showFilterSheet = showFilterSheet,
-        showDevScreen = showDevScreen,
         isPremium = isPremium,
         profile = profile,
         customerInfo = customerInfo,
@@ -52,13 +47,10 @@ internal fun HomeScreenSheetHost(
         isBillingLoading = isBillingLoading,
         filterState = filterState,
         isLoadingMore = isLoadingMore,
-        isDebugPremium = isDebugPremium,
-        isForceNonPremium = isForceNonPremium,
         viewModel = viewModel,
         onSignIn = onSignIn,
         onDismissPaywall = onDismissPaywall,
         onDismissFilter = onDismissFilter,
-        onDismissDev = onDismissDev,
     )
 
     if (showMyClubsSheet) {
@@ -76,11 +68,16 @@ internal fun HomeScreenSheetHost(
 
     if (showHubSheet) {
         val isDark by viewModel.isDarkMode.collectAsStateWithLifecycle()
+        val isSpoilerFree by viewModel.isSpoilerFreeMode.collectAsStateWithLifecycle()
         QuickActionHubSheet(
             isPremium = isPremium,
             profile = profile,
             isDarkMode = isDark,
             isMerchandiseEnabled = isMerchandiseEnabled,
+            favoriteClubsCount = favoriteClubs.size,
+            onOpenMyClubs = { viewModel.setMyClubsSheetVisible(true) },
+            isSpoilerFreeMode = isSpoilerFree,
+            onToggleSpoilerFree = { viewModel.setSpoilerFreePreference(it) },
             onDismissRequest = onDismissHub,
             onNavigateToSettings = onNavigateToSettings,
             onNavigateToStore = onNavigateToStore,

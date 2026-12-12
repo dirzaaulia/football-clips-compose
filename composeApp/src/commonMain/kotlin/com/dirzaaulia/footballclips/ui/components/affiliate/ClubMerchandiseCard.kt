@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -43,35 +44,42 @@ fun ClubMerchandiseCard(
     modifier: Modifier = Modifier,
 ) {
     val uriHandler = LocalUriHandler.current
-    val affiliateUrl = AmazonUrlBuilder.buildClubMerchandiseUrl(clubName = clubName)
+    val cc = remember {
+        runCatching { com.dirzaaulia.footballclips.util.getDeviceCountryCode() }.getOrNull()?.uppercase() ?: "US"
+    }
+    if (AffiliateConfiguration.isIndonesia(cc) || AffiliateConfiguration.resolveSeaShopeeDomain(cc) != null) return
+    val affiliateUrl = AmazonUrlBuilder.buildClubMerchandiseUrl(clubName = clubName, countryCode = cc)
+    ClubMerchandiseCardBody(
+        clubName = clubName,
+        clubCrest = clubCrest,
+        onOpen = { uriHandler.openUri(affiliateUrl) },
+        modifier = modifier,
+    )
+}
 
+@Composable
+private fun ClubMerchandiseCardBody(
+    clubName: String,
+    clubCrest: String?,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-        ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
             ClubMerchandiseHeader(clubName = clubName, clubCrest = clubCrest)
             Spacer(modifier = Modifier.height(10.dp))
-            ClubMerchandiseActionRow(
-                onOpen = { uriHandler.openUri(affiliateUrl) },
-            )
+            ClubMerchandiseActionRow(label = "Shop on Amazon", onOpen = onOpen)
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = AffiliateConfiguration.AFFILIATE_DISCLOSURE,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 lineHeight = 13.sp,
             )
         }
@@ -127,6 +135,7 @@ private fun ClubMerchandiseHeader(
 
 @Composable
 private fun ClubMerchandiseActionRow(
+    label: String = "Shop on Amazon",
     onOpen: () -> Unit,
 ) {
     FilledTonalButton(
@@ -149,7 +158,7 @@ private fun ClubMerchandiseActionRow(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Shop on Amazon",
+                text = label,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,

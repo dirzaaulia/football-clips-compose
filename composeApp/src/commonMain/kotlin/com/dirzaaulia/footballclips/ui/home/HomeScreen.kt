@@ -20,7 +20,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,9 +29,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
-import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.time.Clock
 
 @Composable
 fun HomeScreen(
@@ -53,7 +50,6 @@ fun HomeScreen(
     val profile by viewModel.currentUserProfile.collectAsStateWithLifecycle(initialValue = null)
     val customerInfo by viewModel.customerInfo.collectAsStateWithLifecycle(initialValue = null)
     val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         viewModel.appAnalytics.trackSessionStart()
@@ -62,14 +58,9 @@ fun HomeScreen(
     val isDarkMode by viewModel.isDarkMode.collectAsStateWithLifecycle()
     val isSpoilerFreeMode by viewModel.isSpoilerFreeMode.collectAsStateWithLifecycle()
     val isSpoilerFreeConfigured by viewModel.isSpoilerFreeConfigured.collectAsStateWithLifecycle()
-    val isDebugPremium by viewModel.isDebugPremium.collectAsStateWithLifecycle()
-    val isForceNonPremium by viewModel.isForceNonPremium.collectAsStateWithLifecycle()
     val isBillingLoading by viewModel.isBillingLoading.collectAsStateWithLifecycle()
 
     var revealedItemIds by remember { mutableStateOf(emptySet<String>()) }
-    var titleTapCount by remember { mutableStateOf(0) }
-    var lastTitleTapTime by remember { mutableStateOf(0L) }
-    var showDevScreen by remember { mutableStateOf(false) }
 
     var showPaywall by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
@@ -146,33 +137,11 @@ fun HomeScreen(
                     favoriteClubsCount = favoriteClubs.size,
                     selectedSeason = selectedSeason,
                     onSeasonSelected = { viewModel.setSeason(it) },
-                    onTitleTap = {
-                        val now = Clock.System.now().toEpochMilliseconds()
-                        if (now - lastTitleTapTime < 2000) {
-                            titleTapCount++
-                        } else {
-                            titleTapCount = 1
-                        }
-                        lastTitleTapTime = now
-                        if (titleTapCount >= 3) {
-                            titleTapCount = 0
-                            showDevScreen = true
-                            coroutineScope.launch {
-                                snackbarHostState.showSnackbar("Developer Mode Unlocked")
-                            }
-                        } else {
-                            val remaining = 3 - titleTapCount
-                            coroutineScope.launch {
-                                snackbarHostState.showSnackbar("You are $remaining tap${if (remaining > 1) "s" else ""} away from Developer Options")
-                            }
-                        }
-                    },
                     onShowMyClubs = { showMyClubsSheet = true },
                     onShowPaywall = {
                         viewModel.appAnalytics.trackPaywallView("home_topbar")
                         showPaywall = true
                     },
-                    onShowFilter = { showFilterSheet = true },
                     isMerchandiseEnabled = isMerchandiseEnabled,
                     onNavigateToStore = onNavigateToStore,
                     onNavigateToSettings = onNavigateToSettings,
@@ -215,7 +184,6 @@ fun HomeScreen(
         HomeScreenSheetHost(
             showPaywall = showPaywall,
             showFilterSheet = showFilterSheet || isFilterSheetVisible,
-            showDevScreen = showDevScreen,
             showMyClubsSheet = showMyClubsSheet || isMyClubsSheetVisible,
             showHubSheet = showHubSheet,
             isPremium = isPremium,
@@ -226,8 +194,6 @@ fun HomeScreen(
             isBillingLoading = isBillingLoading,
             filterState = filterState,
             isLoadingMore = (uiState as? HomeState.Success)?.isLoadingMore == true,
-            isDebugPremium = isDebugPremium,
-            isForceNonPremium = isForceNonPremium,
             favoriteClubs = favoriteClubs,
             supportedClubs = supportedClubs,
             isMerchandiseEnabled = isMerchandiseEnabled,
@@ -235,7 +201,6 @@ fun HomeScreen(
             onSignIn = { viewModel.setVerifyingAuth(true); viewModel.signIn() },
             onDismissPaywall = { showPaywall = false },
             onDismissFilter = { showFilterSheet = false; viewModel.setFilterSheetVisible(false) },
-            onDismissDev = { showDevScreen = false },
             onDismissMyClubs = { showMyClubsSheet = false; viewModel.setMyClubsSheetVisible(false) },
             onDismissHub = { showHubSheet = false },
             onNavigateToSettings = onNavigateToSettings,

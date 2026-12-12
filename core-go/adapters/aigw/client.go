@@ -101,9 +101,13 @@ func (c *Client) evaluateWithAI(
 ) (*domain.CandidateEvaluation, error) {
 	prompt := buildCandidatePrompt(match, candidates)
 	reqBody, err := json.Marshal(chatCompletionReq{
-		Model: "auto",
+		Model:          "auto",
+		ResponseFormat: &responseFormatSpec{Type: "json_object"},
 		Messages: []chatMessage{
-			{Role: "system", Content: "Select the single best official match highlight video. Return strict JSON only."},
+			{
+				Role:    "system",
+				Content: "Select the best official match highlight video matching teams, competition, score, and kickoff window across any language. Reject gaming, press conferences, reactions, or wrong fixtures by returning selected_index: -1. Return strict JSON only.",
+			},
 			{Role: "user", Content: prompt},
 		},
 	})
@@ -151,12 +155,25 @@ func (c *Client) postCompletion(ctx context.Context, reqBody []byte) (string, er
 
 func buildCandidatePrompt(match domain.Match, candidates []domain.VideoCandidate) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Match: %s vs %s (%s).\nCandidates:\n", match.HomeTeamName, match.AwayTeamName, match.CompetitionName)
-	for i, cand := range candidates {
-		fmt.Fprintf(&b, "%d. id=%s title=%q channel=%q tier=%d duration=%ds embed=%t ww=%.1f%%\n",
-			i, cand.VideoID, cand.Title, cand.ChannelHandle, cand.Tier, cand.DurationSeconds, cand.IsEmbeddable, cand.WatchabilityPct)
+	score := "unknown"
+	if match.HomeScore != nil && match.AwayScore != nil {
+		score = fmt.Sprintf("%d-%d", *match.HomeScore, *match.AwayScore)
 	}
-	b.WriteString(`Return JSON: {"selected_index": 0, "video_id": "...", "score": 90, "reason": "..."}`)
+	kickoff := ""
+	if !match.UTCDate.IsZero() {
+		kickoff = match.UTCDate.UTC().Format(time.RFC3339)
+	}
+	fmt.Fprintf(&b, "Match: %s vs %s (%s) | Score: %s | Kickoff: %s.\nCandidates:\n",
+		match.HomeTeamName, match.AwayTeamName, match.CompetitionName, score, kickoff)
+	for i, cand := range candidates {
+		pub := ""
+		if cand.PublishedAt != nil && !cand.PublishedAt.IsZero() {
+			pub = cand.PublishedAt.UTC().Format(time.RFC3339)
+		}
+		fmt.Fprintf(&b, "%d. id=%s title=%q channel=%q tier=%d duration=%ds embed=%t ww=%.1f%% published=%s\n",
+			i, cand.VideoID, cand.Title, cand.ChannelHandle, cand.Tier, cand.DurationSeconds, cand.IsEmbeddable, cand.WatchabilityPct, pub)
+	}
+	b.WriteString(`Return JSON: {"selected_index": 0, "video_id": "...", "score": 90, "reason": "..."} (or selected_index: -1 to reject all)`)
 	return b.String()
 }
 
@@ -165,10 +182,20 @@ func resolveAISelection(match domain.Match, candidates []domain.VideoCandidate, 
 	if err := json.Unmarshal([]byte(stripMarkdownJSONFence(raw)), &sel); err != nil {
 		return nil, fmt.Errorf("parse ai selection json: %w", err)
 	}
+	if sel.SelectedIndex < 0 {
+		reason := strings.TrimSpace(sel.Reason)
+		if reason == "" {
+			reason = "Rejected all candidates via AI Gateway"
+		}
+		return &domain.CandidateEvaluation{Verdict: "REJECTED", Reason: reason, Evaluator: "ORACLE_GATEWAY"}, nil
+	}
 
 	chosen, ok := findChosenCandidate(candidates, sel)
-	if !ok || !IsValidHighlightCandidate(match, chosen) {
+	if !ok || !IsSafeHighlightCandidate(match, chosen) {
 		return nil, fmt.Errorf("ai selection failed safety validation")
+	}
+	if chosen.Tier != 1 && !IsValidHighlightCandidate(match, chosen) {
+		return nil, fmt.Errorf("ai selection failed non-official validation")
 	}
 
 	score := sel.Score

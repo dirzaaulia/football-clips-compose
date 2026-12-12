@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description:
     'Complete football fixture schedules, live score updates, kickoff times calibrated to your timezone, and tactical matchday coverage.',
   alternates: {
-    canonical: 'https://dirzaaulia.com/fixtures',
+    canonical: '/fixtures',
   },
 };
 

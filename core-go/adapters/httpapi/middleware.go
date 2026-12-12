@@ -29,6 +29,10 @@ func (s *Server) withMiddleware(next http.Handler) http.Handler {
 
 		defer s.recoverPanic(w, r)
 
+		if applyTailscaleCORS(w, r) {
+			return
+		}
+
 		if allowed, retrySec := s.allowRequest(clientIP(r), r.URL.Path); !allowed {
 			s.httpErrors.Add(1)
 			s.httpMetrics.record(http.StatusTooManyRequests, r.URL.Path, time.Since(start))
@@ -70,8 +74,10 @@ func (s *Server) routeLimiter(path string) *ipRateLimiter {
 		return s.reportLimiter
 	case path == "/v1/follows":
 		return s.followLimiter
-	case path == "/v1/auth/google" || strings.HasPrefix(path, "/v1/admin/"):
+	case path == "/v1/auth/google":
 		return s.authLimiter
+	case strings.HasPrefix(path, "/v1/admin/"):
+		return s.adminLimiter
 	case strings.HasPrefix(path, "/v1/matches/") && (strings.HasSuffix(path, "/poll") || strings.HasSuffix(path, "/motm")):
 		return s.pollLimiter
 	case strings.HasPrefix(path, "/v1/matches/") && strings.HasSuffix(path, "/tactics"):
@@ -93,4 +99,39 @@ func (s *Server) recoverPanic(w http.ResponseWriter, r *http.Request) {
 		)
 		writeError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "internal server error")
 	}
+}
+
+func isAllowedTelemetryOrigin(origin string) bool {
+	switch origin {
+	case "https://fc.dirzaaulia.com",
+		"https://dirzaaulia.com",
+		"https://footballclips.web.app",
+		"https://footballclips-telemetry.web.app",
+		"http://localhost:3000":
+		return true
+	default:
+		return false
+	}
+}
+
+func applyTailscaleCORS(w http.ResponseWriter, r *http.Request) bool {
+	if !isTailscalePeerRequest(r) {
+		return false
+	}
+	origin := strings.TrimSpace(r.Header.Get("Origin"))
+	if !isAllowedTelemetryOrigin(origin) {
+		return false
+	}
+	h := w.Header()
+	h.Set("Access-Control-Allow-Origin", origin)
+	h.Set("Access-Control-Allow-Credentials", "true")
+	h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+	h.Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Cf-Access-Jwt-Assertion, X-Device-Id, X-API-Key, X-App-Client, Prefer")
+	h.Set("Access-Control-Max-Age", "86400")
+	h.Add("Vary", "Origin")
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusNoContent)
+		return true
+	}
+	return false
 }

@@ -136,7 +136,6 @@ private fun MatchesMobileFilterColumn(
             onToggleLiveOnly = onToggleLiveOnly,
         )
         MatchesLeagueAndStatusSection(
-            stacked = stackLeagueRow,
             isMyClubsActive = isMyClubsActive,
             onToggleMyClubs = onToggleMyClubs,
             selectedCompetitionId = selectedCompetitionId,
@@ -144,6 +143,7 @@ private fun MatchesMobileFilterColumn(
             onLeagueSelected = onLeagueSelected,
             selectedStatusFilter = selectedStatusFilter,
             isLiveOnlyActive = isLiveOnlyActive,
+            liveMatchCount = liveMatchCount,
             onStatusFilterSelected = onStatusFilterSelected,
         )
     }
@@ -195,7 +195,6 @@ private fun MatchesDateAndLiveSection(
 
 @Composable
 private fun MatchesLeagueAndStatusSection(
-    stacked: Boolean,
     isMyClubsActive: Boolean,
     onToggleMyClubs: () -> Unit,
     selectedCompetitionId: String?,
@@ -203,6 +202,7 @@ private fun MatchesLeagueAndStatusSection(
     onLeagueSelected: (Int?, String?) -> Unit,
     selectedStatusFilter: MatchStatusFilter,
     isLiveOnlyActive: Boolean,
+    liveMatchCount: Int,
     onStatusFilterSelected: (MatchStatusFilter) -> Unit,
 ) {
     val activeCompetitionId = if (isMyClubsActive) null else selectedCompetitionId
@@ -210,27 +210,19 @@ private fun MatchesLeagueAndStatusSection(
         if (isMyClubsActive) onToggleMyClubs()
         onLeagueSelected(leagueId, competitionId)
     }
-    val renderItems: @Composable (Modifier, Boolean) -> Unit = { leagueModifier, fillStatus ->
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         LeagueDropdownSelector(
             selectedCompetitionId = activeCompetitionId,
             dynamicCompetitions = dynamicCompetitions,
             onLeagueSelected = handleLeagueSelected,
-            modifier = leagueModifier,
+            modifier = Modifier.fillMaxWidth(),
         )
         CompactSegmentedStatusPill(
             selectedStatusFilter = selectedStatusFilter,
             isLiveOnlyActive = isLiveOnlyActive,
+            liveMatchCount = liveMatchCount,
             onStatusFilterSelected = onStatusFilterSelected,
-            fillWidth = fillStatus,
+            fillWidth = true,
         )
-    }
-    if (stacked) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            renderItems(Modifier.fillMaxWidth(), true)
-        }
-    } else {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            renderItems(Modifier.weight(1f), false)
-        }
     }
 }

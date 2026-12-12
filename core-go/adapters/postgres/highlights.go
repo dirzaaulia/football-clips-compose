@@ -18,28 +18,34 @@ func (r *Repository) GetPendingHighlights(ctx context.Context, limit int) ([]dom
 		       backup_highlight_video_id, backup_youtube_region_info
 		FROM matches
 		WHERE status = 'FINISHED'
+		  AND utc_date <= NOW()
 		  AND (youtube_region_info IS NULL OR (
 		      (youtube_region_info->>'terminal') IS DISTINCT FROM 'true'
 		      AND (youtube_region_info->>'status') IS DISTINCT FROM 'OPTIMAL_LINKED'
 		  ))
 		  AND season >= 2026
-		  AND utc_date >= NOW() - INTERVAL '30 days'
+		  AND utc_date >= NOW() - INTERVAL '45 days'
 		  AND (
 		      (highlight_video_id IS NULL OR highlight_video_id = '')
 		      OR (
-		          utc_date >= NOW() - INTERVAL '14 days'
-		          AND COALESCE((youtube_region_info->>'sweep_count')::int, 0) < 15
+		          utc_date >= NOW() - INTERVAL '45 days'
+		          AND COALESCE((youtube_region_info->>'sweep_count')::int, 0) < 8
 		          AND (youtube_region_info->>'target_market_exhausted') IS DISTINCT FROM 'true'
 		          AND (
 		              jsonb_array_length(COALESCE(youtube_region_info->'allowed', '[]'::jsonb)) BETWEEN 1 AND 248
 		              OR jsonb_array_length(COALESCE(youtube_region_info->'blocked', '[]'::jsonb)) > 0
 		              OR COALESCE((youtube_region_info->>'watchability_pct')::float, 0.0) < 99.9
+		              OR COALESCE((youtube_region_info->>'embeddable')::boolean, false) = false
 		              OR (utc_date >= NOW() - INTERVAL '72 hours' AND COALESCE((youtube_region_info->>'tier')::int, 0) = 0)
 		          )
 		      )
 		  )
 		ORDER BY
-		    CASE WHEN highlight_video_id IS NULL OR highlight_video_id = '' THEN 0 ELSE 1 END ASC,
+		    CASE
+		        WHEN (highlight_video_id IS NULL OR highlight_video_id = '') AND last_youtube_check IS NULL THEN 0
+		        WHEN highlight_video_id IS NULL OR highlight_video_id = '' THEN 1
+		        ELSE 2
+		    END ASC,
 		    last_youtube_check ASC NULLS FIRST,
 		    utc_date DESC
 		LIMIT $1`
@@ -94,15 +100,18 @@ func (r *Repository) UpdateMatchHighlight(ctx context.Context, matchID int64, vi
 	if len(videoMeta) > 0 && videoMeta[0].VideoID != "" {
 		vidsJSON, _ = json.Marshal([]domain.VideoMetadata{videoMeta[0]})
 	}
+	clearBackup := reg != nil && reg.Embeddable != nil && *reg.Embeddable && domain.CalculateWorldwideWatchability(reg) >= 99.9
 	query := `
 		UPDATE matches
 		SET highlight_video_id = $1,
 		    last_youtube_check = NOW(),
 		    youtube_region_info = $2::jsonb,
 		    highlight_videos = CASE WHEN $3::jsonb IS NOT NULL THEN $3::jsonb ELSE highlight_videos END,
+		    backup_highlight_video_id = CASE WHEN $5 THEN NULL ELSE backup_highlight_video_id END,
+		    backup_youtube_region_info = CASE WHEN $5 THEN NULL ELSE backup_youtube_region_info END,
 		    updated_at = NOW()
 		WHERE id = $4`
-	_, err := r.pool.Exec(ctx, query, videoID, regJSON, vidsJSON, matchID)
+	_, err := r.pool.Exec(ctx, query, videoID, regJSON, vidsJSON, matchID, clearBackup)
 	if err != nil {
 		return fmt.Errorf("update highlight for match %d: %w", matchID, err)
 	}
@@ -126,13 +135,17 @@ func (r *Repository) UpdateMatchBackupHighlight(
 	}
 	query := `
 		UPDATE matches
-		SET backup_highlight_video_id = $1,
-		    backup_youtube_region_info = $2::jsonb,
+		SET backup_highlight_video_id = COALESCE(NULLIF(backup_highlight_video_id, ''), $1),
+		    backup_youtube_region_info = COALESCE(backup_youtube_region_info, $2::jsonb),
 		    highlight_videos = CASE
 		        WHEN $3::jsonb IS NULL THEN highlight_videos
-		        WHEN jsonb_typeof(highlight_videos) = 'array' AND jsonb_array_length(highlight_videos) > 0
-		            THEN jsonb_build_array(highlight_videos->0, $3::jsonb)
-		        ELSE jsonb_build_array($3::jsonb)
+		        WHEN jsonb_typeof(highlight_videos) != 'array' THEN jsonb_build_array($3::jsonb)
+		        WHEN EXISTS (
+		            SELECT 1 FROM jsonb_array_elements(highlight_videos) el
+		            WHERE el->>'video_id' = ($3::jsonb)->>'video_id'
+		        ) THEN highlight_videos
+		        WHEN jsonb_array_length(highlight_videos) >= 6 THEN highlight_videos
+		        ELSE highlight_videos || jsonb_build_array($3::jsonb)
 		    END,
 		    updated_at = NOW()
 		WHERE id = $4`
@@ -225,6 +238,7 @@ func (r *Repository) ClearDeadMatchVideos(ctx context.Context, matchID int64, cl
 		    last_youtube_check = CASE WHEN $2 THEN NULL ELSE last_youtube_check END,
 		    backup_highlight_video_id = CASE WHEN $3 THEN NULL ELSE backup_highlight_video_id END,
 		    backup_youtube_region_info = CASE WHEN $3 THEN NULL ELSE backup_youtube_region_info END,
+		    highlight_videos = CASE WHEN $2 THEN '[]'::jsonb ELSE highlight_videos END,
 		    updated_at = NOW()
 		WHERE id = $1`,
 		matchID, clearPrimary, clearBackup,

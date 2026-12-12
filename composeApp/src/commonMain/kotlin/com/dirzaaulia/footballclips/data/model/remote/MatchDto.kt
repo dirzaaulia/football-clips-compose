@@ -84,6 +84,7 @@ data class MatchEventDto(
 @Serializable
 data class RegionRestrictionDto(
     @SerialName("allowed") val allowed: List<String>? = null,
-    @SerialName("blocked") val blocked: List<String>? = null
+    @SerialName("blocked") val blocked: List<String>? = null,
+    @SerialName("embeddable") val embeddable: Boolean? = null,
 )
 

@@ -31,9 +31,17 @@ interface MatchScrubberStripProps {
   events: MatchEvent[];
   homeName: string;
   awayName: string;
+  homeColor?: string;
+  awayColor?: string;
 }
 
-export default function MatchScrubberStrip({ events, homeName, awayName }: MatchScrubberStripProps) {
+export default function MatchScrubberStrip({
+  events,
+  homeName,
+  awayName,
+  homeColor = '#DFFF00',
+  awayColor = '#38BDF8',
+}: MatchScrubberStripProps) {
   const nodes = useMemo<ScrubberNode[]>(() => {
     const raw: ScrubberNode[] = [];
     events.forEach((e, idx) => {
@@ -82,10 +90,17 @@ export default function MatchScrubberStrip({ events, homeName, awayName }: Match
 
   return (
     <div className="pt-3 border-t border-white/10 space-y-2.5 select-none">
-      <div className="flex items-center justify-between text-xs font-tech uppercase tracking-wider text-white/75">
-        <div className="flex items-center gap-3">
-          <span className="font-extrabold text-white">Key Moments Timeline</span>
-          <span className="hidden sm:inline text-white/60">• {homeName} (Top) / {awayName} (Bottom)</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-tech uppercase tracking-wider text-white/80">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="font-extrabold text-white">Key Moments</span>
+          <span className="inline-flex items-center gap-1.5 font-bold text-white/90">
+            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: homeColor }} />
+            <span>{homeName}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 font-bold text-white/90">
+            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: awayColor }} />
+            <span>{awayName}</span>
+          </span>
         </div>
         <div className="flex items-center gap-3 font-bold">
           <span className="inline-flex items-center gap-1"><GoalBallIcon className="w-3.5 h-3.5" /><span>Goal</span></span>
@@ -104,6 +119,7 @@ export default function MatchScrubberStrip({ events, homeName, awayName }: Match
 
           {nodes.map((node) => {
             const isHome = node.side === 'home';
+            const teamAccent = isHome ? homeColor : awayColor;
             const isSelected = activeNode?.id === node.id;
             const isTier1 = node.tier === 1;
             return (
@@ -112,20 +128,25 @@ export default function MatchScrubberStrip({ events, homeName, awayName }: Match
                 style={{ left: `${node.pct}%` }}
                 className={`absolute -translate-x-1/2 flex flex-col items-center z-10 transition-transform ${
                   isHome ? (isTier1 ? '-top-12' : '-top-7') : isTier1 ? 'top-4' : 'top-1.5'
-                } ${isSelected ? 'scale-110 z-30' : 'hover:scale-105 opacity-90 hover:opacity-100'}`}
+                } ${isSelected ? 'scale-110 z-30' : 'hover:scale-105 opacity-95 hover:opacity-100'}`}
               >
-                {!isHome && <span className={`w-px transition-colors ${isSelected ? 'bg-[#DFFF00]' : 'bg-white/30'} ${isTier1 ? 'h-3.5 mb-0.5' : 'h-1.5 mb-0.5'}`} />}
+                {!isHome && (
+                  <span
+                    className={`w-0.5 transition-colors ${isTier1 ? 'h-3.5 mb-0.5' : 'h-1.5 mb-0.5'}`}
+                    style={{ backgroundColor: teamAccent, opacity: isSelected ? 1 : 0.7 }}
+                  />
+                )}
                 <button
                   type="button"
                   onClick={() => setSelectedId(node.id)}
                   onMouseEnter={() => setSelectedId(node.id)}
-                  className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-xs font-mono font-bold shadow-md cursor-pointer transition-all ${
-                    node.kind === 'goal'
-                      ? 'bg-[#DFFF00]/15 border-[#DFFF00]/70 text-[#DFFF00]'
-                      : node.kind === 'red'
-                        ? 'bg-rose-500/20 border-rose-500/70 text-rose-300'
-                        : 'bg-amber-400/15 border-amber-400/60 text-amber-300'
-                  } ${isSelected ? 'ring-2 ring-white/40 shadow-lg' : ''}`}
+                  style={{
+                    borderColor: teamAccent,
+                    backgroundColor: isSelected ? `${teamAccent}33` : '#121419',
+                  }}
+                  className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full border-2 text-xs font-mono font-bold text-white shadow-md cursor-pointer transition-all ${
+                    isSelected ? 'ring-2 ring-white/50 shadow-lg' : ''
+                  }`}
                 >
                   {node.kind === 'goal' ? (
                     <GoalBallIcon className="w-3 h-3 shrink-0" />
@@ -138,7 +159,12 @@ export default function MatchScrubberStrip({ events, homeName, awayName }: Match
                   )}
                   <span>{node.clockLabel}</span>
                 </button>
-                {isHome && <span className={`w-px transition-colors ${isSelected ? 'bg-[#DFFF00]' : 'bg-white/30'} ${isTier1 ? 'h-3.5 mt-0.5' : 'h-1.5 mt-0.5'}`} />}
+                {isHome && (
+                  <span
+                    className={`w-0.5 transition-colors ${isTier1 ? 'h-3.5 mt-0.5' : 'h-1.5 mt-0.5'}`}
+                    style={{ backgroundColor: teamAccent, opacity: isSelected ? 1 : 0.7 }}
+                  />
+                )}
               </div>
             );
           })}
@@ -148,12 +174,25 @@ export default function MatchScrubberStrip({ events, homeName, awayName }: Match
       {activeNode && (
         <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#0A0A0C] border border-white/10 text-xs sm:text-sm font-tech">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="px-2 py-0.5 rounded bg-[#DFFF00]/15 text-[#DFFF00] font-mono text-xs font-bold shrink-0">{activeNode.clockLabel}</span>
-            <span className="font-extrabold text-white">{activeNode.playerName}</span>
-            {activeNode.assistName && <span className="text-white/70 text-xs hidden sm:inline">(Assist: {activeNode.assistName})</span>}
+            <span
+              className="px-2 py-0.5 rounded font-mono text-xs font-bold shrink-0"
+              style={{
+                backgroundColor: `${activeNode.side === 'home' ? homeColor : awayColor}26`,
+                color: activeNode.side === 'home' ? homeColor : awayColor,
+              }}
+            >
+              {activeNode.clockLabel}
+            </span>
+            <span className="font-extrabold text-white truncate">{activeNode.playerName}</span>
+            {activeNode.assistName && <span className="text-white/75 text-xs hidden sm:inline">(Assist: {activeNode.assistName})</span>}
           </div>
           <div className="flex items-center gap-2.5 shrink-0 text-xs font-medium">
-            <span className="text-white/75">{activeNode.teamName}</span>
+            <span
+              className="font-bold"
+              style={{ color: activeNode.side === 'home' ? homeColor : awayColor }}
+            >
+              {activeNode.teamName}
+            </span>
             <span className="px-2.5 py-0.5 rounded bg-white/10 text-white/90 font-bold uppercase">{activeNode.typeLabel}</span>
           </div>
         </div>

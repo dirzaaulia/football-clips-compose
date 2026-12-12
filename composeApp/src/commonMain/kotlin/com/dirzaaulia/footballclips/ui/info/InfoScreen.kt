@@ -38,11 +38,16 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
 import com.dirzaaulia.footballclips.data.local.PreferenceManager
+import com.dirzaaulia.footballclips.ui.components.developer.DeveloperOptionsBottomSheet
 import com.dirzaaulia.footballclips.ui.home.HomeViewModel
+import com.dirzaaulia.footballclips.ui.home.openAdInspector
 import com.dirzaaulia.footballclips.ui.home.purchaseTipPackage
 import com.dirzaaulia.footballclips.ui.home.setDarkMode
+import com.dirzaaulia.footballclips.ui.home.setDebugPremium
+import com.dirzaaulia.footballclips.ui.home.setForceNonPremium
 import com.dirzaaulia.footballclips.ui.home.signIn
 import com.dirzaaulia.footballclips.ui.home.signOut
+import com.dirzaaulia.footballclips.util.isDeveloperModeAllowed
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -55,117 +60,144 @@ fun InfoScreen(
     sharedHomeViewModel: HomeViewModel? = null,
 ) {
     val isPreview = LocalInspectionMode.current
-    val uriHandler = LocalUriHandler.current
-    val scrollState = rememberScrollState()
     val preferenceManager: PreferenceManager? = if (!isPreview) koinInject() else null
     val homeViewModel: HomeViewModel? = sharedHomeViewModel ?: if (!isPreview) koinViewModel() else null
     val analytics: AppAnalytics? = if (!isPreview) koinInject() else null
-    val isPremium = homeViewModel?.isPremium?.collectAsStateWithLifecycle()?.value ?: true
-    val isMerchandiseEnabled = homeViewModel?.isMerchandiseEnabled?.collectAsStateWithLifecycle()?.value
-        ?: (preferenceManager?.isMerchandiseEnabled?.collectAsStateWithLifecycle(initialValue = true)?.value ?: true)
-    val isDarkMode = homeViewModel?.isDarkMode?.collectAsStateWithLifecycle()?.value ?: true
-    val isSpoilerFree = homeViewModel?.isSpoilerFreeMode?.collectAsStateWithLifecycle()?.value
-        ?: (preferenceManager?.isSpoilerFreeMode?.collectAsStateWithLifecycle(initialValue = false)?.value ?: false)
-    val favoriteClubs = homeViewModel?.favoriteClubs?.collectAsStateWithLifecycle()?.value ?: emptySet()
-    val supportedClubs = homeViewModel?.supportedClubs?.collectAsStateWithLifecycle()?.value ?: emptyList()
-    val profile = homeViewModel?.currentUserProfile?.collectAsStateWithLifecycle(initialValue = null)?.value
-    val customerInfo = homeViewModel?.customerInfo?.collectAsStateWithLifecycle(initialValue = null)?.value
-    val offerings = homeViewModel?.offerings?.collectAsStateWithLifecycle()?.value
-    val isBillingLoading = homeViewModel?.isBillingLoading?.collectAsStateWithLifecycle()?.value ?: false
-    val snackbarHostState = rememberInfoBillingSnackbarHostState(homeViewModel)
     var showPaywall by remember { mutableStateOf(false) }
     var showMyClubsSheet by remember { mutableStateOf(false) }
+    var showDevScreen by remember { mutableStateOf(false) }
+    val props = rememberInfoSettingsUiProps(
+        preferenceManager = preferenceManager,
+        homeViewModel = homeViewModel,
+        analytics = analytics,
+        onOpenMyClubs = { showMyClubsSheet = true },
+        onShowPaywall = { showPaywall = true },
+        onOpenDeveloperOptions = if (isDeveloperModeAllowed) ({ showDevScreen = true }) else null,
+    )
+    InfoScreenScaffoldHost(
+        props = props,
+        homeViewModel = homeViewModel,
+        preferenceManager = preferenceManager,
+        analytics = analytics,
+        showPaywall = showPaywall,
+        showMyClubsSheet = showMyClubsSheet,
+        showDevScreen = showDevScreen,
+        onDismissMyClubs = { showMyClubsSheet = false },
+        onDismissPaywall = { showPaywall = false },
+        onDismissDevScreen = { showDevScreen = false },
+        onBack = onBack,
+        modifier = modifier,
+    )
+}
 
-    val coroutineScope = rememberCoroutineScope()
-    val onToggleMerchandise: (Boolean) -> Unit = { enabled ->
-        coroutineScope.launch { preferenceManager?.setMerchandiseEnabled(enabled) }
-    }
-    val onToggleSpoilerFree: (Boolean) -> Unit = { enabled ->
-        coroutineScope.launch { preferenceManager?.setSpoilerFreeMode(enabled) }
-    }
-    val onCheckUpdates: () -> Unit = {
-        analytics?.trackEvent(name = "check_for_updates_clicked")
-        uriHandler.openUri("https://play.google.com/store/apps/details?id=com.dirzaaulia.footballclips")
-    }
+@Composable
+private fun rememberInfoSettingsUiProps(
+    preferenceManager: PreferenceManager?,
+    homeViewModel: HomeViewModel?,
+    analytics: AppAnalytics?,
+    onOpenMyClubs: () -> Unit,
+    onShowPaywall: () -> Unit,
+    onOpenDeveloperOptions: (() -> Unit)?,
+): InfoSettingsUiProps {
+    val uriHandler = LocalUriHandler.current
+    val scope = rememberCoroutineScope()
+    val isPremium = homeViewModel?.isPremium?.collectAsStateWithLifecycle()?.value ?: true
+    val isMerchandise = homeViewModel?.isMerchandiseEnabled?.collectAsStateWithLifecycle()?.value
+        ?: (preferenceManager?.isMerchandiseEnabled?.collectAsStateWithLifecycle(true)?.value ?: true)
+    val isDarkMode = homeViewModel?.isDarkMode?.collectAsStateWithLifecycle()?.value ?: true
+    val isSpoilerFree = homeViewModel?.isSpoilerFreeMode?.collectAsStateWithLifecycle()?.value
+        ?: (preferenceManager?.isSpoilerFreeMode?.collectAsStateWithLifecycle(false)?.value ?: false)
+    val favoriteClubs = homeViewModel?.favoriteClubs?.collectAsStateWithLifecycle()?.value ?: emptySet()
+    val profile = homeViewModel?.currentUserProfile?.collectAsStateWithLifecycle(null)?.value
+    val offerings = homeViewModel?.offerings?.collectAsStateWithLifecycle()?.value
+    return InfoSettingsUiProps(
+        profile, isPremium, isDarkMode, isSpoilerFree, isMerchandise, favoriteClubs.size, uriHandler,
+        onSignIn = { analytics?.trackEvent("sign_in_attempt"); homeViewModel?.signIn() },
+        onSignOut = { analytics?.trackSignOut(profile?.id); homeViewModel?.signOut() },
+        onToggleDarkMode = { homeViewModel?.setDarkMode(it) },
+        onToggleSpoilerFree = { scope.launch { preferenceManager?.setSpoilerFreeMode(it) } },
+        onOpenMyClubs = onOpenMyClubs,
+        onToggleMerchandise = { scope.launch { preferenceManager?.setMerchandiseEnabled(it) } },
+        onShowPaywall = { analytics?.trackPaywallView("settings"); onShowPaywall() },
+        onCheckUpdates = {
+            analytics?.trackEvent("check_for_updates_clicked")
+            uriHandler.openUri("https://play.google.com/store/apps/details?id=com.dirzaaulia.footballclips")
+        },
+        offerings = offerings,
+        onPurchaseTip = { homeViewModel?.purchaseTipPackage(it) },
+        onOpenDeveloperOptions = onOpenDeveloperOptions,
+    )
+}
 
+@Composable
+private fun InfoScreenScaffoldHost(
+    props: InfoSettingsUiProps,
+    homeViewModel: HomeViewModel?,
+    preferenceManager: PreferenceManager?,
+    analytics: AppAnalytics?,
+    showPaywall: Boolean,
+    showMyClubsSheet: Boolean,
+    showDevScreen: Boolean,
+    onDismissMyClubs: () -> Unit,
+    onDismissPaywall: () -> Unit,
+    onDismissDevScreen: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scrollState = rememberScrollState()
+    val snackbarHostState = rememberInfoBillingSnackbarHostState(homeViewModel)
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isLandscape = maxHeight < 480.dp && maxWidth >= 480.dp
         val isWide = maxWidth >= 600.dp && !isLandscape
-
-        val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             snackbarHost = { SnackbarHost(snackbarHostState) },
-            topBar = {
-                InfoSettingsTopBar(
-                    isWide = isWide,
-                    statusBarInset = statusBarInset,
-                    onBack = onBack,
-                )
-            },
+            topBar = { InfoSettingsTopBar(isWide, WindowInsets.statusBars.asPaddingValues().calculateTopPadding(), onBack) },
         ) { innerPadding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-            ) {
-                if (isLandscape) {
-                    InfoSettingsLandscapeGrid(
-                        profile = profile, isPremium = isPremium, isDarkMode = isDarkMode, isSpoilerFree = isSpoilerFree,
-                        isMerchandiseEnabled = isMerchandiseEnabled, favoriteCount = favoriteClubs.size, uriHandler = uriHandler,
-                        onSignIn = { analytics?.trackEvent("sign_in_attempt"); homeViewModel?.signIn() },
-                        onSignOut = { analytics?.trackSignOut(profile?.id); homeViewModel?.signOut() },
-                        onToggleDarkMode = { dark -> homeViewModel?.setDarkMode(dark) }, onToggleSpoilerFree = onToggleSpoilerFree,
-                        onOpenMyClubs = { showMyClubsSheet = true }, onToggleMerchandise = onToggleMerchandise,
-                        onShowPaywall = { analytics?.trackPaywallView("settings"); showPaywall = true },
-                        onCheckUpdates = onCheckUpdates, offerings = offerings,
-                        onPurchaseTip = { pkg -> homeViewModel?.purchaseTipPackage(pkg) },
-                    )
-                } else if (isWide) {
-                    InfoSettingsWideLayout(
-                        profile = profile, isPremium = isPremium, isDarkMode = isDarkMode, isSpoilerFree = isSpoilerFree,
-                        isMerchandiseEnabled = isMerchandiseEnabled, favoriteCount = favoriteClubs.size, scrollState = scrollState,
-                        uriHandler = uriHandler,
-                        onSignIn = { analytics?.trackEvent("sign_in_attempt"); homeViewModel?.signIn() },
-                        onSignOut = { analytics?.trackSignOut(profile?.id); homeViewModel?.signOut() },
-                        onToggleDarkMode = { dark -> homeViewModel?.setDarkMode(dark) }, onToggleSpoilerFree = onToggleSpoilerFree,
-                        onOpenMyClubs = { showMyClubsSheet = true }, onToggleMerchandise = onToggleMerchandise,
-                        onShowPaywall = { analytics?.trackPaywallView("settings"); showPaywall = true },
-                        onCheckUpdates = onCheckUpdates, offerings = offerings,
-                        onPurchaseTip = { pkg -> homeViewModel?.purchaseTipPackage(pkg) },
-                    )
-                } else {
-                    InfoSettingsPortraitLayout(
-                        profile = profile, isPremium = isPremium, isDarkMode = isDarkMode, isSpoilerFree = isSpoilerFree,
-                        isMerchandiseEnabled = isMerchandiseEnabled, favoriteCount = favoriteClubs.size, scrollState = scrollState,
-                        uriHandler = uriHandler,
-                        onSignIn = { analytics?.trackEvent("sign_in_attempt"); homeViewModel?.signIn() },
-                        onSignOut = { analytics?.trackSignOut(profile?.id); homeViewModel?.signOut() },
-                        onToggleDarkMode = { dark -> homeViewModel?.setDarkMode(dark) }, onToggleSpoilerFree = onToggleSpoilerFree,
-                        onOpenMyClubs = { showMyClubsSheet = true }, onToggleMerchandise = onToggleMerchandise,
-                        onShowPaywall = { analytics?.trackPaywallView("settings"); showPaywall = true },
-                        onCheckUpdates = onCheckUpdates, offerings = offerings,
-                        onPurchaseTip = { pkg -> homeViewModel?.purchaseTipPackage(pkg) },
-                    )
+            Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                when {
+                    isLandscape -> InfoSettingsLandscapeGrid(props = props)
+                    isWide -> InfoSettingsWideLayout(props = props, scrollState = scrollState)
+                    else -> InfoSettingsPortraitLayout(props = props, scrollState = scrollState)
                 }
             }
         }
+        InfoScreenModalHost(
+            props, homeViewModel, preferenceManager, analytics, showPaywall, showMyClubsSheet,
+            showDevScreen, onDismissMyClubs, onDismissPaywall, onDismissDevScreen,
+        )
+    }
+}
 
-        InfoScreenSheets(
-            showMyClubsSheet = showMyClubsSheet,
-            showPaywall = showPaywall,
-            favoriteClubs = favoriteClubs,
-            supportedClubs = supportedClubs,
-            analytics = analytics,
-            homeViewModel = homeViewModel,
-            isPremium = isPremium,
-            profile = profile,
-            customerInfo = customerInfo,
-            offerings = offerings,
-            isBillingLoading = isBillingLoading,
-            onDismissMyClubs = { showMyClubsSheet = false },
-            onDismissPaywall = { showPaywall = false },
+@Composable
+private fun InfoScreenModalHost(
+    props: InfoSettingsUiProps,
+    homeViewModel: HomeViewModel?,
+    preferenceManager: PreferenceManager?,
+    analytics: AppAnalytics?,
+    showPaywall: Boolean,
+    showMyClubsSheet: Boolean,
+    showDevScreen: Boolean,
+    onDismissMyClubs: () -> Unit,
+    onDismissPaywall: () -> Unit,
+    onDismissDevScreen: () -> Unit,
+) {
+    val favoriteClubs = homeViewModel?.favoriteClubs?.collectAsStateWithLifecycle()?.value ?: emptySet()
+    val supportedClubs = homeViewModel?.supportedClubs?.collectAsStateWithLifecycle()?.value ?: emptyList()
+    val customerInfo = homeViewModel?.customerInfo?.collectAsStateWithLifecycle(null)?.value
+    val isBillingLoading = homeViewModel?.isBillingLoading?.collectAsStateWithLifecycle()?.value ?: false
+    val isDebugPremium = preferenceManager?.isDebugPremium?.collectAsStateWithLifecycle(false)?.value ?: false
+    val isForceNonPremium = preferenceManager?.isForceNonPremium?.collectAsStateWithLifecycle(false)?.value ?: false
+    InfoScreenSheets(
+        showMyClubsSheet, showPaywall, favoriteClubs, supportedClubs, analytics, homeViewModel,
+        props.isPremium, props.profile, customerInfo, props.offerings, isBillingLoading,
+        onDismissMyClubs, onDismissPaywall,
+    )
+    if (showDevScreen && isDeveloperModeAllowed) {
+        DeveloperOptionsBottomSheet(
+            isDebugPremium, { homeViewModel?.setDebugPremium(it) },
+            isForceNonPremium, { homeViewModel?.setForceNonPremium(it) },
+            { homeViewModel?.openAdInspector() }, onDismissDevScreen,
         )
     }
 }

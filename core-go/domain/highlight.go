@@ -104,10 +104,11 @@ func IsBetterHighlight(newCand VideoCandidate, current Match) (bool, string) {
 }
 
 func isEmbeddableUpgrade(newCand VideoCandidate, current Match, newWW, currWW float64) bool {
-	if !newCand.IsEmbeddable || current.RegionInfo == nil || current.RegionInfo.Embeddable == nil {
+	if !newCand.IsEmbeddable || current.RegionInfo == nil {
 		return false
 	}
-	return !*current.RegionInfo.Embeddable && newWW >= currWW-5.0
+	isCurrEmbeddable := current.RegionInfo.Embeddable != nil && *current.RegionInfo.Embeddable
+	return !isCurrEmbeddable && newWW >= currWW-5.0
 }
 
 func isTierUpgrade(newCand VideoCandidate, current Match, newWW, currWW float64) bool {

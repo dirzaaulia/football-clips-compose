@@ -1,21 +1,29 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Flag, ArrowLeft, BookOpen, Calendar } from 'lucide-react';
 
-export const metadata = {
+export const metadata: Metadata = {
   title: 'Page Not Found | Football Highlights & Clips',
   description: 'The requested football highlight, tactical breakdown, or match telemetry is unavailable.',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function NotFound() {
   return (
-    <div className="min-h-[75vh] max-w-4xl mx-auto px-4 sm:px-6 flex flex-col items-center justify-center text-center select-none py-16 space-y-8">
+    <div
+      data-fc-noindex="true"
+      className="min-h-[75vh] max-w-4xl mx-auto px-4 sm:px-6 flex flex-col items-center justify-center text-center select-none py-16 space-y-8"
+    >
       {/* Visual Indicator Glyph */}
       <div className="relative">
         <div className="w-20 h-20 rounded-3xl bg-[#121316] border border-[#DFFF00]/30 shadow-2xl shadow-[#DFFF00]/10 flex items-center justify-center text-[#DFFF00]">
           <Flag className="w-10 h-10" />
         </div>
-        <span className="absolute -top-2 -right-2 px-2 py-0.5 rounded-full text-[10px] font-tech font-black bg-[#DFFF00] text-[#0A0A0C] uppercase tracking-wider">
+        <span className="absolute -top-2 -right-2 px-2 py-0.5 rounded-full text-xs font-tech font-black bg-[#DFFF00] text-[#0A0A0C] uppercase tracking-wider">
           Offside
         </span>
       </div>

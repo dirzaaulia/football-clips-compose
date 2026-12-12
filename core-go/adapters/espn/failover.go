@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -48,7 +49,7 @@ func (b *hostBreaker) recordSuccess(base string) {
 }
 
 func (b *hostBreaker) recordFailure(base string, statusCode int) {
-	if statusCode != http.StatusForbidden && statusCode != http.StatusTooManyRequests && statusCode < 500 {
+	if statusCode != 0 && statusCode != http.StatusForbidden && statusCode != http.StatusTooManyRequests && statusCode < 500 {
 		return
 	}
 	b.mu.Lock()
@@ -167,7 +168,8 @@ func (c *Client) FetchMatchSummary(ctx context.Context, eventID int64, competiti
 		var raw struct {
 			Header struct {
 				Competitions []struct {
-					Status struct {
+					Competitors []RawCompetitor `json:"competitors"`
+					Status      struct {
 						DisplayClock string `json:"displayClock"`
 						Type         struct {
 							State  string `json:"state"`
@@ -185,11 +187,37 @@ func (c *Client) FetchMatchSummary(ctx context.Context, eventID int64, competiti
 		c.breaker.recordSuccess(base)
 		summary := &domain.MatchSummary{EventID: eventID, CompetitionCode: competitionCode}
 		if len(raw.Header.Competitions) > 0 {
-			st := raw.Header.Competitions[0].Status
-			summary.DisplayClock = st.DisplayClock
-			summary.Status = NormalizeStatus(st.Type.State, st.Type.Detail)
+			comp := raw.Header.Competitions[0]
+			summary.DisplayClock = comp.Status.DisplayClock
+			summary.Status = NormalizeStatus(comp.Status.Type.State, comp.Status.Type.Detail)
+			populateSummaryScores(summary, comp.Competitors)
 		}
 		return summary, nil
 	}
 	return nil, lastErr
+}
+
+func populateSummaryScores(summary *domain.MatchSummary, competitors []RawCompetitor) {
+	for _, comp := range competitors {
+		score := parseOptionalInt(comp.Score)
+		pen := parseOptionalInt(comp.ShootoutScore)
+		if comp.HomeAway == "home" {
+			summary.HomeScore = score
+			summary.HomePenalties = pen
+		} else {
+			summary.AwayScore = score
+			summary.AwayPenalties = pen
+		}
+	}
+}
+
+func parseOptionalInt(raw *string) *int {
+	if raw == nil {
+		return nil
+	}
+	val, err := strconv.Atoi(*raw)
+	if err != nil {
+		return nil
+	}
+	return &val
 }

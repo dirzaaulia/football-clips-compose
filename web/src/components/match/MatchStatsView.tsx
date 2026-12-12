@@ -6,7 +6,6 @@ import { MatchTacticsResponse } from '@/lib/tactics-client';
 import { resolveDistinctTeamColors } from '@/lib/colors';
 import WidgetErrorBoundary from '@/components/common/WidgetErrorBoundary';
 import MatchMomentumChart from './MatchMomentumChart';
-import { MiniGoalPitchMap } from './MiniGoalPitchMap';
 import { GroupedStatCards, HeroXgBanner } from './MatchStatsGroups';
 
 interface MatchStatsViewProps {
@@ -42,15 +41,6 @@ export default function MatchStatsView({
     return { home: rawH, away: rawA };
   }, [match.statistics, tactics]);
 
-  const goalEvents = useMemo(
-    () =>
-      (match.events || []).filter((e) => {
-        const t = (e.type || e.type_text || '').toLowerCase();
-        return e.scoring_play || (t.includes('goal') && !t.includes('kick') && !t.includes('attempt'));
-      }),
-    [match.events],
-  );
-
   const hasPoss = resolvedStats.home.possessionPct !== undefined && resolvedStats.away.possessionPct !== undefined;
   const possHome = Math.round(parseFloat(resolvedStats.home.possessionPct || '50') || 50);
   const possAway = Math.round(parseFloat(resolvedStats.away.possessionPct || '50') || 50);
@@ -69,7 +59,7 @@ export default function MatchStatsView({
         />
       )}
 
-      <WidgetErrorBoundary title="Match momentum telemetry unavailable">
+      <WidgetErrorBoundary title="Match momentum unavailable">
         <MatchMomentumChart
           homeTeam={homeName}
           awayTeam={awayName}
@@ -105,26 +95,16 @@ export default function MatchStatsView({
 
       {!hasAnyStats ? (
         <div className="rounded-xl bg-[#0A0A0C] border border-white/10 p-6 text-center space-y-2 font-tech">
-          <p className="text-sm font-bold text-white/80">Boxscore statistics unavailable for this competition feed.</p>
-          <p className="text-xs text-white/45">Official broadcaster feeds for this fixture do not publish detailed split statistics.</p>
+          <p className="text-sm font-bold text-white/85">Match statistics are not available for this fixture.</p>
+          <p className="text-xs text-white/65">Detailed match statistics have not been published for this match.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-          <div className="md:col-span-7">
-            <GroupedStatCards
-              homeStats={resolvedStats.home}
-              awayStats={resolvedStats.away}
-              homeColor={homeColor}
-              awayColor={awayColor}
-            />
-          </div>
-          <MiniGoalPitchMap
-            goalEvents={goalEvents}
-            homeName={homeName}
-            awayName={awayName}
+        <div className="w-full">
+          <GroupedStatCards
+            homeStats={resolvedStats.home}
+            awayStats={resolvedStats.away}
             homeColor={homeColor}
             awayColor={awayColor}
-            onOpenRadar={() => onOpenRadar?.()}
           />
         </div>
       )}

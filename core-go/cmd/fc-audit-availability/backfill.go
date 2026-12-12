@@ -15,11 +15,14 @@ func (r *auditRunner) runPhase2Backfill(ctx context.Context, rows []auditMatchRo
 		}
 		m := row.Match
 		needsReplace := row.PrimaryDead || m.HighlightVideoID == nil || *m.HighlightVideoID == ""
+		if needsReplace && r.cfg.backupsOnly {
+			continue
+		}
 		combined := 0.0
 		if !needsReplace && m.RegionInfo != nil {
 			combined = domain.CombinedWatchabilityPct(m.RegionInfo, m.BackupRegionInfo)
 		}
-		if !needsReplace && combined >= 99.9 {
+		if !needsReplace && combined >= 99.9 && !m.HasEmbedDeficit() {
 			continue
 		}
 		if !needsReplace && row.HasAuditStamp && !r.cfg.force {
@@ -85,9 +88,11 @@ func (r *auditRunner) tryReplacePrimary(ctx context.Context, m domain.Match, can
 	}
 	for _, c := range cands {
 		if c.VideoID == eval.VideoID {
+			emb := c.IsEmbeddable
 			reg := &domain.RegionInfo{
 				Allowed:         c.AllowedCountries,
 				Blocked:         c.BlockedCountries,
+				Embeddable:      &emb,
 				WatchabilityPct: c.WatchabilityPct,
 				Tier:            c.Tier,
 				DurationSeconds: c.DurationSeconds,
@@ -118,7 +123,38 @@ func (r *auditRunner) tryUpgradeOrAttachBackup(
 	currCombined float64,
 ) bool {
 	primaryID := *m.HighlightVideoID
-	var complementary []domain.VideoCandidate
+	existing := []*domain.RegionInfo{m.RegionInfo}
+	if m.BackupRegionInfo != nil {
+		existing = append(existing, m.BackupRegionInfo)
+	}
+	linkedAny := false
+	for step := 0; step < 3 && domain.CombinedVideosWatchabilityPct(existing) < 99.9; step++ {
+		complementary := filterBackfillComplementary(m, primaryID, existing, cands)
+		if len(complementary) == 0 {
+			break
+		}
+		eval, err := r.aiClient.EvaluateCandidates(ctx, m, complementary)
+		if err != nil || eval == nil || eval.Verdict != "ACCEPTED" {
+			break
+		}
+		chosen, ok := findCandidateByID(complementary, eval.VideoID)
+		if !ok {
+			break
+		}
+		bReg := r.persistBackfillBackupChoice(ctx, m, primaryID, currCombined, existing, chosen)
+		existing = append(existing, bReg)
+		linkedAny = true
+	}
+	return linkedAny
+}
+
+func filterBackfillComplementary(
+	m domain.Match,
+	primaryID string,
+	existing []*domain.RegionInfo,
+	cands []domain.VideoCandidate,
+) []domain.VideoCandidate {
+	var embeddable, fallback []domain.VideoCandidate
 	for _, c := range cands {
 		if c.VideoID == "" || c.VideoID == primaryID {
 			continue
@@ -126,61 +162,62 @@ func (r *auditRunner) tryUpgradeOrAttachBackup(
 		if m.BackupHighlightVideoID != nil && c.VideoID == *m.BackupHighlightVideoID {
 			continue
 		}
+		emb := c.IsEmbeddable
 		cReg := &domain.RegionInfo{
-			Allowed:         c.AllowedCountries,
-			Blocked:         c.BlockedCountries,
-			WatchabilityPct: c.WatchabilityPct,
-			Tier:            c.Tier,
-			DurationSeconds: c.DurationSeconds,
+			Allowed: c.AllowedCountries, Blocked: c.BlockedCountries, Embeddable: &emb,
+			WatchabilityPct: c.WatchabilityPct, Tier: c.Tier, DurationSeconds: c.DurationSeconds,
 		}
-		if domain.CountNewlyCoveredCountries(m.RegionInfo, cReg) <= 0 {
+		if domain.CountNewlyCoveredAcrossSet(existing, cReg) <= 0 {
 			continue
 		}
-		if domain.CombinedWatchabilityPct(m.RegionInfo, cReg) <= currCombined+0.1 {
-			continue
+		if c.IsEmbeddable {
+			embeddable = append(embeddable, c)
+		} else {
+			fallback = append(fallback, c)
 		}
-		complementary = append(complementary, c)
 	}
-	if len(complementary) == 0 {
-		return false
+	if len(embeddable) > 0 {
+		return embeddable
 	}
+	return fallback
+}
 
-	eval, err := r.aiClient.EvaluateCandidates(ctx, m, complementary)
-	if err != nil || eval == nil || eval.Verdict != "ACCEPTED" {
-		return false
-	}
-	for _, c := range complementary {
-		if c.VideoID == eval.VideoID {
-			bReg := &domain.RegionInfo{
-				Allowed:         c.AllowedCountries,
-				Blocked:         c.BlockedCountries,
-				WatchabilityPct: c.WatchabilityPct,
-				Tier:            c.Tier,
-				DurationSeconds: c.DurationSeconds,
-			}
-			meta := domain.VideoMetadata{
-				VideoID:           c.VideoID,
-				Title:             c.Title,
-				Channel:           c.ChannelHandle,
-				ChannelHandle:     c.ChannelHandle,
-				Source:            c.Source,
-				Role:              "BACKUP",
-				IsWorldwide:       !domain.HasBlockedCountries(bReg),
-				YouTubeRegionInfo: bReg,
-			}
-			if !r.cfg.dryRun {
-				_ = saveBackfillBackup(ctx, r.pool, m.ID, c.VideoID, bReg, meta)
-			}
-			r.logger.Info("[AUDIT_BACKUP_LINKED]",
-				slog.Int64("match_id", m.ID),
-				slog.Int("season", m.Season),
-				slog.String("primary_id", primaryID),
-				slog.String("backup_id", c.VideoID),
-				slog.Float64("before_ww", currCombined),
-				slog.Float64("after_ww", domain.CombinedWatchabilityPct(m.RegionInfo, bReg)),
-			)
-			return true
+func findCandidateByID(cands []domain.VideoCandidate, id string) (domain.VideoCandidate, bool) {
+	for _, c := range cands {
+		if c.VideoID == id {
+			return c, true
 		}
 	}
-	return false
+	return domain.VideoCandidate{}, false
+}
+
+func (r *auditRunner) persistBackfillBackupChoice(
+	ctx context.Context,
+	m domain.Match,
+	primaryID string,
+	currCombined float64,
+	existing []*domain.RegionInfo,
+	c domain.VideoCandidate,
+) *domain.RegionInfo {
+	emb := c.IsEmbeddable
+	bReg := &domain.RegionInfo{
+		Allowed: c.AllowedCountries, Blocked: c.BlockedCountries, Embeddable: &emb,
+		WatchabilityPct: c.WatchabilityPct, Tier: c.Tier, DurationSeconds: c.DurationSeconds,
+	}
+	meta := domain.VideoMetadata{
+		VideoID: c.VideoID, Title: c.Title, Channel: c.ChannelHandle, ChannelHandle: c.ChannelHandle,
+		Source: c.Source, Role: "BACKUP", IsWorldwide: !domain.HasBlockedCountries(bReg), YouTubeRegionInfo: bReg,
+	}
+	if !r.cfg.dryRun {
+		_ = saveBackfillBackup(ctx, r.pool, m.ID, c.VideoID, bReg, meta)
+	}
+	r.logger.Info("[AUDIT_BACKUP_LINKED]",
+		slog.Int64("match_id", m.ID),
+		slog.Int("season", m.Season),
+		slog.String("primary_id", primaryID),
+		slog.String("backup_id", c.VideoID),
+		slog.Float64("before_ww", currCombined),
+		slog.Float64("after_ww", domain.CombinedVideosWatchabilityPct(append(existing, bReg))),
+	)
+	return bReg
 }

@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.dirzaaulia.footballclips.data.local.PreferenceManager
+import com.dirzaaulia.footballclips.ui.theme.AppBrand
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
@@ -218,7 +219,7 @@ internal fun AppUpdatesCard(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = "FootballClips • Check Google Play for updates",
+                        text = "${AppBrand.FULL_NAME} • Check Google Play for updates",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

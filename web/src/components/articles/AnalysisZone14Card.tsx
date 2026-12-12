@@ -106,22 +106,22 @@ export default function AnalysisZone14Card({ match }: AnalysisZone14CardProps) {
           </h3>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-tech text-[#DFFF00] bg-[#DFFF00]/10 px-2.5 py-0.5 rounded-full border border-[#DFFF00]/30 font-bold uppercase">
-            {metrics.hasSpatial ? 'SPATIAL TELEMETRY' : 'BOXSCORE TELEMETRY'}
+          <span className="text-xs font-tech text-[#DFFF00] bg-[#DFFF00]/10 px-2.5 py-0.5 rounded-full border border-[#DFFF00]/30 font-bold uppercase">
+            {metrics.hasSpatial ? 'ATTACKING ZONES' : 'MATCH STATS'}
           </span>
           <Link
             href={`/match/${match.id}`}
-            className="text-[10px] font-tech text-sky-400 hover:text-white underline font-bold uppercase"
+            className="text-xs font-tech text-sky-400 hover:text-white underline font-bold uppercase"
           >
             Open 2D Studio
           </Link>
         </div>
       </div>
 
-      <p className="text-xs text-white/60 leading-relaxed font-tech">
+      <p className="text-xs text-white/70 leading-relaxed font-tech">
         {metrics.hasSpatial
-          ? `Territorial penetration into Zone 14 computed from ${homeName} vs ${awayName} spatial play coordinates.`
-          : `Boxscore telemetry summary for ${homeName} vs ${awayName}; spatial Zone 14 percentages show once play coordinates load.`}
+          ? `Attacking penetration into Zone 14 computed from ${homeName} vs ${awayName} match coordinates.`
+          : `Match statistics summary for ${homeName} vs ${awayName}; Zone 14 percentages show once play coordinates load.`}
       </p>
 
       {/* 2D Obsidian Pitch Simulation Box */}

@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { X, ChevronRight, ShieldCheck, Mail, Info } from 'lucide-react';
+import { SITE_NAME, SITE_SHORT_NAME } from '@/lib/site-config';
 
 interface MobileNavDrawerProps {
   isOpen: boolean;
@@ -64,14 +65,17 @@ export default function MobileNavDrawer({
             <div className="relative w-7 h-7 shrink-0">
               <Image
                 src="/favicon.png"
-                alt="FootballClips"
+                alt={SITE_NAME}
                 fill
                 className="object-contain"
                 unoptimized
               />
             </div>
-            <span className="font-scoreboard text-lg tracking-wider uppercase text-white">
-              FOOTBALL<span className="text-[#DFFF00]">CLIPS</span>
+            <span className="font-scoreboard text-lg tracking-wider uppercase text-white flex items-baseline gap-1.5">
+              <span>{SITE_SHORT_NAME}</span>
+              <span className="text-xs font-tech font-bold text-[#DFFF00]">
+                HIGHLIGHTS &amp; CLIPS
+              </span>
             </span>
           </div>
 
@@ -148,7 +152,7 @@ export default function MobileNavDrawer({
 
         {/* Drawer Footer Notice */}
         <div className="px-5 py-3 bg-[#0A0A0C] border-t border-white/5 flex items-center justify-between text-[11px] text-[#A1A1AA] font-tech shrink-0">
-          <span>Official Highlights &amp; Live Scores</span>
+          <span>Match Highlights &amp; Live Scores</span>
           <span className="text-[#DFFF00]">ESPN &amp; YouTube</span>
         </div>
       </div>

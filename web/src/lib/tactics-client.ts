@@ -15,11 +15,12 @@ export async function fetchMatchTactics(
   matchId: string | number,
   compCode?: string,
   isLive = false,
+  skipCache = false,
 ): Promise<MatchTacticsResponse | null> {
   const key = `${matchId}_${compCode || ''}`;
   const now = Date.now();
   const cached = tacticsMemoryCache.get(key);
-  if (cached && now < cached.exp) return cached.data;
+  if (!skipCache && cached && now < cached.exp) return cached.data;
 
   const qs = compCode ? `?code=${encodeURIComponent(compCode)}` : '';
   try {
@@ -42,7 +43,7 @@ export function buildClientFallbackTactics(
   const events = summary?.events || match.events || [];
   const stats = summary?.statistics || match.statistics;
   const shotEvents: ShotEventDto[] = events
-    .filter((ev) => ev.x_coord != null && ev.y_coord != null)
+    .filter((ev) => ev.x_coord != null && ev.y_coord != null && (ev.side === 'home' || ev.side === 'away'))
     .filter((ev) => {
       const t = (ev.type_text || ev.type || '').toLowerCase();
       return ev.scoring_play || t.includes('shot') || t.includes('goal') || t.includes('attempt');

@@ -60,15 +60,30 @@ func (s *Server) buildAutoPilotAffiliateFeed(
 	if len(offers) == 0 {
 		appendUniqueOffer(&offers, seen, s.resolveSingleAutoPilotOffer(ctx, country, "Football Club", primaryComp))
 	}
-	if country == "ID" {
-		shopeeFallback := "https://shopee.co.id/search?keyword=jersey+bola+original"
-		appendUniqueOffer(&offers, seen, *buildShopeeOffer("ID", "Matchday Club", appendAffiliateParam(shopeeFallback, "SHOPEE_AFFILIATE_PARAM"), "shopee_id"))
+	if country == "ID" && !hasOfferNetwork(offers, "shopee") {
+		if tracked := buildShopeeDirectLink("ID", "https://shopee.co.id/search?keyword=jersey+bola+original", "matchday_club"); tracked != "" {
+			appendUniqueOffer(&offers, seen, *buildShopeeOffer("ID", "Matchday Club", tracked, "shopee_id"))
+		}
 	}
 	appendUniqueOffer(&offers, seen, buildHouseProOffer(country))
 	return offers
 }
 
+func hasOfferNetwork(offers []domain.AffiliateOffer, prefix string) bool {
+	for _, o := range offers {
+		if strings.HasPrefix(strings.ToLower(o.Network), prefix) {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Server) resolveSingleAutoPilotOffer(ctx context.Context, country, club, comp string) domain.AffiliateOffer {
+	if s.cfg.AffiliateRepo != nil {
+		if curated, err := s.cfg.AffiliateRepo.FindCuratedAffiliateOffer(ctx, country, club, comp); err == nil && curated != nil {
+			return *curated
+		}
+	}
 	cacheRepo, _ := s.cfg.AffiliateRepo.(ports.AffiliateCacheRepository)
 	cacheKey := strings.ToLower(country + "|" + strings.TrimSpace(club) + "|" + strings.TrimSpace(comp))
 	if cacheRepo != nil {
@@ -77,20 +92,18 @@ func (s *Server) resolveSingleAutoPilotOffer(ctx context.Context, country, club,
 		}
 	}
 	var resolved domain.AffiliateOffer
-	if s.cfg.AffiliateRepo != nil {
-		if curated, err := s.cfg.AffiliateRepo.FindCuratedAffiliateOffer(ctx, country, club, comp); err == nil && curated != nil {
-			resolved = *curated
-		}
-	}
-	if resolved.DestinationURL == "" {
-		if sea := s.resolveSeaDeeplinkWithContext(ctx, country, club); sea != nil {
-			resolved = *sea
-		} else {
-			resolved = buildAmazonOrHouseOffer(country, club)
-		}
+	ttl := 24 * time.Hour
+	if sea := s.resolveSeaDeeplinkWithContext(ctx, country, club); sea != nil {
+		resolved = *sea
+	} else if _, isSea := seaShopeeDomains[country]; isSea {
+		resolved = buildHouseProOffer(country)
+		ttl = 1 * time.Hour
+	} else {
+		resolved = buildGlobalAffiliateOffer(country, club)
+		ttl = 1 * time.Hour
 	}
 	if cacheRepo != nil && resolved.DestinationURL != "" {
-		_ = cacheRepo.UpsertCachedAffiliateOffer(ctx, cacheKey, resolved, affiliateCacheTTL)
+		_ = cacheRepo.UpsertCachedAffiliateOffer(ctx, cacheKey, resolved, ttl)
 	}
 	return resolved
 }

@@ -13,16 +13,42 @@ export default function ErrorBoundary({ error, reset }: ErrorProps) {
   useEffect(() => {
     // Log unexpected client-side runtime error
     console.error('Next.js Client Runtime Exception:', error);
+
+    const existing = document.querySelector('meta[name="robots"]');
+    const prevContent = existing?.getAttribute('content') ?? null;
+    let createdMeta: HTMLMetaElement | null = null;
+
+    if (existing) {
+      existing.setAttribute('content', 'noindex, nofollow');
+    } else {
+      createdMeta = document.createElement('meta');
+      createdMeta.name = 'robots';
+      createdMeta.content = 'noindex, nofollow';
+      document.head.appendChild(createdMeta);
+    }
+    window.dispatchEvent(new Event('fc-noindex-changed'));
+
+    return () => {
+      if (createdMeta) {
+        createdMeta.remove();
+      } else if (existing && prevContent !== null) {
+        existing.setAttribute('content', prevContent);
+      }
+      window.dispatchEvent(new Event('fc-noindex-changed'));
+    };
   }, [error]);
 
   return (
-    <div className="min-h-[70vh] max-w-xl mx-auto px-4 flex flex-col items-center justify-center text-center select-none py-16 space-y-6">
+    <div
+      data-fc-noindex="true"
+      className="min-h-[70vh] max-w-xl mx-auto px-4 flex flex-col items-center justify-center text-center select-none py-16 space-y-6"
+    >
       <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shadow-xl shadow-amber-500/10">
         <AlertTriangle className="w-8 h-8" />
       </div>
 
       <div className="space-y-2">
-        <span className="text-[11px] font-tech font-bold uppercase tracking-widest text-amber-400">
+        <span className="text-xs font-tech font-bold uppercase tracking-widest text-amber-400">
           Telemetry Pipeline Interruption
         </span>
         <h1 className="font-scoreboard text-2xl sm:text-4xl uppercase tracking-wider text-white">

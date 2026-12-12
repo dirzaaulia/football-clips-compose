@@ -72,7 +72,7 @@ internal fun createShortsAdView(ctx: Context, nativeView: NativeAdView, nativeAd
     val adBadgeView = TextView(ctx).apply {
         text = "Sponsored"
         setTextColor(AndroidColor.parseColor("#DFFF00"))
-        textSize = 10f
+        textSize = 11f
         setTypeface(null, Typeface.BOLD)
         background = badgeDrawable
         setPadding(8.dpToPx(ctx), 3.dpToPx(ctx), 8.dpToPx(ctx), 3.dpToPx(ctx))

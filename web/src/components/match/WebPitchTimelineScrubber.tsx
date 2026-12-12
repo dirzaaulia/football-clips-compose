@@ -55,10 +55,10 @@ export default function WebPitchTimelineScrubber({
           <button
             type="button"
             onClick={() => onMinuteChange(120)}
-            className={`px-2 py-1 rounded-md text-[10px] font-mono font-black uppercase border transition cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md text-xs font-mono font-black uppercase border transition cursor-pointer ${
               currentMinute >= 120
                 ? 'bg-[#DFFF00] text-[#0A0A0C] border-[#DFFF00]'
-                : 'bg-white/5 text-white/75 border-white/10 hover:text-white'
+                : 'bg-white/5 text-white/80 border-white/10 hover:text-white'
             }`}
           >
             FT
@@ -120,7 +120,7 @@ export default function WebPitchTimelineScrubber({
         />
       </div>
 
-      <div className="flex justify-between text-[10px] font-mono text-white/40 px-0.5">
+      <div className="flex justify-between text-xs font-mono text-white/60 px-0.5">
         <span>0&apos; Kickoff</span>
         <span>HT 45&apos;</span>
         <span>FT 90&apos;+</span>
@@ -135,9 +135,13 @@ function buildEventPips(plays: WebPitchPlay[]) {
       const m = p.clock.match(/(\d+)/);
       const min = m ? parseInt(m[1], 10) : -1;
       const t = (p.type_text || p.type || '').toLowerCase();
-      return { id: p.id, minute: min, isGoal: t.includes('goal'), isCard: t.includes('card') };
+      const txt = (p.text || '').toLowerCase();
+      const isGoal = t.includes('goal') && !t.includes('disallowed');
+      const isCard = t.includes('card');
+      const isShotOrSave = (t.includes('shot') || t.includes('attempt') || t.includes('save') || txt.includes('saved')) && p.x_percent != null && p.y_percent != null;
+      return { id: p.id, minute: min, isGoal, isCard, keep: isGoal || isCard || isShotOrSave };
     })
-    .filter((p) => p.minute >= 0 && p.minute <= 120);
+    .filter((p) => p.keep && p.minute >= 0 && p.minute <= 120);
 }
 
 function buildMomentumWavePath(momentum: MomentumPoint[]): string {

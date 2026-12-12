@@ -36,129 +36,66 @@ fun PitchRadarDeck(
     homeTeam: String = "Home",
     awayTeam: String = "Away",
     isProLabUnlocked: Boolean = true,
+    onUpgradeToPro: (() -> Unit)? = null,
     selectedMinuteOverride: Int? = null,
     onMinuteChange: ((Int) -> Unit)? = null,
 ) {
-    val availableModes = remember(tactics, plays) { resolveAvailablePitchModes(tactics, plays) }
-    var selectedMode by rememberSaveable(tactics?.matchId) {
-        mutableStateOf(availableModes.firstOrNull() ?: PitchViewMode.REPLAY)
-    }
-    val activeMode = selectedMode.takeIf { it in availableModes } ?: availableModes.firstOrNull() ?: PitchViewMode.REPLAY
-    var passSide by rememberSaveable(tactics?.matchId) { mutableStateOf("home") }
-    var heatmapSide by rememberSaveable(tactics?.matchId) { mutableStateOf("ALL") }
-    var currentMinute by rememberSaveable(tactics?.matchId) { mutableStateOf(selectedMinuteOverride ?: 0) }
-    LaunchedEffect(selectedMinuteOverride) {
-        selectedMinuteOverride?.let { currentMinute = it.coerceIn(0, 120) }
-    }
-    var isPlaying by remember { mutableStateOf(false) }
-    PitchReplayPlaybackEffect(
-        isPlaying = isPlaying,
-        currentMinute = currentMinute,
-        onAdvance = { next ->
-            currentMinute = next
-            onMinuteChange?.invoke(next)
-        },
-        onStop = { isPlaying = false },
-    )
-
-    var selectedCategory by rememberSaveable(tactics?.matchId) { mutableStateOf("ALL") }
-    var shotFilter by rememberSaveable(tactics?.matchId) { mutableStateOf("ALL") }
-    val filteredPlays = remember(plays, selectedCategory, currentMinute) {
-        filterPlaysByCategory(plays, selectedCategory, currentMinute)
-    }
-    val filteredShots = remember(tactics?.shotMap, currentMinute, shotFilter) {
-        filterShotsByOutcome(tactics?.shotMap.orEmpty(), currentMinute, shotFilter)
-    }
-    val filteredHeatmap = remember(tactics?.heatmapPoints, currentMinute, heatmapSide) {
-        tactics?.heatmapPoints.orEmpty().filter { pt ->
-            pt.minute <= currentMinute && (heatmapSide == "ALL" || pt.side.equals(heatmapSide, ignoreCase = true))
-        }
-    }
-    var selectedPlay by remember(filteredPlays) { mutableStateOf(filteredPlays.lastOrNull()) }
-    var selectedShot by remember(filteredShots) { mutableStateOf(filteredShots.lastOrNull()) }
-    var selectedPassNode by remember(passSide, tactics?.matchId) { mutableStateOf<PassNodeDto?>(null) }
+    val state = rememberPitchRadarDeckState(plays, tactics, selectedMinuteOverride, onMinuteChange, onPlaySelected)
     val (hColor, aColor) = resolveDistinctTeamColors(homeColor, awayColor)
+    PitchRadarDeckColumn(
+        state = state,
+        tactics = tactics,
+        homeTeam = homeTeam,
+        awayTeam = awayTeam,
+        hColor = hColor,
+        aColor = aColor,
+        isProLabUnlocked = isProLabUnlocked,
+        onUpgradeToPro = onUpgradeToPro,
+        modifier = modifier,
+    )
+}
 
+@Composable
+private fun PitchRadarDeckColumn(
+    state: PitchRadarDeckState,
+    tactics: MatchTacticsDto?,
+    homeTeam: String,
+    awayTeam: String,
+    hColor: Color,
+    aColor: Color,
+    isProLabUnlocked: Boolean,
+    onUpgradeToPro: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier.fillMaxWidth().background(Color(0xFF121316), RoundedCornerShape(16.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         PitchDeckHeader(dataTier = tactics?.dataTier)
-        if (availableModes.size > 1) {
-            PitchModeSelector(
-                selectedMode = activeMode,
-                availableModes = availableModes,
-                onSelectMode = { selectedMode = it },
-            )
-        }
+        if (state.availableModes.size > 1) PitchModeSelector(state.activeMode, state.availableModes, state.onSelectMode)
         PitchSubControlsRow(
-            selectedMode = activeMode,
-            selectedCategory = selectedCategory,
-            onSelectCategory = { selectedCategory = it },
-            shotFilter = shotFilter,
-            onSelectShotFilter = { shotFilter = it },
-            passSide = passSide,
-            onSelectPassSide = { passSide = it },
-            homeTeam = homeTeam,
-            awayTeam = awayTeam,
+            state.activeMode, state.selectedCategory, state.onSelectCategory,
+            state.shotFilter, state.onSelectShotFilter, state.passSide, state.onSelectPassSide, homeTeam, awayTeam,
         )
-        if (availableModes.isNotEmpty()) {
+        if (state.availableModes.isNotEmpty()) {
             PitchRadarDeckCanvasBlock(
-                plays = filteredPlays,
-                selectedPlay = selectedPlay,
-                hColor = hColor,
-                aColor = aColor,
-                onSelectPlay = { selectedPlay = it; onPlaySelected?.invoke(it) },
-                activeMode = activeMode,
-                tactics = tactics,
-                filteredShots = filteredShots,
-                heatmapPoints = filteredHeatmap,
-                passSide = passSide,
-                selectedShot = selectedShot,
-                onSelectShot = { selectedShot = it },
-                selectedPassNode = selectedPassNode,
-                onSelectPassNode = { selectedPassNode = it },
-                homeTeam = homeTeam,
-                awayTeam = awayTeam,
-                isProLabUnlocked = isProLabUnlocked,
+                state.filteredPlays, state.selectedPlay, hColor, aColor, state.onSelectPlay,
+                state.activeMode, tactics, state.filteredShots, state.filteredHeatmap,
+                state.passSide, state.selectedShot, state.onSelectShot,
+                state.selectedPassNode, state.onSelectPassNode, homeTeam, awayTeam, isProLabUnlocked,
             )
             PitchModeLegendSection(
-                activeMode = activeMode,
-                shots = filteredShots,
-                selectedShot = selectedShot,
-                onSelectShot = { selectedShot = it },
-                heatmapSide = heatmapSide,
-                onSelectHeatmapSide = { heatmapSide = it },
-                heatmapPoints = filteredHeatmap,
-                zoneControl = tactics?.zoneControl,
-                homeTeam = homeTeam,
-                awayTeam = awayTeam,
-                homeColor = hColor,
-                awayColor = aColor,
+                state.activeMode, state.filteredShots, state.selectedShot, state.onSelectShot,
+                state.heatmapSide, state.onSelectHeatmapSide, state.filteredHeatmap,
+                tactics?.zoneControl, homeTeam, awayTeam, hColor, aColor,
             )
         }
-        PitchTimeScrubber(
-            currentMinute = currentMinute,
-            isPlaying = isPlaying,
-            onTogglePlay = { isPlaying = !isPlaying },
-            onReset = { isPlaying = false; currentMinute = 0; onMinuteChange?.invoke(0) },
-            onMinuteChange = { isPlaying = false; currentMinute = it; onMinuteChange?.invoke(it) },
-        )
-        PitchFooterSection(
-            selectedMode = activeMode,
-            selectedPlay = selectedPlay,
-            selectedShot = selectedShot,
-            selectedPassNode = selectedPassNode,
-            passSide = passSide,
-            tactics = tactics,
-            hColor = hColor,
-            aColor = aColor,
-            isProLabUnlocked = isProLabUnlocked,
-        )
+        PitchTimeScrubber(state.currentMinute, state.isPlaying, state.onTogglePlay, state.onReset, state.onMinuteChange)
+        PitchFooterSection(state.activeMode, state.selectedPlay, state.selectedShot, state.selectedPassNode, state.passSide, tactics, hColor, aColor, isProLabUnlocked, onUpgradeToPro)
     }
 }
 
-private fun resolveAvailablePitchModes(
+internal fun resolveAvailablePitchModes(
     tactics: MatchTacticsDto?,
     plays: List<PitchPlay>,
 ): List<PitchViewMode> {
@@ -227,7 +164,7 @@ private fun PitchRadarDeckCanvasBlock(
 }
 
 @Composable
-private fun PitchReplayPlaybackEffect(
+internal fun PitchReplayPlaybackEffect(
     isPlaying: Boolean,
     currentMinute: Int,
     onAdvance: (Int) -> Unit,

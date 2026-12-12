@@ -78,11 +78,7 @@ class ShortsViewModel(
             is ShortsUiAction.TogglePlayPause -> updateSuccess { it.copy(isPlaying = !it.isPlaying) }
             is ShortsUiAction.ToggleMute -> updateSuccess { it.copy(isMuted = !it.isMuted) }
             is ShortsUiAction.OnAutoMuted -> updateSuccess { it.copy(isMuted = true) }
-            is ShortsUiAction.LikeShort -> handleLike()
-            is ShortsUiAction.SelectCategory -> loadShorts(action.category)
-            is ShortsUiAction.Retry -> loadShorts()
             is ShortsUiAction.LoadMore -> loadMoreShorts()
-            is ShortsUiAction.OnAdFailed -> updateSuccess { it.copy(items = filterOutFailedAd(it.items, action.adIndex)) }
         }
     }
 
@@ -102,10 +98,6 @@ class ShortsViewModel(
             is NetworkResult.Error -> _uiState.value = ShortsUiState.Error(res.message)
             is NetworkResult.Exception -> _uiState.value = ShortsUiState.Error(res.e.message ?: "Failed")
         }
-    }
-
-    private fun handleLike() = viewModelScope.launch {
-        _effects.send(ShortsUiEffect.ShowToast("Added to liked shorts!"))
     }
 
     internal inline fun updateSuccess(transform: (ShortsUiState.Success) -> ShortsUiState.Success) {

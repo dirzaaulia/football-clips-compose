@@ -3,6 +3,7 @@ package com.dirzaaulia.footballclips
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import androidx.activity.ComponentActivity
@@ -62,8 +63,14 @@ class MainActivity : ComponentActivity() {
         }
 
         val extraUrl = intent?.getStringExtra("url")
-        if (!extraUrl.isNullOrBlank() && extraUrl.startsWith("/match/")) {
-            val id = extraUrl.removePrefix("/match/").substringBefore('?').substringBefore('/')
+        if (!extraUrl.isNullOrBlank()) {
+            val uri = Uri.parse(extraUrl)
+            val path = uri.path.orEmpty()
+            val id = when {
+                path.startsWith("/match/") -> path.removePrefix("/match/").substringBefore('/')
+                path == "/match" -> uri.getQueryParameter("id").orEmpty()
+                else -> ""
+            }
             if (id.isNotBlank()) return id
         }
 
@@ -163,7 +170,7 @@ class MainActivity : ComponentActivity() {
         if (isFinishing || isDestroyed) return
         android.app.AlertDialog.Builder(this)
             .setTitle("Update Downloaded")
-            .setMessage("A fresh version of Football Clips has been downloaded. Restart the app to apply the latest features and match updates?")
+            .setMessage("A fresh version of Football Highlights & Clips has been downloaded. Restart the app to apply the latest features and match updates?")
             .setPositiveButton("Restart") { _, _ ->
                 inAppUpdateManager.completeFlexibleUpdate()
             }

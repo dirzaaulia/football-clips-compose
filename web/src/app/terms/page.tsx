@@ -3,7 +3,10 @@ import Link from 'next/link';
 
 export const metadata = {
   title: 'Terms and Conditions - Football Highlights & Clips',
-  description: 'Terms and Conditions of Service for Football Highlights & Clips (Football Highlights & Clips / FC).'
+  description: 'Terms and Conditions of Service for Football Highlights & Clips (FC).',
+  alternates: {
+    canonical: '/terms',
+  },
 };
 
 export default function TermsPage() {
@@ -22,7 +25,7 @@ export default function TermsPage() {
       <section className="space-y-4 text-sm leading-relaxed">
         <p>
           Welcome to <strong className="text-white">Football Highlights &amp; Clips</strong> (also referred to as{' '}
-          <strong className="text-white">Football Highlights &amp; Clips</strong> or <strong className="text-white">FC</strong>, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;),
+          <strong className="text-white">FC</strong>, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;),
           developed by <strong className="text-white">Dirza Aulia</strong>. These Terms and Conditions (&quot;Terms&quot;) govern your access to and use of the
           Football Highlights &amp; Clips mobile application, website (
           <a href="https://fc.dirzaaulia.com" className="text-sky-400 hover:underline">

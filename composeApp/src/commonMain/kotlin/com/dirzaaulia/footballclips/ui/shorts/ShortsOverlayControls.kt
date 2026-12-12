@@ -157,7 +157,7 @@ private fun ShortsActionItem(
         modifier = Modifier.clickable { onClick() },
     ) {
         Box(
-            modifier = Modifier.size(44.dp).background(ObsidianSurfaceTier2.copy(alpha = 0.85f), CircleShape),
+            modifier = Modifier.size(48.dp).background(ObsidianSurfaceTier2.copy(alpha = 0.85f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(24.dp))
@@ -194,7 +194,7 @@ private fun ShortsBottomMetadata(
                 )
             }
             Text(
-                text = "@${short.channelName}",
+                text = short.channelName,
                 color = Color.White,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,

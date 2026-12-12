@@ -1,16 +1,16 @@
 'use client';
 
 import React, { useRef, useMemo } from 'react';
+import { X } from 'lucide-react';
 import { WebPitchPlay } from './WebPitchRadar';
 import { resolveDistinctTeamColors } from '@/lib/colors';
 import { MatchFormations } from '@/lib/database';
 import { calculateStarterPositions } from './WebPitchFormationHelper';
 import WebPitchPlayersOverlay from './WebPitchPlayersOverlay';
-import WebPitchShotMapOverlay from './WebPitchShotMapOverlay';
+import WebPitchEChartsShotLayer from './WebPitchEChartsShotLayer';
 import WebPitchHeatmapOverlay from './WebPitchHeatmapOverlay';
 import WebPitchPlayerCardHUD from './WebPitchPlayerCardHUD';
 import WebPitchGoalmouthHUD from './WebPitchGoalmouthHUD';
-import WebPitchAnimatedTrace from './WebPitchAnimatedTrace';
 import WebPitchCanvasHUD from './WebPitchCanvasHUD';
 import WebPitchPassNetworkOverlay from './WebPitchPassNetworkOverlay';
 import WebPitchZoneControlOverlay from './WebPitchZoneControlOverlay';
@@ -30,7 +30,7 @@ interface WebPitchRadarCanvasProps {
   allPlays?: WebPitchPlay[];
   tactics?: MatchTacticsResponse | null;
   selectedPlay: WebPitchPlay | null;
-  onSelectPlay: (play: WebPitchPlay) => void;
+  onSelectPlay: (play: WebPitchPlay | null) => void;
   homeColor?: string | null;
   awayColor?: string | null;
   viewMode: PitchViewMode;
@@ -41,7 +41,6 @@ interface WebPitchRadarCanvasProps {
   heatmapTeam: 'ALL' | 'HOME' | 'AWAY';
   homeTeam: string;
   awayTeam: string;
-  isHalfPitch?: boolean;
   timelineMinute?: number;
 }
 
@@ -61,7 +60,6 @@ export default function WebPitchRadarCanvas({
   heatmapTeam,
   homeTeam,
   awayTeam,
-  isHalfPitch = false,
   timelineMinute = 120,
 }: WebPitchRadarCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -77,7 +75,7 @@ export default function WebPitchRadarCanvas({
     );
   }, [selectedPlayerName, homeNodes, awayNodes]);
 
-  const viewBox = isHalfPitch ? '50 0 55 68' : '0 0 105 68';
+  const viewBox = '0 0 105 68';
 
   const isSelectedHome = selectedPlay?.team_name?.toLowerCase().includes(homeTeam.toLowerCase()) ?? true;
 
@@ -104,19 +102,6 @@ export default function WebPitchRadarCanvas({
             activePlayPlayer={selectedPlay?.player}
             timelineMinute={timelineMinute}
             plays={allPlays.length > 0 ? allPlays : plays}
-          />
-        )}
-
-        {viewMode === 'SHOTS' && (
-          <WebPitchShotMapOverlay
-            plays={plays}
-            selectedPlay={selectedPlay}
-            onSelectPlay={onSelectPlay}
-            homeColor={hColor}
-            awayColor={aColor}
-            homeTeam={homeTeam}
-            awayTeam={awayTeam}
-            isHalfPitch={isHalfPitch}
           />
         )}
 
@@ -154,15 +139,18 @@ export default function WebPitchRadarCanvas({
             awayColor={aColor}
           />
         )}
-
-        {/* Animated Shot Trajectory Vector (Strictly in SHOTS mode) */}
-        {viewMode === 'SHOTS' && selectedPlay && (
-          <WebPitchAnimatedTrace
-            play={selectedPlay}
-            teamColor={isSelectedHome ? hColor : aColor}
-          />
-        )}
       </svg>
+
+      {viewMode === 'SHOTS' && (
+        <WebPitchEChartsShotLayer
+          plays={plays}
+          selectedPlay={selectedPlay}
+          onSelectPlay={onSelectPlay}
+          homeColor={hColor}
+          awayColor={aColor}
+          homeTeam={homeTeam}
+        />
+      )}
 
       {/* Selected Player HUD Card */}
       {viewMode === 'FORMATIONS' && selectedNode && (
@@ -190,6 +178,7 @@ export default function WebPitchRadarCanvas({
           goalmouthPayload={goalmouthPayload}
           plays={plays}
           onSelectPlay={onSelectPlay}
+          onClose={() => onSelectPlay(null)}
         />
       )}
     </div>
@@ -207,7 +196,7 @@ function buildGoalmouthPayload(
   const lowerType = (selectedPlay.type_text || selectedPlay.type || '').toLowerCase();
   const outcomeLabel = lowerType.includes('goal')
     ? 'Goal'
-    : lowerType.includes('saved')
+    : lowerType.includes('saved') || lowerType.includes('save')
     ? 'Saved'
     : 'Off Target';
   return { xgVal, xgotVal, outcomeLabel };
@@ -218,19 +207,31 @@ function GoalmouthInspectorRow({
   goalmouthPayload,
   plays,
   onSelectPlay,
+  onClose,
 }: {
   selectedPlay: WebPitchPlay;
   goalmouthPayload: { xgVal: number; xgotVal: number; outcomeLabel: string };
   plays: WebPitchPlay[];
-  onSelectPlay: (play: WebPitchPlay) => void;
+  onSelectPlay: (play: WebPitchPlay | null) => void;
+  onClose: () => void;
 }) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-[#0A0A0C] border border-white/10 p-3 text-xs font-tech">
-      <div className="space-y-1 min-w-0">
-        <p className="font-bold text-white truncate">
-          {selectedPlay.clock} • {selectedPlay.player || 'Unknown'} ({goalmouthPayload.outcomeLabel})
-        </p>
-        <p className="text-[11px] text-white/60 line-clamp-2">{selectedPlay.text}</p>
+      <div className="space-y-1 min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <p className="font-bold text-white truncate">
+            {selectedPlay.clock} • {selectedPlay.player || 'Unknown'} ({goalmouthPayload.outcomeLabel})
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close shot details"
+            className="p-1 rounded-lg bg-white/5 hover:bg-white/15 text-white/70 hover:text-white transition cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+        <p className="text-xs text-white/70 line-clamp-2">{selectedPlay.text}</p>
       </div>
       <div className="w-full sm:w-52 shrink-0">
         <WebPitchGoalmouthHUD

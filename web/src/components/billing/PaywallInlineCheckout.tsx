@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react';
 import { PADDLE_PAYWALL_URL } from '@/lib/pro-status';
+import { isTrustedCheckoutOrigin } from '@/lib/revenuecat';
 
 interface PaywallInlineCheckoutProps {
   userId: string;
@@ -38,8 +39,7 @@ export default function PaywallInlineCheckout({
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
-      const origin = event.origin || '';
-      if (origin.includes('rev.cat') || origin.includes('paddle.com')) {
+      if (isTrustedCheckoutOrigin(event.origin || '')) {
         const data = event.data;
         if (
           data?.type === 'checkout-completed' ||

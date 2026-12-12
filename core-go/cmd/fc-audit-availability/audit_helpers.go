@@ -20,7 +20,10 @@ type auditCounters struct {
 
 type ytVideosBatchPayload struct {
 	Items []struct {
-		ID             string `json:"id"`
+		ID      string `json:"id"`
+		Snippet struct {
+			ChannelID string `json:"channelId"`
+		} `json:"snippet"`
 		ContentDetails struct {
 			Duration          string `json:"duration"`
 			RegionRestriction struct {
@@ -35,7 +38,7 @@ type ytVideosBatchPayload struct {
 }
 
 func fetchLiveVideosBatch(ctx context.Context, client *http.Client, ytKey string, batch []string, out map[string]liveVideoMeta) error {
-	u := fmt.Sprintf("https://www.googleapis.com/youtube/v3/videos?part=contentDetails,status&id=%s&key=%s", strings.Join(batch, ","), ytKey)
+	u := fmt.Sprintf("https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,status&id=%s&key=%s", strings.Join(batch, ","), ytKey)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return err
@@ -63,6 +66,7 @@ func storeLiveVideoItems(payload ytVideosBatchPayload, out map[string]liveVideoM
 			Blocked: it.ContentDetails.RegionRestriction.Blocked,
 		}
 		out[it.ID] = liveVideoMeta{
+			ChannelID:       it.Snippet.ChannelID,
 			DurationSeconds: parseDur(it.ContentDetails.Duration),
 			Embeddable:      it.Status.Embeddable,
 			Allowed:         it.ContentDetails.RegionRestriction.Allowed,
@@ -122,8 +126,10 @@ func mergePrimaryRegion(prev *domain.RegionInfo, meta liveVideoMeta) *domain.Reg
 	if prev != nil {
 		base = *prev
 	}
+	emb := meta.Embeddable
 	base.Allowed = meta.Allowed
 	base.Blocked = meta.Blocked
+	base.Embeddable = &emb
 	base.WatchabilityPct = meta.WatchabilityPct
 	base.DurationSeconds = meta.DurationSeconds
 	return &base
@@ -137,8 +143,10 @@ func evaluateBackupAuditMeta(row *auditMatchRow, m *domain.Match, liveMap map[st
 		stats.deadBackup++
 		return nil
 	}
+	emb := bMeta.Embeddable
 	bReg := &domain.RegionInfo{
 		Allowed: bMeta.Allowed, Blocked: bMeta.Blocked,
+		Embeddable:      &emb,
 		WatchabilityPct: bMeta.WatchabilityPct, DurationSeconds: bMeta.DurationSeconds,
 	}
 	m.BackupRegionInfo = bReg
@@ -146,7 +154,8 @@ func evaluateBackupAuditMeta(row *auditMatchRow, m *domain.Match, liveMap map[st
 }
 
 func evaluateCombinedWatchability(newPReg, newBReg *domain.RegionInfo, stats *auditCounters) {
-	if domain.CombinedWatchabilityPct(newPReg, newBReg) >= 99.9 {
+	isEmbeddable := newPReg.Embeddable != nil && *newPReg.Embeddable
+	if domain.CombinedWatchabilityPct(newPReg, newBReg) >= 99.9 && isEmbeddable {
 		stats.ww100++
 		return
 	}

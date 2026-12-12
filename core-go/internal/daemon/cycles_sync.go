@@ -10,14 +10,18 @@ import (
 )
 
 func runSyncCycle(ctx context.Context, d *cycleDeps, fallbackComps []string) time.Duration {
-	cycleCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	cycleCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
 	d.cycleRuns.Add(1)
 
 	now := time.Now().UTC()
+	reconciled := reconcileStaleMatches(cycleCtx, d)
 	allComps := resolveTargetComps(cycleCtx, d, fallbackComps)
 	comps, isFullSweep := resolveLiveWindowComps(cycleCtx, d, now, allComps)
 	if len(comps) == 0 {
+		if reconciled > 0 && d.purge != nil {
+			d.purge.PurgeMatchesCache(cycleCtx)
+		}
 		nextWait := computeNextSyncInterval(cycleCtx, d, now, 0)
 		d.nextSyncDeadline.Store(now.Add(nextWait).Unix())
 		return nextWait
@@ -40,10 +44,12 @@ func runSyncCycle(ctx context.Context, d *cycleDeps, fallbackComps []string) tim
 	if isFullSweep {
 		d.lastFullSync.Store(now.Unix())
 	}
-	if closed, err := d.repo.AutoFinishStaleMatches(cycleCtx, 3*time.Hour); err == nil && closed > 0 {
+	if closed, err := d.repo.AutoFinishStaleMatches(cycleCtx, 4*time.Hour); err == nil && closed > 0 {
 		d.logger.Info("[AUTO_FINISHED_STALE]", slog.Int64("count", closed))
+		reconciled += int(closed)
 	}
-	if report.LiveMatches > 0 && d.purge != nil {
+	prevLive := d.liveMatches.Swap(int64(report.LiveMatches))
+	if (report.LiveMatches > 0 || prevLive > 0 || reconciled > 0) && d.purge != nil {
 		d.purge.PurgeMatchesCache(cycleCtx)
 	}
 	persistTelemetrySnapshot(cycleCtx, d, "SYNC", report.TotalIngested, 0)
@@ -145,7 +151,12 @@ func computeNextSyncInterval(ctx context.Context, d *cycleDeps, now time.Time, l
 func persistTelemetrySnapshot(ctx context.Context, d *cycleDeps, pipeline string, items, errs int) {
 	now := time.Now().UTC()
 	used := d.ytClient.GetQuotaUsed()
-	resetsAt := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, time.UTC)
+	laLoc, err := time.LoadLocation("America/Los_Angeles")
+	if err != nil {
+		laLoc = time.FixedZone("PST", -8*3600)
+	}
+	nowPT := now.In(laLoc)
+	resetsAt := time.Date(nowPT.Year(), nowPT.Month(), nowPT.Day()+1, 0, 0, 0, 0, laLoc).UTC()
 	payload := domain.CycleTelemetryPayload{
 		CycleID:   now.Format("20060102-150405"),
 		StartedAt: now,
@@ -197,6 +208,22 @@ func collectWebSubChannelIDs(ctx context.Context, d *cycleDeps) []string {
 		}
 	}
 	return ids
+}
+
+func reconcileStaleMatches(ctx context.Context, d *cycleDeps) int {
+	if d == nil || d.repo == nil || d.syncUC == nil {
+		return 0
+	}
+	stale, err := d.repo.GetStaleNonTerminalMatches(ctx, 150*time.Minute)
+	if err != nil || len(stale) == 0 {
+		return 0
+	}
+	updated := d.syncUC.ReconcileStaleMatches(ctx, stale)
+	if closed, err := d.repo.AutoFinishStaleMatches(ctx, 4*time.Hour); err == nil && closed > 0 {
+		d.logger.Info("[AUTO_FINISHED_STALE]", slog.Int64("count", closed))
+		updated += int(closed)
+	}
+	return updated
 }
 
 var _ = websub.NewRenewer

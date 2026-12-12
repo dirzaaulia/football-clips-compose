@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
@@ -72,6 +73,7 @@ func (uc *SyncScoresUseCase) Execute(ctx context.Context, compCodes []string, da
 	}
 
 	prevByID := uc.loadPreviousStates(ctx)
+	matches = filterPlaceholderFixtures(matches)
 	matches = uc.filterRegressions(prevByID, matches)
 	if err := uc.matchRepo.UpsertMatches(ctx, matches); err != nil {
 		return nil, fmt.Errorf("upsert matches: %w", err)
@@ -170,7 +172,27 @@ func detectMatchNotificationEvent(m domain.Match, prevByID map[int64]domain.Matc
 	if m.Status == "FINISHED" && hadPrev && prev.Status != "FINISHED" {
 		return "fulltime"
 	}
+	if m.Status == "TIMED" || m.Status == "SCHEDULED" {
+		untilKickoff := time.Until(m.UTCDate)
+		if untilKickoff > 0 && untilKickoff <= 32*time.Minute {
+			return "upcoming"
+		}
+	}
 	return ""
+}
+
+func filterPlaceholderFixtures(matches []domain.Match) []domain.Match {
+	valid := make([]domain.Match, 0, len(matches))
+	for _, m := range matches {
+		if !isTBDTeam(m.HomeTeamName) && !isTBDTeam(m.AwayTeamName) {
+			valid = append(valid, m)
+		}
+	}
+	return valid
+}
+func isTBDTeam(name string) bool {
+	u := strings.ToUpper(strings.TrimSpace(name))
+	return u == "TBD" || strings.HasPrefix(u, "TBD ") || strings.HasSuffix(u, " TBD")
 }
 
 func scoreChanged(prev, curr domain.Match) bool {

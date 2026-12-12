@@ -41,9 +41,6 @@ export function ClubFollowListItem({
           <h4 className="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-tight">
             {club.name}
           </h4>
-          <span className="text-xs text-white/70 font-tech uppercase tracking-wider font-semibold">
-            {club.competition_name || club.leagueName || 'Club'}
-          </span>
         </div>
       </div>
 
@@ -54,7 +51,7 @@ export function ClubFollowListItem({
             target="_blank"
             rel="noopener noreferrer sponsored"
             onClick={(e) => e.stopPropagation()}
-            title={`Shop ${club.name} gear on Amazon`}
+            title={`Shop ${club.name} gear`}
             className="p-2 rounded-xl border border-white/10 bg-[#121316] hover:bg-white/10 text-[#DFFF00] hover:text-white transition-all cursor-pointer"
           >
             <ShoppingBag className="w-3.5 h-3.5" />

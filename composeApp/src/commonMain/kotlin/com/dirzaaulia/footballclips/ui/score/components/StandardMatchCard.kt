@@ -3,38 +3,35 @@ package com.dirzaaulia.footballclips.ui.score.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dirzaaulia.footballclips.domain.model.Match
+import com.dirzaaulia.footballclips.ui.theme.MatchPulseRed
 import com.dirzaaulia.footballclips.ui.theme.VoltLime
 import com.dirzaaulia.footballclips.ui.theme.VoltLimeDarkText
 
@@ -51,192 +48,117 @@ fun StandardMatchCard(
     onRevealClick: (() -> Unit)? = null,
     onWatchHighlightClick: ((String) -> Unit)? = null,
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val useStackedLayout = maxWidth < 300.dp || LocalDensity.current.fontScale >= 1.5f
-        val shouldShowName = showTeamName && maxHeight >= 300.dp
-
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(
-                    if (!match.highlightVideoId.isNullOrEmpty() && onWatchHighlightClick != null) {
-                        Modifier.clickable { onWatchHighlightClick(match.highlightVideoId) }
-                    } else {
-                        Modifier
-                    },
-                ),
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(
-                width = if (isFavorite) 1.5.dp else 1.dp,
-                color = if (isFavorite) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outline,
-            ),
-            tonalElevation = 0.dp,
-            shadowElevation = 2.dp,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-            ) {
-                StandardMatchHeader(
-                    match = match,
-                    showCompetitionHeader = showCompetitionHeader,
-                    isFavorite = isFavorite,
-                    showStatus = showStatus,
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                if (useStackedLayout) {
-                    StandardMatchStackedBody(
-                        match = match,
-                        isSpoilerFree = isSpoilerFree,
-                        isRevealed = isRevealed,
-                        onRevealClick = onRevealClick,
-                    )
+    val borderColor = resolveFixtureCardBorderColor(match = match, isFavorite = isFavorite)
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (!match.highlightVideoId.isNullOrEmpty() && onWatchHighlightClick != null) {
+                    Modifier.clickable { onWatchHighlightClick(match.highlightVideoId) }
                 } else {
-                    StandardMatchHorizontalBody(
-                        match = match,
-                        shouldShowName = shouldShowName,
-                        isSpoilerFree = isSpoilerFree,
-                        isRevealed = isRevealed,
-                        onRevealClick = onRevealClick,
-                    )
-                }
-
-                StandardMatchBottomAction(match = match, onWatchHighlightClick = onWatchHighlightClick)
+                    Modifier
+                },
+            ),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(
+            width = if (isFavorite || match.isLive) 1.25.dp else 1.dp,
+            color = borderColor,
+        ),
+        tonalElevation = 0.dp,
+        shadowElevation = 2.dp,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            if (showCompetitionHeader) {
+                FixtureCompetitionBannerRow(match = match, isFavorite = isFavorite)
             }
+            DualRowFixtureBody(
+                match = match,
+                showStatus = showStatus,
+                showTeamName = showTeamName,
+                isSpoilerFree = isSpoilerFree,
+                isRevealed = isRevealed,
+                onRevealClick = onRevealClick,
+                actionSlot = {
+                    DualRowFixtureActionSlot(
+                        match = match,
+                        isFavorite = isFavorite,
+                        onWatchHighlightClick = onWatchHighlightClick,
+                    )
+                },
+            )
         }
     }
 }
 
 @Composable
-private fun StandardMatchHeader(
+private fun resolveFixtureCardBorderColor(
     match: Match,
-    showCompetitionHeader: Boolean,
     isFavorite: Boolean,
-    showStatus: Boolean,
+): Color = when {
+    match.isLive -> MatchPulseRed.copy(alpha = 0.55f)
+    isFavorite -> VoltLime.copy(alpha = 0.65f)
+    else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+}
+
+@Composable
+private fun FixtureCompetitionBannerRow(
+    match: Match,
+    isFavorite: Boolean,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
+        LeagueHeader(
+            competitionName = match.competitionName,
+            competitionId = match.competitionId,
+            isDark = false,
             modifier = Modifier.weight(1f, fill = false),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (showCompetitionHeader) {
-                LeagueHeader(
-                    competitionName = match.competitionName,
-                    competitionId = match.competitionId,
-                    isDark = false,
-                )
-            } else {
-                val roundLabel = match.roundName ?: match.matchday?.let { "Matchday $it" } ?: ""
-                if (roundLabel.isNotBlank()) {
-                    Text(
-                        text = roundLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            if (isFavorite) {
-                Spacer(modifier = Modifier.width(6.dp))
-                Icon(
-                    imageVector = Icons.Default.Star,
-                    contentDescription = "Favorite",
-                    tint = Color(0xFFFFB300),
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-        }
-
-        if (showStatus) {
-            Spacer(modifier = Modifier.width(8.dp))
-            MatchStatusBadge(match = match)
+        )
+        if (isFavorite) {
+            Spacer(modifier = Modifier.width(6.dp))
+            Icon(
+                imageVector = Icons.Default.Star,
+                contentDescription = "Favorite",
+                tint = Color(0xFFFFB300),
+                modifier = Modifier.size(14.dp),
+            )
         }
     }
 }
 
 @Composable
-private fun StandardMatchBottomAction(
+private fun DualRowFixtureActionSlot(
     match: Match,
+    isFavorite: Boolean,
     onWatchHighlightClick: ((String) -> Unit)?,
 ) {
+    val videoId = match.highlightVideoId
     val availability = match.viewerAvailability
-    val isPlayable = !match.highlightVideoId.isNullOrEmpty()
-    val isUnverified = false
+    when {
+        !videoId.isNullOrEmpty() && onWatchHighlightClick != null -> WatchHighlightPlayPill { onWatchHighlightClick(videoId) }
+        isFavorite -> Icon(Icons.Default.Star, contentDescription = "Favorite", tint = Color(0xFFFFB300), modifier = Modifier.size(16.dp))
+        availability != null && availability != "available" && match.isFinished -> {
+            Spacer(modifier = Modifier.width(4.dp))
+            Text("N/A", fontSize = 11.sp, color = MaterialTheme.colorScheme.outline, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
 
-    if (isPlayable && onWatchHighlightClick != null) {
-        Spacer(modifier = Modifier.height(14.dp))
-        FilledTonalButton(
-            onClick = { onWatchHighlightClick(match.highlightVideoId.orEmpty()) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 38.dp),
-            shape = RoundedCornerShape(10.dp),
-            colors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = VoltLime,
-                contentColor = VoltLimeDarkText,
-            ),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-        ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = "Watch Highlight",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 0.3.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    } else if (isUnverified && onWatchHighlightClick != null) {
-        Spacer(modifier = Modifier.height(14.dp))
-        OutlinedButton(
-            onClick = { onWatchHighlightClick(match.externalVideoId.orEmpty()) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 38.dp),
-            shape = RoundedCornerShape(10.dp),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-        ) {
-            Text(
-                text = "Availability not verified · YouTube ↗",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    } else if (availability != null && availability != "available" && match.isFinished) {
-        Spacer(modifier = Modifier.height(14.dp))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            val label = when (availability) {
-                "country_blocked" -> "Unavailable in your country"
-                "not_found" -> "Highlight not found"
-                "unavailable" -> "Video unavailable"
-                else -> "Availability not verified"
+@Composable
+private fun WatchHighlightPlayPill(onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.minimumInteractiveComponentSize().clickable(onClick = onClick),
+    ) {
+        Surface(shape = CircleShape, color = VoltLime, modifier = Modifier.size(30.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.PlayArrow, contentDescription = "Watch Highlight", tint = VoltLimeDarkText, modifier = Modifier.size(18.dp))
             }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.outline,
-                fontWeight = FontWeight.Medium,
-            )
-        }
-    } else {
-        Spacer(modifier = Modifier.height(14.dp))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            Text(
-                text = match.dateOnly,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Medium,
-            )
         }
     }
 }

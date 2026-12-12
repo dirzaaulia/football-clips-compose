@@ -86,7 +86,7 @@ private fun ShotColorLegendRow() {
         LegendDot(color = Color(0xFF38BDF8), label = "On Target")
         LegendDot(color = Color(0xFFF59E0B), label = "Blocked")
         LegendDot(color = Color(0xFFFF2E4D), label = "Off Target")
-        Text(text = "Size = xG", color = Color(0xFF94A3B8), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = "Size = xG", color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -103,22 +103,9 @@ private fun ShotMobileStepperRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            StepperButton(
-                label = "< Prev",
-                enabled = currentIndex > 0,
-                onClick = { onSelectShot(shots[currentIndex - 1]) },
-            )
-            Text(
-                text = "Shot ${currentIndex + 1} / ${shots.size}",
-                color = Color(0xFFCBD5E1),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            StepperButton(
-                label = "Next >",
-                enabled = currentIndex < shots.lastIndex,
-                onClick = { onSelectShot(shots[currentIndex + 1]) },
-            )
+            StepperButton("< Prev", enabled = currentIndex > 0) { onSelectShot(shots[currentIndex - 1]) }
+            Text("Shot ${currentIndex + 1} / ${shots.size}", color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            StepperButton("Next >", enabled = currentIndex < shots.lastIndex) { onSelectShot(shots[currentIndex + 1]) }
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
             items(shots, key = { it.id }) { shot ->
@@ -131,7 +118,7 @@ private fun ShotMobileStepperRow(
                     Text(
                         text = "${shot.clock} ${shot.player.substringAfterLast(' ').ifBlank { "Shot" }}",
                         color = if (isSelected) Color(0xFF0A0A0C) else Color.White,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     )
@@ -175,29 +162,19 @@ private fun HeatmapLegendAndFilterRow(
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             listOf("ALL" to "All", "HOME" to homeTeam.substringBefore(' '), "AWAY" to awayTeam.substringBefore(' ')).forEach { (key, label) ->
                 val selected = heatmapSide == key
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = if (selected) Color(0xFFDFFF00) else Color(0xFF1E293B),
-                    modifier = Modifier.clickable { onSelectHeatmapSide(key) },
-                ) {
-                    Text(
-                        text = label.ifBlank { key },
-                        color = if (selected) Color(0xFF0A0A0C) else Color.White,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
+                Surface(shape = RoundedCornerShape(6.dp), color = if (selected) Color(0xFFDFFF00) else Color(0xFF1E293B), modifier = Modifier.clickable { onSelectHeatmapSide(key) }) {
+                    Text(label.ifBlank { key }, color = if (selected) Color(0xFF0A0A0C) else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
                 }
             }
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(text = "Action Density:", color = Color(0xFF94A3B8), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                LegendDot(color = Color(0xFF10B981), label = "Low")
-                LegendDot(color = Color(0xFFF59E0B), label = "Med")
-                LegendDot(color = Color(0xFFEF4444), label = "High")
+                Text("Action Density:", color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                LegendDot(Color(0xFF10B981), "Low")
+                LegendDot(Color(0xFFF59E0B), "Med")
+                LegendDot(Color(0xFFEF4444), "High")
             }
-            Text(text = "3rds: $ownPct% / $midPct% / $finalPct%", color = Color(0xFFCBD5E1), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text("3rds: $ownPct% / $midPct% / $finalPct%", color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -218,7 +195,7 @@ private fun ZoneControlLegendRow(
         Text(
             text = "Zone 14: ${zoneControl.zone14HomePct.roundToInt()}% - ${zoneControl.zone14AwayPct.roundToInt()}%",
             color = Color(0xFFDFFF00),
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
         )
     }
@@ -228,6 +205,6 @@ private fun ZoneControlLegendRow(
 private fun LegendDot(color: Color, label: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = Modifier.size(8.dp).background(color, CircleShape))
-        Text(text = label, color = Color(0xFFCBD5E1), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = label, color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
     }
 }

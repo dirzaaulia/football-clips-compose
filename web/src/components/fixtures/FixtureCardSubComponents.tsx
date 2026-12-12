@@ -22,7 +22,7 @@ export function getKeyEvent(match: MatchRecord, isSpoiler: boolean): string {
     return `${last.clock ? `${last.clock} ` : ''}${last.text || last.type_text || last.type}`;
   }
   if (match.status === 'FINISHED') return 'Final whistle • Match concluded';
-  if (match.status === 'IN_PLAY' || match.status === 'LIVE') return 'Live match telemetry active';
+  if (match.status === 'IN_PLAY' || match.status === 'LIVE') return 'Live match updates active';
   return `Official fixture • Kickoff ${new Date(match.utc_date).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
 }
 

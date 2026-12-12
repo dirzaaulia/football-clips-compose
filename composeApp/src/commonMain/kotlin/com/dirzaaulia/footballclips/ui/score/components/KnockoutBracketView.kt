@@ -161,7 +161,7 @@ fun KnockoutBracketView(
                     )
                     Text(
                         text = "${roundMatches.size} ${if (roundMatches.size == 1) "Match" else "Ties"}",
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

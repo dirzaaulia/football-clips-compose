@@ -38,5 +38,7 @@ type GatewayRepository interface {
 	OverrideMatchHighlight(ctx context.Context, matchID int64, videoID string) error
 	ListRecentAnalytics(ctx context.Context, limit int) ([]domain.AnalyticsRow, error)
 	ListAdminTableRows(ctx context.Context, table string, limit int) ([]json.RawMessage, error)
+	GetAdminTelemetrySnapshot(ctx context.Context) (json.RawMessage, error)
+	GetMatchPlayback(ctx context.Context, matchID int64, country string) (json.RawMessage, error)
 	ClearTelemetryEvents(ctx context.Context) error
 }

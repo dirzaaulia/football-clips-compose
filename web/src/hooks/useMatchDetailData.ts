@@ -3,7 +3,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { MatchRecord, getMatchById, getRelatedMatches } from '@/lib/database';
 import { fetchEspnMatchSummary, EspnSummaryResult } from '@/lib/espn';
-import { generateAlgorithmicTacticalRecap } from '@/lib/match-analysis';
+import {
+  generateAlgorithmicTacticalRecap,
+  isCleanEditorialStory,
+  isSubstantiveMatchContent,
+} from '@/lib/match-analysis';
 import { MatchTacticsResponse, fetchMatchTactics, buildClientFallbackTactics } from '@/lib/tactics-client';
 
 export function useMatchDetailData(
@@ -69,10 +73,10 @@ export function useMatchDetailData(
             events: espnData?.events || fetched.events,
           };
 
-          const recap =
-            mergedMatch.editorial_story ||
-            remoteTactics?.ai_tactical_brief?.summary ||
-            generateAlgorithmicTacticalRecap(mergedMatch);
+          const recap = isCleanEditorialStory(mergedMatch.editorial_story)
+            ? mergedMatch.editorial_story!
+            : remoteTactics?.ai_tactical_brief?.summary ||
+              generateAlgorithmicTacticalRecap(mergedMatch);
 
           loadedMatchIdRef.current = String(mergedMatch.id);
           setMatch(mergedMatch);
@@ -122,9 +126,9 @@ export function useMatchDetailData(
               setEspnSummary(espnData);
             }
 
-            const recap =
-              fallbackRecord.editorial_story ||
-              generateAlgorithmicTacticalRecap(fallbackRecord);
+            const recap = isCleanEditorialStory(fallbackRecord.editorial_story)
+              ? fallbackRecord.editorial_story!
+              : generateAlgorithmicTacticalRecap(fallbackRecord);
 
             setMatch(fallbackRecord);
             setTactics(remoteTactics || buildClientFallbackTactics(fallbackRecord, espnData));
@@ -160,12 +164,12 @@ export function useMatchDetailData(
         const [freshMatch, espnData, remoteTactics] = await Promise.all([
           getMatchById(String(matchId)).catch(() => null),
           fetchEspnMatchSummary(matchId, matchCompId, true).catch(() => null),
-          fetchMatchTactics(String(matchId), matchCompId, true).catch(() => null),
+          fetchMatchTactics(String(matchId), matchCompId, true, true).catch(() => null),
         ]);
         if (isCancelled || (!freshMatch && !espnData && !remoteTactics)) return;
         if (espnData) setEspnSummary(espnData);
-        if (remoteTactics) setTactics(remoteTactics);
 
+        let fallbackTactics: MatchTacticsResponse | null = null;
         setMatch((prev) => {
           if (!prev) return null;
           const base = freshMatch || prev;
@@ -182,16 +186,17 @@ export function useMatchDetailData(
             editorial_story: espnData?.editorial_story || base.editorial_story || prev.editorial_story,
           };
           if (!remoteTactics && espnData) {
-            setTactics(buildClientFallbackTactics(next, espnData));
+            fallbackTactics = buildClientFallbackTactics(next, espnData);
           }
           return next;
         });
+        if (remoteTactics) setTactics(remoteTactics);
+        else if (fallbackTactics) setTactics(fallbackTactics);
       } catch (err) {
         console.warn('[useMatchDetailData] Live poll error:', err);
       }
     }
 
-    pollLiveUpdate();
     const interval = setInterval(pollLiveUpdate, 8_000);
     return () => {
       isCancelled = true;
@@ -199,5 +204,6 @@ export function useMatchDetailData(
     };
   }, [matchId, matchStatus, matchCompId]);
 
-  return { match, espnSummary, tactics, recapAnalysis, related, isLoading, refetch };
+  const showMatchAds = match ? isSubstantiveMatchContent(match) : false;
+  return { match, espnSummary, tactics, recapAnalysis, related, isLoading, refetch, showMatchAds };
 }

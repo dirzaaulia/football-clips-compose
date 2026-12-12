@@ -47,7 +47,7 @@ internal fun PitchModeSelector(
                 Text(
                     text = label,
                     color = if (isSelected) Color(0xFF0A0A0C) else Color.White,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(vertical = 6.dp),
@@ -83,7 +83,7 @@ internal fun PitchSubControlsRow(
                     Text(
                         text = label.substringBefore(' '),
                         color = if (selected) Color(0xFF0A0A0C) else Color.White,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     )
@@ -105,6 +105,7 @@ internal fun PitchFooterSection(
     hColor: Color,
     aColor: Color,
     isProLabUnlocked: Boolean,
+    onUpgradeToPro: (() -> Unit)? = null,
 ) {
     if (selectedMode == PitchViewMode.SHOTS && selectedShot != null) {
         PitchGoalmouthHudCard(shot = selectedShot, homeColor = hColor, awayColor = aColor)
@@ -124,7 +125,7 @@ internal fun PitchFooterSection(
             PitchProLabDepthStrip(tactics = it, passSide = passSide)
             PitchBriefCard(brief = it.aiTacticalBrief)
         } else {
-            PitchProLabLockedNotice()
+            PitchProLabLockedNotice(onClick = onUpgradeToPro)
         }
     }
 }
@@ -168,7 +169,7 @@ private fun PitchCategoryFilters(selectedCategory: String, onSelect: (String) ->
                 Text(
                     text = cat,
                     color = if (isSelected) Color(0xFF0A0A0C) else Color.White,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )

@@ -212,8 +212,8 @@ fun MatchDto.toMatch(leagueEmblemUrl: String = ""): Match {
         events = events?.map { it.toDomain() },
         homeColor = homeColor ?: formations?.home?.color,
         awayColor = awayColor ?: formations?.away?.color,
-        youtubeRegionInfo = youtubeRegionInfo?.let { RegionRestriction(it.allowed, it.blocked) },
-        backupYoutubeRegionInfo = backupYoutubeRegionInfo?.let { RegionRestriction(it.allowed, it.blocked) },
+        youtubeRegionInfo = youtubeRegionInfo?.let { RegionRestriction(it.allowed, it.blocked, it.embeddable) },
+        backupYoutubeRegionInfo = backupYoutubeRegionInfo?.let { RegionRestriction(it.allowed, it.blocked, it.embeddable) },
         viewerAvailability = viewerAvailability,
         externalVideoId = externalVideoId,
         leagueEmblemUrl = leagueEmblemUrl,
@@ -222,7 +222,8 @@ fun MatchDto.toMatch(leagueEmblemUrl: String = ""): Match {
 
 data class RegionRestriction(
     val allowed: List<String>? = null,
-    val blocked: List<String>? = null
+    val blocked: List<String>? = null,
+    val embeddable: Boolean? = null,
 ) {
     fun isSupportedIn(countryCode: String?): Boolean {
         if (countryCode.isNullOrBlank()) return true

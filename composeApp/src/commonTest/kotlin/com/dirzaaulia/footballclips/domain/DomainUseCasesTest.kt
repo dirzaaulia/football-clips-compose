@@ -55,11 +55,20 @@ class DomainUseCasesTest {
                 forceNonPremium = false,
             ),
         )
-        assertFalse(
+        assertTrue(
             useCase(
-                billingPremium = true,
+                billingPremium = false,
                 customerInfo = expiredCustomer,
                 profile = proProfile,
+                debugPremium = false,
+                forceNonPremium = false,
+            ),
+        )
+        assertFalse(
+            useCase(
+                billingPremium = false,
+                customerInfo = expiredCustomer,
+                profile = null,
                 debugPremium = false,
                 forceNonPremium = false,
             ),

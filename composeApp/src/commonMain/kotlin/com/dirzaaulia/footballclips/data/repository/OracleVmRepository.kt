@@ -29,6 +29,7 @@ data class HighlightReportDto(
 interface OracleVmRepository {
     suspend fun getMatches(
         competitionId: String? = null,
+        competitionIds: List<String>? = null,
         status: String? = null,
         excludeStatus: String? = null,
         startDate: String? = null,

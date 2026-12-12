@@ -45,7 +45,7 @@ class AndroidTipJarBillingTest {
 
         assertTrue(ok)
         assertFalse(mgr.isPremium.value)
-        assertEquals("Thank you for supporting independent FootballClips development!", msgDeferred.await())
+        assertEquals("Thank you for supporting independent Football Highlights & Clips development!", msgDeferred.await())
         assertEquals("purchase_completed", analytics.events.last().name)
     }
 }

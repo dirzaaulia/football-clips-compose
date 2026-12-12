@@ -57,9 +57,11 @@ func filterTier1Channels(channels []string, tiers map[string]int) []string {
 }
 
 func buildCandidateRegion(cand domain.VideoCandidate) *domain.RegionInfo {
+	emb := cand.IsEmbeddable
 	return &domain.RegionInfo{
 		Allowed:         cand.AllowedCountries,
 		Blocked:         cand.BlockedCountries,
+		Embeddable:      &emb,
 		WatchabilityPct: cand.WatchabilityPct,
 		Tier:            cand.Tier,
 		DurationSeconds: cand.DurationSeconds,
@@ -72,34 +74,70 @@ func (uc *FindHighlightUseCase) tryLinkComplementaryBackup(
 	primaryID string,
 	primaryReg *domain.RegionInfo,
 	candidates []domain.VideoCandidate,
-) *domain.RegionInfo {
-	if primaryReg == nil || !domain.HasBlockedCountries(primaryReg) || uc.isShadowMode {
-		return match.BackupRegionInfo
+) ([]*domain.RegionInfo, *domain.RegionInfo) {
+	existing := collectExistingRegions(primaryReg, match.BackupRegionInfo, match.HighlightVideos)
+	firstBackup := match.BackupRegionInfo
+	if primaryReg == nil || uc.isShadowMode {
+		return existing, firstBackup
 	}
 	updater, ok := uc.matchRepo.(backupHighlightUpdater)
 	if !ok {
-		return match.BackupRegionInfo
+		return existing, firstBackup
 	}
 
-	complementary := collectComplementaryCandidates(match, primaryID, primaryReg, candidates)
-	if len(complementary) == 0 {
-		return match.BackupRegionInfo
+	for step := 0; step < 3; step++ {
+		needGeo := domain.CombinedVideosWatchabilityPct(existing) < 99.9
+		needEmbed := !hasAnyEmbeddableRegion(existing)
+		if !needGeo && !needEmbed {
+			break
+		}
+		complementary := collectComplementaryForSet(match, primaryID, existing, candidates, needEmbed)
+		if len(complementary) == 0 {
+			break
+		}
+		bestBackup := uc.selectBestBackup(ctx, match, complementary)
+		if bestBackup == nil {
+			break
+		}
+		linkedReg := uc.persistBackupHighlight(ctx, updater, match, primaryID, primaryReg, *bestBackup)
+		if firstBackup == nil {
+			firstBackup = linkedReg
+		}
+		existing = append(existing, linkedReg)
 	}
-	bestBackup := uc.selectBestBackup(ctx, match, complementary)
-	if bestBackup == nil {
-		return match.BackupRegionInfo
-	}
-	return uc.persistBackupHighlight(ctx, updater, match, primaryID, primaryReg, *bestBackup)
+	return existing, firstBackup
 }
 
-func collectComplementaryCandidates(
+func hasAnyEmbeddableRegion(regions []*domain.RegionInfo) bool {
+	for _, r := range regions {
+		if r != nil && r.Embeddable != nil && *r.Embeddable {
+			return true
+		}
+	}
+	return false
+}
+
+func collectExistingRegions(primary, backup *domain.RegionInfo, videos []domain.VideoMetadata) []*domain.RegionInfo {
+	out := []*domain.RegionInfo{primary}
+	if backup != nil {
+		out = append(out, backup)
+	}
+	for _, v := range videos {
+		if v.YouTubeRegionInfo != nil {
+			out = append(out, v.YouTubeRegionInfo)
+		}
+	}
+	return out
+}
+
+func collectComplementaryForSet(
 	match domain.Match,
 	primaryID string,
-	primaryReg *domain.RegionInfo,
+	existing []*domain.RegionInfo,
 	candidates []domain.VideoCandidate,
+	needEmbed bool,
 ) []domain.VideoCandidate {
-	currCombined := domain.CombinedWatchabilityPct(primaryReg, match.BackupRegionInfo)
-	var complementary []domain.VideoCandidate
+	var embeddable, fallback []domain.VideoCandidate
 	for _, c := range candidates {
 		if c.VideoID == "" || c.VideoID == primaryID {
 			continue
@@ -108,15 +146,21 @@ func collectComplementaryCandidates(
 			continue
 		}
 		cReg := buildCandidateRegion(c)
-		if domain.CountNewlyCoveredCountries(primaryReg, cReg) <= 0 {
+		addsCoverage := domain.CountNewlyCoveredAcrossSet(existing, cReg) > 0
+		addsEmbed := needEmbed && c.IsEmbeddable
+		if !addsCoverage && !addsEmbed {
 			continue
 		}
-		if domain.CombinedWatchabilityPct(primaryReg, cReg) <= currCombined+0.1 {
-			continue
+		if c.IsEmbeddable {
+			embeddable = append(embeddable, c)
+		} else if addsCoverage {
+			fallback = append(fallback, c)
 		}
-		complementary = append(complementary, c)
 	}
-	return complementary
+	if len(embeddable) > 0 {
+		return embeddable
+	}
+	return fallback
 }
 
 func (uc *FindHighlightUseCase) selectBestBackup(
@@ -167,7 +211,7 @@ func (uc *FindHighlightUseCase) discoverWithMode(
 	now interface{ IsZero() bool },
 ) ([]domain.VideoCandidate, error) {
 	_ = now
-	if match.HighlightVideoID != nil && *match.HighlightVideoID != "" && !match.HasGeoDeficit() {
+	if match.HighlightVideoID != nil && *match.HighlightVideoID != "" && !match.HasGeoDeficit() && !match.HasEmbedDeficit() {
 		if rssDisc, ok := uc.discovery.(rssOnlyDiscoverer); ok {
 			return rssDisc.DiscoverRSSOnly(ctx, match, filterTier1Channels(channels, tiers))
 		}

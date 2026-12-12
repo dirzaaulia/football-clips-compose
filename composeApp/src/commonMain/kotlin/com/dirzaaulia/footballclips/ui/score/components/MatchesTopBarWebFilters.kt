@@ -69,49 +69,42 @@ internal fun MatchesTopBarWebFilters(
                     onDateSelected = onDateSelected,
                 )
 
-                listOf(
-                    MatchStatusFilter.ALL to "All",
-                    MatchStatusFilter.FINISHED to "Finished",
-                    MatchStatusFilter.UPCOMING to "Upcoming",
-                ).forEach { (status, label) ->
-                    val isSelected = selectedStatusFilter == status && !isLiveOnlyActive
+                MatchStatusFilter.entries.forEach { status ->
+                    val isLive = status == MatchStatusFilter.LIVE
+                    val isSelected = if (isLive) {
+                        isLiveOnlyActive || selectedStatusFilter == MatchStatusFilter.LIVE
+                    } else {
+                        selectedStatusFilter == status && !isLiveOnlyActive
+                    }
+                    val label = if (isLive && liveMatchCount > 0) "Live ($liveMatchCount)" else status.label
                     FilterChip(
                         selected = isSelected,
                         onClick = { onStatusFilterSelected(status) },
+                        leadingIcon = if (isLive) {
+                            {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .background(
+                                            if (isSelected || liveMatchCount > 0) Color(0xFFEF4444) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            CircleShape,
+                                        ),
+                                )
+                            }
+                        } else {
+                            null
+                        },
                         label = {
                             Text(
                                 text = label,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 fontSize = 12.sp,
+                                color = if (isLive && isSelected) Color(0xFFEF4444) else MaterialTheme.colorScheme.onSurface,
                             )
                         },
                         shape = RoundedCornerShape(20.dp),
                     )
                 }
-
-                FilterChip(
-                    selected = isLiveOnlyActive,
-                    onClick = onToggleLiveOnly,
-                    leadingIcon = {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .background(
-                                    if (isLiveOnlyActive || liveMatchCount > 0) Color(0xFFEF4444) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    CircleShape,
-                                ),
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = if (liveMatchCount > 0) "Live ($liveMatchCount)" else "Live",
-                            fontWeight = if (isLiveOnlyActive) FontWeight.Bold else FontWeight.Medium,
-                            fontSize = 12.sp,
-                            color = if (isLiveOnlyActive) Color(0xFFEF4444) else MaterialTheme.colorScheme.onSurface,
-                        )
-                    },
-                    shape = RoundedCornerShape(20.dp),
-                )
             } else {
                 ArchiveSeasonIndicator(season = selectedSeason)
             }

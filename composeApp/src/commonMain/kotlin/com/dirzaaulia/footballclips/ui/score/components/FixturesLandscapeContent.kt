@@ -60,22 +60,13 @@ fun FixturesLandscapeContent(
     gridState: LazyGridState,
     onVideoClick: (HighlightUiItem, (Boolean) -> Unit) -> Unit,
     viewModel: FixturesViewModel,
+    onNavigateToSettings: () -> Unit = {},
 ) {
     val selectedSeason by viewModel.selectedSeason.collectAsStateWithLifecycle()
     val dynamicCompetitions by viewModel.competitions.collectAsStateWithLifecycle()
     val selectedStatusFilter by viewModel.selectedStatusFilter.collectAsStateWithLifecycle()
     val isLiveOnlyActive by viewModel.isLiveOnlyFilterActive.collectAsStateWithLifecycle()
     val liveMatchCount by viewModel.liveMatchCount.collectAsStateWithLifecycle()
-    val dateRowState = rememberLazyListState()
-
-    LaunchedEffect(selectedDate) {
-        val selectedIndex = dates.indexOfFirst { it.date == selectedDate }
-        if (selectedIndex >= 0) {
-            val scrollIndex = (selectedIndex - 1).coerceAtLeast(0)
-            dateRowState.animateScrollToItem(scrollIndex)
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -83,88 +74,82 @@ fun FixturesLandscapeContent(
             .padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
     ) {
         FixturesLandscapeHeader(
-            selectedSeason = selectedSeason,
-            onSeasonSelected = viewModel::setSeason,
-            selectedStatusFilter = selectedStatusFilter,
-            onStatusFilterSelected = viewModel::selectStatusFilter,
-            isLiveOnlyActive = isLiveOnlyActive,
-            onToggleLiveOnly = viewModel::toggleLiveOnlyFilter,
-            liveMatchCount = liveMatchCount,
-            favoriteClubs = favoriteClubs,
-            isMyClubsActive = isMyClubsActive,
-            onToggleMyClubs = onToggleMyClubs,
-            onOpenMyClubsSheet = onOpenMyClubsSheet,
+            selectedSeason, viewModel::setSeason, selectedStatusFilter, viewModel::selectStatusFilter,
+            isLiveOnlyActive, viewModel::toggleLiveOnlyFilter, liveMatchCount, favoriteClubs,
+            isMyClubsActive, onToggleMyClubs, onOpenMyClubsSheet, onNavigateToSettings,
         )
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            LazyRow(
-                state = dateRowState,
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(dates, key = { it.date }) { dateOption ->
-                    val isSelected = dateOption.date == selectedDate
-                    Surface(
-                        onClick = { onDateSelected(dateOption.date) },
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
-                        ),
-                        modifier = Modifier.height(36.dp),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        ) {
-                            Text(
-                                text = "${dateOption.displayDay.uppercase()} ${dateOption.displayDate}",
-                                fontSize = 11.sp,
-                                fontWeight = if (isSelected) FontWeight.Black else FontWeight.Bold,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            if (dateOption.isToday) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(if (isSelected) Color.White else MaterialTheme.colorScheme.primary),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            LeagueDropdownSelector(
-                selectedCompetitionId = selectedCompetitionId ?: "ALL",
-                dynamicCompetitions = dynamicCompetitions,
-                onLeagueSelected = onLeagueSelected,
-                showAll = true,
-            )
-        }
-
+        LandscapeDateAndLeagueRow(
+            dates, selectedDate, onDateSelected, selectedCompetitionId, dynamicCompetitions, onLeagueSelected,
+        )
         FixturesLandscapeGrid(
-            uiState = uiState,
-            favoriteClubs = favoriteClubs,
-            supportedClubs = supportedClubs,
-            isSpoilerFreeMode = isSpoilerFreeMode,
-            revealedMatchIds = revealedMatchIds,
-            gridState = gridState,
-            viewModel = viewModel,
-            onRevealMatch = onRevealMatch,
-            onVideoClick = onVideoClick,
+            uiState, favoriteClubs, supportedClubs, isSpoilerFreeMode, revealedMatchIds,
+            gridState, viewModel, onRevealMatch, onVideoClick,
             modifier = Modifier.weight(1f).fillMaxWidth(),
         )
+    }
+}
+
+@Composable
+private fun LandscapeDateAndLeagueRow(
+    dates: List<DateOption>,
+    selectedDate: String?,
+    onDateSelected: (String?) -> Unit,
+    selectedCompetitionId: String?,
+    dynamicCompetitions: List<com.dirzaaulia.footballclips.data.model.remote.BigLeague>,
+    onLeagueSelected: (Int?, String?) -> Unit,
+) {
+    val dateRowState = rememberLazyListState()
+    LaunchedEffect(selectedDate) {
+        val selectedIndex = dates.indexOfFirst { it.date == selectedDate }
+        if (selectedIndex >= 0) dateRowState.animateScrollToItem((selectedIndex - 1).coerceAtLeast(0))
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LazyRow(state = dateRowState, modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(dates, key = { it.date }) { dateOption ->
+                LandscapeDatePill(dateOption, isSelected = dateOption.date == selectedDate) { onDateSelected(dateOption.date) }
+            }
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        LeagueDropdownSelector(
+            selectedCompetitionId = selectedCompetitionId ?: "ALL",
+            dynamicCompetitions = dynamicCompetitions,
+            onLeagueSelected = onLeagueSelected,
+            showAll = true,
+        )
+    }
+}
+
+@Composable
+private fun LandscapeDatePill(
+    dateOption: DateOption,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+        modifier = Modifier.height(36.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp),
+        ) {
+            Text(
+                text = "${dateOption.displayDay.uppercase()} ${dateOption.displayDate}",
+                fontSize = 11.sp,
+                fontWeight = if (isSelected) FontWeight.Black else FontWeight.Bold,
+                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (dateOption.isToday) {
+                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(if (isSelected) Color.White else MaterialTheme.colorScheme.primary))
+            }
+        }
     }
 }

@@ -1,6 +1,7 @@
 interface Env {
   PUBLIC_SITE_URL: string;
   POSTGREST_BASE_URL: string;
+  API_GATEWAY_BASE_URL: string;
 }
 
 interface MatchMetaRow {
@@ -102,9 +103,47 @@ function rewriteMatchHead(res: Response, siteUrl: string, match: MatchMetaRow): 
     .transform(res);
 }
 
+const FORWARD_ADMIN_HEADERS = [
+  'Accept',
+  'Content-Type',
+  'Authorization',
+  'Cf-Access-Jwt-Assertion',
+  'X-App-Client',
+  'Prefer',
+];
+
+async function handleTelemetryAdminProxy(request: Request, url: URL, env: Env): Promise<Response> {
+  const targetPath = url.pathname.slice('/telemetry-api'.length);
+  if (!targetPath.startsWith('/v1/admin/')) {
+    return new Response(JSON.stringify({ error: 'NOT_FOUND' }), {
+      status: 404,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  const upstreamUrl = `${env.API_GATEWAY_BASE_URL.replace(/\/+$/, '')}${targetPath}${url.search}`;
+  const headers = new Headers();
+  for (const name of FORWARD_ADMIN_HEADERS) {
+    const val = request.headers.get(name);
+    if (val) headers.set(name, val);
+  }
+  const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
+  return fetch(upstreamUrl, {
+    method: request.method,
+    headers,
+    ...(hasBody ? { body: request.body } : {}),
+    signal: AbortSignal.timeout(15000),
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === '/telemetry-login' || url.pathname.startsWith('/telemetry-login/')) {
+      return Response.redirect('https://fc.dirzaaulia.com/telemetry', 302);
+    }
+    if (url.pathname.startsWith('/telemetry-api/')) {
+      return handleTelemetryAdminProxy(request, url, env);
+    }
     const originRes = await fetch(request, { signal: AbortSignal.timeout(4500) }).catch(() => null);
     if (!originRes) return fetch(request);
 

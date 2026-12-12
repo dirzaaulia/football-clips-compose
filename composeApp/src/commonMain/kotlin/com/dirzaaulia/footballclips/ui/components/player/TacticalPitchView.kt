@@ -217,7 +217,7 @@ private fun TacticalPlayerNode(
             }
             Text(
                 text = player.jersey.ifBlank { "?" },
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Black,
                 color = if (isSelected) Color.Black else Color.White,
             )
@@ -230,7 +230,7 @@ private fun TacticalPlayerNode(
         ) {
             Text(
                 text = shortName,
-                fontSize = 8.5.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 maxLines = 1,

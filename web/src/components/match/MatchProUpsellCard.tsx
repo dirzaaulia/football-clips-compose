@@ -4,6 +4,7 @@ import React from 'react';
 import { Sparkles, Check, ArrowRight } from 'lucide-react';
 import { useProStatus } from '@/hooks/useProStatus';
 import { trackPaywallView } from '@/lib/analytics';
+import { SITE_PRO_NAME } from '@/lib/site-config';
 
 export default function MatchProUpsellCard() {
   const hasPro = useProStatus();
@@ -24,7 +25,7 @@ export default function MatchProUpsellCard() {
       <div className="flex items-center justify-between z-10">
         <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#DFFF00] text-[#0A0A0C] font-tech text-[10px] font-black uppercase tracking-wider">
           <Sparkles className="w-3 h-3 fill-[#0A0A0C]" />
-          <span>FootballClips Pro</span>
+          <span>{SITE_PRO_NAME}</span>
         </span>
         <span className="font-tech text-[10px] text-white/50 uppercase tracking-widest">
           Ad-Free Sync

@@ -37,10 +37,17 @@ export function parseMinute(clock?: string): number {
 export function resolveEventKind(e: MatchEvent): 'goal' | 'red' | 'yellow' | 'sub' | null {
   const t = (e.type || e.type_text || '').toLowerCase();
   const txt = (e.text || '').toLowerCase();
-  if (
-    e.scoring_play ||
-    ((t.includes('goal') || txt.startsWith('goal!')) && !t.includes('kick') && !t.includes('attempt'))
-  ) {
+  const isNonGoal =
+    t.includes('disallowed') ||
+    t.includes('no goal') ||
+    t.includes('kick') ||
+    t.includes('attempt') ||
+    t.includes('miss') ||
+    t.includes('save') ||
+    t.includes('blocked') ||
+    txt.includes('disallowed') ||
+    txt.includes('saved');
+  if (!isNonGoal && (e.scoring_play || t.includes('goal') || txt.startsWith('goal!'))) {
     return 'goal';
   }
   if (t.includes('red') || txt.includes('red card') || txt.includes('second yellow')) return 'red';
@@ -53,9 +60,9 @@ export function extractScorerDisplayName(e: MatchEvent): string {
   const p = (e.player || '').trim();
   if (p && p.length <= 34 && !p.toLowerCase().startsWith('goal!')) return p;
   const raw = String(e.text || p || '');
-  const m = raw.match(/\.\s*([A-ZÀ-Ž][a-zA-ZÀ-ž'.\-\s]{1,30}?)\s*\(/);
+  const m = raw.match(/\.\s*([A-ZÀ-Ž][a-zA-ZÀ-ž'.\-\s]{1,32}?)\s*\(/);
   if (m?.[1]) return m[1].trim();
-  const m2 = raw.match(/^([A-ZÀ-Ž][a-zA-ZÀ-ž'.\-\s]{1,30}?)\s*\(/);
+  const m2 = raw.match(/^([A-ZÀ-Ž][a-zA-ZÀ-ž'.\-\s]{1,32}?)\s*\(/);
   if (m2?.[1]) return m2[1].trim();
-  return 'Scorer';
+  return 'Goal';
 }

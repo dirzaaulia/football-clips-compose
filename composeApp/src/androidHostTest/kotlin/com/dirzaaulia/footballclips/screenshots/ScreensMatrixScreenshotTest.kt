@@ -33,6 +33,7 @@ import com.dirzaaulia.footballclips.ui.home.HomeScreenShimmerLoading
 import com.dirzaaulia.footballclips.ui.home.HomeScreenTopBar
 import com.dirzaaulia.footballclips.ui.info.InfoScreen
 import com.dirzaaulia.footballclips.ui.info.InfoSettingsPortraitLayout
+import com.dirzaaulia.footballclips.ui.info.InfoSettingsUiProps
 import com.dirzaaulia.footballclips.ui.score.MatchStatusFilter
 import com.dirzaaulia.footballclips.ui.score.StandingsScreen
 import com.dirzaaulia.footballclips.ui.score.StandingsState
@@ -70,9 +71,7 @@ class ScreensMatrixScreenshotTest {
                                 isWeb = sizeProfile.widthClass >= AppWindowWidthClass.Medium && !sizeProfile.isLandscape,
                                 isLandscape = sizeProfile.isLandscape,
                                 isPremium = false,
-                                onTitleTap = {},
                                 onShowPaywall = {},
-                                onShowFilter = {},
                             )
                         },
                     ) { innerPadding ->
@@ -180,21 +179,23 @@ class ScreensMatrixScreenshotTest {
             add(MatrixSnapshotCase("screen_settings_free_compact", CanonicalWindowProfile.COMPACT_PHONE) {
                 val uriHandler = LocalUriHandler.current
                 InfoSettingsPortraitLayout(
-                    profile = null,
-                    isPremium = false,
-                    isDarkMode = true,
-                    isSpoilerFree = false,
-                    isMerchandiseEnabled = true,
-                    favoriteCount = 2,
+                    props = InfoSettingsUiProps(
+                        profile = null,
+                        isPremium = false,
+                        isDarkMode = true,
+                        isSpoilerFree = false,
+                        isMerchandiseEnabled = true,
+                        favoriteCount = 2,
+                        uriHandler = uriHandler,
+                        onSignIn = {},
+                        onSignOut = {},
+                        onToggleDarkMode = {},
+                        onToggleSpoilerFree = {},
+                        onOpenMyClubs = {},
+                        onToggleMerchandise = {},
+                        onShowPaywall = {},
+                    ),
                     scrollState = rememberScrollState(),
-                    uriHandler = uriHandler,
-                    onSignIn = {},
-                    onSignOut = {},
-                    onToggleDarkMode = {},
-                    onToggleSpoilerFree = {},
-                    onOpenMyClubs = {},
-                    onToggleMerchandise = {},
-                    onShowPaywall = {},
                 )
             })
         }

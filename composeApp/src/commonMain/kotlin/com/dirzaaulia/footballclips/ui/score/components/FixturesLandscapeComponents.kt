@@ -62,7 +62,7 @@ internal fun LandscapeDateChip(
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Black,
                 color = contentColor,
-                fontSize = 9.5.sp,
+                fontSize = 11.sp,
                 maxLines = 1,
                 textAlign = TextAlign.Center
             )

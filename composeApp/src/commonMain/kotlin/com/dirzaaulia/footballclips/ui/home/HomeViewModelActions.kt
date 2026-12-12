@@ -20,6 +20,7 @@ fun HomeViewModel.refreshData(season: Int = selectedSeason.value) {
 fun HomeViewModel.selectLeague(leagueId: Int?, competitionId: String?) {
     _selectedLeagueId.value = leagueId
     _selectedCompetitionId.value = competitionId
+    _selectedCompetitionIds.value = emptyList()
     selectedLeagues.clear()
     searchQuery = ""
     val compName = oracleVmRepository.competitions.value.find { it.leagueId == leagueId }?.name ?: competitionId ?: "All"
@@ -136,23 +137,55 @@ fun HomeViewModel.resetFilters() {
     searchQuery = ""
     _selectedLeagueId.value = null
     _selectedCompetitionId.value = null
+    _selectedCompetitionIds.value = emptyList()
     refreshData()
 }
 
-fun HomeViewModel.applyFilters() {
-    if (selectedLeagues.size == 1) {
-        val targetName = selectedLeagues.first()
-        val matchedComp = oracleVmRepository.competitions.value.firstOrNull {
-            it.name.equals(targetName, ignoreCase = true) || it.shortName.equals(targetName, ignoreCase = true)
-        }
-        if (matchedComp != null && _selectedCompetitionId.value != matchedComp.competitionId) {
-            selectLeague(matchedComp.leagueId, matchedComp.competitionId)
-            triggerScrollToTop()
-            return
+fun HomeViewModel.applyDraftFilters(query: String, leagues: Set<String>) {
+    searchQuery = query.trim()
+    selectedLeagues.clear()
+    selectedLeagues.addAll(leagues)
+    val allComps = oracleVmRepository.competitions.value
+    val matchedComps = leagues.mapNotNull { targetName ->
+        allComps.firstOrNull {
+            it.name.equals(targetName, ignoreCase = true) ||
+                it.shortName?.equals(targetName, ignoreCase = true) == true ||
+                it.competitionId.equals(targetName, ignoreCase = true)
         }
     }
-    updateUiState()
+    val hasIntl = leagues.any { it.equals("Int'l", ignoreCase = true) || it.equals("INTL", ignoreCase = true) }
+    val matchedIds = (matchedComps.map { it.competitionId } + if (hasIntl) listOf("INTL") else emptyList()).distinct()
+
+    if (leagues.size == 1 && matchedComps.size == 1) {
+        val single = matchedComps.first()
+        _selectedLeagueId.value = single.leagueId
+        _selectedCompetitionId.value = single.competitionId
+        _selectedCompetitionIds.value = emptyList()
+        appAnalytics.trackCompetitionFilter(competitionId = single.competitionId, competitionName = single.name)
+    } else if (matchedIds.isNotEmpty()) {
+        _selectedLeagueId.value = null
+        _selectedCompetitionId.value = null
+        _selectedCompetitionIds.value = matchedIds
+    } else {
+        _selectedLeagueId.value = null
+        _selectedCompetitionId.value = null
+        _selectedCompetitionIds.value = emptyList()
+    }
+    refreshData()
     triggerScrollToTop()
+}
+
+fun HomeViewModel.removeSelectedLeague(leagueName: String) {
+    val updated = selectedLeagues.toMutableSet().apply { remove(leagueName) }
+    applyDraftFilters(searchQuery, updated)
+}
+
+fun HomeViewModel.clearSearchQuery() {
+    applyDraftFilters("", selectedLeagues.toSet())
+}
+
+fun HomeViewModel.applyFilters() {
+    applyDraftFilters(searchQuery, selectedLeagues.toSet())
 }
 
 fun HomeViewModel.showInterstitial(onDismiss: () -> Unit) =

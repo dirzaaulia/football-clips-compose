@@ -119,7 +119,7 @@ export default function HighlightRailCard({
           </div>
 
           <h3 className="font-tech text-xs sm:text-sm font-bold text-white group-hover:text-[#DFFF00] transition-colors line-clamp-1">
-            {`${homeName} vs ${awayName} Official Highlights & Decisive Goals`}
+            {`${homeName} vs ${awayName} Highlights & Goals`}
           </h3>
         </div>
 

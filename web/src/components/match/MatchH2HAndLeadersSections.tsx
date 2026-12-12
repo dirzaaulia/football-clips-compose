@@ -30,7 +30,7 @@ export function MatchLeadersSection({
           <Award className="w-4 h-4 text-[#DFFF00]" />
           <h4 className="font-scoreboard text-lg text-white uppercase tracking-wider">Key Player Match Leaders</h4>
         </div>
-        <span className="text-xs font-tech text-white/70">Official Match Boxscore</span>
+        <span className="text-xs font-tech text-white/70">Official Match Stats</span>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {[

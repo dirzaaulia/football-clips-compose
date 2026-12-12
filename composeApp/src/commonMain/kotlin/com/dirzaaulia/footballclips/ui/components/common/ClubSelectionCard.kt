@@ -63,19 +63,12 @@ fun ClubSelectionCard(
                 padding = 2.dp,
             )
             Spacer(modifier = Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = club.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                )
-                Text(
-                    text = club.leagueName,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    maxLines = 1,
-                )
-            }
+            Text(
+                text = club.name,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                modifier = Modifier.weight(1f),
+            )
             Icon(
                 imageVector = if (isSelected) Icons.Default.Star else Icons.Outlined.StarBorder,
                 contentDescription = if (isSelected) "Starred" else "Not starred",

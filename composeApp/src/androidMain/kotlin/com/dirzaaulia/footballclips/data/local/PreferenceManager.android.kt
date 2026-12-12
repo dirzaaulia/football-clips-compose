@@ -46,6 +46,9 @@ actual class PreferenceManager(
                 val clubs = prefs[PreferenceKeys.favoriteClubs] ?: emptySet()
                 val isDark = prefs[PreferenceKeys.darkMode] ?: true
                 applySystemNightMode(context, isDark)
+                clubs.forEach { cid ->
+                    runCatching { FirebaseMessaging.getInstance().subscribeToTopic("club_$cid") }
+                }
                 syncTelemetry(clubs, if (isDark) "dark" else "light")
             } catch (e: CancellationException) {
                 throw e
@@ -123,7 +126,12 @@ actual class PreferenceManager(
                 added.forEach { fcm.subscribeToTopic("club_$it") }
                 removed.forEach { fcm.unsubscribeFromTopic("club_$it") }
             }
-            syncTelemetry(clubs, removedClubId = removed.singleOrNull()?.toIntOrNull())
+            val removedIds = removed.mapNotNull { it.toIntOrNull() }
+            if (removedIds.isEmpty()) {
+                syncTelemetry(clubs)
+            } else {
+                removedIds.forEach { syncTelemetry(clubs, removedClubId = it) }
+            }
         }
     }
 

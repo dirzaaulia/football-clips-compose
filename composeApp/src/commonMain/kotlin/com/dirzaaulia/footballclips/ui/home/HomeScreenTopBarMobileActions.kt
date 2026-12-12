@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Diamond
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Badge
@@ -36,7 +35,6 @@ internal fun HomeScreenTopBarMobileActions(
     isPremium: Boolean,
     favoriteClubsCount: Int,
     onShowMyClubs: () -> Unit,
-    onShowFilter: () -> Unit,
     onOpenHub: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -56,7 +54,6 @@ internal fun HomeScreenTopBarMobileActions(
         horizontalArrangement = Arrangement.spacedBy(actionSpacing),
         modifier = modifier.padding(end = 4.dp),
     ) {
-        FilterActionButton(onShowFilter = onShowFilter, buttonSize = iconButtonSize)
         MyClubsActionButton(
             favoriteClubsCount = favoriteClubsCount,
             onShowMyClubs = onShowMyClubs,
@@ -72,21 +69,6 @@ internal fun HomeScreenTopBarMobileActions(
 }
 
 @Composable
-private fun FilterActionButton(
-    onShowFilter: () -> Unit,
-    buttonSize: Dp = 34.dp,
-) {
-    IconButton(onClick = onShowFilter, modifier = Modifier.size(buttonSize)) {
-        Icon(
-            imageVector = Icons.Default.FilterList,
-            contentDescription = "Filter Highlights",
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(19.dp),
-        )
-    }
-}
-
-@Composable
 internal fun MyClubsActionButton(
     favoriteClubsCount: Int,
     onShowMyClubs: () -> Unit,
@@ -97,7 +79,7 @@ internal fun MyClubsActionButton(
             badge = {
                 if (favoriteClubsCount > 0) {
                     Badge(containerColor = Color(0xFFFFB300), contentColor = Color.Black) {
-                        Text(text = "$favoriteClubsCount", fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(text = "$favoriteClubsCount", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             },

@@ -45,7 +45,7 @@
     }
     header @allowed_origin Access-Control-Allow-Origin "{http.request.header.Origin}"
     header @allowed_origin Access-Control-Allow-Credentials "true"
-    header @allowed_origin Access-Control-Expose-Headers "Content-Range, X-Cache-Status"
+    header @allowed_origin Access-Control-Expose-Headers "Content-Range, X-Cache-Status, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, X-Quota-Daily-Limit, X-Quota-Daily-Remaining"
     header Vary "Origin"
 }
 
@@ -108,7 +108,7 @@ api.fc.dirzaaulia.com, edge.fc.dirzaaulia.com {
         }
     }
 
-    @blocked_rest path /rest/v1/worker_* /rest/v1/app_* /rest/v1/fcm_* /rest/v1/api_* /rest/v1/processed_webhook_events /rest/v1/highlight_reports
+    @blocked_rest path /rest/v1/worker_* /rest/v1/app_* /rest/v1/fcm_* /rest/v1/api_* /rest/v1/processed_webhook_events /rest/v1/highlight_reports /worker_* /app_* /fcm_* /api_* /processed_webhook_events /highlight_reports
     handle @blocked_rest {
         respond "Forbidden" 403
     }
@@ -117,7 +117,7 @@ api.fc.dirzaaulia.com, edge.fc.dirzaaulia.com {
     handle @rest {
         uri strip_prefix /rest/v1
         @public_read method GET HEAD
-        header @public_read Cache-Control "public, max-age=30, s-maxage=60"
+        header @public_read Cache-Control "public, max-age=10, s-maxage=15, stale-while-revalidate=30"
         reverse_proxy jarvis-postgrest:3000 {
             header_up -Authorization
             header_up -apikey
@@ -129,7 +129,7 @@ api.fc.dirzaaulia.com, edge.fc.dirzaaulia.com {
 
     handle {
         @public_read_root method GET HEAD
-        header @public_read_root Cache-Control "public, max-age=30, s-maxage=60"
+        header @public_read_root Cache-Control "public, max-age=10, s-maxage=15, stale-while-revalidate=30"
         reverse_proxy jarvis-postgrest:3000 {
             header_up -Authorization
             header_up -apikey

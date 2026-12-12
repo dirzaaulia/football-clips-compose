@@ -65,7 +65,7 @@ internal fun TacticalSpoilerGuardCard(
                 )
                 Column {
                     Text(
-                        text = "Tactical Boxscore & Formations",
+                        text = "Match Statistics & Formations",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,

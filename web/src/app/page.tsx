@@ -67,8 +67,8 @@ function EditorialSpotlightRail({ articles }: { articles: EditorialArticle[] }) 
             className="p-5 rounded-2xl bg-[#121316] border border-white/10 flex flex-col justify-between space-y-3 hover:border-[#DFFF00]/40 transition-all hover:-translate-y-0.5 shadow-sm"
           >
             <div>
-              <div className="flex items-center justify-between text-[11px] font-bold text-[#DFFF00] mb-2 font-tech">
-                <span className="px-2 py-0.5 rounded-full bg-[#DFFF00]/10 border border-[#DFFF00]/20 text-[10px] uppercase">
+              <div className="flex items-center justify-between text-xs font-bold text-[#DFFF00] mb-2 font-tech">
+                <span className="px-2 py-0.5 rounded-full bg-[#DFFF00]/10 border border-[#DFFF00]/20 text-xs uppercase">
                   {article.category}
                 </span>
                 <span className="text-[#A1A1AA]">{article.readTime}</span>
@@ -80,7 +80,7 @@ function EditorialSpotlightRail({ articles }: { articles: EditorialArticle[] }) 
                 {article.excerpt}
               </p>
             </div>
-            <div className="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-[#A1A1AA] font-tech">
+            <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-[#A1A1AA] font-tech">
               <span>By {article.author.name}</span>
               <Link
                 href={`/articles/${article.slug}`}

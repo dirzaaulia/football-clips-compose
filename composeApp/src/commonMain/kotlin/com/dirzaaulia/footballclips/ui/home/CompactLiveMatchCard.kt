@@ -93,7 +93,7 @@ internal fun SeeAllLiveMatchesCard(remaining: Int, onClick: () -> Unit) {
             )
             Text(
                 text = "See all >",
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -128,7 +128,7 @@ private fun LiveCardHeaderRow(match: Match) {
             )
             Text(
                 text = match.competitionName.ifBlank { match.competitionId },
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF7098F8),
                 maxLines = 1,
@@ -142,14 +142,14 @@ private fun LiveCardHeaderRow(match: Match) {
         ) {
             Text(
                 text = "KO ${match.kickoffTime}",
-                fontSize = 9.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Surface(color = Color(0xFFEF4444).copy(alpha = 0.2f), shape = RoundedCornerShape(4.dp)) {
                 Text(
                     text = statusText,
-                    fontSize = 9.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
                     color = Color(0xFFEF4444),
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),

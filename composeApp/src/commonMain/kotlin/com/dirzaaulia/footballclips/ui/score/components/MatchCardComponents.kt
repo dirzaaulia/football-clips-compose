@@ -45,14 +45,12 @@ internal fun TeamBadgeColumn(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (logoUrl != null) {
-            GlassLogoBadge(
-                model = logoUrl.toProxyUrl(),
-                contentDescription = name,
-                size = 48.dp,
-                padding = 4.dp,
-            )
-        }
+        GlassLogoBadge(
+            model = logoUrl?.toProxyUrl(),
+            contentDescription = name,
+            size = 48.dp,
+            padding = 4.dp,
+        )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = name,

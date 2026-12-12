@@ -30,7 +30,7 @@ class EspnSummaryRepositoryImpl(
 
     private val json = Json { ignoreUnknownKeys = true }
     private val summaryCache = InMemorySwrCache<Long, TacticalSummaryResult>(
-        ttlMillis = 300_000L,
+        ttlMillis = 30_000L,
     )
 
     override suspend fun getTacticalSummary(

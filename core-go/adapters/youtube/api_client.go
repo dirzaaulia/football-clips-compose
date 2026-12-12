@@ -130,13 +130,6 @@ func (c *Client) DiscoverRSSOnly(
 	return discovered, nil
 }
 
-func (c *Client) canRunAPISearch(match domain.Match) bool {
-	if c.apiKey == "" || c.GetRemainingQuota() < 100 {
-		return false
-	}
-	return c.ignoreAgeGuard || time.Since(match.UTCDate).Hours() <= 336.0
-}
-
 func (c *Client) runFallbackAPISearches(
 	ctx context.Context,
 	match domain.Match,
@@ -158,6 +151,14 @@ func (c *Client) runFallbackAPISearches(
 			slog.Warn("[YT_SEARCH_ERR]", slog.String("query", localQuery), slog.String("err", err.Error()))
 		} else {
 			discovered = append(discovered, c.filterCandidates(localCandidates, match)...)
+		}
+	}
+	if !hasExactTwoTeamMatch(discovered, match) && c.GetRemainingQuota() >= domain.QuotaSafetyFloor+200 {
+		noVsQuery := fmt.Sprintf("%s %s highlights goals", homeQ, awayQ)
+		if noVsCandidates, err := c.searchAPI(ctx, noVsQuery); err != nil {
+			slog.Warn("[YT_SEARCH_ERR]", slog.String("query", noVsQuery), slog.String("err", err.Error()))
+		} else {
+			discovered = append(discovered, c.filterCandidates(noVsCandidates, match)...)
 		}
 	}
 	return discovered
@@ -205,38 +206,4 @@ func (c *Client) fetchRSSCandidates(
 	}
 	wg.Wait()
 	return discovered
-}
-
-func (c *Client) filterCandidates(videos []domain.VideoCandidate, match domain.Match) []domain.VideoCandidate {
-	homeNorm := normalizeText(match.HomeTeamName)
-	awayNorm := normalizeText(match.AwayTeamName)
-
-	var filtered []domain.VideoCandidate
-	for _, v := range videos {
-		if v.ChannelID != nil && *v.ChannelID != "" {
-			tier, allowed := c.IsOfficialChannel(*v.ChannelID)
-			if !allowed {
-				continue
-			}
-			if tier > 0 && v.Tier == 0 {
-				v.Tier = tier
-			}
-		} else {
-			if _, allowed := c.IsOfficialChannel(""); !allowed {
-				continue
-			}
-		}
-		if v.PublishedAt != nil && !match.UTCDate.IsZero() && v.PublishedAt.Before(match.UTCDate.Add(30*time.Minute)) {
-			continue
-		}
-		tNorm := normalizeText(v.Title)
-		if !teamMatchesTitle(tNorm, homeNorm) && !teamMatchesTitle(tNorm, awayNorm) {
-			continue
-		}
-		if c.taxonomy != nil && c.taxonomy.Evaluate(v.Title).IsNegative {
-			continue
-		}
-		filtered = append(filtered, v)
-	}
-	return filtered
 }

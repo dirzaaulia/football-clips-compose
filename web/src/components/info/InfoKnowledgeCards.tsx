@@ -61,8 +61,8 @@ function DataSourceAndAccountSection() {
         initialExpanded={true}
       >
         <p className="text-xs text-white/70 leading-relaxed">
-          All football match highlights are embedded strictly from verified official league
-          and club channels on{' '}
+          All football match highlights are embedded from public league, club, and broadcaster
+          channels on{' '}
           <a
             href="https://www.youtube.com/t/terms"
             target="_blank"
@@ -71,7 +71,7 @@ function DataSourceAndAccountSection() {
           >
             YouTube
           </a>{' '}
-          in full compliance with YouTube API Services. Fixtures, live scores, and tables are
+          in compliance with YouTube API Services. Fixtures, live scores, and tables are
           powered by{' '}
           <a
             href="https://www.espn.com/soccer"
@@ -79,10 +79,9 @@ function DataSourceAndAccountSection() {
             rel="noopener noreferrer"
             className="text-[#DFFF00] font-bold underline hover:text-white transition-colors"
           >
-            ESPN Live Sports Engine
+            ESPN
           </a>
-          . All team crests and competition emblems are delivered through verified official
-          media CDN assets with edge caching.
+          . Team crests and competition emblems are delivered via media CDN assets.
         </p>
       </CollapsibleCard>
 
@@ -168,9 +167,9 @@ function LegalAndPrivacySection({ showAffiliate }: { showAffiliate: boolean }) {
             />
             <ExpressiveLinkCard
               title="Terms & Conditions"
-              subtitle="fc.dirzaaulia.com/tnc"
+              subtitle="fc.dirzaaulia.com/terms"
               icon={<Scale className="w-4 h-4 text-[#DFFF00]" />}
-              href="/tnc"
+              href="/terms"
             />
           </div>
         </div>

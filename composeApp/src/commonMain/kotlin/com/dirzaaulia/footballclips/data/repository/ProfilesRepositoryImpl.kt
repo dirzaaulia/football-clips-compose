@@ -138,7 +138,9 @@ class ProfilesRepositoryImpl(
         if (stored != null) {
             sessionStorage.save(stored.copy(profile = stored.profile.copy(isPremium = isPremium)))
         }
-        refreshProfile()
+        if (!isPremium) {
+            refreshProfile()
+        }
     }
 
     override suspend fun signOut() {

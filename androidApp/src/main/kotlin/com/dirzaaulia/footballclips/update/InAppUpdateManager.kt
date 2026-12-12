@@ -94,6 +94,7 @@ class InAppUpdateManager(
 ) {
     private var installStateListener: InstallStateUpdatedListener? = null
     private var onMandatoryUpdateCancelled: (() -> Unit)? = null
+    private var onFlexibleDownloadComplete: (() -> Unit)? = null
     private var activeUpdateType: Int? = null
 
     fun checkForAppUpdate(
@@ -101,6 +102,7 @@ class InAppUpdateManager(
         onFlexibleDownloadComplete: (() -> Unit)? = null,
         onMandatoryUpdateCancelled: (() -> Unit)? = null,
     ) {
+        this.onFlexibleDownloadComplete = onFlexibleDownloadComplete
         this.onMandatoryUpdateCancelled = onMandatoryUpdateCancelled
         gateway.fetchAppUpdateInfo(
             onSuccess = { metadata, rawInfo ->
@@ -139,11 +141,14 @@ class InAppUpdateManager(
         gateway.startUpdateFlow(info, effectiveType, updateLauncher)
     }
 
-    fun onResumeCheck(updateLauncher: ActivityResultLauncher<IntentSenderRequest>) {
+    fun onResumeCheck(
+        updateLauncher: ActivityResultLauncher<IntentSenderRequest>,
+        onFlexibleDownloadComplete: (() -> Unit)? = this.onFlexibleDownloadComplete,
+    ) {
         gateway.fetchAppUpdateInfo(
             onSuccess = { metadata, rawInfo ->
                 if (metadata.installStatus == InstallStatus.DOWNLOADED) {
-                    completeFlexibleUpdate()
+                    onFlexibleDownloadComplete?.invoke()
                 } else if (
                     metadata.availability == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS &&
                     rawInfo != null

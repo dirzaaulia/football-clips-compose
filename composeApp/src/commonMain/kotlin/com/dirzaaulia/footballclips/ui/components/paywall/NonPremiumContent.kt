@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dirzaaulia.footballclips.data.model.remote.Profile
+import com.dirzaaulia.footballclips.ui.theme.AppBrand
 
 @Composable
 internal fun NonPremiumContent(
@@ -70,7 +71,7 @@ private fun PaywallHeroHeader() {
     )
     Spacer(modifier = Modifier.height(14.dp))
     Text(
-        text = "FootballClips Pro",
+        text = AppBrand.PRO_NAME,
         style = MaterialTheme.typography.headlineMedium,
         color = MaterialTheme.colorScheme.onSurface,
         fontWeight = FontWeight.ExtraBold,
@@ -90,7 +91,7 @@ private fun PaywallBenefitsList() {
         "100% Ad-Free across all highlights, scores, and fixtures",
         "Customize or hide club merchandise recommendation shelves",
         "Optional Google Sign-In to sync Pro across Android devices",
-        "Directly support ongoing FootballClips server operations",
+        "Directly support ongoing ${AppBrand.FULL_NAME} server operations",
     )
     benefits.forEach { benefit ->
         Row(

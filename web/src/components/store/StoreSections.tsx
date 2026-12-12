@@ -4,6 +4,7 @@ import React from 'react';
 import { ShieldCheck, Sparkles, ShoppingBag, Star } from 'lucide-react';
 import ClubStoreCard, { StoreKitCategory } from '@/components/store/ClubStoreCard';
 import { AMAZON_AFFILIATE_DISCLOSURE } from '@/lib/affiliate/amazon';
+import { SITE_NAME } from '@/lib/site-config';
 import type { SupportedClub } from '@/hooks/useSupportedClubs';
 
 export function StoreFollowedSection({
@@ -51,10 +52,10 @@ export function StoreTrustFooter() {
         </div>
         <div>
           <h3 className="font-scoreboard text-lg text-white tracking-wide">
-            100% Certified Authentic Drops
+            Regional Storefront Drops
           </h3>
           <p className="text-xs text-white/60 font-tech mt-1 leading-relaxed">
-            Every jersey links directly to official brand storefronts and verified club merchandise on Amazon.
+            Every jersey links directly to regional storefronts and club merchandise on Tokopedia, Shopee, or Amazon.
           </p>
         </div>
       </div>
@@ -65,10 +66,10 @@ export function StoreTrustFooter() {
         </div>
         <div>
           <h3 className="font-scoreboard text-lg text-white tracking-wide">
-            Federation Sleeve Badges &amp; Prints
+            Matchday Kits &amp; Accessories
           </h3>
           <p className="text-xs text-white/60 font-tech mt-1 leading-relaxed">
-            Available in stadium replica and player-issue authentic cuts with official name and number printing.
+            Stadium jerseys, scarves, and collectibles curated per club and league.
           </p>
         </div>
       </div>
@@ -79,10 +80,10 @@ export function StoreTrustFooter() {
         </div>
         <div>
           <h3 className="font-scoreboard text-lg text-white tracking-wide">
-            Global Amazon Buyer Protection
+            Partner Store Buyer Protection
           </h3>
           <p className="text-xs text-white/60 font-tech mt-1 leading-relaxed">
-            {AMAZON_AFFILIATE_DISCLOSURE}
+            Affiliate partner links supporting {SITE_NAME}. {AMAZON_AFFILIATE_DISCLOSURE}
           </p>
         </div>
       </div>

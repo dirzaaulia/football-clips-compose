@@ -4,6 +4,7 @@ import React from 'react';
 import { Sparkles, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useProStatus } from '@/hooks/useProStatus';
 import { trackPaywallView } from '@/lib/analytics';
+import { SITE_PRO_NAME } from '@/lib/site-config';
 
 interface FixturesPartnerBannerProps {
   onExplore?: () => void;
@@ -31,7 +32,7 @@ export default function FixturesPartnerBanner({ onExplore }: FixturesPartnerBann
         <div className="flex flex-col gap-1.5 max-w-2xl">
           <div className="flex items-center gap-2 text-[10px] font-tech uppercase tracking-wider text-white/50">
             <ShieldCheck className="w-3.5 h-3.5 text-[#DFFF00]" />
-            <span>FootballClips Pro • Cross-Platform Ad-Free Membership</span>
+            <span>{SITE_PRO_NAME} • Cross-Platform Ad-Free Membership</span>
           </div>
 
           <h3 className="font-scoreboard text-2xl sm:text-3xl text-white tracking-wide uppercase leading-none">

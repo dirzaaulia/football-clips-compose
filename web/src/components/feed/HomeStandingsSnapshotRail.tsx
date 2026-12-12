@@ -119,7 +119,7 @@ function TelemetryScorersSidebar() {
             Live Stats &amp; Highlights
           </h4>
           <p className="text-xs text-white/60 mt-0.5 leading-relaxed font-tech">
-            Possession stats, shot locations, and official match highlights updated across top competitions worldwide.
+            Possession stats, match events, and match highlights updated across top competitions worldwide.
           </p>
         </div>
         <div className="w-full bg-[#1A1C22] rounded-full h-1.5 overflow-hidden">

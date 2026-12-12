@@ -197,54 +197,43 @@ const COMPETITION_REGISTRY: Record<string, CompetitionMeta> = {
   },
 };
 
+const KEYWORD_MATCH_RULES: Array<[RegExp, string]> = [
+  [/\b(afc champions league two|acl two|acl2)\b/, 'ACL2'],
+  [/\b(afc champions league|acl elite|acl)\b/, 'ACL'],
+  [/\b(efl championship|championship)\b/, 'ENG2'],
+  [/brasileir/, 'BRA'],
+  [/\b(conference|uecl)\b/, 'ECL'],
+  [/\b(champions league|ucl)\b/, 'CL'],
+  [/\b(europa league|uel)\b/, 'EL'],
+  [/\b(premier|epl)\b/, 'PL'],
+  [/\b(la liga|laliga)\b/, 'PD'],
+  [/\bserie a\b/, 'SA'],
+  [/\bbundesliga\b/, 'BL1'],
+  [/\bligue 1\b/, 'FL1'],
+  [/\bcopa del rey\b/, 'CDR'],
+  [/\bfa cup\b/, 'FAC'],
+  [/\bconcacaf\b/, 'CNL'],
+  [/\bnations league\b/, 'UNL'],
+];
+
+function findRegistryMetaByName(raw: string): CompetitionMeta | null {
+  for (const item of Object.values(COMPETITION_REGISTRY)) {
+    if (item.name.toLowerCase() === raw || item.shortName.toLowerCase() === raw) return item;
+  }
+  const hit = KEYWORD_MATCH_RULES.find(([pattern]) => pattern.test(raw));
+  return hit ? (COMPETITION_REGISTRY[hit[1]] ?? null) : null;
+}
+
 export function getCompetitionMeta(
   competitionId?: string | null,
   competitionName?: string | null,
 ): CompetitionMeta {
-  if (competitionId && COMPETITION_REGISTRY[competitionId]) {
-    return COMPETITION_REGISTRY[competitionId];
-  }
+  if (competitionId && COMPETITION_REGISTRY[competitionId]) return COMPETITION_REGISTRY[competitionId];
   if (competitionName) {
-    const raw = competitionName.toLowerCase().trim();
-    for (const key of Object.keys(COMPETITION_REGISTRY)) {
-      const item = COMPETITION_REGISTRY[key];
-      if (
-        item.name.toLowerCase() === raw ||
-        item.shortName.toLowerCase() === raw ||
-        raw.includes(item.name.toLowerCase()) ||
-        raw.includes(item.shortName.toLowerCase())
-      ) {
-        return item;
-      }
-    }
-    if (raw.includes('champions league') || raw.includes('ucl')) return COMPETITION_REGISTRY.CL;
-    if (raw.includes('europa league') || raw.includes('uel')) return COMPETITION_REGISTRY.EL;
-    if (raw.includes('conference') || raw.includes('uecl')) return COMPETITION_REGISTRY.ECL;
-    if (raw.includes('premier') || raw.includes('epl')) return COMPETITION_REGISTRY.PL;
-    if (raw.includes('la liga') || raw.includes('laliga')) return COMPETITION_REGISTRY.PD;
-    if (raw.includes('serie a')) return COMPETITION_REGISTRY.SA;
-    if (raw.includes('bundesliga')) return COMPETITION_REGISTRY.BL1;
-    if (raw.includes('ligue 1')) return COMPETITION_REGISTRY.FL1;
-    if (raw.includes('copa del rey')) return COMPETITION_REGISTRY.CDR;
-    if (raw.includes('fa cup')) return COMPETITION_REGISTRY.FAC;
-    if (raw.includes('concacaf')) return COMPETITION_REGISTRY.CNL;
-    if (raw.includes('nations league')) return COMPETITION_REGISTRY.UNL;
-    const cleanShort = competitionName
-      .replace(/^(FIFA|UEFA|CONMEBOL|CONCACAF|AFC|CAF)\s+/i, '')
-      .replace(/\s+Qualifying/i, ' Q.')
-      .trim();
-    return {
-      id: competitionId || 'COMP',
-      name: competitionName,
-      shortName: cleanShort || competitionName,
-      logo: '',
-    };
+    const matched = findRegistryMetaByName(competitionName.toLowerCase().trim());
+    if (matched) return matched;
+    const cleanShort = competitionName.replace(/^(FIFA|UEFA|CONMEBOL|CONCACAF|AFC|CAF)\s+/i, '').replace(/\s+Qualifying/i, ' Q.').trim();
+    return { id: competitionId || 'COMP', name: competitionName, shortName: cleanShort || competitionName, logo: '' };
   }
-
-  return {
-    id: 'COMP',
-    name: 'Competition',
-    shortName: 'UCL',
-    logo: 'https://a.espncdn.com/i/leaguelogos/soccer/500/2.png',
-  };
+  return { id: 'COMP', name: 'Competition', shortName: 'UCL', logo: 'https://a.espncdn.com/i/leaguelogos/soccer/500/2.png' };
 }

@@ -122,7 +122,7 @@ fun SeasonDropdownSelector(
                     ) {
                         Text(
                             text = "LIVE",
-                            fontSize = 8.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color(0xFFDFFF00),
                             maxLines = 1,
@@ -176,7 +176,7 @@ fun SeasonDropdownSelector(
                                 Text(
                                     text = if (season.isCurrent) "Current Campaign" else "Historical Archive",
                                     style = MaterialTheme.typography.bodySmall,
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }

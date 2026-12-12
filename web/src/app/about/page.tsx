@@ -5,6 +5,9 @@ import Link from 'next/link';
 export const metadata = {
   title: 'About Us & Editorial Standards - Football Highlights & Clips',
   description: 'Learn about Football Highlights & Clips (FC), our publisher identity, editorial methodology, sourcing principles, and commitment to verified sports journalism.',
+  alternates: {
+    canonical: '/about',
+  },
 };
 
 export default function AboutPage() {
@@ -39,8 +42,8 @@ export default function AboutPage() {
           <strong className="text-white">Dirza Aulia</strong>.
         </p>
         <p className="text-sm leading-relaxed">
-          The publication delivers real-time football fixture telemetry, authenticated European match highlights,
-          and tactical match debriefs designed for passionate supporters across mobile and web platforms.
+          The publication delivers live football fixture scores, embedded match highlights,
+          and match analysis designed for supporters across mobile and web platforms.
         </p>
       </section>
 
@@ -51,9 +54,8 @@ export default function AboutPage() {
           <h2 className="text-xl font-bold">Our Mission</h2>
         </div>
         <p className="text-sm leading-relaxed">
-          Modern football fans face an endless maze of clickbait links, spammy piracy streams, and deceptive clip channels.
-          Our mission is to establish a singular, distraction-free home that catalogs genuine, official matchday broadcasts
-          from verified rights-holders across the Premier League, UEFA Champions League, La Liga, Serie A, Bundesliga, and Ligue 1.
+          Modern football fans face an endless maze of clickbait links, spammy streams, and deceptive clip channels.
+          Our mission is to provide a clean, distraction-free home for football highlights, live scores, and standings across global leagues and cup competitions.
         </p>
       </section>
 
@@ -61,7 +63,7 @@ export default function AboutPage() {
       <section className="space-y-4">
         <div className="flex items-center gap-2 pb-2 border-b border-[#334155]/40 text-white">
           <Shield className="w-5 h-5 text-emerald-400" />
-          <h2 className="text-xl font-bold">Sourcing Integrity &amp; Strict Legality</h2>
+          <h2 className="text-xl font-bold">Sourcing Integrity &amp; Copyright Compliance</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs leading-relaxed">
           <div className="p-4 rounded-2xl bg-[#181C20] border border-[#334155] space-y-2">
@@ -70,8 +72,8 @@ export default function AboutPage() {
               <span>YouTube Developer API Compliance</span>
             </h3>
             <p className="text-[#94A3B8]">
-              We do not host or distribute raw video media. Every highlight video is embedded strictly via the official YouTube
-              iFrame Player API from verified broadcaster and club channels. All copyright rights, views, and ad revenue flow
+              We do not host or distribute raw video media. Every highlight video is embedded via the YouTube
+              iFrame Player API from public broadcaster, league, and club channels. All copyright rights, views, and ad revenue flow
               directly to original copyright owners.
             </p>
           </div>
@@ -79,10 +81,10 @@ export default function AboutPage() {
           <div className="p-4 rounded-2xl bg-[#181C20] border border-[#334155] space-y-2">
             <h3 className="font-bold text-white text-sm flex items-center gap-1.5">
               <Database className="w-4 h-4 text-[#4FC3F7]" />
-              <span>Real-Time Sports Telemetry</span>
+              <span>Live Scores &amp; Match Data</span>
             </h3>
             <p className="text-[#94A3B8]">
-              Live match scores, schedules, and standings tables are ingested through verified public sports data feeds and official league telemetry, ensuring factual scoreline accuracy and prompt match updates.
+              Live match scores, schedules, and standings tables are powered by public sports data feeds, ensuring accurate scorelines and timely match updates.
             </p>
           </div>
         </div>

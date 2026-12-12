@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
+	"github.com/dirzaaulia/footballclips/core-go/usecases"
 )
 
 const fcmLogRetentionDays = 30
@@ -30,7 +31,7 @@ func defaultStandingsComps() []string {
 }
 
 func runHighlightCycle(ctx context.Context, d *cycleDeps) {
-	cycleCtx, cancel := context.WithTimeout(ctx, 120*time.Second)
+	cycleCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 	pending, err := d.repo.GetPendingHighlights(cycleCtx, 200)
 	if err != nil {
@@ -41,16 +42,31 @@ func runHighlightCycle(ctx context.Context, d *cycleDeps) {
 	if len(pending) == 0 {
 		d.pendingHl.Store(0)
 		d.lastHlSuccess.Store(time.Now().UTC().Unix())
+		if d.ytClient != nil {
+			budgets := domain.AllocateQuotaBudgets(d.ytClient.GetRemainingQuota())
+			if budgets.AllowArchiveBackfill && budgets.P3ArchiveMaxMatches > 0 {
+				if archiveLinked := runArchiveSurplusCycle(cycleCtx, d, budgets.P3ArchiveMaxMatches); archiveLinked > 0 && d.purge != nil {
+					d.purge.PurgeMatchesCache(cycleCtx)
+				}
+			}
+		}
 		return
 	}
 	d.pendingHl.Store(int64(len(pending)))
+	if len(pending) >= 20 {
+		d.logger.Warn("[COVERAGE_ALERT] High unlinked/non-perfect backlog detected",
+			slog.Int("pending_matches", len(pending)),
+		)
+	}
 	sorted := domain.SortMatchesByPriority(pending, time.Now().UTC())
 	processed, linked := 0, 0
 	for _, m := range sorted {
-		if processed >= 15 {
+		if processed >= 30 || cycleCtx.Err() != nil {
 			break
 		}
-		trace, err := d.hlUC.Execute(cycleCtx, m)
+		matchCtx, mCancel := context.WithTimeout(cycleCtx, 25*time.Second)
+		trace, err := d.hlUC.Execute(matchCtx, m)
+		mCancel()
 		if err != nil {
 			d.logger.Warn("[HL_CYCLE_WARN]", slog.Int64("match_id", m.ID), slog.String("err", err.Error()))
 			continue
@@ -62,13 +78,42 @@ func runHighlightCycle(ctx context.Context, d *cycleDeps) {
 			}
 		}
 	}
+	if processed < 30 && d.ytClient != nil && cycleCtx.Err() == nil {
+		budgets := domain.AllocateQuotaBudgets(d.ytClient.GetRemainingQuota())
+		if budgets.AllowArchiveBackfill && budgets.P3ArchiveMaxMatches > 0 {
+			linked += runArchiveSurplusCycle(cycleCtx, d, budgets.P3ArchiveMaxMatches)
+		}
+	}
 	if linked > 0 {
 		d.lastHlSuccess.Store(time.Now().UTC().Unix())
 		if d.purge != nil {
-			d.purge.PurgeMatchesCache(cycleCtx)
+			purgeCtx, pCancel := context.WithTimeout(context.Background(), 5*time.Second)
+			d.purge.PurgeMatchesCache(purgeCtx)
+			pCancel()
 		}
 	}
-	persistTelemetrySnapshot(cycleCtx, d, "HIGHLIGHT", linked, 0)
+	snapCtx, sCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	persistTelemetrySnapshot(snapCtx, d, "HIGHLIGHT", linked, 0)
+	sCancel()
+}
+
+func runArchiveSurplusCycle(ctx context.Context, d *cycleDeps, maxMatches int) int {
+	archive, err := d.repo.GetArchiveBackfillHighlights(ctx, maxMatches)
+	if err != nil || len(archive) == 0 {
+		return 0
+	}
+	linked := 0
+	for _, m := range archive {
+		trace, err := d.hlUC.Execute(ctx, m)
+		if err != nil {
+			d.logger.Warn("[ARCHIVE_BACKFILL_WARN]", slog.Int64("match_id", m.ID), slog.String("err", err.Error()))
+			continue
+		}
+		if trace != nil && trace.Outcome == "LINKED" {
+			linked++
+		}
+	}
+	return linked
 }
 
 func runShortsCycle(ctx context.Context, d *cycleDeps) {
@@ -92,6 +137,9 @@ func runStandingsCycle(ctx context.Context, d *cycleDeps, comps []string) {
 	if err != nil {
 		d.logger.Warn("[STANDINGS_CYCLE_WARN]", slog.String("err", err.Error()))
 		return
+	}
+	if total > 0 && d.purge != nil {
+		d.purge.PurgeMatchesCache(cycleCtx)
 	}
 	d.logger.Info("[STANDINGS_CYCLE_OK]", slog.Int("season", season), slog.Int("total_clubs", total))
 }
@@ -132,40 +180,52 @@ func runHighlightReportCycle(ctx context.Context, d *cycleDeps) {
 	}
 	sentKeys := make(map[string]string)
 	for _, rep := range reports {
-		key := fmt.Sprintf("%d:%s", rep.MatchID, rep.ReportedVideoID)
-		if existingMsgID, dup := sentKeys[key]; dup {
-			_ = d.repo.MarkHighlightReportNotified(cycleCtx, rep.ID, existingMsgID)
-			continue
-		}
-		msgID, err := d.discord.SendHighlightReport(cycleCtx, rep)
-		if err != nil {
-			d.logger.Warn("[REPORT_FORWARD_ERR]", slog.Int64("report_id", rep.ID), slog.String("err", err.Error()))
-			continue
-		}
-		sentKeys[key] = msgID
-		if err := d.repo.MarkHighlightReportNotified(cycleCtx, rep.ID, msgID); err != nil {
-			d.logger.Warn("[REPORT_MARK_ERR]", slog.Int64("report_id", rep.ID), slog.String("err", err.Error()))
-		}
+		processSingleHighlightReport(cycleCtx, d, rep, sentKeys)
 	}
 }
 
-func runFCMDailySync(ctx context.Context, d *cycleDeps) {
-	syncCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
-	defer cancel()
-	if deleted, err := d.repo.PruneFCMDispatchLog(syncCtx, fcmLogRetentionDays); err != nil {
-		d.logger.Warn("[FCM_LOG_PRUNE_WARN]", slog.String("err", err.Error()))
-	} else if deleted > 0 {
-		d.logger.Info("[FCM_LOG_PRUNE_OK]", slog.Int64("deleted", deleted))
-	}
-	if d.fcmData == nil {
+func processSingleHighlightReport(
+	ctx context.Context,
+	d *cycleDeps,
+	rep domain.HighlightReport,
+	sentKeys map[string]string,
+) {
+	key := fmt.Sprintf("%d:%s", rep.MatchID, rep.ReportedVideoID)
+	if existingMsgID, dup := sentKeys[key]; dup {
+		_ = d.repo.MarkHighlightReportNotified(ctx, rep.ID, existingMsgID)
 		return
 	}
-	days, err := d.fcmData.FetchDeliveryData(syncCtx)
+	var probe usecases.ReportVideoProbe
+	if d.shortsProbe != nil {
+		probe = d.shortsProbe
+	}
+	reporterCount, _ := d.repo.CountDistinctReportsForVideo(ctx, rep.MatchID, rep.ReportedVideoID)
+	verification := usecases.VerifyHighlightReport(ctx, probe, rep, reporterCount)
+	rep.Verification = &verification
+	if verification.AutoClose {
+		recordAutoVerifiedReport(ctx, d, rep, verification)
+		return
+	}
+	msgID, err := d.discord.SendHighlightReport(ctx, rep)
 	if err != nil {
-		d.logger.Warn("[FCM_DATA_WARN]", slog.String("err", err.Error()))
+		d.logger.Warn("[REPORT_FORWARD_ERR]", slog.Int64("report_id", rep.ID), slog.String("err", err.Error()))
 		return
 	}
-	if err := d.repo.UpsertFCMDelivery(syncCtx, days); err != nil {
-		d.logger.Warn("[FCM_DATA_WARN]", slog.String("err", err.Error()))
+	sentKeys[key] = msgID
+	if err := d.repo.MarkHighlightReportNotified(ctx, rep.ID, msgID); err != nil {
+		d.logger.Warn("[REPORT_MARK_ERR]", slog.Int64("report_id", rep.ID), slog.String("err", err.Error()))
 	}
+}
+
+func recordAutoVerifiedReport(ctx context.Context, d *cycleDeps, rep domain.HighlightReport, v domain.ReportVerification) {
+	_ = d.repo.MarkHighlightReportResolved(ctx, rep.ID, "auto_verified")
+	_ = d.repo.RecordEvent(ctx, domain.EventRecord{
+		CreatedAt: time.Now().UTC(),
+		Pipeline:  "REPORT",
+		Service:   "fc-daemon",
+		Level:     "INFO",
+		TraceID:   &rep.ReportedVideoID,
+		Message:   fmt.Sprintf("[REPORT_AUTO_VERIFIED] report=%d match=%d reason=%s title=%q", rep.ID, rep.MatchID, rep.Reason, v.YouTubeTitle),
+	})
+	d.logger.Info("[REPORT_AUTO_VERIFIED]", slog.Int64("report_id", rep.ID), slog.Int64("match_id", rep.MatchID), slog.String("reason", rep.Reason))
 }

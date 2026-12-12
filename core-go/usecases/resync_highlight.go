@@ -9,75 +9,148 @@ import (
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
 
-// ResyncMatch forces a fresh highlight discovery for a reported match, bypassing cooldowns
-// and excluding previously reported bad video IDs. Archive highlight repair is permitted.
+type excludedVideoProvider interface {
+	GetExcludedVideoIDsForMatch(ctx context.Context, matchID int64) ([]string, error)
+}
+
+type highlightSlotResetter interface {
+	ResetMatchHighlightSlots(ctx context.Context, matchID int64, clearPrimary, clearBackup bool, excludedIDs []string) error
+}
+
+// ResyncMatch forces full discovery for a reported match on the unified pipeline,
+// clearing reported bad slots immediately while permanently excluding reported video IDs.
 func (uc *FindHighlightUseCase) ResyncMatch(
 	ctx context.Context,
 	match domain.Match,
 	excludedIDs []string,
 ) (*domain.MatchWaterfallTrace, error) {
 	start := time.Now().UTC()
-	trace := newWaterfallTrace(match, start)
+	trace := initWaterfallTrace(match, start)
 
-	candidates, err := uc.discoverFilteredCandidates(ctx, match, excludedIDs, trace)
+	allExcluded := uc.resolveExcludedVideoIDs(ctx, match.ID, excludedIDs)
+	clearPrimary, clearBackup := clearReportedSlots(ctx, uc.matchRepo, &match, allExcluded)
+
+	candidates, err := uc.discoverAndEnrich(ctx, match, trace, start, true, allExcluded)
 	if err != nil {
 		trace.Outcome = "ERROR"
 		trace.DurationMs = time.Since(start).Milliseconds()
-		return trace, err
+		return trace, fmt.Errorf("resync discover candidates: %w", err)
 	}
 
 	trace.Candidates = candidates
 	if len(candidates) == 0 {
-		uc.logger.Info("[RESYNC_NO_CANDIDATES]", slog.Int64("match_id", match.ID), slog.Int("excluded", len(excludedIDs)))
-		return uc.handleNotFound(ctx, match, trace, start)
+		uc.logger.Info("[RESYNC_NO_CANDIDATES]", slog.Int64("match_id", match.ID), slog.Int("excluded", len(allExcluded)))
+		return uc.handleResyncEmpty(ctx, match, clearPrimary, clearBackup, trace, start)
 	}
 
 	eval, err := uc.aiGateway.EvaluateCandidates(ctx, match, candidates)
 	if err != nil || eval == nil || eval.Verdict != "ACCEPTED" {
-		return uc.handleNotFound(ctx, match, trace, start)
+		return uc.handleResyncEmpty(ctx, match, clearPrimary, clearBackup, trace, start)
 	}
 
 	winningCand := findWinningCandidate(candidates, eval)
-	// Clear existing reported bad highlight and prior terminal state so replacement evaluates cleanly.
-	match.HighlightVideoID = nil
-	match.RegionInfo = nil
 	return uc.handleEvaluation(ctx, match, eval, winningCand, candidates, trace, start)
 }
 
-func newWaterfallTrace(match domain.Match, start time.Time) *domain.MatchWaterfallTrace {
-	return &domain.MatchWaterfallTrace{
-		MatchID:     match.ID,
-		HomeTeam:    match.HomeTeamName,
-		AwayTeam:    match.AwayTeamName,
-		Competition: match.CompetitionName,
-		StartedAt:   start,
-		Outcome:     "PENDING",
+func (uc *FindHighlightUseCase) resolveExcludedVideoIDs(
+	ctx context.Context,
+	matchID int64,
+	extra []string,
+) []string {
+	seen := make(map[string]struct{}, len(extra)+4)
+	var out []string
+	for _, id := range extra {
+		if id != "" {
+			if _, ok := seen[id]; !ok {
+				seen[id] = struct{}{}
+				out = append(out, id)
+			}
+		}
 	}
+	if provider, ok := uc.matchRepo.(excludedVideoProvider); ok && matchID > 0 {
+		if dbIDs, err := provider.GetExcludedVideoIDsForMatch(ctx, matchID); err == nil {
+			for _, id := range dbIDs {
+				if id != "" {
+					if _, ok := seen[id]; !ok {
+						seen[id] = struct{}{}
+						out = append(out, id)
+					}
+				}
+			}
+		}
+	}
+	return out
 }
 
-func (uc *FindHighlightUseCase) discoverFilteredCandidates(
+func clearReportedSlots(
+	ctx context.Context,
+	repo any,
+	match *domain.Match,
+	excludedIDs []string,
+) (clearPrimary bool, clearBackup bool) {
+	if len(excludedIDs) == 0 {
+		return false, false
+	}
+	excluded := make(map[string]struct{}, len(excludedIDs))
+	for _, id := range excludedIDs {
+		excluded[id] = struct{}{}
+	}
+	if match.HighlightVideoID != nil {
+		if _, bad := excluded[*match.HighlightVideoID]; bad {
+			clearPrimary = true
+			match.HighlightVideoID = nil
+			match.RegionInfo = nil
+		}
+	}
+	if match.BackupHighlightVideoID != nil {
+		if _, bad := excluded[*match.BackupHighlightVideoID]; bad {
+			clearBackup = true
+			match.BackupHighlightVideoID = nil
+			match.BackupRegionInfo = nil
+		}
+	}
+	if len(match.HighlightVideos) > 0 {
+		kept := make([]domain.VideoMetadata, 0, len(match.HighlightVideos))
+		for _, v := range match.HighlightVideos {
+			if _, bad := excluded[v.VideoID]; !bad {
+				kept = append(kept, v)
+			}
+		}
+		match.HighlightVideos = kept
+	}
+	if resetter, ok := repo.(highlightSlotResetter); ok && !isShadowRepo(repo) {
+		_ = resetter.ResetMatchHighlightSlots(ctx, match.ID, clearPrimary, clearBackup, excludedIDs)
+	}
+	return clearPrimary, clearBackup
+}
+
+func isShadowRepo(_ any) bool { return false }
+
+func (uc *FindHighlightUseCase) handleResyncEmpty(
 	ctx context.Context,
 	match domain.Match,
-	excludedIDs []string,
+	clearPrimary, clearBackup bool,
 	trace *domain.MatchWaterfallTrace,
-) ([]domain.VideoCandidate, error) {
-	channels, _ := uc.matchRepo.GetMatchChannels(ctx, match)
-	trace.ChannelsSearched = channels
-
-	var channelTiers map[string]int
-	if tp, ok := uc.matchRepo.(tieredChannelProvider); ok {
-		channelTiers, _ = tp.GetMatchChannelTiers(ctx, match)
+	start time.Time,
+) (*domain.MatchWaterfallTrace, error) {
+	trace.DurationMs = time.Since(start).Milliseconds()
+	if clearPrimary {
+		trace.Outcome = "UNLINKED_RETRYING"
+		if !uc.isShadowMode {
+			retryReg := &domain.RegionInfo{Terminal: false, Status: "RESYNC_RETRYING", Reason: "Reported highlight unlinked; retrying"}
+			_ = uc.matchRepo.UpdateMatchCheck(ctx, match.ID, retryReg)
+			_ = uc.matchRepo.SaveWaterfallTrace(ctx, *trace)
+		}
+		return trace, nil
 	}
-	candidates, err := uc.discovery.DiscoverCandidates(ctx, match, channels)
-	if err != nil {
-		return nil, fmt.Errorf("discover candidates: %w", err)
+	if clearBackup {
+		trace.Outcome = "BACKUP_CLEARED"
+		if !uc.isShadowMode {
+			_ = uc.matchRepo.SaveWaterfallTrace(ctx, *trace)
+		}
+		return trace, nil
 	}
-	if len(candidates) > 0 {
-		candidates, _ = uc.discovery.EnrichCandidateDetails(ctx, candidates)
-		applyChannelTiers(candidates, channelTiers)
-		candidates = uc.filterPlayableEmbeds(ctx, candidates)
-	}
-	return filterExcludedCandidates(candidates, excludedIDs), nil
+	return uc.handleNotFound(ctx, match, trace, start)
 }
 
 func filterExcludedCandidates(candidates []domain.VideoCandidate, excludedIDs []string) []domain.VideoCandidate {

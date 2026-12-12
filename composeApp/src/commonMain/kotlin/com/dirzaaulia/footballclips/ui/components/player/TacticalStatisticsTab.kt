@@ -88,7 +88,6 @@ private fun StatisticsHeroOverview(
     homeColor: Color,
     awayColor: Color,
 ) {
-    val xgLabel = if (tactics.xgSummary.isEstimated) "EST. xG" else "SPATIAL xG"
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -97,22 +96,37 @@ private fun StatisticsHeroOverview(
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(text = homeTeam, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = homeColor, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text(text = awayTeam, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = awayColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(homeTeam, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = homeColor, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(awayTeam, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = awayColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HeroStatChip(label = xgLabel, value = "${formatOneDecimal(tactics.xgSummary.home)} - ${formatOneDecimal(tactics.xgSummary.away)}", modifier = Modifier.weight(1f))
-                HeroStatChip(label = "POSSESSION", value = "${homeStats["possessionPct"] ?: "-"} - ${awayStats["possessionPct"] ?: "-"}", modifier = Modifier.weight(1f))
-                HeroStatChip(label = "ON TARGET", value = "${homeStats["shotsOnTarget"] ?: tactics.xgSummary.homeOnTarget} - ${awayStats["shotsOnTarget"] ?: tactics.xgSummary.awayOnTarget}", modifier = Modifier.weight(1f))
-            }
+            StatisticsHeroChipsRow(tactics, homeStats, awayStats, homeColor, awayColor)
         }
+    }
+}
+
+@Composable
+private fun StatisticsHeroChipsRow(
+    tactics: MatchTacticsDto,
+    homeStats: Map<String, String>,
+    awayStats: Map<String, String>,
+    homeColor: Color,
+    awayColor: Color,
+) {
+    val xgLabel = if (tactics.xgSummary.isEstimated) "EST. xG" else "SHOT QUALITY (xG)"
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        HeroStatChip(xgLabel, formatOneDecimal(tactics.xgSummary.home), formatOneDecimal(tactics.xgSummary.away), homeColor, awayColor, Modifier.weight(1f))
+        HeroStatChip("POSSESSION", homeStats["possessionPct"] ?: "-", awayStats["possessionPct"] ?: "-", homeColor, awayColor, Modifier.weight(1f))
+        HeroStatChip("ON TARGET", homeStats["shotsOnTarget"] ?: "${tactics.xgSummary.homeOnTarget}", awayStats["shotsOnTarget"] ?: "${tactics.xgSummary.awayOnTarget}", homeColor, awayColor, Modifier.weight(1f))
     }
 }
 
 @Composable
 private fun HeroStatChip(
     label: String,
-    value: String,
+    homeValue: String,
+    awayValue: String,
+    homeColor: Color,
+    awayColor: Color,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -121,8 +135,12 @@ private fun HeroStatChip(
         modifier = modifier,
     ) {
         Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text = label, style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            Text(text = value, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = label, style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(text = homeValue, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold, color = homeColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text = "-", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text = awayValue, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold, color = awayColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

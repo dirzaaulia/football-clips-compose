@@ -43,6 +43,7 @@ func (c *Client) WithBaseURL(url string) *Client {
 }
 
 type discordMessagePayload struct {
+	Content    string             `json:"content,omitempty"`
 	Embeds     []discordEmbed     `json:"embeds,omitempty"`
 	Components []discordActionRow `json:"components,omitempty"`
 }
@@ -70,10 +71,12 @@ type discordButton struct {
 	Type     int    `json:"type"`
 	Style    int    `json:"style"`
 	Label    string `json:"label"`
-	CustomID string `json:"custom_id"`
+	CustomID string `json:"custom_id,omitempty"`
+	URL      string `json:"url,omitempty"`
+	Disabled bool   `json:"disabled,omitempty"`
 }
 
-// SendHighlightReport posts a rich embed with Re-Sync and Dismiss buttons to the configured channel.
+// SendHighlightReport posts a rich embed with Re-Sync, Dismiss, and Match Centre link buttons.
 func (c *Client) SendHighlightReport(ctx context.Context, report domain.HighlightReport) (string, error) {
 	payload := buildReportMessagePayload(report)
 	body, err := json.Marshal(payload)
@@ -109,9 +112,13 @@ func (c *Client) SendHighlightReport(ctx context.Context, report domain.Highligh
 	return parsed.ID, nil
 }
 
-// EditInteractionResponse updates the original deferred interaction response with the final result.
+// EditInteractionResponse updates the original interaction message with plain text content.
 func (c *Client) EditInteractionResponse(ctx context.Context, appID, token, content string) error {
-	payload := map[string]string{"content": content}
+	return c.EditInteractionMessage(ctx, appID, token, discordMessagePayload{Content: content})
+}
+
+// EditInteractionMessage updates the original Discord report embed & buttons in-place.
+func (c *Client) EditInteractionMessage(ctx context.Context, appID, token string, payload discordMessagePayload) error {
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return fmt.Errorf("marshal interaction followup: %w", err)
@@ -135,49 +142,6 @@ func (c *Client) EditInteractionResponse(ctx context.Context, appID, token, cont
 		return fmt.Errorf("discord followup %d: %s", resp.StatusCode, string(respBytes))
 	}
 	return nil
-}
-
-func buildReportMessagePayload(report domain.HighlightReport) discordMessagePayload {
-	matchTitle := fmt.Sprintf("%s vs %s", report.HomeTeamName, report.AwayTeamName)
-	if strings.TrimSpace(report.HomeTeamName) == "" && strings.TrimSpace(report.AwayTeamName) == "" {
-		matchTitle = fmt.Sprintf("Match #%d", report.MatchID)
-	}
-	videoLink := fmt.Sprintf("https://youtu.be/%s", report.ReportedVideoID)
-	fields := []discordEmbedField{
-		{Name: "Competition", Value: nonEmpty(report.CompetitionName, "Unknown"), Inline: true},
-		{Name: "Reason", Value: formatReason(report.Reason), Inline: true},
-		{Name: "Match ID", Value: fmt.Sprintf("`%d`", report.MatchID), Inline: true},
-		{Name: "Reported Video", Value: fmt.Sprintf("[%s](%s)", report.ReportedVideoID, videoLink), Inline: false},
-	}
-	if strings.TrimSpace(report.Note) != "" {
-		fields = append(fields, discordEmbedField{Name: "User Note", Value: report.Note, Inline: false})
-	}
-
-	return discordMessagePayload{
-		Embeds: []discordEmbed{{
-			Title:     fmt.Sprintf("Highlight Report #%d — %s", report.ID, matchTitle),
-			Color:     0xDFFF00, // Volt Lime brand accent
-			Fields:    fields,
-			Timestamp: report.CreatedAt.UTC().Format(time.RFC3339),
-		}},
-		Components: []discordActionRow{{
-			Type: 1,
-			Components: []discordButton{
-				{
-					Type:     2,
-					Style:    4, // Danger / prominent action
-					Label:    "Re-Sync Highlight",
-					CustomID: fmt.Sprintf("resync:%d:%d:%s", report.ID, report.MatchID, report.ReportedVideoID),
-				},
-				{
-					Type:     2,
-					Style:    2, // Secondary
-					Label:    "Dismiss",
-					CustomID: fmt.Sprintf("dismiss:%d", report.ID),
-				},
-			},
-		}},
-	}
 }
 
 func formatReason(reason string) string {

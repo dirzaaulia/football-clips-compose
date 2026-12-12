@@ -74,11 +74,10 @@ func buildDateList(dateFrom, dateTo string) []string {
 	if err1 != nil || err2 != nil || t1.After(t2) {
 		return []string{""}
 	}
-	var dates []string
-	for d := t1; !d.After(t2); d = d.AddDate(0, 0, 1) {
-		dates = append(dates, d.Format("20060102"))
+	if t1.Equal(t2) {
+		return []string{t1.Format("20060102")}
 	}
-	return dates
+	return []string{t1.Format("20060102") + "-" + t2.Format("20060102")}
 }
 
 // FetchScoreboard fetches matches across targeted competitions within the date range.
@@ -88,7 +87,7 @@ func (c *Client) FetchScoreboard(ctx context.Context, compCodes []string, dateFr
 	var succeeded, failed int
 	var lastErr error
 	dates := buildDateList(dateFrom, dateTo)
-	sem := make(chan struct{}, 2)
+	sem := make(chan struct{}, 6)
 	var wg sync.WaitGroup
 
 	for _, code := range compCodes {
@@ -101,8 +100,12 @@ func (c *Client) FetchScoreboard(ctx context.Context, compCodes []string, dateFr
 			wg.Add(1)
 			go func(leagueCode string, leagueInfo CompetitionInfo, targetDate string) {
 				defer wg.Done()
-				sem <- struct{}{}
-				defer func() { <-sem }()
+				select {
+				case sem <- struct{}{}:
+					defer func() { <-sem }()
+				case <-ctx.Done():
+					return
+				}
 
 				matches, err := c.fetchLeagueMatches(ctx, leagueCode, leagueInfo, targetDate)
 				mu.Lock()
@@ -128,7 +131,10 @@ func (c *Client) FetchScoreboard(ctx context.Context, compCodes []string, dateFr
 }
 
 func (c *Client) fetchLeagueMatches(ctx context.Context, code string, info CompetitionInfo, dateStr string) ([]domain.Match, error) {
-	hosts := c.breaker.orderedHosts(c.baseURL, c.fallbackBaseURL)
+	c.tacticsMu.RLock()
+	primaryURL, fallbackURL, coreURL := c.baseURL, c.fallbackBaseURL, c.coreBaseURL
+	c.tacticsMu.RUnlock()
+	hosts := c.breaker.orderedHosts(primaryURL, fallbackURL)
 	var lastErr error
 	rateLimited := false
 
@@ -145,6 +151,7 @@ func (c *Client) fetchLeagueMatches(ctx context.Context, code string, info Compe
 
 		resp, err := c.httpClient.Do(req)
 		if err != nil {
+			c.breaker.recordFailure(base, 0)
 			lastErr = fmt.Errorf("do req %s: %w", info.Slug, err)
 			continue
 		}
@@ -184,7 +191,7 @@ func (c *Client) fetchLeagueMatches(ctx context.Context, code string, info Compe
 	if rateLimited {
 		c.setBackoff(info.Slug, 3*time.Minute)
 	}
-	if c.coreBaseURL != "" && !rateLimited {
+	if coreURL != "" && !rateLimited {
 		if coreMatches, err := c.fetchCoreFallbackMatches(ctx, code, info, dateStr); err == nil {
 			return coreMatches, nil
 		}

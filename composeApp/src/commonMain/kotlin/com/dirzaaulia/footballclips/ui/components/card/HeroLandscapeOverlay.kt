@@ -90,7 +90,7 @@ private fun HeroLandscapeTopBar(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onPrimary,
                 fontWeight = FontWeight.Black,
-                fontSize = 9.sp,
+                fontSize = 11.sp,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 letterSpacing = 0.5.sp,
             )
@@ -172,7 +172,7 @@ private fun HeroLandscapeBottomDock(
                             color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -187,7 +187,7 @@ private fun HeroLandscapeBottomDock(
                     text = date,
                     color = Color.White.copy(alpha = 0.7f),
                     style = MaterialTheme.typography.labelSmall,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                 )
             }
         }

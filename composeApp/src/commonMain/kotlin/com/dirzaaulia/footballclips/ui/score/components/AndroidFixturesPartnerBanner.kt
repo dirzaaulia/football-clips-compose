@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dirzaaulia.footballclips.ui.theme.AppBrand
 import com.dirzaaulia.footballclips.ui.theme.VoltLime
 import com.dirzaaulia.footballclips.ui.theme.VoltLimeDarkText
 
@@ -69,7 +70,7 @@ fun AndroidFixturesPartnerBanner(
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = "FOOTBALLCLIPS PRO • AD-FREE MEMBERSHIP",
+                    text = "${AppBrand.PRO_NAME.uppercase()} • AD-FREE MEMBERSHIP",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Bold,

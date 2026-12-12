@@ -7,15 +7,13 @@ function CarouselAdSkeleton() {
   return (
     <div className="w-[280px] sm:w-[320px] shrink-0 h-[320px] rounded-2xl bg-[#121316] border border-white/10 p-4 flex flex-col justify-between">
       <div className="flex items-center justify-between pb-2 border-b border-white/10">
-        <span className="text-[10px] font-tech font-bold uppercase tracking-wider text-white/50">
-          Advertisement
-        </span>
+        <div className="h-3 w-20 rounded bg-white/10" />
       </div>
       <div className="flex-1 rounded-xl bg-white/5 my-2 flex items-center justify-center">
         <div className="h-6 w-24 rounded bg-white/10" />
       </div>
       <div className="pt-2 border-t border-white/5 flex items-center justify-end">
-        <span className="text-[10px] font-tech text-white/40">Google AdSense</span>
+        <div className="h-3 w-24 rounded bg-white/10" />
       </div>
     </div>
   );
@@ -25,15 +23,13 @@ function FeedAdSkeleton() {
   return (
     <div className="min-h-[310px] w-full rounded-2xl bg-[#121316] border border-white/10 p-4 flex flex-col justify-between">
       <div className="flex items-center justify-between pb-2 border-b border-white/10">
-        <span className="text-[10px] font-tech font-bold uppercase tracking-wider text-white/50">
-          Advertisement
-        </span>
+        <div className="h-3 w-20 rounded bg-white/10" />
       </div>
       <div className="flex-1 rounded-xl bg-white/5 my-2 flex items-center justify-center">
         <div className="h-6 w-24 rounded bg-white/10" />
       </div>
       <div className="pt-2 border-t border-white/5 flex items-center justify-end">
-        <span className="text-[10px] font-tech text-white/40">Google AdSense</span>
+        <div className="h-3 w-24 rounded bg-white/10" />
       </div>
     </div>
   );

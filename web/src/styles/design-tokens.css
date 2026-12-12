@@ -1,0 +1,36 @@
+/**
+ * Do not edit directly, this file was auto-generated.
+ */
+
+:root {
+  --color-obsidian-canvas: #0a0a0c;
+  --color-obsidian-surface-tier1: #121316;
+  --color-obsidian-surface-tier2: #1a1c22;
+  --color-obsidian-surface-elevated: #252830;
+  --color-obsidian-text-high: #e3e2e6;
+  --color-obsidian-text-muted: #a1a1aa;
+  --color-obsidian-volt-lime: #dfff00;
+  --color-obsidian-volt-dark-text: #0a0a0c;
+  --color-obsidian-match-pulse-red: #ff2e4d;
+  --color-obsidian-tactical-cyan: #38bdf8;
+  --color-daylight-canvas: #f4f6f9;
+  --color-daylight-surface-card: #ffffff;
+  --color-daylight-surface-low: #e8ecf2;
+  --color-daylight-border: #cbd5e1;
+  --color-daylight-text-high: #0a0a0c;
+  --color-daylight-text-muted: #475569;
+  --color-daylight-primary: #4a6900;
+  --color-daylight-primary-container: #eaf5b0;
+  --color-daylight-on-primary-container: #1f2e00;
+  --color-daylight-tactical-cyan: #0284c7;
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 24px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+}

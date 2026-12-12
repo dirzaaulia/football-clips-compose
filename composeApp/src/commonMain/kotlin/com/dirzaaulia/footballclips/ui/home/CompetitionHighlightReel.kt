@@ -162,7 +162,7 @@ private fun ReelHighlightCard(
                         Text(
                             text = if (showScores) "${match.homeScore} - ${match.awayScore}" else "BLURRED",
                             color = VoltLime,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         )
@@ -187,7 +187,7 @@ private fun ReelHighlightCard(
                 Text(
                     text = match.competitionName,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                 )
@@ -228,7 +228,7 @@ private fun ReelSeeAllCard(
             Text(
                 text = competitionName,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

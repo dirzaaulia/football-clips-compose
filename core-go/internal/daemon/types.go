@@ -39,6 +39,7 @@ func ParseLogLevel(raw string) slog.Level {
 type cycleDeps struct {
 	repo             *postgres.Repository
 	ytClient         *youtube.Client
+	shortsProbe      *youtube.ShortsProbe
 	purge            *edge.PurgeClient
 	discord          *discord.Client
 	websubRenewer    *websub.Renewer
@@ -49,9 +50,11 @@ type cycleDeps struct {
 	editorial        *usecases.GenerateEditorialArticleUseCase
 	tacticsUC        *usecases.GetMatchTacticsUseCase
 	fcmData          *fcm.DataClient
+	fcmClient        *fcm.Client
 	logger           *slog.Logger
 	lastSync         atomic.Int64
 	lastFullSync     atomic.Int64
+	liveMatches      atomic.Int64
 	nextSyncDeadline atomic.Int64
 	lastHlSuccess    atomic.Int64
 	pendingHl        atomic.Int64

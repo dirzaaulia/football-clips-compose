@@ -9,9 +9,21 @@ import (
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
 
-// InsertHighlightReport records a validated user highlight correction report.
+// InsertHighlightReport records a validated user highlight correction report with 24h per-device deduplication.
 func (r *Repository) InsertHighlightReport(ctx context.Context, rep domain.HighlightReportInput) (int64, error) {
 	var id int64
+	if dev := strings.TrimSpace(rep.DeviceID); dev != "" {
+		err := r.pool.QueryRow(ctx, `
+			SELECT id FROM public.highlight_reports
+			WHERE match_id = $1 AND reported_video_id = $2 AND device_id = $3
+			  AND created_at >= NOW() - INTERVAL '24 hours'
+			ORDER BY id DESC LIMIT 1`,
+			rep.MatchID, rep.ReportedVideoID, dev,
+		).Scan(&id)
+		if err == nil && id > 0 {
+			return id, nil
+		}
+	}
 	err := r.pool.QueryRow(ctx, `
 		INSERT INTO public.highlight_reports (
 			match_id, home_team_name, away_team_name, competition_name,
@@ -30,13 +42,14 @@ func (r *Repository) InsertHighlightReport(ctx context.Context, rep domain.Highl
 // UpsertClubFollow registers a device subscription for club push alerts.
 func (r *Repository) UpsertClubFollow(ctx context.Context, f domain.ClubFollowInput) error {
 	_, err := r.pool.Exec(ctx, `
-		INSERT INTO public.device_club_follows (device_id, club_id, platform, app_version, updated_at)
-		VALUES ($1, $2, $3, NULLIF($4, ''), NOW())
+		INSERT INTO public.device_club_follows (device_id, club_id, platform, app_version, fcm_token, updated_at)
+		VALUES ($1, $2, $3, NULLIF($4, ''), NULLIF($5, ''), NOW())
 		ON CONFLICT (device_id, club_id) DO UPDATE SET
 			platform = EXCLUDED.platform,
 			app_version = COALESCE(EXCLUDED.app_version, device_club_follows.app_version),
+			fcm_token = COALESCE(EXCLUDED.fcm_token, device_club_follows.fcm_token),
 			updated_at = NOW()`,
-		f.DeviceID, f.ClubID, f.Platform, f.AppVersion,
+		f.DeviceID, f.ClubID, f.Platform, f.AppVersion, f.FCMToken,
 	)
 	if err != nil {
 		return fmt.Errorf("upsert club follow: %w", err)
@@ -183,7 +196,7 @@ func (r *Repository) ListRecentAnalytics(ctx context.Context, limit int) ([]doma
 	return out, nil
 }
 
-// ClearTelemetryEvents resets cached events array in telemetry_state via authenticated admin ops.
+// ClearTelemetryEvents resets cached events array in telemetry_state and clears worker_events logs.
 func (r *Repository) ClearTelemetryEvents(ctx context.Context) error {
 	_, err := r.pool.Exec(ctx, `
 		UPDATE public.telemetry_state
@@ -193,5 +206,6 @@ func (r *Repository) ClearTelemetryEvents(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("clear telemetry events: %w", err)
 	}
+	_, _ = r.pool.Exec(ctx, `DELETE FROM public.worker_events WHERE action = 'WATERFALL_TRACE' OR timestamp < NOW()`)
 	return nil
 }

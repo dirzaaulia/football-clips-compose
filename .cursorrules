@@ -54,6 +54,13 @@ Applies strictly to **`composeApp` / `androidApp` (Android Native)** and **`web`
 | **External Monitor / Desktop (`Extra-Large`)** | `1600 × 900` | `ExtraLarge (>=1600)` | `Expanded (>=900)` | 4 columns (`maxWidth 1520.dp`) | 3 columns (`maxWidth 1520.dp`) | Left Navigation Rail + Centered `widthIn(max = 1520.dp)` + Modal Side Sheet |
 | **Accessibility & Tier 3 Resize Stress** | `360×800` & `320×700` @ `fontScale = 2.0f`; `Compact -> Large` resize | Dynamic | Dynamic | Reflows without truncation | Reflows without truncation | Zero clipped CTAs at `2.0f`, `rememberSaveable` state preserved across resize |
 
+### Typography, Readability & User-Facing Copy Standards
+- **Minimum Readable Font Size (Web / Next.js)**: User-facing text MUST be at least `text-xs` (`12px`). Never use `text-[8px]`, `text-[9px]`, `text-[10px]`, or `text-[11px]` on readable UI copy, labels, timestamps, or disclosures.
+- **Minimum Readable Font Size (Android / CMP)**: User-facing text MUST be at least `11.sp` (`12.sp`+ preferred for body/labels); never use `< 11.sp` on readable UI copy.
+- **Zero Technical Jargon in User-Facing UI**: Never expose internal or technical labels such as `"YouTube Embed"`, `"Official Club Feed"`, `"Verified Broadcast"`, `"Boxscore"`, `"Spatial xG"`, `"Model Rating"`, `"Telemetry"`, `"PostgREST"`, `"Oracle"`, or `"competition feed"` to end users in Next.js or Android screens, or in UI previews (Telemetry Ops Hub `/telemetry` excluded).
+- **Canonical App Brand Naming**: Always use `"Football Highlights & Clips"` as the full official brand name, `"FC"` for compact surfaces (Android launcher `app_name`, compact headers/navbars, widget `FC LIVE`, PWA `short_name`), and `"FC Pro"` for membership tiers (`AppBrand` in Android, `SITE_NAME`/`SITE_SHORT_NAME`/`SITE_PRO_NAME` in Web, `brandFullName`/`brandProName` in Go). Never display `"Football Clips"` or `"FootballClips"` in user-facing UI copy.
+- **Team Color-Coding Parity**: All Match Centre statistics, momentum charts, xG comparisons, and event timelines MUST consistently color-code Home vs Away values using resolved distinct team colors (`homeColor` / `awayColor`) across both Web and Android.
+
 ---
 
 ## 2. General Development Guidelines
@@ -117,6 +124,11 @@ Applies strictly to **`composeApp` / `androidApp` (Android Native)** and **`web`
 - **Embeddable Rules (Highlights vs Shorts)**:
   - **Match Highlights**: Soft Preference (`+25.0` score bonus for `IsEmbeddable == true`; `filterPlayableEmbeds` demotes unplayable `/embed/` to `false` without hard-rejecting 100% worldwide official highlights; `IsOptimalHighlight` requires `IsEmbeddable`; `IsBetterHighlight` upgrades non-embeddable to embeddable at comparable WW reach).
   - **YouTube Shorts**: Strict 100% Embeddable Hard Gate (`shorts_embeddability.go` rejects any Short where `!IsEmbeddable`, `/embed/` probe fails, `WatchabilityPct < 50%`, or `DurationSeconds > 180s`).
+- **YouTube Highlight Pipeline Integrity & Coverage Invariant (MVP Core)**:
+  - Every active competition in `public.competitions` MUST have verified official primary/backup channels AND mapped rights-holder broadcasters in `public.broadcasters` (never restrict `broadcasters.competitions` to international breaks only).
+  - Channel upload failover (`fetchUploadsPlaylistAPI`) MUST request `maxResults=50` so high-volume cup matchdays (`FAC`, `CDR`, `DFB`, `CIT`, `EFL`) are never truncated.
+  - Every active competition language MUST have its native highlight keyword and club aliases (including Arabic `"ملخص"` and SPL club names) in `core-go/adapters/youtube/query_helper.go`.
+  - Weekly finished-match highlight coverage dropping below `80%` triggers an explicit daemon warning (`[COVERAGE_ALERT]`).
 - **Sync Intervals & YouTube Quota Tiering**:
   - Live matches: 1 minute (60s) tick for semi-live score and status updates, executed exclusively on Oracle VM (`footballclips-operations`). Cloud Run `fc-worker-sync` remains paused to eliminate dual-writer race conditions.
   - YouTube Data API v3 Approved Quota: **60,000 units/day** (target daily consumption: **54,000 units/day**). The `QuotaMaximizer` actively maintains healthy utilization for official queries (`search.list` & `videos.list`) to protect Google Cloud quota standing.
@@ -210,12 +222,18 @@ All AI models and autonomous agents working in this repository (Claude, Cursor, 
 
 ### Gate 2: Planning, OpenSpec SDD & Approval Gate
 1. For any multi-file refactoring, architectural shift, or feature introduction, generate or update a structured Implementation Plan Artifact (`...plan.md`) and Walkthrough Artifact (`walkthrough.md`).
-2. **Spec-Driven Development (`OpenSpec`)**: Maintain living specifications in `openspec/specs/{backend,telemetry,android,web}/spec.md` and frozen PostgREST contracts in `openspec/specs/contracts/*.schema.json`. Significant feature changes or competition expansions MUST be proposed/applied via `openspec/changes/` and synced back to `openspec/specs/`.
+2. **Context-Aware Real UI Preview Gate & Design System Sync (`docs/DESIGN_SYSTEM.md`)**:
+   - **Android / Compose Multiplatform UI**: ALWAYS show **real compiled Android UI previews** — Roborazzi compiled Compose PNG snapshots (embedded inline via base64 so images always render cleanly) and/or Android Compose Preview sidecar `@Preview` renders. NEVER show fake HTML mockups for Android UI.
+   - **Next.js Web UI**: Show real Web previews (Playwright Chromium screenshots or live Next.js / Tailwind renders).
+   - Keep `design-tokens/theme.tokens.json`, `docs/DESIGN_SYSTEM.md`, `DesignTokens.kt`, and `design-tokens.css` synchronized via `cd design-tokens && npm run build`.
+   - Verify UI changes with Roborazzi snapshots (`verifyRoborazziAndroidHostTest`) on Android and Playwright on Web.
+3. **Spec-Driven Development (`OpenSpec`)**: Maintain living specifications in `openspec/specs/{backend,telemetry,android,web}/spec.md` and frozen PostgREST contracts in `openspec/specs/contracts/*.schema.json`. Significant feature changes or competition expansions MUST be proposed/applied via `openspec/changes/` and synced back to `openspec/specs/`.
 3. **New Competition Onboarding**: Follow `docs/NEW_COMPETITION_CHECKLIST.md` end-to-end (ESPN feasibility, `/embed/` playability audit, PostgreSQL migration, club/channel audit, Go daemon, Web & Android fallbacks).
 4. Clearly highlight architectural trade-offs, security invariants, and user experience.
 5. Never introduce breaking changes to active endpoint tiers (Transitional Cloudflare Edge, Production Caddy / PostgREST).
 6. **Data Feasibility & Real-Data-First Invariant**: Before proposing or building any feature, verify upstream API fields (`ESPN`, `YouTube`, `PostgREST`, `RevenueCat`, `AdMob`). Never synthesize fake spatial coordinates (`defaultX`/`defaultY`), fake match scores/events, or fake metrics when upstream feeds omit them—hide unavailable spatial tabs and present real available data (Formation Pitch + Boxscore Tactical Efficiency). Keep `openspec/specs/{backend,telemetry,android,web}/spec.md` synced on every behavioral change.
 7. **Complete End-to-End Execution & Thorough Research Invariant**: For every feature recommended, implemented, or under discussion, perform thorough end-to-end research across all affected layers (`Backend Go`, `Android/CMP`, `Next.js Web`, `PostgreSQL/PostgREST`, `CI/CD`) before proposing or coding, and execute the solution completely from start to finish — never ship partial, half-wired, or single-platform fixes.
+8. **External Account & Credential Prerequisite Invariant**: Before implementing any integration requiring an external merchant/partner account, API key, affiliate ID, or webhook secret from the user (e.g., Fanatics/Impact, new ad/payment providers), stop and inform the user of the exact account registration steps and environment/secret keys required first — never fabricate dummy links, mock partners, or placeholder adapters.
 
 ### Gate 3: Automated Quality & Compilation Verification
 Before presenting completion, execute and verify all applicable automated gates:

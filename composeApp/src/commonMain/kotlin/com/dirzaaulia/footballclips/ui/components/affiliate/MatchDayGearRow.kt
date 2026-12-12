@@ -62,7 +62,7 @@ fun MatchDayGearRow(
                 text = AffiliateConfiguration.AFFILIATE_DISCLOSURE,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 lineHeight = 12.sp,
             )
         }

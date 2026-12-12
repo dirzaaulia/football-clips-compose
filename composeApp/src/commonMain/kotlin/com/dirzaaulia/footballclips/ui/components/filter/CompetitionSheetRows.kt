@@ -136,7 +136,7 @@ private fun CompetitionTypeBadge(league: BigLeague) {
     Surface(shape = RoundedCornerShape(6.dp), color = badgeBg) {
         Text(
             text = badgeText,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             color = badgeFg,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),

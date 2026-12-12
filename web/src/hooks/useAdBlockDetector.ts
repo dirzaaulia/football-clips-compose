@@ -3,10 +3,11 @@
 import { useEffect, useState } from 'react';
 
 let cachedProbeResult: boolean | null = null;
+let cachedProbeExpiresAt = 0;
 let inflightProbe: Promise<boolean> | null = null;
 
 async function probeAdSenseBlocked(): Promise<boolean> {
-  if (cachedProbeResult !== null) return cachedProbeResult;
+  if (cachedProbeResult !== null && Date.now() < cachedProbeExpiresAt) return cachedProbeResult;
   if (inflightProbe) return inflightProbe;
   inflightProbe = (async () => {
     try {
@@ -17,10 +18,14 @@ async function probeAdSenseBlocked(): Promise<boolean> {
         signal: AbortSignal.timeout(2_500),
       });
       cachedProbeResult = false;
+      cachedProbeExpiresAt = Date.now() + 60_000;
     } catch {
       cachedProbeResult = true;
+      cachedProbeExpiresAt = Date.now() + 30_000;
+    } finally {
+      inflightProbe = null;
     }
-    return cachedProbeResult;
+    return cachedProbeResult ?? false;
   })();
   return inflightProbe;
 }

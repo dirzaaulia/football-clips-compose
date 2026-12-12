@@ -83,7 +83,10 @@ func (s *Server) processRevenueCatEvent(w http.ResponseWriter, r *http.Request, 
 func mapRevenueCatEntitlement(eventType, cancelReason string, entitlementIDs []string) (isPremium bool, shouldUpdate bool) {
 	switch strings.ToUpper(strings.TrimSpace(eventType)) {
 	case "INITIAL_PURCHASE", "RENEWAL", "UNCANCELLATION", "PRODUCT_CHANGE", "TEMPORARY_ENTITLEMENT_GRANT", "TRANSFER":
-		return true, true
+		if len(entitlementIDs) == 0 || hasEntitlementID(entitlementIDs, "remove_ads") {
+			return true, true
+		}
+		return false, false
 	case "NON_RENEWING_PURCHASE":
 		if hasEntitlementID(entitlementIDs, "remove_ads") {
 			return true, true

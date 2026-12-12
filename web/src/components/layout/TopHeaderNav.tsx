@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import { EyeOff, Eye, Sparkles, User, Menu } from 'lucide-react';
 import { useSpoilerFree } from '@/hooks/useSpoilerFree';
 import { useSeason } from '@/hooks/useSeason';
+import { SITE_NAME, SITE_SHORT_NAME } from '@/lib/site-config';
 import MobileNavDrawer from './MobileNavDrawer';
 
 interface TopHeaderNavProps {
@@ -44,14 +45,17 @@ export default function TopHeaderNav({
             <div className="relative w-6 h-6 shrink-0">
               <Image
                 src="/favicon.png"
-                alt="FootballClips"
+                alt={SITE_NAME}
                 fill
                 className="object-contain"
                 unoptimized
               />
             </div>
-            <span className="font-scoreboard text-xl tracking-wider uppercase text-white">
-              FOOTBALL<span className="text-[#DFFF00]">CLIPS</span>
+            <span className="font-scoreboard text-xl tracking-wider uppercase text-white flex items-baseline gap-1.5">
+              <span>{SITE_SHORT_NAME}</span>
+              <span className="hidden xl:inline text-xs font-tech font-semibold uppercase tracking-wider text-[#DFFF00]">
+                Highlights &amp; Clips
+              </span>
             </span>
           </Link>
         </div>

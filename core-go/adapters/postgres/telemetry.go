@@ -27,8 +27,16 @@ func (r *Repository) SaveWaterfallTrace(ctx context.Context, trace domain.MatchW
 	return nil
 }
 
-// SaveTelemetryState persists aggregated telemetry payload into telemetry_state.
+// SaveTelemetryState merges pipeline/event status into telemetry_state without clobbering siblings.
 func (r *Repository) SaveTelemetryState(ctx context.Context, payload domain.CycleTelemetryPayload) error {
+	var rawExisting []byte
+	_ = r.pool.QueryRow(ctx, `SELECT payload FROM telemetry_state WHERE key = 'telemetry'`).Scan(&rawExisting)
+	if len(rawExisting) > 0 {
+		var existing domain.CycleTelemetryPayload
+		if json.Unmarshal(rawExisting, &existing) == nil {
+			payload = mergeTelemetryPayloads(existing, payload)
+		}
+	}
 	bytes, err := json.Marshal(payload)
 	if err != nil {
 		return fmt.Errorf("marshal telemetry payload: %w", err)
@@ -44,6 +52,32 @@ func (r *Repository) SaveTelemetryState(ctx context.Context, payload domain.Cycl
 		return fmt.Errorf("upsert telemetry_state: %w", err)
 	}
 	return nil
+}
+
+func mergeTelemetryPayloads(existing, incoming domain.CycleTelemetryPayload) domain.CycleTelemetryPayload {
+	byName := make(map[string]domain.PipelineStatus, len(existing.Pipelines)+len(incoming.Pipelines))
+	order := make([]string, 0, len(existing.Pipelines)+len(incoming.Pipelines))
+	for _, p := range existing.Pipelines {
+		if _, ok := byName[p.Name]; !ok {
+			order = append(order, p.Name)
+		}
+		byName[p.Name] = p
+	}
+	for _, p := range incoming.Pipelines {
+		if _, ok := byName[p.Name]; !ok {
+			order = append(order, p.Name)
+		}
+		byName[p.Name] = p
+	}
+	merged := make([]domain.PipelineStatus, 0, len(order))
+	for _, name := range order {
+		merged = append(merged, byName[name])
+	}
+	incoming.Pipelines = merged
+	if len(incoming.Events) == 0 && len(existing.Events) > 0 {
+		incoming.Events = existing.Events
+	}
+	return incoming
 }
 
 // RecordEvent logs an individual operational event into worker_events.

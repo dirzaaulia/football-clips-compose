@@ -16,11 +16,11 @@ func (r *Repository) ListStandingsPublic(ctx context.Context, competition string
 		season = domain.ActiveSeason(time.Now().UTC())
 	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT position, team_id, team_name, COALESCE(team_crest, ''), played_games,
-		       won, draw, lost, points, goals_for, goals_against, goal_difference, COALESCE(group_name, '')
+		SELECT position, team_id, team_name, COALESCE(crest_url, ''), played_games,
+		       won, draw, lost, points, goals_for, goals_against, goal_difference
 		FROM public.standings
-		WHERE competition_id = $1 AND season = $2
-		ORDER BY group_name ASC, position ASC`, strings.ToUpper(strings.TrimSpace(competition)), season)
+		WHERE competition_code = $1 AND season = $2
+		ORDER BY position ASC`, strings.ToUpper(strings.TrimSpace(competition)), season)
 	if err != nil {
 		return nil, fmt.Errorf("list public standings: %w", err)
 	}
@@ -29,14 +29,14 @@ func (r *Repository) ListStandingsPublic(ctx context.Context, competition string
 	for rows.Next() {
 		var pos, played, won, draw, lost, pts, gf, ga, gd int
 		var teamID int64
-		var name, crest, grp string
-		if err := rows.Scan(&pos, &teamID, &name, &crest, &played, &won, &draw, &lost, &pts, &gf, &ga, &gd, &grp); err != nil {
+		var name, crest string
+		if err := rows.Scan(&pos, &teamID, &name, &crest, &played, &won, &draw, &lost, &pts, &gf, &ga, &gd); err != nil {
 			return nil, fmt.Errorf("scan standings: %w", err)
 		}
 		out = append(out, map[string]any{
-			"position": pos, "team_id": teamID, "team_name": name, "team_crest": crest,
+			"position": pos, "team_id": teamID, "team_name": name, "crest_url": crest,
 			"played_games": played, "won": won, "draw": draw, "lost": lost, "points": pts,
-			"goals_for": gf, "goals_against": ga, "goal_difference": gd, "group_name": grp,
+			"goals_for": gf, "goals_against": ga, "goal_difference": gd,
 		})
 	}
 	return out, rows.Err()
@@ -90,14 +90,14 @@ func (r *Repository) ListHighlightsPublic(ctx context.Context, competition strin
 	})
 }
 
-// ListShortsPublic returns paginated verified embeddable football shorts.
+// ListShortsPublic returns paginated embeddable football shorts.
 func (r *Repository) ListShortsPublic(ctx context.Context, competition string, page, perPage int) ([]map[string]any, int, error) {
 	_, perPage, offset := clampPagination(page, perPage)
-	clauses := []string{"is_embeddable = true"}
+	clauses := []string{"1=1"}
 	args := []any{}
 	if competition != "" {
 		args = append(args, strings.ToUpper(strings.TrimSpace(competition)))
-		clauses = append(clauses, fmt.Sprintf("competition_code = $%d", len(args)))
+		clauses = append(clauses, fmt.Sprintf("category = $%d", len(args)))
 	}
 	where := strings.Join(clauses, " AND ")
 	var total int
@@ -106,8 +106,8 @@ func (r *Repository) ListShortsPublic(ctx context.Context, competition string, p
 	}
 	args = append(args, perPage, offset)
 	rows, err := r.pool.Query(ctx, fmt.Sprintf(`
-		SELECT video_id, title, COALESCE(channel_title, ''), COALESCE(competition_code, ''),
-		       duration_seconds, view_count, published_at
+		SELECT youtube_video_id, title, COALESCE(channel_name, ''), COALESCE(category, ''),
+		       duration_seconds, COALESCE(like_count, 0), published_at
 		FROM public.football_shorts WHERE %s ORDER BY published_at DESC LIMIT $%d OFFSET $%d`, where, len(args)-1, len(args)), args...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list public shorts: %w", err)
@@ -115,15 +115,16 @@ func (r *Repository) ListShortsPublic(ctx context.Context, competition string, p
 	defer rows.Close()
 	out := make([]map[string]any, 0)
 	for rows.Next() {
-		var vid, title, ch, comp string
-		var dur, views int
+		var vid, title, ch, cat string
+		var dur int
+		var likes int64
 		var pub time.Time
-		if err := rows.Scan(&vid, &title, &ch, &comp, &dur, &views, &pub); err != nil {
+		if err := rows.Scan(&vid, &title, &ch, &cat, &dur, &likes, &pub); err != nil {
 			return nil, 0, fmt.Errorf("scan short: %w", err)
 		}
 		out = append(out, map[string]any{
-			"video_id": vid, "title": title, "channel_title": ch, "competition_id": comp,
-			"duration_seconds": dur, "view_count": views, "published_at": pub,
+			"youtube_video_id": vid, "title": title, "channel_name": ch, "category": cat,
+			"duration_seconds": dur, "like_count": likes, "published_at": pub,
 		})
 	}
 	return out, total, rows.Err()

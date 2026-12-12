@@ -76,7 +76,7 @@ internal fun createLandscapeHeroAdView(ctx: Context, nativeView: NativeAdView, n
     val adBadgeView = TextView(ctx).apply {
         text = "Ad"
         setTextColor(AndroidColor.parseColor("#D4AF37"))
-        textSize = 9f
+        textSize = 11f
         setTypeface(null, Typeface.BOLD)
         background = adBadgeDrawable
         setPadding(8.dpToPx(ctx), 2.dpToPx(ctx), 8.dpToPx(ctx), 2.dpToPx(ctx))

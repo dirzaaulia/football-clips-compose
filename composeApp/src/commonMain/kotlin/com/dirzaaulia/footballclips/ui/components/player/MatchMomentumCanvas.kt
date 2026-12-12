@@ -106,7 +106,7 @@ private fun MomentumHeader(
             text = if (selectedMinute != null && selectedMinute < 120) "MOMENTUM ${selectedMinute}'" else "MATCH PRESSURE",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.ExtraBold,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             letterSpacing = 0.8.sp,
             color = Color(0xFF90A4AE),
         )
@@ -183,7 +183,7 @@ private fun mapXToMomentumMinute(
 private fun MomentumTimeAxis() {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         listOf("1'", "15'", "30'", "HT", "60'", "75'", "90'").forEach { tick ->
-            Text(text = tick, style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, color = Color(0xFF607D8B))
+            Text(text = tick, style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, color = Color(0xFF607D8B))
         }
     }
 }

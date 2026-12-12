@@ -94,9 +94,13 @@ class FixturesViewModel(
     val scrollToTopEvent: SharedFlow<Unit> = _scrollToTopEvent.asSharedFlow()
     fun triggerScrollToTop() { viewModelScope.launch { _scrollToTopEvent.emit(Unit) } }
 
-    private val _isFiltersExpanded = MutableStateFlow(true)
-    val isFiltersExpanded: StateFlow<Boolean> = _isFiltersExpanded.asStateFlow()
-    fun toggleFiltersExpanded() { _isFiltersExpanded.value = !_isFiltersExpanded.value }
+    private val _clubLimitEvent = MutableSharedFlow<String>()
+    val clubLimitEvent: SharedFlow<String> = _clubLimitEvent.asSharedFlow()
+
+    private val _showFilterSheet = MutableStateFlow(false)
+    val showFilterSheet: StateFlow<Boolean> = _showFilterSheet.asStateFlow()
+    fun setFilterSheetVisible(v: Boolean) { _showFilterSheet.value = v }
+    fun toggleFilterSheet() { _showFilterSheet.value = !_showFilterSheet.value }
 
     private val _showMyClubsSheet = MutableStateFlow(false)
     val showMyClubsSheet: StateFlow<Boolean> = _showMyClubsSheet.asStateFlow()
@@ -132,14 +136,14 @@ class FixturesViewModel(
     }
 
     fun toggleFavoriteClub(clubId: String) = viewModelScope.launch {
-        if (!favoriteClubs.value.contains(clubId) && !isAdsRemoved.value && favoriteClubs.value.size >= 3) return@launch
+        if (!favoriteClubs.value.contains(clubId) && !isAdsRemoved.value && favoriteClubs.value.size >= 3) {
+            _clubLimitEvent.emit("Free tier allows up to 3 favorite clubs. Upgrade to Pro for unlimited clubs.")
+            return@launch
+        }
         preferenceManager.toggleFavoriteClub(clubId)
         if (_isMyClubsFilterActive.value) getMatches()
     }
 
     internal var matchesJob: Job? = null
-
-    init {
-        initializeFixturesFeed()
-    }
+    init { initializeFixturesFeed() }
 }

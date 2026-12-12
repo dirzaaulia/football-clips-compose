@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import com.dirzaaulia.footballclips.data.model.remote.HeatmapPointDto
 import com.dirzaaulia.footballclips.data.model.remote.MatchTacticsDto
 import com.dirzaaulia.footballclips.data.model.remote.PassNetworkSideDto
+import com.dirzaaulia.footballclips.ui.theme.AppBrand
 import com.dirzaaulia.footballclips.data.model.remote.PassNodeDto
 import com.dirzaaulia.footballclips.data.model.remote.ShotEventDto
 import com.dirzaaulia.footballclips.domain.model.PitchPlay
@@ -145,7 +146,7 @@ private fun PitchEmptyStateOverlay(
     val isProMode = viewMode == PitchViewMode.HEATMAP || viewMode == PitchViewMode.PASSES || viewMode == PitchViewMode.CONTROL
     val message = when {
         isProMode && !isProLabUnlocked ->
-            "Pro Tactical Lab unlocks exclusively with FootballClips Pro Lifetime."
+            "Pro Tactical Lab unlocks exclusively with ${AppBrand.PRO_NAME} Lifetime."
         viewMode == PitchViewMode.PASSES && (!network.available || network.nodes.isEmpty()) ->
             "Pass network unavailable: upstream feed omits sufficient passing coordinates."
         viewMode == PitchViewMode.CONTROL && !zoneControlAvailable ->

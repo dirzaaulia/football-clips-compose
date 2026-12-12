@@ -76,11 +76,11 @@ internal fun buildFallbackTactics(match: Match): MatchTacticsDto {
         dataTier = tier,
         xgModelVersion = "client-fallback-v1",
         xgSummary = XGSummaryDto(
-            home = (homeShots * 0.11),
-            away = (awayShots * 0.11),
+            home = 0.0,
+            away = 0.0,
             homeShots = homeShots,
             awayShots = awayShots,
-            isEstimated = tier != "TIER_1_SPATIAL",
+            isEstimated = true,
         ),
         shotMap = spatialShots,
         heatmapPoints = spatialShots.map { shot ->
@@ -124,7 +124,7 @@ private fun MatchEvent.toShotDto(match: Match, index: Int): ShotEventDto {
         y = yCoord?.toDouble() ?: 50.0,
         targetX = targetXCoord?.toDouble(),
         targetY = targetYCoord?.toDouble(),
-        xg = if (scoringPlay) 0.32 else 0.09,
+        xg = 0.0,
         isGoal = scoringPlay,
         isOnTarget = scoringPlay || typeText.orEmpty().contains("saved", ignoreCase = true),
         isBigChance = scoringPlay,
@@ -159,7 +159,7 @@ private fun buildFallbackBrief(match: Match, tier: String): AiTacticalBriefDto {
     val summary = if (tier == "TIER_1_SPATIAL") {
         "Built from available spatial match events."
     } else {
-        "Boxscore telemetry summary; granular spatial coordinates are unavailable for this competition."
+        "Match summary; detailed pitch positions are unavailable for this competition."
     }
     return AiTacticalBriefDto(
         source = "deterministic_grounded",

@@ -5,7 +5,7 @@ import { useParams, usePathname } from 'next/navigation';
 import { AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { MatchRecord } from '@/lib/database';
-import { resolveRegionVideoId } from '@/components/match/matchPlayHelper';
+import { resolveMatchPlaybackProps, useServerMatchPlayback } from '@/components/match/matchPlayHelper';
 import { useMatchDetailData } from '@/hooks/useMatchDetailData';
 import { useSpoilerFree } from '@/hooks/useSpoilerFree';
 import { useUserRegion } from '@/hooks/useUserRegion';
@@ -51,7 +51,7 @@ export default function MatchDetailClient({
     return expectedId || null;
   }, [params?.id, pathname, expectedId]);
 
-  const { match, espnSummary, tactics, recapAnalysis, related, isLoading } = useMatchDetailData(
+  const { match, espnSummary, tactics, recapAnalysis, related, isLoading, showMatchAds } = useMatchDetailData(
     initialMatch,
     initialRecap,
     initialRelated,
@@ -64,6 +64,7 @@ export default function MatchDetailClient({
   const [isScoreRevealed, setIsScoreRevealed] = useState(!isSpoilerFree);
 
   const matchId = match?.id;
+  const serverPlayback = useServerMatchPlayback(matchId, country);
   const matchHomeName = match?.home_team_name;
   const matchAwayName = match?.away_team_name;
   const matchCompetitionName = match?.competition_name;
@@ -79,7 +80,7 @@ export default function MatchDetailClient({
 
   const homeName = match?.home_team_name || match?.home_team || 'Home';
   const awayName = match?.away_team_name || match?.away_team || 'Away';
-  const compName = match?.competition_name || 'Official League';
+  const compName = match?.competition_name || 'Match Highlights';
 
   const isPendingMismatch = hasHydrated && activeUrlId && match && String(match.id) !== String(activeUrlId);
 
@@ -90,15 +91,14 @@ export default function MatchDetailClient({
   const formattedDate = match.utc_date
     ? new Date(match.utc_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
     : '2026/27';
-  const activeVideoId = resolveRegionVideoId(match, country);
+  const { playerVideoId, isRegionBlocked, effectivePlaybackMode } = resolveMatchPlaybackProps(match, country, serverPlayback);
+  const toolsHref = `/tools?tab=h2h&matchId=${encodeURIComponent(String(match.id || ''))}&home=${encodeURIComponent(homeName)}&away=${encodeURIComponent(awayName)}&comp=${encodeURIComponent(match.competition_id || 'PL')}`;
 
   return (
     <article className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
       <MatchCentreHeader
-        videoId={activeVideoId}
         title={`${homeName} vs ${awayName}`}
         competitionName={compName}
-        competitionId={match.competition_id}
         homeName={homeName}
         awayName={awayName}
         matchId={match.id}
@@ -110,30 +110,33 @@ export default function MatchDetailClient({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-8 space-y-4">
-          {activeVideoId && (
-            <div className="space-y-3">
-              <WidgetErrorBoundary title="Video player unavailable">
-                <MatchDetailVideoPlayer
-                  videoId={activeVideoId}
-                  playbackMode={match.playback_mode}
-                  homeName={homeName}
-                  awayName={awayName}
-                  competitionName={compName}
-                  isSpoilerFree={isSpoilerFree}
-                  isScoreRevealed={isScoreRevealed}
-                  onRevealScore={() => setIsScoreRevealed(true)}
-                  onVideoPlay={() => {
-                    trackVideoPlay(activeVideoId, `${homeName} vs ${awayName}`);
-                  }}
-                />
-              </WidgetErrorBoundary>
-              <MatchActionToolbar
-                title={`${homeName} vs ${awayName}`}
-                subtitle={`${compName} • ${formattedDate}`}
-                matchId={match.id}
+          {playerVideoId && (
+            <WidgetErrorBoundary title="Video player unavailable">
+              <MatchDetailVideoPlayer
+                key={playerVideoId}
+                videoId={playerVideoId}
+                playbackMode={effectivePlaybackMode}
+                regionBlockedCountry={isRegionBlocked ? country : null}
+                homeName={homeName}
+                awayName={awayName}
+                competitionName={compName}
+                isSpoilerFree={isSpoilerFree}
+                isScoreRevealed={isScoreRevealed}
+                onRevealScore={() => setIsScoreRevealed(true)}
+                onVideoPlay={() => {
+                  trackVideoPlay(playerVideoId, `${homeName} vs ${awayName}`);
+                }}
               />
-            </div>
+            </WidgetErrorBoundary>
           )}
+          <MatchActionToolbar
+            title={`${homeName} vs ${awayName}`}
+            subtitle={`${compName} • ${formattedDate}`}
+            matchId={match.id}
+            venueName={espnSummary?.gameInfo?.venueName}
+            attendance={espnSummary?.gameInfo?.attendance}
+            toolsHref={toolsHref}
+          />
 
           <MatchScoreboardBanner
             match={match}
@@ -152,13 +155,13 @@ export default function MatchDetailClient({
             />
           </div>
 
-          <AdSenseBanner slotId="5616816386" format="horizontal" />
+          {showMatchAds && <AdSenseBanner slotId="5616816386" format="horizontal" />}
 
           {(match.status === 'FINISHED' || match.status === 'AWARDED') && isSpoilerFree && !isScoreRevealed ? (
             <MatchDetailSpoilerCard onRevealScore={() => setIsScoreRevealed(true)} />
           ) : (
             <>
-              <WidgetErrorBoundary title="Tactical boxscore unavailable">
+              <WidgetErrorBoundary title="Match statistics unavailable">
                 <MatchTacticalBoxscore
                   match={match}
                   espnSummary={espnSummary}
@@ -203,7 +206,7 @@ export default function MatchDetailClient({
             fixtures={related.fixtures}
           />
           <MatchProUpsellCard />
-          <AdSenseBanner slotId="5616816386" format="rectangle" />
+          {showMatchAds && <AdSenseBanner slotId="5616816386" format="rectangle" />}
         </div>
       </div>
     </article>

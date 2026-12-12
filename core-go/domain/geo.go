@@ -42,12 +42,13 @@ func CalculateWorldwideWatchability(reg *RegionInfo) float64 {
 	if reg == nil {
 		return 100.0
 	}
-	if reg.WatchabilityPct > 0 {
-		return reg.WatchabilityPct
-	}
 	const totalCountries = 249.0
 	if len(reg.Allowed) > 0 {
-		return float64(len(reg.Allowed)) / totalCountries * 100.0
+		pct := float64(len(reg.Allowed)) / totalCountries * 100.0
+		if pct > 100.0 {
+			return 100.0
+		}
+		return pct
 	}
 	if len(reg.Blocked) > 0 {
 		avail := totalCountries - float64(len(reg.Blocked))
@@ -55,6 +56,9 @@ func CalculateWorldwideWatchability(reg *RegionInfo) float64 {
 			avail = 0
 		}
 		return avail / totalCountries * 100.0
+	}
+	if reg.WatchabilityPct > 0 {
+		return reg.WatchabilityPct
 	}
 	return 100.0
 }
@@ -217,15 +221,15 @@ func CheckMatchTargetMarketCutoff(m Match, now time.Time, sweepCount int) (bool,
 		return false, fmt.Sprintf("Active grace period: age %.1fd (<3.0d), sweeps %d (protected from exhaustion)", ageDays, sweepCount)
 	}
 
-	// Between 3 and 14 days, require at least 15 sweeps before considering exhausted
-	if ageDays < 14.0 && sweepCount < 15 {
-		return false, fmt.Sprintf("Active Tier 1: age %.1fd (<14d), sweeps %d/15", ageDays, sweepCount)
+	// Between 3 and 14 days, require at least 8 sweeps before considering exhausted
+	if ageDays < 14.0 && sweepCount < 8 {
+		return false, fmt.Sprintf("Active Tier 1: age %.1fd (<14d), sweeps %d/8", ageDays, sweepCount)
 	}
 
-	// Cutoff: match completed over 14 days ago with at least 6 sweeps, OR over 3 days ago with >= 15 sweeps
-	if (sweepCount >= 6 && ageDays >= 14.0) || sweepCount >= 15 {
+	// Cutoff: match completed over 14 days ago with at least 6 sweeps, OR over 3 days ago with >= 8 sweeps
+	if (sweepCount >= 6 && ageDays >= 14.0) || sweepCount >= 8 {
 		return true, fmt.Sprintf("Exhausted: %d sweeps across official channels and match completed %.1f days ago", sweepCount, ageDays)
 	}
 
-	return false, fmt.Sprintf("Active: sweeps %d/15, age %.1fd", sweepCount, ageDays)
+	return false, fmt.Sprintf("Active: sweeps %d/8, age %.1fd", sweepCount, ageDays)
 }

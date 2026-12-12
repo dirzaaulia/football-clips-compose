@@ -56,6 +56,9 @@ func runDeadVideoHealer(ctx context.Context, d *cycleDeps) {
 	}
 
 	alive, calls, err := fetchAliveVideoIDs(healCtx, apiKey, allIDs)
+	if calls > 0 && d.ytClient != nil {
+		d.ytClient.RecordExternalQuota(calls)
+	}
 	if err != nil {
 		d.logger.Warn("[DEAD_VIDEO_HEALER_WARN]", slog.String("err", err.Error()))
 		return
@@ -76,6 +79,9 @@ func runDeadVideoHealer(ctx context.Context, d *cycleDeps) {
 				healedBackup++
 			}
 		}
+	}
+	if (healedPrimary > 0 || healedBackup > 0) && d.purge != nil {
+		d.purge.PurgeMatchesCache(healCtx)
 	}
 
 	d.logger.Info("[DEAD_VIDEO_HEALER_OK]",

@@ -2,11 +2,12 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { ExternalLink, ShieldCheck, CheckCircle2, Play, EyeOff, Eye } from 'lucide-react';
+import { ExternalLink, Play, EyeOff, Eye } from 'lucide-react';
 
 interface MatchDetailVideoPlayerProps {
   videoId: string;
   playbackMode?: string | null;
+  regionBlockedCountry?: string | null;
   homeName: string;
   awayName: string;
   competitionName?: string;
@@ -19,9 +20,10 @@ interface MatchDetailVideoPlayerProps {
 export default function MatchDetailVideoPlayer({
   videoId,
   playbackMode,
+  regionBlockedCountry,
   homeName,
   awayName,
-  competitionName = 'OFFICIAL LEAGUE',
+  competitionName = 'MATCH HIGHLIGHTS',
   isSpoilerFree = false,
   isScoreRevealed = false,
   onRevealScore,
@@ -39,15 +41,11 @@ export default function MatchDetailVideoPlayer({
     <div className="space-y-3 relative group select-none">
       {/* Cinema Frame Container */}
       <div className="rounded-2xl overflow-hidden bg-black border border-white/10 shadow-[0_0_30px_rgba(0,0,0,0.8)] relative">
-        {/* Top OTT Player Badges */}
+        {/* Top Competition Badge */}
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-10 pointer-events-none">
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded bg-[#DFFF00] text-[#0A0A0C] font-tech text-[10px] uppercase tracking-wider font-black">
+            <span className="px-2.5 py-0.5 rounded bg-[#DFFF00] text-[#0A0A0C] font-tech text-xs uppercase tracking-wider font-black">
               {competitionName}
-            </span>
-            <span className="px-2.5 py-0.5 rounded bg-black/70 backdrop-blur-md text-white font-tech text-[10px] uppercase tracking-wider flex items-center gap-1 border border-white/10">
-              <CheckCircle2 className="w-3 h-3 text-[#DFFF00]" />
-              <span>Official Channel</span>
             </span>
           </div>
         </div>
@@ -56,8 +54,10 @@ export default function MatchDetailVideoPlayer({
         <div className="relative w-full pt-[56.25%] bg-[#0A0A0C] overflow-hidden">
           {playbackMode === 'external' ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center bg-[#0A0E14]">
-              <p className="text-white text-sm font-medium">
-                The rights holder requires this highlight to be watched directly on official YouTube channels.
+              <p className="text-white text-sm font-medium max-w-md">
+                {regionBlockedCountry
+                  ? `This highlight is geo-restricted in your region (${regionBlockedCountry}). Try watching directly on official YouTube channels.`
+                  : 'The rights holder requires this highlight to be watched directly on official YouTube channels.'}
               </p>
               <a
                 href={`https://www.youtube.com/watch?v=${videoId}`}
@@ -113,7 +113,7 @@ export default function MatchDetailVideoPlayer({
                     <h3 className="text-sm font-bold text-white font-tech uppercase tracking-wide">
                       Spoiler Free Mode
                     </h3>
-                    <p className="text-[11px] text-white/60 max-w-xs">
+                    <p className="text-xs text-white/75 max-w-xs">
                       Thumbnail &amp; final score are shielded to protect match suspense.
                     </p>
                   </div>
@@ -146,31 +146,12 @@ export default function MatchDetailVideoPlayer({
                   <span className="mt-3 text-xs font-tech font-extrabold uppercase tracking-wider text-white">
                     Watch Match Highlights
                   </span>
-                  <span className="text-[10px] text-white/50 font-tech">Click to start playback</span>
+                  <span className="text-xs text-white/70 font-tech">Click to start playback</span>
                 </div>
               )}
             </div>
           )}
         </div>
-      </div>
-
-      {/* Attribution & Official Link Desk */}
-      <div className="flex items-center justify-between gap-3 px-3.5 py-2 bg-[#121316] border border-white/10 rounded-xl text-xs font-tech">
-        <div className="flex items-center gap-2 text-white/70">
-          <ShieldCheck className="w-4 h-4 text-[#DFFF00]" />
-          <span>Official Match Highlights • Verified Attribution</span>
-        </div>
-
-        <a
-          href={`https://www.youtube.com/watch?v=${videoId}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-red-600/15 hover:bg-red-600/25 text-red-400 border border-red-500/30 font-bold transition text-[11px]"
-          title="Watch on Official YouTube"
-        >
-          <ExternalLink className="w-3 h-3" />
-          <span>YouTube Link</span>
-        </a>
       </div>
     </div>
   );

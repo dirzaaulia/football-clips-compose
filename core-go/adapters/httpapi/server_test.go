@@ -110,6 +110,12 @@ func (s *stubGatewayRepo) ListAdminTableRows(ctx context.Context, table string, 
 	}
 	return s.adminRows, nil
 }
+func (s *stubGatewayRepo) GetAdminTelemetrySnapshot(context.Context) (json.RawMessage, error) {
+	return json.RawMessage(`{"telemetry_state":{},"waterfall_events":[],"pipeline_events":[],"coverage_2026":{"total":0,"linked":0},"coverage_2025":{"total":0,"linked":0}}`), nil
+}
+func (s *stubGatewayRepo) GetMatchPlayback(context.Context, int64, string) (json.RawMessage, error) {
+	return json.RawMessage(`{"video_id":"abc123","playback_mode":"embed","reason":"OK"}`), nil
+}
 func (s *stubGatewayRepo) ClearTelemetryEvents(context.Context) error {
 	s.cleared = true
 	return nil

@@ -130,7 +130,7 @@ func (s *Server) handleReadyz(w http.ResponseWriter, r *http.Request) {
 	}
 	snap := s.snapshotMetrics()
 	status, state := http.StatusOK, "ready"
-	if isSyncStale(snap, time.Now().UTC()) {
+	if isSyncStale(snap, s.cfg.BootTime, time.Now().UTC()) {
 		status, state = http.StatusServiceUnavailable, "stale_sync"
 	}
 	writeJSON(w, status, map[string]any{
@@ -139,9 +139,9 @@ func (s *Server) handleReadyz(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func isSyncStale(snap CycleHealthSnapshot, now time.Time) bool {
+func isSyncStale(snap CycleHealthSnapshot, bootTime, now time.Time) bool {
 	if snap.LastSyncUnix <= 0 {
-		return false
+		return !bootTime.IsZero() && now.Sub(bootTime) > 2*time.Minute
 	}
 	if snap.NextSyncDeadlineUnix > 0 {
 		return now.After(time.Unix(snap.NextSyncDeadlineUnix, 0).Add(10 * time.Minute))

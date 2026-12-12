@@ -31,16 +31,20 @@ internal fun BoxScope.AdaptiveBottomFloatingDock(
     hasLiveMatch: Boolean,
     isHomeScrolled: Boolean,
     isFixturesScrolled: Boolean,
+    hasActiveHomeFilters: Boolean,
+    isHomeFilterSheetOpen: Boolean,
+    hasActiveFixturesFilters: Boolean,
+    isFixturesFilterSheetOpen: Boolean,
     bottomNavPadding: Dp,
     verticalPadding: Dp,
     onTabSwitch: (String) -> Unit,
     onHomeScrollToTop: () -> Unit,
+    onToggleHomeFilterSheet: () -> Unit,
     onFixturesScrollToTop: () -> Unit,
+    onToggleFixturesFilterSheet: () -> Unit,
 ) {
     val isHomeRoute = currentDestination?.route == NavDestination.Home.route
     val isFixturesRoute = currentDestination?.route == NavDestination.Fixtures.route
-    val showFloatingActions = (isHomeRoute && isHomeScrolled) || (isFixturesRoute && isFixturesScrolled)
-
     Row(
         modifier = Modifier
             .align(Alignment.BottomCenter)
@@ -50,32 +54,61 @@ internal fun BoxScope.AdaptiveBottomFloatingDock(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FloatingPillNavigationBar(
-            currentDestination = currentDestination,
-            items = navItems,
-            hasLiveMatch = hasLiveMatch,
-            onNavigate = onTabSwitch,
+        FloatingPillNavigationBar(currentDestination = currentDestination, onNavigate = onTabSwitch, hasLiveMatch = hasLiveMatch, items = navItems)
+        FloatingDockActions(
+            isHomeRoute = isHomeRoute,
+            isFixturesRoute = isFixturesRoute,
+            isHomeScrolled = isHomeScrolled,
+            isFixturesScrolled = isFixturesScrolled,
+            hasActiveHomeFilters = hasActiveHomeFilters,
+            isHomeFilterSheetOpen = isHomeFilterSheetOpen,
+            hasActiveFixturesFilters = hasActiveFixturesFilters,
+            isFixturesFilterSheetOpen = isFixturesFilterSheetOpen,
+            onHomeScrollToTop = onHomeScrollToTop,
+            onToggleHomeFilterSheet = onToggleHomeFilterSheet,
+            onFixturesScrollToTop = onFixturesScrollToTop,
+            onToggleFixturesFilterSheet = onToggleFixturesFilterSheet,
         )
+    }
+}
 
-        AnimatedVisibility(
-            visible = showFloatingActions,
-            enter = fadeIn(animationSpec = tween(350)) +
-                expandHorizontally(animationSpec = tween(350)) +
-                scaleIn(animationSpec = tween(350)),
-            exit = fadeOut(animationSpec = tween(250)) +
-                shrinkHorizontally(animationSpec = tween(250)) +
-                scaleOut(animationSpec = tween(250)),
-        ) {
-            Row(modifier = Modifier.padding(start = 8.dp)) {
-                if (isHomeRoute) {
-                    HomeScreenFloatingActions(
-                        onScrollToTop = onHomeScrollToTop,
-                    )
-                } else if (isFixturesRoute) {
-                    FixturesFloatingActions(
-                        onScrollToTop = onFixturesScrollToTop,
-                    )
-                }
+@Composable
+private fun FloatingDockActions(
+    isHomeRoute: Boolean,
+    isFixturesRoute: Boolean,
+    isHomeScrolled: Boolean,
+    isFixturesScrolled: Boolean,
+    hasActiveHomeFilters: Boolean,
+    isHomeFilterSheetOpen: Boolean,
+    hasActiveFixturesFilters: Boolean,
+    isFixturesFilterSheetOpen: Boolean,
+    onHomeScrollToTop: () -> Unit,
+    onToggleHomeFilterSheet: () -> Unit,
+    onFixturesScrollToTop: () -> Unit,
+    onToggleFixturesFilterSheet: () -> Unit,
+) {
+    AnimatedVisibility(
+        visible = isHomeRoute || isFixturesRoute,
+        enter = fadeIn(tween(350)) + expandHorizontally(tween(350)) + scaleIn(tween(350)),
+        exit = fadeOut(tween(250)) + shrinkHorizontally(tween(250)) + scaleOut(tween(250)),
+    ) {
+        Row(modifier = Modifier.padding(start = 8.dp)) {
+            if (isHomeRoute) {
+                HomeScreenFloatingActions(
+                    isScrolled = isHomeScrolled,
+                    hasActiveFilters = hasActiveHomeFilters,
+                    isFilterSheetOpen = isHomeFilterSheetOpen,
+                    onScrollToTop = onHomeScrollToTop,
+                    onToggleFilterSheet = onToggleHomeFilterSheet,
+                )
+            } else if (isFixturesRoute) {
+                FixturesFloatingActions(
+                    isScrolled = isFixturesScrolled,
+                    hasActiveFilters = hasActiveFixturesFilters,
+                    isFilterSheetOpen = isFixturesFilterSheetOpen,
+                    onScrollToTop = onFixturesScrollToTop,
+                    onToggleFilterSheet = onToggleFixturesFilterSheet,
+                )
             }
         }
     }

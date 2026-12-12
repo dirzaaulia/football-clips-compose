@@ -43,6 +43,13 @@ func (s *stubAIGateway) EvaluateCandidates(_ context.Context, _ domain.Match, ca
 type stubMatchRepo struct {
 	updatedMatchID int64
 	updatedVideoID string
+	updatedBackup  string
+	broadcasterMap map[string][]string
+	excludedIDs    []string
+	resetCalled    bool
+	resetPrimary   bool
+	resetBackup    bool
+	lastCheckReg   *domain.RegionInfo
 }
 
 func (s *stubMatchRepo) GetMatchesForSync(context.Context, time.Time, time.Time) ([]domain.Match, error) {
@@ -57,7 +64,8 @@ func (s *stubMatchRepo) UpdateMatchHighlight(_ context.Context, matchID int64, v
 	s.updatedVideoID = videoID
 	return nil
 }
-func (s *stubMatchRepo) UpdateMatchCheck(context.Context, int64, *domain.RegionInfo) error {
+func (s *stubMatchRepo) UpdateMatchCheck(_ context.Context, _ int64, reg *domain.RegionInfo) error {
+	s.lastCheckReg = reg
 	return nil
 }
 func (s *stubMatchRepo) MarkMatchUnavailable(context.Context, int64, string, *domain.RegionInfo) error {
@@ -71,6 +79,22 @@ func (s *stubMatchRepo) GetMatchChannels(context.Context, domain.Match) ([]strin
 }
 func (s *stubMatchRepo) GetActiveCompetitionIDs(context.Context) ([]string, error) {
 	return nil, nil
+}
+func (s *stubMatchRepo) GetMatchChannelAllowedCountries(context.Context, domain.Match) (map[string][]string, error) {
+	return s.broadcasterMap, nil
+}
+func (s *stubMatchRepo) GetExcludedVideoIDsForMatch(context.Context, int64) ([]string, error) {
+	return s.excludedIDs, nil
+}
+func (s *stubMatchRepo) ResetMatchHighlightSlots(_ context.Context, _ int64, clearPrimary, clearBackup bool, _ []string) error {
+	s.resetCalled = true
+	s.resetPrimary = clearPrimary
+	s.resetBackup = clearBackup
+	return nil
+}
+func (s *stubMatchRepo) UpdateMatchBackupHighlight(_ context.Context, _ int64, backupVideoID string, _ *domain.RegionInfo, _ domain.VideoMetadata) error {
+	s.updatedBackup = backupVideoID
+	return nil
 }
 
 func TestResyncMatch_AllowsArchiveHighlightRepair(t *testing.T) {
@@ -91,38 +115,80 @@ func TestResyncMatch_AllowsArchiveHighlightRepair(t *testing.T) {
 	}
 }
 
-func TestResyncMatch_ExcludesReportedVideoAndReplacesHighlight(t *testing.T) {
+func TestResyncMatch_AppliesBroadcasterCountriesAndPairsBackupTo100WW(t *testing.T) {
+	chUS := "ch-us"
+	chUK := "ch-uk"
 	disc := &stubDiscovery{
 		candidates: []domain.VideoCandidate{
-			{VideoID: "badVid", Title: "Wrong Match", WatchabilityPct: 100, Tier: 1},
-			{VideoID: "goodVid", Title: "Arsenal vs Chelsea Highlights", WatchabilityPct: 100, Tier: 1},
+			{VideoID: "usVid", ChannelID: &chUS, Title: "Arsenal vs Chelsea Highlights", Tier: 1, IsEmbeddable: true},
+			{VideoID: "rowVid", ChannelID: &chUK, Title: "Arsenal vs Chelsea Extended", BlockedCountries: []string{"US"}, Tier: 2, IsEmbeddable: true},
 		},
 	}
-	ai := &stubAIGateway{}
-	repo := &stubMatchRepo{}
-	uc := NewFindHighlightUseCase(disc, ai, repo, nil, false)
-
-	oldVid := "badVid"
-	match := domain.Match{
-		ID:               9001,
-		HomeTeamName:     "Arsenal",
-		AwayTeamName:     "Chelsea",
-		Season:           2026,
-		Status:           "FINISHED",
-		HighlightVideoID: &oldVid,
+	repo := &stubMatchRepo{
+		broadcasterMap: map[string][]string{
+			"ch-us": {"US"},
+		},
 	}
-
-	trace, err := uc.ResyncMatch(context.Background(), match, []string{"badVid"})
+	uc := NewFindHighlightUseCase(disc, &stubAIGateway{}, repo, nil, false)
+	trace, err := uc.ResyncMatch(context.Background(), domain.Match{
+		ID: 9010, HomeTeamName: "Arsenal", AwayTeamName: "Chelsea", Season: 2026, Status: "FINISHED",
+	}, []string{"badOldVid"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if trace.Outcome != "LINKED" || trace.LinkedVideoID == nil || *trace.LinkedVideoID != "goodVid" {
-		t.Fatalf("expected LINKED goodVid, got outcome=%s video=%v", trace.Outcome, trace.LinkedVideoID)
+	if repo.updatedVideoID != "usVid" || repo.updatedBackup != "rowVid" {
+		t.Fatalf("expected primary=usVid & backup=rowVid, got primary=%s backup=%s", repo.updatedVideoID, repo.updatedBackup)
+	}
+	if trace.GlobalWatchabilityPct < 99.9 {
+		t.Fatalf("expected 100%% combined WW after backup pairing, got %.1f", trace.GlobalWatchabilityPct)
+	}
+}
+
+func TestResyncMatch_ClearsReportedSlotWhenNoReplacementFound(t *testing.T) {
+	badVid := "badVid"
+	disc := &stubDiscovery{
+		candidates: []domain.VideoCandidate{
+			{VideoID: "badVid", Title: "Wrong Match", WatchabilityPct: 100, Tier: 1},
+		},
+	}
+	repo := &stubMatchRepo{}
+	uc := NewFindHighlightUseCase(disc, &stubAIGateway{}, repo, nil, false)
+	trace, err := uc.ResyncMatch(context.Background(), domain.Match{
+		ID: 9011, HomeTeamName: "Arsenal", AwayTeamName: "Chelsea", Season: 2026, Status: "FINISHED", HighlightVideoID: &badVid,
+	}, []string{"badVid"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !repo.resetCalled || !repo.resetPrimary {
+		t.Fatalf("expected ResetMatchHighlightSlots(clearPrimary=true), got called=%v primary=%v", repo.resetCalled, repo.resetPrimary)
+	}
+	if trace.Outcome != "UNLINKED_RETRYING" {
+		t.Fatalf("expected UNLINKED_RETRYING, got %s", trace.Outcome)
+	}
+}
+
+func TestExecute_ExcludesReportedVideosInRegularSweep(t *testing.T) {
+	disc := &stubDiscovery{
+		candidates: []domain.VideoCandidate{
+			{VideoID: "badVid", Title: "Wrong Match", WatchabilityPct: 100, Tier: 1},
+			{VideoID: "goodVid", Title: "Arsenal vs Chelsea Official Highlights", WatchabilityPct: 100, Tier: 1},
+		},
+	}
+	ai := &stubAIGateway{}
+	repo := &stubMatchRepo{excludedIDs: []string{"badVid"}}
+	uc := NewFindHighlightUseCase(disc, ai, repo, nil, false)
+
+	trace, err := uc.Execute(context.Background(), domain.Match{
+		ID: 9012, HomeTeamName: "Arsenal", AwayTeamName: "Chelsea", Season: 2026, Status: "FINISHED",
+		UTCDate: time.Now().Add(-3 * time.Hour),
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if trace.LinkedVideoID == nil || *trace.LinkedVideoID != "goodVid" {
+		t.Fatalf("expected goodVid, got %+v", trace)
 	}
 	if len(ai.receivedIDs) != 1 || ai.receivedIDs[0] != "goodVid" {
-		t.Fatalf("expected badVid excluded before AI eval, got %v", ai.receivedIDs)
-	}
-	if repo.updatedMatchID != 9001 || repo.updatedVideoID != "goodVid" {
-		t.Fatalf("expected repo updated to goodVid, got match=%d video=%s", repo.updatedMatchID, repo.updatedVideoID)
+		t.Fatalf("expected badVid excluded on regular Execute sweep, got %v", ai.receivedIDs)
 	}
 }

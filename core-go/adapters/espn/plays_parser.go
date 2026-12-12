@@ -172,14 +172,21 @@ func extractTeamMetas(meta *domain.Match, summary *rawEspnSummaryDoc) (domain.Ta
 	if len(summary.Header.Competitions) > 0 {
 		for _, comp := range summary.Header.Competitions[0].Competitors {
 			c := normalizeHexColor(comp.Team.Color, "#DFFF00")
-			score, _ := strconv.Atoi(comp.Score)
 			if strings.EqualFold(comp.HomeAway, "away") {
+				score := away.Score
+				if parsed, err := strconv.Atoi(comp.Score); err == nil {
+					score = parsed
+				}
 				away = domain.TacticsTeamMeta{
 					ID: comp.Team.ID, Name: nonEmptyStr(comp.Team.DisplayName, away.Name),
 					ShortName: comp.Team.Abbreviation, Crest: nonEmptyStr(comp.Team.Logo, away.Crest),
 					Color: normalizeHexColor(comp.Team.Color, "#38BDF8"), Score: score,
 				}
 			} else {
+				score := home.Score
+				if parsed, err := strconv.Atoi(comp.Score); err == nil {
+					score = parsed
+				}
 				home = domain.TacticsTeamMeta{
 					ID: comp.Team.ID, Name: nonEmptyStr(comp.Team.DisplayName, home.Name),
 					ShortName: comp.Team.Abbreviation, Crest: nonEmptyStr(comp.Team.Logo, home.Crest),

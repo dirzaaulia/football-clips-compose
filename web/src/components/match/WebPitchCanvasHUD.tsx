@@ -73,7 +73,10 @@ export default function WebPitchCanvasHUD({
         <div className="flex items-center gap-2">
           <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: homeColor }} />
           <span className="font-extrabold text-white uppercase">{homeTeam.split(' ')[0]}</span>
-          <span className="px-2 py-0.5 rounded bg-white/10 font-black text-[#DFFF00]">
+          <span
+            className="px-2 py-0.5 rounded bg-white/10 font-black"
+            style={{ color: homeColor }}
+          >
             {stats.hXg} xG
           </span>
           <span className="text-white/80 hidden sm:inline font-medium">
@@ -90,7 +93,10 @@ export default function WebPitchCanvasHUD({
           <span className="text-white/80 hidden sm:inline font-medium">
             (avg {stats.aAvgDist} | {stats.aShots} shots)
           </span>
-          <span className="px-2 py-0.5 rounded bg-white/10 font-black text-sky-400">
+          <span
+            className="px-2 py-0.5 rounded bg-white/10 font-black"
+            style={{ color: awayColor }}
+          >
             {stats.aXg} xG
           </span>
           <span className="font-extrabold text-white uppercase">{awayTeam.split(' ')[0]}</span>

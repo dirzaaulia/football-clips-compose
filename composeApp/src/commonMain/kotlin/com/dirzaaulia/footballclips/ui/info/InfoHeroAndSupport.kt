@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dirzaaulia.footballclips.ui.components.paywall.TipJarPackageOption
 import com.dirzaaulia.footballclips.ui.components.paywall.extractTipJarPackages
+import com.dirzaaulia.footballclips.ui.theme.AppBrand
 
 @Composable
 internal fun WasmHeroBanner() {
@@ -154,7 +155,7 @@ private fun SupportDeveloperContent(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
-            text = "Support independent FootballClips development via Google Play Tip Jar or visit our official website:",
+            text = "Support independent ${AppBrand.FULL_NAME} development via Google Play Tip Jar or visit our official website:",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

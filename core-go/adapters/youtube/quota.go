@@ -15,11 +15,13 @@ type QuotaStore interface {
 func (c *Client) WithQuotaStore(store QuotaStore) *Client {
 	c.quotaStore = store
 	if store != nil {
+		today := pacificToday()
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		defer cancel()
+		used, err := store.LoadDailyQuota(ctx, today)
+		cancel()
 		c.quotaMu.Lock()
-		c.ensureCurrentQuotaDayLocked()
-		if used, err := store.LoadDailyQuota(ctx, c.quotaDateUTC); err == nil && used > c.quotaUsedToday {
+		c.quotaDateUTC = today
+		if err == nil && used > c.quotaUsedToday {
 			c.quotaUsedToday = used
 		}
 		c.quotaMu.Unlock()
@@ -27,8 +29,16 @@ func (c *Client) WithQuotaStore(store QuotaStore) *Client {
 	return c
 }
 
+func pacificToday() string {
+	loc, err := time.LoadLocation("America/Los_Angeles")
+	if err != nil {
+		loc = time.FixedZone("PST", -8*3600)
+	}
+	return time.Now().In(loc).Format("2006-01-02")
+}
+
 func (c *Client) ensureCurrentQuotaDayLocked() {
-	today := time.Now().UTC().Format("2006-01-02")
+	today := pacificToday()
 	if c.quotaDateUTC == today {
 		return
 	}
@@ -37,9 +47,13 @@ func (c *Client) ensureCurrentQuotaDayLocked() {
 	if c.quotaStore == nil {
 		return
 	}
+	store := c.quotaStore
+	c.quotaMu.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	if used, err := c.quotaStore.LoadDailyQuota(ctx, today); err == nil && used > 0 {
+	used, err := store.LoadDailyQuota(ctx, today)
+	cancel()
+	c.quotaMu.Lock()
+	if c.quotaDateUTC == today && err == nil && used > c.quotaUsedToday {
 		c.quotaUsedToday = used
 	}
 }
@@ -58,6 +72,13 @@ func (c *Client) GetRemainingQuota() int {
 	defer c.quotaMu.Unlock()
 	c.ensureCurrentQuotaDayLocked()
 	return c.dailyLimit - c.quotaUsedToday
+}
+
+// RecordExternalQuota records quota units consumed by auxiliary services (e.g. dead video healer).
+func (c *Client) RecordExternalQuota(units int) {
+	if units > 0 {
+		c.recordQuota(units)
+	}
 }
 
 func (c *Client) recordQuota(units int) {

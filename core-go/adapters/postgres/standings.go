@@ -29,6 +29,9 @@ func (r *Repository) UpsertStandings(ctx context.Context, entries []domain.Stand
 		)
 		ON CONFLICT (id) DO UPDATE SET
 			position = EXCLUDED.position,
+			team_name = EXCLUDED.team_name,
+			team_short_name = COALESCE(EXCLUDED.team_short_name, standings.team_short_name),
+			crest_url = COALESCE(EXCLUDED.crest_url, standings.crest_url),
 			played_games = EXCLUDED.played_games,
 			won = EXCLUDED.won,
 			draw = EXCLUDED.draw,
@@ -37,7 +40,8 @@ func (r *Repository) UpsertStandings(ctx context.Context, entries []domain.Stand
 			goals_for = EXCLUDED.goals_for,
 			goals_against = EXCLUDED.goals_against,
 			goal_difference = EXCLUDED.goal_difference,
-			form = COALESCE(EXCLUDED.form, standings.form),
+			season = EXCLUDED.season,
+			form = EXCLUDED.form,
 			updated_at = EXCLUDED.updated_at`
 
 	now := time.Now().UTC()
@@ -62,17 +66,19 @@ func (r *Repository) UpsertStandings(ctx context.Context, entries []domain.Stand
 
 // GetTeamFormFromMatches computes 5-match form guide (W, D, L) for clubs in a league.
 func (r *Repository) GetTeamFormFromMatches(ctx context.Context, compCode string) (map[string]string, error) {
+	season := domain.ActiveSeason(time.Now().UTC())
 	query := `
 		SELECT home_team_name, away_team_name, home_score, away_score
 		FROM matches
 		WHERE competition_id = $1
+		  AND season = $2
 		  AND status = 'FINISHED'
 		  AND home_score IS NOT NULL
 		  AND away_score IS NOT NULL
 		ORDER BY utc_date DESC
 		LIMIT 150`
 
-	rows, err := r.pool.Query(ctx, query, compCode)
+	rows, err := r.pool.Query(ctx, query, compCode, season)
 	if err != nil {
 		return nil, fmt.Errorf("query form matches %s: %w", compCode, err)
 	}
@@ -111,6 +117,9 @@ func (r *Repository) GetTeamFormFromMatches(ctx context.Context, compCode string
 
 	formMap := make(map[string]string)
 	for team, results := range teamHistory {
+		for i, j := 0, len(results)-1; i < j; i, j = i+1, j-1 {
+			results[i], results[j] = results[j], results[i]
+		}
 		formMap[team] = strings.Join(results, ",")
 	}
 	return formMap, nil

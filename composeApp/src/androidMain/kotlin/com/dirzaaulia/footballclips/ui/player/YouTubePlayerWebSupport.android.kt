@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.LifecycleOwner
+import com.dirzaaulia.footballclips.ui.theme.GhostBorder
+import com.dirzaaulia.footballclips.ui.theme.VoltLime
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer as PierYouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
@@ -30,7 +32,7 @@ internal fun createConfiguredYouTubeView(
     ctx: Context,
     isShort: Boolean,
     lifecycleOwner: LifecycleOwner,
-    onFullscreenChange: (View?) -> Unit,
+    onFullscreenChange: (View?, (() -> Unit)?) -> Unit,
     listener: AbstractYouTubePlayerListener,
 ): PierYouTubePlayerView = PierYouTubePlayerView(ctx).apply {
     layoutParams = ViewGroup.LayoutParams(
@@ -44,11 +46,11 @@ internal fun createConfiguredYouTubeView(
     addFullscreenListener(
         object : FullscreenListener {
             override fun onEnterFullscreen(fullscreenView: View, exitFullscreen: () -> Unit) {
-                onFullscreenChange(fullscreenView)
+                onFullscreenChange(fullscreenView, exitFullscreen)
             }
 
             override fun onExitFullscreen() {
-                onFullscreenChange(null)
+                onFullscreenChange(null, null)
             }
         },
     )
@@ -157,7 +159,7 @@ internal fun resolvePlayerModifier(modifier: Modifier, fullscreenView: View?): M
             .border(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
-                    listOf(Color(0xFF7098F8).copy(alpha = 0.35f), Color(0xFF1E293B).copy(alpha = 0.2f)),
+                    listOf(VoltLime.copy(alpha = 0.25f), GhostBorder),
                 ),
                 shape = RoundedCornerShape(16.dp),
             )

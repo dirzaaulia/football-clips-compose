@@ -148,15 +148,12 @@ fun FixturesContentList(
         LazyColumn(
             state = listState,
             modifier = modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (!isAdsRemoved) {
                 item(key = "fixtures-top-admob-banner") {
-                    BannerAdItem(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-                        style = NativeAdStyle.MATCH,
-                    )
+                    BannerAdItem(modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp), style = NativeAdStyle.MATCH)
                 }
             }
             if (matches.isEmpty()) {

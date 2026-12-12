@@ -20,73 +20,82 @@ class FootballClipsFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
         super.onMessageReceived(remoteMessage)
-
         val data = remoteMessage.data
         val title = remoteMessage.notification?.title ?: data["title"] ?: "Football Highlights & Clips"
         val body = remoteMessage.notification?.body ?: data["body"] ?: ""
         val eventType = data["event_type"] ?: "score"
-        val matchId = data["match_id"] ?: ""
-        val videoId = data["video_id"] ?: ""
-        val homeTeam = data["home_team"] ?: ""
-        val awayTeam = data["away_team"] ?: ""
-        val homeId = data["home_id"] ?: ""
-        val awayId = data["away_id"] ?: ""
-        val score = data["score"] ?: ""
-
-        scope.launch {
-            val notifyGoals = preferenceManager.notifyLiveGoals.first()
-            val notifyKickoff = preferenceManager.notifyKickoffWhistle.first()
-            val notifyHighlights = preferenceManager.notifyHighlights.first()
-            val favoriteClubs = preferenceManager.favoriteClubs.first()
-
-            val shouldPostSystemNotification = when (eventType) {
-                "score" -> notifyGoals
-                "kickoff", "fulltime", "upcoming" -> notifyKickoff
-                "highlight", "highlight_ready" -> notifyHighlights
-                else -> true
+        kotlinx.coroutines.runBlocking {
+            kotlinx.coroutines.withTimeoutOrNull(4_000L) {
+                processIncomingMessage(data, title, body, eventType)
             }
+        }
+    }
 
-            if (shouldPostSystemNotification) {
-                val channelId = when (eventType) {
-                    "highlight", "highlight_ready" -> NotificationHelper.CHANNEL_HIGHLIGHTS
-                    "upcoming" -> NotificationHelper.CHANNEL_REMINDERS
-                    else -> NotificationHelper.CHANNEL_LIVE_SCORES
-                }
+    private suspend fun processIncomingMessage(
+        data: Map<String, String>,
+        title: String,
+        body: String,
+        eventType: String,
+    ) {
+        val matchId = data["match_id"].orEmpty()
+        val videoId = data["video_id"].orEmpty()
+        val favoriteClubs = preferenceManager.favoriteClubs.first()
+        if (shouldPostSystemNotification(eventType)) {
+            NotificationHelper.showNotification(
+                context = this,
+                title = title,
+                body = body,
+                channelId = resolveNotificationChannel(eventType),
+                matchId = matchId,
+                videoId = videoId,
+                eventType = eventType,
+            )
+        }
+        if (eventType in setOf("score", "kickoff", "fulltime")) {
+            runCatching { LiveScoresGlanceWidget().updateAll(applicationContext) }
+        }
+        maybePostGoalEvent(data, title, body, eventType, matchId, favoriteClubs)
+    }
 
-                NotificationHelper.showNotification(
-                    context = this@FootballClipsFirebaseMessagingService,
+    private suspend fun shouldPostSystemNotification(eventType: String): Boolean = when (eventType) {
+        "score" -> preferenceManager.notifyLiveGoals.first()
+        "kickoff", "fulltime", "upcoming" -> preferenceManager.notifyKickoffWhistle.first()
+        "highlight", "highlight_ready" -> preferenceManager.notifyHighlights.first()
+        else -> true
+    }
+
+    private fun resolveNotificationChannel(eventType: String): String = when (eventType) {
+        "highlight", "highlight_ready" -> NotificationHelper.CHANNEL_HIGHLIGHTS
+        "upcoming" -> NotificationHelper.CHANNEL_REMINDERS
+        else -> NotificationHelper.CHANNEL_LIVE_SCORES
+    }
+
+    private fun maybePostGoalEvent(
+        data: Map<String, String>,
+        title: String,
+        body: String,
+        eventType: String,
+        matchId: String,
+        favoriteClubs: Set<String>,
+    ) {
+        val homeId = data["home_id"].orEmpty()
+        val awayId = data["away_id"].orEmpty()
+        val isFavoriteClubMatch = (homeId.isNotBlank() && favoriteClubs.contains(homeId)) ||
+            (awayId.isNotBlank() && favoriteClubs.contains(awayId))
+        if (eventType == "score" && isFavoriteClubMatch) {
+            InAppNotificationBus.postGoalEvent(
+                InAppGoalEvent(
+                    matchId = matchId,
                     title = title,
                     body = body,
-                    channelId = channelId,
-                    matchId = matchId,
-                    videoId = videoId,
-                    eventType = eventType,
-                )
-            }
-
-            // In-app Goal celebration banner: STRICTLY for user's favorite "My Clubs" only!
-            val isFavoriteClubMatch = (homeId.isNotBlank() && favoriteClubs.contains(homeId)) ||
-                (awayId.isNotBlank() && favoriteClubs.contains(awayId))
-
-            if (eventType in setOf("score", "kickoff", "fulltime")) {
-                runCatching { LiveScoresGlanceWidget().updateAll(applicationContext) }
-            }
-
-            if (eventType == "score" && isFavoriteClubMatch) {
-                InAppNotificationBus.postGoalEvent(
-                    InAppGoalEvent(
-                        matchId = matchId,
-                        title = title,
-                        body = body,
-                        homeTeam = homeTeam,
-                        awayTeam = awayTeam,
-                        homeId = homeId,
-                        awayId = awayId,
-                        score = score,
-                        timestamp = System.currentTimeMillis(),
-                    ),
-                )
-            }
+                    homeTeam = data["home_team"].orEmpty(),
+                    awayTeam = data["away_team"].orEmpty(),
+                    homeId = homeId,
+                    awayId = awayId,
+                    score = data["score"].orEmpty(),
+                    timestamp = System.currentTimeMillis(),
+                ),
+            )
         }
     }
 

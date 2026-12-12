@@ -13,6 +13,15 @@ func TestLocalizedHighlightKeywordAndQueryCleanup(t *testing.T) {
 	if got := localizedHighlightKeyword("BEL1"); got != "samenvatting" {
 		t.Errorf("BEL1 keyword = %q, want samenvatting", got)
 	}
+	if got := localizedHighlightKeyword("SPL"); got != "ملخص" {
+		t.Errorf("SPL keyword = %q, want ملخص", got)
+	}
+	if !teamMatchesTitle(normalizeText("ملخص مباراة الرياض والحزم | دوري روشن"), normalizeText("Al Riyadh")) {
+		t.Error("expected Arabic Al Riyadh title to match")
+	}
+	if !teamMatchesTitle(normalizeText("ملخص مباراة الرياض والحزم | دوري روشن"), normalizeText("Al Hazem")) {
+		t.Error("expected Arabic Al Hazem title to match")
+	}
 	if got := cleanQueryTeamName("FC Cologne"); got != "FC Koln" {
 		t.Errorf("cleanQueryTeamName(FC Cologne) = %q, want FC Koln", got)
 	}
@@ -104,5 +113,25 @@ func TestTeamMatchesTitleAliases(t *testing.T) {
 	tNorm := normalizeText("Newcastle 2-1 Man Utd | Highlights")
 	if !teamMatchesTitle(tNorm, normalizeText("Newcastle United")) || !teamMatchesTitle(tNorm, normalizeText("Manchester United")) {
 		t.Fatal("expected Newcastle United and Manchester United (Man Utd) to match")
+	}
+}
+
+func TestGeoDeficitAllowsSafeAPIBackupFallback(t *testing.T) {
+	client := NewClient("", nil)
+	client.SetOfficialChannels(map[string]int{"UC_OFFICIAL_CLUB": 1})
+	otherID := "UC_OTHER_CHANNEL"
+	vid := "prim1"
+	geoDeficitMatch := domain.Match{
+		CompetitionID:    "BL1",
+		HomeTeamName:     "Bayern Munich",
+		AwayTeamName:     "FC Cologne",
+		HighlightVideoID: &vid,
+		RegionInfo:       &domain.RegionInfo{Allowed: []string{"DE"}, WatchabilityPct: 0.4},
+	}
+	filtered := client.filterCandidates([]domain.VideoCandidate{
+		{VideoID: "apiBackup1", Title: "Bayern Munich vs FC Koln Highlights", ChannelID: &otherID, Source: "API"},
+	}, geoDeficitMatch)
+	if len(filtered) != 1 || filtered[0].Tier != 0 {
+		t.Fatalf("expected API backup fallback with Tier=0 when match has geo deficit, got %+v", filtered)
 	}
 }

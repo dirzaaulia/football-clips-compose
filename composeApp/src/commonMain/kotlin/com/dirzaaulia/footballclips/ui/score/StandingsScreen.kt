@@ -47,78 +47,96 @@ fun StandingsScreen(
     onSeasonSelected: (Int) -> Unit = {},
     onMatchClick: (Match) -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
+    onOpenHub: () -> Unit = {},
+    onShowPaywall: () -> Unit = {},
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var hybridStage by remember(selectedCompetitionId) { mutableStateOf("league") }
     val currentComp = dynamicCompetitions?.firstOrNull { it.id.equals(selectedCompetitionId, ignoreCase = true) }
     val isCup = currentComp?.isCup == true || selectedCompetitionId in setOf("FAC", "EFL", "CDR", "DFB", "CIT")
-    val isHybrid = currentComp?.isHybrid == true || currentComp?.isInternational == true || selectedCompetitionId in setOf("CL", "EL", "ECL", "UNL", "CNL", "WCQ_CONMEBOL")
-
+    val isHybrid = currentComp?.isHybrid == true || currentComp?.isInternational == true ||
+        selectedCompetitionId in setOf("CL", "EL", "ECL", "UNL", "CNL", "WCQ_CONMEBOL")
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isLandscape = maxHeight < 480.dp && maxWidth >= 480.dp
         val isLarge = maxWidth >= 600.dp && !isLandscape
         val bottomLegendPadding = if (isLarge || isLandscape) 16.dp else 90.dp
         val horizontalPadding = if (maxWidth >= 840.dp) 32.dp else if (isLarge) 24.dp else 16.dp
+        StandingsScaffold(
+            state, isAdsRemoved, isLarge, isLandscape, isCup, isHybrid, hybridStage,
+            { hybridStage = it }, horizontalPadding, bottomLegendPadding, selectedCompetitionId,
+            dynamicCompetitions, selectedSeason, onSeasonSelected, onOpenHub, onShowPaywall,
+            onLeagueSelected, onMatchClick, onRetry,
+        )
+    }
+}
 
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            topBar = {
-                StandingsTopBar(
-                    isLarge = isLarge,
-                    isLandscape = isLandscape,
-                    horizontalPadding = horizontalPadding,
-                    selectedSeason = selectedSeason,
-                    onSeasonSelected = onSeasonSelected,
-                    favoriteClubsCount = favoriteClubsCount,
-                    onShowMyClubs = onShowMyClubs,
-                    selectedCompetitionId = selectedCompetitionId,
-                    dynamicCompetitions = dynamicCompetitions,
-                    onLeagueSelected = onLeagueSelected,
-                    onNavigateToSettings = onNavigateToSettings,
-                )
-            },
-        ) { innerPadding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                when (state) {
-                        is StandingsState.Loading -> {
-                            StandingsTableSkeleton(
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                        is StandingsState.Error -> {
-                            EmptyState(
-                                title = "Failed to Load Standings",
-                                description = state.message,
-                                onActionClick = onRetry,
-                                actionText = "Try Again",
-                            )
-                        }
-                        is StandingsState.Success -> {
-                            StandingsContent(
-                                state = state,
-                                isCup = isCup,
-                                isHybrid = isHybrid,
-                                hybridStage = hybridStage,
-                                onHybridStageChange = { hybridStage = it },
-                                isAdsRemoved = isAdsRemoved,
-                                horizontalPadding = horizontalPadding,
-                                bottomLegendPadding = bottomLegendPadding,
-                                selectedCompetitionId = selectedCompetitionId,
-                                onMatchClick = onMatchClick,
-                            )
-                        }
-                    }
-                }
-            }
+@Composable
+private fun StandingsScaffold(
+    state: StandingsState,
+    isAdsRemoved: Boolean,
+    isLarge: Boolean,
+    isLandscape: Boolean,
+    isCup: Boolean,
+    isHybrid: Boolean,
+    hybridStage: String,
+    onHybridStageChange: (String) -> Unit,
+    horizontalPadding: androidx.compose.ui.unit.Dp,
+    bottomLegendPadding: androidx.compose.ui.unit.Dp,
+    selectedCompetitionId: String?,
+    dynamicCompetitions: List<BigLeague>?,
+    selectedSeason: Int,
+    onSeasonSelected: (Int) -> Unit,
+    onOpenHub: () -> Unit,
+    onShowPaywall: () -> Unit,
+    onLeagueSelected: (Int?, String?) -> Unit,
+    onMatchClick: (Match) -> Unit,
+    onRetry: () -> Unit,
+) {
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            StandingsTopBar(
+                isLarge, isLandscape, horizontalPadding, selectedSeason, onSeasonSelected,
+                isAdsRemoved, onOpenHub, onShowPaywall, selectedCompetitionId, dynamicCompetitions, onLeagueSelected,
+            )
+        },
+    ) { innerPadding ->
+        StandingsScaffoldBody(
+            state, isCup, isHybrid, hybridStage, onHybridStageChange, isAdsRemoved,
+            horizontalPadding, bottomLegendPadding, selectedCompetitionId, onMatchClick, onRetry,
+            Modifier.fillMaxSize().padding(innerPadding),
+        )
+    }
+}
+
+@Composable
+private fun StandingsScaffoldBody(
+    state: StandingsState,
+    isCup: Boolean,
+    isHybrid: Boolean,
+    hybridStage: String,
+    onHybridStageChange: (String) -> Unit,
+    isAdsRemoved: Boolean,
+    horizontalPadding: androidx.compose.ui.unit.Dp,
+    bottomLegendPadding: androidx.compose.ui.unit.Dp,
+    selectedCompetitionId: String?,
+    onMatchClick: (Match) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        when (state) {
+            is StandingsState.Loading -> StandingsTableSkeleton(modifier = Modifier.fillMaxSize())
+            is StandingsState.Error -> EmptyState("Failed to Load Standings", state.message, onActionClick = onRetry, actionText = "Try Again")
+            is StandingsState.Success -> StandingsContent(
+                state, isCup, isHybrid, hybridStage, onHybridStageChange,
+                isAdsRemoved, horizontalPadding, bottomLegendPadding, selectedCompetitionId, onMatchClick,
+            )
         }
     }
+}
 
 @Composable
 private fun StandingsContent(
@@ -133,98 +151,64 @@ private fun StandingsContent(
     selectedCompetitionId: String?,
     onMatchClick: (Match) -> Unit,
 ) {
-    if (isCup) {
-        if (state.knockoutMatches.isEmpty()) {
-            EmptyState(
-                title = "No Cup Matches Available",
-                description = "Cup fixtures and bracket data are currently unavailable.",
-            )
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = horizontalPadding),
-            ) {
-                KnockoutBracketView(
-                    matches = state.knockoutMatches,
-                    onMatchClick = onMatchClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                )
-                if (!isAdsRemoved) {
-                    BannerAdItem(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        style = NativeAdStyle.MATCH,
-                    )
-                }
-            }
+    when {
+        isCup -> CupBracketContent(state, isAdsRemoved, horizontalPadding, onMatchClick)
+        isHybrid -> HybridStandingsContent(
+            state, hybridStage, onHybridStageChange, isAdsRemoved,
+            horizontalPadding, bottomLegendPadding, selectedCompetitionId, onMatchClick,
+        )
+        else -> Column(modifier = Modifier.fillMaxSize().padding(horizontal = horizontalPadding)) {
+            LeagueStandingsTable(state.standings, bottomLegendPadding, selectedCompetitionId, isAdsRemoved)
         }
-    } else if (isHybrid) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = horizontalPadding),
-        ) {
-            PrimaryTabRow(
-                selectedTabIndex = if (hybridStage == "league") 0 else 1,
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                contentColor = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .padding(vertical = 8.dp)
-                    .clip(RoundedCornerShape(12.dp)),
-            ) {
-                Tab(
-                    selected = hybridStage == "league",
-                    onClick = { onHybridStageChange("league") },
-                    text = { Text("League Phase (36 Teams)", fontWeight = FontWeight.Bold, fontSize = 13.sp) },
-                )
-                Tab(
-                    selected = hybridStage == "knockout",
-                    onClick = { onHybridStageChange("knockout") },
-                    text = { Text("Knockout Bracket", fontWeight = FontWeight.Bold, fontSize = 13.sp) },
-                )
-            }
+    }
+}
 
-            if (hybridStage == "knockout") {
-                KnockoutBracketView(
-                    matches = state.knockoutMatches,
-                    onMatchClick = onMatchClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                )
-                if (!isAdsRemoved) {
-                    BannerAdItem(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        style = NativeAdStyle.MATCH,
-                    )
-                }
-            } else {
-                LeagueStandingsTable(
-                    standings = state.standings,
-                    bottomLegendPadding = bottomLegendPadding,
-                    selectedCompetitionId = selectedCompetitionId,
-                    isAdsRemoved = isAdsRemoved,
-                )
-            }
+@Composable
+private fun CupBracketContent(
+    state: StandingsState.Success,
+    isAdsRemoved: Boolean,
+    horizontalPadding: androidx.compose.ui.unit.Dp,
+    onMatchClick: (Match) -> Unit,
+) {
+    if (state.knockoutMatches.isEmpty()) {
+        EmptyState("No Cup Matches Available", "Cup fixtures and bracket data are currently unavailable.")
+        return
+    }
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = horizontalPadding)) {
+        KnockoutBracketView(state.knockoutMatches, onMatchClick, modifier = Modifier.fillMaxWidth().weight(1f))
+        if (!isAdsRemoved) {
+            BannerAdItem(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), style = NativeAdStyle.MATCH)
         }
-    } else {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = horizontalPadding),
+    }
+}
+
+@Composable
+private fun HybridStandingsContent(
+    state: StandingsState.Success,
+    hybridStage: String,
+    onHybridStageChange: (String) -> Unit,
+    isAdsRemoved: Boolean,
+    horizontalPadding: androidx.compose.ui.unit.Dp,
+    bottomLegendPadding: androidx.compose.ui.unit.Dp,
+    selectedCompetitionId: String?,
+    onMatchClick: (Match) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = horizontalPadding)) {
+        PrimaryTabRow(
+            selectedTabIndex = if (hybridStage == "league") 0 else 1,
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+            contentColor = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(vertical = 8.dp).clip(RoundedCornerShape(12.dp)),
         ) {
-            LeagueStandingsTable(
-                standings = state.standings,
-                bottomLegendPadding = bottomLegendPadding,
-                selectedCompetitionId = selectedCompetitionId,
-                isAdsRemoved = isAdsRemoved,
-            )
+            val leagueLabel = if (selectedCompetitionId in setOf("CL", "EL", "ECL")) "League Phase (36 Teams)" else "Group Stage"
+            Tab(hybridStage == "league", onClick = { onHybridStageChange("league") }, text = { Text(leagueLabel, fontWeight = FontWeight.Bold, fontSize = 13.sp) })
+            Tab(hybridStage == "knockout", onClick = { onHybridStageChange("knockout") }, text = { Text("Knockout Bracket", fontWeight = FontWeight.Bold, fontSize = 13.sp) })
+        }
+        if (hybridStage == "knockout") {
+            KnockoutBracketView(state.knockoutMatches, onMatchClick, modifier = Modifier.fillMaxWidth().weight(1f))
+            if (!isAdsRemoved) BannerAdItem(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), style = NativeAdStyle.MATCH)
+        } else {
+            LeagueStandingsTable(state.standings, bottomLegendPadding, selectedCompetitionId, isAdsRemoved)
         }
     }
 }

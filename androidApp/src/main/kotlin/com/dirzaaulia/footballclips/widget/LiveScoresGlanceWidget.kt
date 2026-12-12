@@ -117,7 +117,7 @@ private fun WidgetSurface(rows: List<WidgetRowModel>) {
     ) {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "FOOTBALLCLIPS LIVE",
+                text = "FC LIVE",
                 style = TextStyle(color = accentColor, fontSize = 11.sp, fontWeight = FontWeight.Bold),
             )
         }
@@ -158,7 +158,7 @@ private fun WidgetMatchRow(row: WidgetRowModel) {
         modifier = GlanceModifier.fillMaxWidth().clickable(rowClick).padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = "${row.leagueCode}  ", style = TextStyle(color = leagueColor, fontSize = 10.sp, fontWeight = FontWeight.Bold))
+        Text(text = "${row.leagueCode}  ", style = TextStyle(color = leagueColor, fontSize = 11.sp, fontWeight = FontWeight.Bold))
         Text(
             text = row.matchupText,
             style = TextStyle(color = teamColor, fontSize = 11.sp, fontWeight = FontWeight.Medium),

@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.dirzaaulia.footballclips.domain.model.Match
+import com.dirzaaulia.footballclips.ui.theme.AppBrand
 import com.dirzaaulia.footballclips.util.shareText
 
 @Composable
@@ -92,7 +93,7 @@ private fun MatchCentreHeroShareButton(match: Match) {
         onClick = {
             shareText(
                 title = "${match.homeTeamName} vs ${match.awayTeamName}",
-                text = "Watch ${match.homeTeamName} vs ${match.awayTeamName} on FootballClips!",
+                text = "Watch ${match.homeTeamName} vs ${match.awayTeamName} on ${AppBrand.FULL_NAME}!",
                 url = "https://fc.dirzaaulia.com/match/${match.id}",
             )
         },

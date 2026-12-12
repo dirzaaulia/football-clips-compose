@@ -166,7 +166,8 @@ export interface EspnSummaryResult {
   } | null;
 }
 
-const SUMMARY_CACHE = new Map<string, EspnSummaryResult>();
+const SUMMARY_CACHE_TTL_MS = 60_000;
+const SUMMARY_CACHE = new Map<string, { data: EspnSummaryResult; expiresAt: number }>();
 
 export async function fetchEspnMatchSummary(
   matchId: string | number,
@@ -176,8 +177,11 @@ export async function fetchEspnMatchSummary(
   const idStr = String(matchId).replace(/^espn_/, '');
   if (!/^\d+$/.test(idStr)) return null;
 
-  if (!skipCache && SUMMARY_CACHE.has(idStr)) {
-    return SUMMARY_CACHE.get(idStr)!;
+  if (!skipCache) {
+    const cached = SUMMARY_CACHE.get(idStr);
+    if (cached && Date.now() < cached.expiresAt) {
+      return cached.data;
+    }
   }
 
   const primarySlug = competitionId ? ESPN_COMPETITION_SLUGS[competitionId] : 'eng.1';
@@ -202,7 +206,7 @@ export async function fetchEspnMatchSummary(
         const oldestKey = SUMMARY_CACHE.keys().next().value;
         if (oldestKey !== undefined) SUMMARY_CACHE.delete(oldestKey);
       }
-      SUMMARY_CACHE.set(idStr, parsed);
+      SUMMARY_CACHE.set(idStr, { data: parsed, expiresAt: Date.now() + SUMMARY_CACHE_TTL_MS });
       return parsed;
     } catch {
       continue;

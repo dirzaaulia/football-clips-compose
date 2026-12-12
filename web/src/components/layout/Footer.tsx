@@ -30,7 +30,7 @@ export default function Footer() {
               </span>
             </div>
             <p className="text-xs leading-relaxed text-[#A1A1AA] max-w-md font-tech">
-              Official match highlights, live scores, standings, and head-to-head stats across global leagues and cup competitions.
+              Match highlights, live scores, standings, and head-to-head stats across global leagues and cup competitions.
             </p>
             <div className="pt-2 flex items-center gap-3">
               <GooglePlayBadge height={38} />
@@ -49,7 +49,7 @@ export default function Footer() {
               </li>
               <li className="flex items-center gap-2 text-white/80">
                 <Database className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
-                <span>ESPN FC & Live Sports Telemetry</span>
+                <span>ESPN FC Live Scores &amp; Stats</span>
               </li>
               <li className="flex items-center gap-2 text-white/80">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />

@@ -2,12 +2,11 @@
 
 import React, { useEffect, useRef } from 'react';
 import { useProStatus } from '@/hooks/useProStatus';
-import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
 import { hasAnalyticsConsent } from '@/lib/analytics';
-import AffiliateFallbackBanner from './AffiliateFallbackBanner';
 
 interface TopAdSenseLeaderboardProps {
   slotId?: string;
+  club?: string;
   className?: string;
 }
 
@@ -16,13 +15,12 @@ export default function TopAdSenseLeaderboard({
   className = '',
 }: TopAdSenseLeaderboardProps) {
   const hasPro = useProStatus();
-  const isAdBlocked = useAdBlockDetector();
   const clientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-6717632447198427';
   const insRef = useRef<HTMLModElement>(null);
   const isPushed = useRef(false);
 
   useEffect(() => {
-    if (hasPro || isAdBlocked || !hasAnalyticsConsent() || typeof window === 'undefined' || isPushed.current) return;
+    if (hasPro || !hasAnalyticsConsent() || typeof window === 'undefined' || isPushed.current) return;
     if (process.env.NEXT_PUBLIC_ADSENSE_ENABLED !== 'true') return;
 
     const isDev =
@@ -39,12 +37,9 @@ export default function TopAdSenseLeaderboard({
     } catch {
       // Ignored
     }
-  }, [hasPro]);
+  }, [hasPro, slotId]);
 
   if (hasPro) return null;
-  if (isAdBlocked) {
-    return <AffiliateFallbackBanner compact className={className} />;
-  }
 
   // Temporarily suppressed during AdSense site review to prevent "Valuable inventory: No content" rejection
   // Auto Ads via head script handles evaluation; manual slots re-enable post-approval.

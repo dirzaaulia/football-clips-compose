@@ -44,9 +44,18 @@ func TestMatchLifecycle(t *testing.T) {
 	}
 
 	videoID := "abcdef12345"
+	embTrue := true
 	m.HighlightVideoID = &videoID
+	m.RegionInfo = &domain.RegionInfo{Embeddable: &embTrue, WatchabilityPct: 100.0, Tier: 1}
 	if m.NeedsHighlight() {
-		t.Errorf("finished match with highlight should not need highlight")
+		t.Errorf("finished match with perfect embeddable highlight should not need highlight")
+	}
+
+	embFalse := false
+	m.RegionInfo = &domain.RegionInfo{Embeddable: &embFalse, WatchabilityPct: 100.0}
+	m.UTCDate = time.Now().UTC().Add(-2 * time.Hour)
+	if !m.NeedsHighlight() {
+		t.Errorf("finished match with non-embeddable highlight should need upgrade")
 	}
 }
 

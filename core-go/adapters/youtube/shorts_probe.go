@@ -2,6 +2,7 @@ package youtube
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -76,23 +77,39 @@ func (p *ShortsProbe) IsShortForm(ctx context.Context, videoID, title string) bo
 	return resp.StatusCode == http.StatusOK
 }
 
-// IsEmbeddableOEmbed verifies oEmbed status for a video when Data API key is absent.
-func (p *ShortsProbe) IsEmbeddableOEmbed(ctx context.Context, videoID string) bool {
+// FetchOEmbedTitleAndAuthor fetches public YouTube oEmbed title and channel name (0 API quota).
+func (p *ShortsProbe) FetchOEmbedTitleAndAuthor(ctx context.Context, videoID string) (string, string, bool) {
 	oembedURL := fmt.Sprintf(
 		"https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=%s&format=json",
 		videoID,
 	)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, oembedURL, nil)
 	if err != nil {
-		return false
+		return "", "", false
 	}
 	req.Header.Set("User-Agent", "Mozilla/5.0")
 	resp, err := p.httpClient.Do(req)
 	if err != nil {
-		return false
+		return "", "", false
 	}
-	_ = resp.Body.Close()
-	return resp.StatusCode == http.StatusOK
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", "", false
+	}
+	var payload struct {
+		Title      string `json:"title"`
+		AuthorName string `json:"author_name"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 128*1024)).Decode(&payload); err != nil {
+		return "", "", false
+	}
+	return strings.TrimSpace(payload.Title), strings.TrimSpace(payload.AuthorName), true
+}
+
+// IsEmbeddableOEmbed verifies oEmbed status for a video when Data API key is absent.
+func (p *ShortsProbe) IsEmbeddableOEmbed(ctx context.Context, videoID string) bool {
+	_, _, ok := p.FetchOEmbedTitleAndAuthor(ctx, videoID)
+	return ok
 }
 
 // IsEmbedPagePlayable inspects /embed/{videoID} HTML for partner/playback locks.

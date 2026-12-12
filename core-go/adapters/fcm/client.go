@@ -22,9 +22,24 @@ type fcmMessageEnvelope struct {
 }
 
 type fcmTopicMessage struct {
-	Topic   string            `json:"topic"`
-	Data    map[string]string `json:"data,omitempty"`
-	Android fcmAndroidConfig  `json:"android"`
+	Topic        string                 `json:"topic"`
+	Notification *fcmNotificationConfig `json:"notification,omitempty"`
+	Data         map[string]string      `json:"data,omitempty"`
+	Android      fcmAndroidConfig       `json:"android"`
+	Webpush      *fcmWebpushConfig      `json:"webpush,omitempty"`
+}
+
+type fcmNotificationConfig struct {
+	Title string `json:"title,omitempty"`
+	Body  string `json:"body,omitempty"`
+}
+
+type fcmWebpushConfig struct {
+	FcmOptions *fcmWebpushOptions `json:"fcm_options,omitempty"`
+}
+
+type fcmWebpushOptions struct {
+	Link string `json:"link,omitempty"`
 }
 
 type fcmAndroidConfig struct {
@@ -131,15 +146,50 @@ func marshalFCMMessage(topic, title, body string, data map[string]string) ([]byt
 	payload["title"] = title
 	payload["body"] = body
 
-	return json.Marshal(fcmMessageEnvelope{
-		Message: fcmTopicMessage{
-			Topic: topic,
-			Data:  payload,
-			Android: fcmAndroidConfig{
-				Priority: "high",
-			},
+	msg := fcmTopicMessage{
+		Topic: topic,
+		Data:  payload,
+		Android: fcmAndroidConfig{
+			Priority: "high",
 		},
+	}
+	if link := payload["url"]; link != "" {
+		msg.Webpush = &fcmWebpushConfig{
+			FcmOptions: &fcmWebpushOptions{Link: link},
+		}
+	}
+	return json.Marshal(fcmMessageEnvelope{Message: msg})
+}
+
+// SubscribeTokenToTopic subscribes a Web/client FCM token to an FCM topic via IID batchAdd.
+func (c *Client) SubscribeTokenToTopic(ctx context.Context, fcmToken, topic string) error {
+	if c.tokenProvider == nil || strings.TrimSpace(fcmToken) == "" || strings.TrimSpace(topic) == "" {
+		return nil
+	}
+	tok, err := c.tokenProvider.GetAccessToken(ctx)
+	if err != nil {
+		return fmt.Errorf("get access token for iid: %w", err)
+	}
+	body, _ := json.Marshal(map[string]any{
+		"to":                  "/topics/" + strings.TrimPrefix(topic, "/topics/"),
+		"registration_tokens": []string{strings.TrimSpace(fcmToken)},
 	})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://iid.googleapis.com/iid/v1:batchAdd", bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+tok)
+	req.Header.Set("access_token_auth", "true")
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("iid batchAdd: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 300 {
+		return fmt.Errorf("iid batchAdd status %d", resp.StatusCode)
+	}
+	return nil
 }
 
 func (c *Client) claimDedupKey(key string) bool {

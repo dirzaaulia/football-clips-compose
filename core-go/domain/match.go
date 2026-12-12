@@ -22,11 +22,13 @@ type Match struct {
 	AwayScore        *int       `json:"away_score,omitempty"`
 	HomePenalties    *int       `json:"home_penalties,omitempty"`
 	AwayPenalties    *int       `json:"away_penalties,omitempty"`
-	HighlightVideoID       *string     `json:"highlight_video_id,omitempty"`
-	BackupHighlightVideoID *string     `json:"backup_highlight_video_id,omitempty"`
-	LastYouTubeCheck       *time.Time  `json:"last_youtube_check,omitempty"`
-	RegionInfo             *RegionInfo `json:"youtube_region_info,omitempty"`
-	BackupRegionInfo       *RegionInfo `json:"backup_youtube_region_info,omitempty"`
+	HighlightVideoID       *string         `json:"highlight_video_id,omitempty"`
+	BackupHighlightVideoID *string         `json:"backup_highlight_video_id,omitempty"`
+	PlaybackMode           *string         `json:"playback_mode,omitempty"`
+	LastYouTubeCheck       *time.Time      `json:"last_youtube_check,omitempty"`
+	RegionInfo             *RegionInfo     `json:"youtube_region_info,omitempty"`
+	BackupRegionInfo       *RegionInfo     `json:"backup_youtube_region_info,omitempty"`
+	HighlightVideos        []VideoMetadata `json:"highlight_videos,omitempty"`
 	Season                 int         `json:"season"`
 	DisplayClock     *string     `json:"display_clock,omitempty"`
 	UpdatedAt        time.Time   `json:"updated_at"`
@@ -71,29 +73,40 @@ func (m Match) HasGeoDeficit() bool {
 	return false
 }
 
+// HasEmbedDeficit returns true if a linked match lacks a confirmed embeddable video.
+func (m Match) HasEmbedDeficit() bool {
+	if m.HighlightVideoID == nil || *m.HighlightVideoID == "" {
+		return false
+	}
+	return m.RegionInfo == nil || m.RegionInfo.Embeddable == nil || !*m.RegionInfo.Embeddable
+}
+
 // NeedsAuthorityUpgrade returns true if a linked match is using a Tier 0 third-party fallback
 // within the 72h official upload window and should check zero-quota RSS for a Tier 1 upgrade.
 func (m Match) NeedsAuthorityUpgrade(now time.Time) bool {
 	if m.HighlightVideoID == nil || *m.HighlightVideoID == "" || m.RegionInfo == nil || m.UTCDate.IsZero() {
 		return false
 	}
-	if m.RegionInfo.Terminal || m.RegionInfo.Status == "OPTIMAL_LINKED" || m.RegionInfo.Tier != 0 {
+	if m.RegionInfo.Terminal || (m.RegionInfo.Status == "OPTIMAL_LINKED" && !m.HasEmbedDeficit()) || m.RegionInfo.Tier != 0 {
 		return false
 	}
 	if now.Sub(m.UTCDate).Hours() >= 72.0 {
 		return false
 	}
-	return m.RegionInfo.SweepCount < 15
+	return m.RegionInfo.SweepCount < 8
 }
 
 // NeedsHighlight returns true if match is finished, not terminal or optimal, and either has no highlight,
-// has a cumulative geo deficit (<99.9% WW) within 14d, or needs a Tier 0 -> Tier 1 authority upgrade (<72h).
+// has a geo/embed deficit (<99.9% WW or non-embeddable) within 14d (max 8 sweeps), or needs Tier 0 -> Tier 1 upgrade.
 func (m Match) NeedsHighlight(now ...time.Time) bool {
 	if !m.IsFinished() {
 		return false
 	}
 	if m.RegionInfo != nil {
-		if m.RegionInfo.Terminal || m.RegionInfo.TargetMarketExhausted || m.RegionInfo.Status == "OPTIMAL_LINKED" {
+		if m.RegionInfo.Terminal || m.RegionInfo.TargetMarketExhausted {
+			return false
+		}
+		if m.RegionInfo.Status == "OPTIMAL_LINKED" && !m.HasEmbedDeficit() && !m.HasGeoDeficit() {
 			return false
 		}
 	}
@@ -109,7 +122,7 @@ func (m Match) NeedsHighlight(now ...time.Time) bool {
 		if m.RegionInfo != nil {
 			sweepCount = m.RegionInfo.SweepCount
 		}
-		if sweepCount < 15 && (m.HasGeoDeficit() || m.NeedsAuthorityUpgrade(curTime)) {
+		if sweepCount < 8 && (m.HasGeoDeficit() || m.HasEmbedDeficit() || m.NeedsAuthorityUpgrade(curTime)) {
 			return true
 		}
 	}

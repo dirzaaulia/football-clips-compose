@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 import type { TelemetryTab } from './types';
-import { TelemetryAdminAuthBanner } from './components/TelemetryAdminAuthBanner';
+import { TelemetryAuthGate } from './components/TelemetryAuthGate';
 import { useTelemetryDashboard } from './hooks/useTelemetryDashboard';
 import { CoverageMetricsDeck } from './components/CoverageMetricsDeck';
 import { TelemetryHeader } from './components/TelemetryHeader';
@@ -31,8 +31,18 @@ export default function TelemetryPage() {
   const [viewMode, setViewMode] = useState<'grouped' | 'flat'>('grouped');
   const state = useTelemetryDashboard();
 
-  if (state.isLoading && !state.data && !state.authError) {
+  if (state.isLoading && state.authStatus === 'checking') {
     return <TelemetrySkeleton />;
+  }
+
+  if (state.authStatus === 'unauthorized') {
+    return (
+      <TelemetryAuthGate
+        authError={state.authError}
+        isRefreshing={state.isRefreshing}
+        onAuthenticated={state.fetchTelemetry}
+      />
+    );
   }
 
   return (
@@ -58,11 +68,10 @@ export default function TelemetryPage() {
           onOpenTaxonomy={() => setIsTaxonomyOpen(true)}
         />
 
-        {state.authError && (
-          <TelemetryAdminAuthBanner
-            authError={state.authError}
-            onAuthenticated={state.fetchTelemetry}
-          />
+        {state.rateLimitNotice && (
+          <div className="px-3.5 py-2.5 rounded-xl bg-amber-950/40 border border-amber-700/50 text-amber-200 text-xs font-mono">
+            {state.rateLimitNotice}
+          </div>
         )}
 
         {state.data?.quota && <QuotaGaugeCard quota={state.data.quota} />}

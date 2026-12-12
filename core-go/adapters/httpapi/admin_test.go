@@ -140,4 +140,41 @@ func TestAdminSessionAllowlistAndGeoEndpoint(t *testing.T) {
 	if rec.Code != http.StatusOK || !bytes.Contains(rec.Body.Bytes(), []byte(`"ID"`)) {
 		t.Fatalf("expected /v1/geo to return ID, got %d: %s", rec.Code, rec.Body.String())
 	}
+
+	tsReq := httptest.NewRequest(http.MethodGet, "/v1/admin/table/profiles", nil)
+	tsReq.RemoteAddr = "100.64.10.5:54321"
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, tsReq)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected Tailscale CGNAT direct peer to pass admin auth, got %d", rec.Code)
+	}
+
+	cfSpoofReq := httptest.NewRequest(http.MethodGet, "/v1/admin/table/profiles", nil)
+	cfSpoofReq.RemoteAddr = "100.64.10.5:54321"
+	cfSpoofReq.Header.Set("CF-Connecting-IP", "8.8.8.8")
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, cfSpoofReq)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected CF-Connecting-IP request to fail admin auth, got %d", rec.Code)
+	}
+
+	preReq := httptest.NewRequest(http.MethodOptions, "/v1/admin/table/profiles", nil)
+	preReq.RemoteAddr = "127.0.0.1:41234"
+	preReq.Header.Set("Tailscale-User-Login", "dirzaaulia11@gmail.com")
+	preReq.Header.Set("Origin", "https://footballclips-telemetry.web.app")
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, preReq)
+	if rec.Code != http.StatusNoContent || rec.Header().Get("Access-Control-Allow-Origin") != "https://footballclips-telemetry.web.app" {
+		t.Fatalf("expected 204 with Tailscale CORS header, got %d (%s)", rec.Code, rec.Header().Get("Access-Control-Allow-Origin"))
+	}
+
+	tsLoopReq := httptest.NewRequest(http.MethodGet, "/v1/admin/table/profiles", nil)
+	tsLoopReq.RemoteAddr = "127.0.0.1:41234"
+	tsLoopReq.Header.Set("Tailscale-User-Login", "dirzaaulia11@gmail.com")
+	tsLoopReq.Header.Set("Origin", "https://footballclips-telemetry.web.app")
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, tsLoopReq)
+	if rec.Code != http.StatusOK || rec.Header().Get("Access-Control-Allow-Origin") != "https://footballclips-telemetry.web.app" {
+		t.Fatalf("expected 200 with Tailscale CORS header, got %d", rec.Code)
+	}
 }

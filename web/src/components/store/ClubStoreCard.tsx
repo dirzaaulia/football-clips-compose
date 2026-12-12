@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import { ShoppingBag, Star, ExternalLink, ShieldCheck } from 'lucide-react';
 import GlassLogoBadge from '@/components/common/GlassLogoBadge';
-import { buildAmazonSearchUrl, resolveClubKitPhoto } from '@/lib/affiliate/amazon';
+import { buildClubGearUrl, resolveClubKitPhoto } from '@/lib/affiliate/amazon';
 
 export type StoreKitCategory = 'ALL' | 'HOME' | 'AWAY' | 'RETRO' | 'TRAINING' | 'ACCESSORIES';
 
@@ -35,7 +35,7 @@ const STAR_PLAYER_PRINTS: Record<string, { print: string; tech: string; accent: 
   dortmund: { print: 'Custom Brandt #10 • Guirassy #9', tech: 'ULTRAWEAVE', accent: 'from-yellow-500/20' },
 };
 
-function getClubMerchMeta(clubName: string, category: StoreKitCategory) {
+function getClubMerchMeta(clubName: string, category: StoreKitCategory, isIndonesia: boolean) {
   const lower = clubName.toLowerCase();
   const matchedKey = Object.keys(STAR_PLAYER_PRINTS).find((k) => lower.includes(k));
   const preset = matchedKey
@@ -54,37 +54,37 @@ function getClubMerchMeta(clubName: string, category: StoreKitCategory) {
       badge: 'Home 26/27',
       titleSuffix: '2026/27 Authentic Home Match Shirt',
       querySuffix: 'official football jersey kit',
-      estRange: 'Est. $90 – $115',
+      estRange: isIndonesia ? 'Rp 450rb – 1,5jt' : 'Est. $90 – $115',
     },
     HOME: {
       badge: 'Home 26/27',
       titleSuffix: '2026/27 Authentic Home Match Shirt',
       querySuffix: 'home football jersey shirt',
-      estRange: 'Est. $90 – $115',
+      estRange: isIndonesia ? 'Rp 450rb – 1,5jt' : 'Est. $90 – $115',
     },
     AWAY: {
       badge: 'Away / Third',
       titleSuffix: '2026/27 Official Away & Third Kit',
       querySuffix: 'away third football jersey shirt',
-      estRange: 'Est. $90 – $115',
+      estRange: isIndonesia ? 'Rp 450rb – 1,5jt' : 'Est. $90 – $115',
     },
     RETRO: {
       badge: 'Retro Remake',
       titleSuffix: 'Heritage Vintage Collector Jersey',
       querySuffix: 'retro vintage classic football shirt',
-      estRange: 'Est. $65 – $95',
+      estRange: isIndonesia ? 'Rp 350rb – 1,2jt' : 'Est. $65 – $95',
     },
     TRAINING: {
       badge: 'Pre-Match Pro',
       titleSuffix: '2026/27 Pro Training & Sideline Top',
       querySuffix: 'football training top jacket',
-      estRange: 'Est. $55 – $85',
+      estRange: isIndonesia ? 'Rp 300rb – 950rb' : 'Est. $55 – $85',
     },
     ACCESSORIES: {
       badge: 'Matchday Gear',
       titleSuffix: 'Official Stadium Scarf & Match Cap',
       querySuffix: 'official football club scarf cap',
-      estRange: 'Est. $25 – $45',
+      estRange: isIndonesia ? 'Rp 150rb – 450rb' : 'Est. $25 – $45',
     },
   };
 
@@ -101,16 +101,20 @@ export default function ClubStoreCard({
   const crestUrl = club.crest_url || club.crestUrl || club.crest || '';
   const kitPhoto = resolveClubKitPhoto(club.name);
   const [imgError, setImgError] = useState(false);
-  const meta = getClubMerchMeta(club.name, category);
-  const gearUrl = buildAmazonSearchUrl(`${club.name} ${meta.querySuffix}`, country);
-  const leagueCode = club.competition_code || club.leagueCode || 'OFFICIAL';
+  const cc = (country || 'US').toUpperCase();
+  const meta = getClubMerchMeta(club.name, category, cc === 'ID');
+  const gearKind: 'jersey' | 'scarf' | 'hat' | 'gear' =
+    category === 'ACCESSORIES' ? 'scarf' : category === 'TRAINING' ? 'gear' : 'jersey';
+  const gearUrl = buildClubGearUrl(club.name, gearKind, country);
+  const shopLabel = ['ID', 'MY', 'PH', 'TH', 'VN', 'SG'].includes(cc) ? 'Shop Shopee' : 'Shop Amazon';
+  const leagueCode = club.competition_code || club.leagueCode || 'CLUB';
   const hasCustomPhoto = Boolean(kitPhoto && !imgError);
 
   return (
     <a
       href={gearUrl}
       target="_blank"
-      rel="noopener noreferrer"
+      rel="noopener noreferrer sponsored"
       className="group flex flex-col rounded-xl bg-[#1B1B1F] border border-white/10 overflow-hidden hover:border-[#DFFF00]/50 transition-all duration-300 shadow-lg hover:shadow-[#DFFF00]/5 cursor-pointer"
     >
       {/* Top Jersey Visual Showcase (h-60) */}
@@ -155,7 +159,7 @@ export default function ClubStoreCard({
                 className="mx-auto mb-1"
                 imageClassName="object-contain p-1"
               />
-              <span className="text-[9px] font-tech tracking-widest uppercase text-[#DFFF00] block font-bold">
+              <span className="text-xs font-tech tracking-widest uppercase text-[#DFFF00] block font-bold">
                 AUTHENTIC KIT
               </span>
             </div>
@@ -180,13 +184,13 @@ export default function ClubStoreCard({
           </h3>
 
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] px-2 py-0.5 rounded bg-[#292A2E] border border-white/5 text-white/80 font-tech">
+            <span className="text-xs px-2 py-0.5 rounded bg-[#292A2E] border border-white/5 text-white/80 font-tech">
               {meta.print}
             </span>
           </div>
 
           {/* Size Pills */}
-          <div className="flex items-center justify-between pt-3 text-[10px] font-tech text-white/45">
+          <div className="flex items-center justify-between pt-3 text-xs font-tech text-white/55">
             <span>Sizes:</span>
             <div className="flex items-center gap-1">
               {AVAILABLE_SIZES.map((s) => (
@@ -204,8 +208,8 @@ export default function ClubStoreCard({
         {/* Price Estimate & Shop Button */}
         <div className="mt-4 pt-3.5 border-t border-white/10 flex items-center justify-between gap-2">
           <div>
-            <span className="text-[10px] text-white/45 uppercase font-tech block flex items-center gap-1">
-              <ShieldCheck className="w-3 h-3 text-emerald-400" />
+            <span className="text-xs text-white/55 uppercase font-tech block flex items-center gap-1">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
               <span>Official Licensed</span>
             </span>
             <span className="font-scoreboard text-xl text-white leading-none">
@@ -215,7 +219,7 @@ export default function ClubStoreCard({
 
           <span className="px-3.5 py-2 rounded-lg bg-[#DFFF00] group-hover:bg-[#cbe800] text-[#0A0A0C] font-tech text-xs font-extrabold uppercase tracking-wider transition-colors flex items-center gap-1.5 shadow-sm">
             <ShoppingBag className="w-3.5 h-3.5" />
-            <span>Shop Amazon</span>
+            <span>{shopLabel}</span>
             <ExternalLink className="w-3 h-3" />
           </span>
         </div>

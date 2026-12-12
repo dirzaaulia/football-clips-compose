@@ -150,12 +150,16 @@ func saveBackfillBackup(
 	metaJSON, _ := json.Marshal(backupMeta)
 	query := `
 		UPDATE matches
-		SET backup_highlight_video_id = $2,
-		    backup_youtube_region_info = $3::jsonb,
+		SET backup_highlight_video_id = COALESCE(NULLIF(backup_highlight_video_id, ''), $2),
+		    backup_youtube_region_info = COALESCE(backup_youtube_region_info, $3::jsonb),
 		    highlight_videos = CASE
-		        WHEN jsonb_typeof(highlight_videos) = 'array' AND jsonb_array_length(highlight_videos) > 0
-		            THEN jsonb_build_array(highlight_videos->0, $4::jsonb)
-		        ELSE jsonb_build_array($4::jsonb)
+		        WHEN jsonb_typeof(highlight_videos) != 'array' THEN jsonb_build_array($4::jsonb)
+		        WHEN EXISTS (
+		            SELECT 1 FROM jsonb_array_elements(highlight_videos) el
+		            WHERE el->>'video_id' = ($4::jsonb)->>'video_id'
+		        ) THEN highlight_videos
+		        WHEN jsonb_array_length(highlight_videos) >= 6 THEN highlight_videos
+		        ELSE highlight_videos || jsonb_build_array($4::jsonb)
 		    END,
 		    youtube_region_info = COALESCE(youtube_region_info, '{}'::jsonb) || jsonb_build_object('backup_audited_at', NOW()::text),
 		    updated_at = NOW()

@@ -2,6 +2,7 @@ package com.dirzaaulia.footballclips.data.affiliate
 
 object AffiliateConfiguration {
     const val AMAZON_ASSOCIATE_TAG = "drzfc-20"
+    const val SHOPEE_ID_AFFILIATE_ID = "11348382254"
     const val DEFAULT_MARKETPLACE = "amazon.com"
     const val AFFILIATE_DISCLOSURE = "As an Amazon Associate, Football Highlights & Clips earns from qualifying purchases."
 

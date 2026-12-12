@@ -27,6 +27,19 @@ func (s *Server) handleAdminReadTable(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, rows)
 }
 
+func (s *Server) handleAdminTelemetrySnapshot(w http.ResponseWriter, r *http.Request) {
+	if s.cfg.Repo == nil {
+		writeError(w, r, http.StatusServiceUnavailable, "DB_UNAVAILABLE", "repository unavailable")
+		return
+	}
+	snap, err := s.cfg.Repo.GetAdminTelemetrySnapshot(r.Context())
+	if err != nil {
+		writeError(w, r, http.StatusInternalServerError, "DB_ERROR", "failed to load telemetry snapshot")
+		return
+	}
+	writeJSON(w, http.StatusOK, snap)
+}
+
 func (s *Server) handleAdminRenewWebSub(w http.ResponseWriter, r *http.Request) {
 	if s.cfg.RenewWebSub == nil {
 		writeJSON(w, http.StatusAccepted, map[string]any{"queued": true, "renewed": 0})

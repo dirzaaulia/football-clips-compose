@@ -16,10 +16,7 @@ import com.dirzaaulia.footballclips.ui.home.FilterState
 @Composable
 fun FilterBottomSheet(
     state: FilterState,
-    onSearchQueryChanged: (String) -> Unit,
-    onLeagueToggle: (String) -> Unit,
-    onReset: () -> Unit,
-    onApply: () -> Unit,
+    onApplyFilters: (String, Set<String>) -> Unit,
     onDismiss: () -> Unit,
 ) {
     BoxWithConstraints {
@@ -35,10 +32,7 @@ fun FilterBottomSheet(
                 FilterSheetContent(
                     state = state,
                     isSideSheet = true,
-                    onSearchQueryChanged = onSearchQueryChanged,
-                    onLeagueToggle = onLeagueToggle,
-                    onReset = onReset,
-                    onApply = onApply,
+                    onApplyFilters = onApplyFilters,
                     onDismiss = onDismiss,
                 )
             }
@@ -52,10 +46,7 @@ fun FilterBottomSheet(
                 FilterSheetContent(
                     state = state,
                     isSideSheet = false,
-                    onSearchQueryChanged = onSearchQueryChanged,
-                    onLeagueToggle = onLeagueToggle,
-                    onReset = onReset,
-                    onApply = onApply,
+                    onApplyFilters = onApplyFilters,
                     onDismiss = onDismiss,
                 )
             }

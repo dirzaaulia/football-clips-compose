@@ -26,7 +26,7 @@ func (s *Server) handleGetMatchTactics(w http.ResponseWriter, r *http.Request) {
 	compCode := strings.TrimSpace(r.URL.Query().Get("code"))
 	compSlug := strings.TrimSpace(r.URL.Query().Get("slug"))
 
-	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 	defer cancel()
 
 	tactics, err := s.cfg.TacticsUC.Execute(ctx, matchID, compCode, compSlug)

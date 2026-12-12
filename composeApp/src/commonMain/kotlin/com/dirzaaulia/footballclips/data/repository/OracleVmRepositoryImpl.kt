@@ -27,6 +27,35 @@ internal const val MATCH_SELECT_COLUMNS =
 internal const val INTL_CODES_FILTER =
     "in.(UNL,CNL,WCQ_CONMEBOL,WCQ_AFC,WCQ_UEFA,WCQ_CONCACAF,WCQ_CAF,FRI)"
 
+private val INTL_COMPETITION_CODES = listOf(
+    "UNL",
+    "CNL",
+    "WCQ_CONMEBOL",
+    "WCQ_AFC",
+    "WCQ_UEFA",
+    "WCQ_CONCACAF",
+    "WCQ_CAF",
+    "FRI",
+)
+
+private fun resolveCompetitionFilter(
+    competitionId: String?,
+    competitionIds: List<String>?,
+): String? {
+    val expanded = competitionIds.orEmpty()
+        .flatMap { id ->
+            if (id.equals("INTL", ignoreCase = true)) INTL_COMPETITION_CODES else listOf(id)
+        }
+        .map { it.trim().replace(Regex("[^A-Za-z0-9._-]"), "") }
+        .filter { it.isNotBlank() }
+        .distinct()
+    if (expanded.size > 1) return "in.(${expanded.joinToString(",")})"
+    if (expanded.size == 1) return "ilike.${expanded.first()}"
+    return competitionId?.takeIf { it.isNotBlank() }?.let {
+        if (it.equals("INTL", ignoreCase = true)) INTL_CODES_FILTER else "ilike.$it"
+    }
+}
+
 class OracleVmRepositoryImpl(
     private val client: HttpClient,
     private val espnSummaryRepository: EspnSummaryRepository? = null,
@@ -45,6 +74,7 @@ class OracleVmRepositoryImpl(
 
     override suspend fun getMatches(
         competitionId: String?,
+        competitionIds: List<String>?,
         status: String?,
         excludeStatus: String?,
         startDate: String?,
@@ -56,14 +86,16 @@ class OracleVmRepositoryImpl(
         season: Int?,
         query: String?,
     ): NetworkResult<List<MatchDto>> {
+        val idsKey = competitionIds?.sorted()?.joinToString(",")
         val cacheKey =
-            "$competitionId-$status-$excludeStatus-$season-$hasHighlight-$startDate-$endDate-$ascending-$limit-$offset-$query"
+            "$competitionId-$idsKey-$status-$excludeStatus-$season-$hasHighlight-$startDate-$endDate-$ascending-$limit-$offset-$query"
         if (offset == 0 && query.isNullOrBlank()) {
             matchesCache.get(cacheKey)?.let { return NetworkResult.Success(it) }
         }
         return fetchMatchesRemote(
             cacheKey = cacheKey,
             competitionId = competitionId,
+            competitionIds = competitionIds,
             status = status,
             excludeStatus = excludeStatus,
             startDate = startDate,
@@ -80,6 +112,7 @@ class OracleVmRepositoryImpl(
     private suspend fun fetchMatchesRemote(
         cacheKey: String,
         competitionId: String?,
+        competitionIds: List<String>?,
         status: String?,
         excludeStatus: String?,
         startDate: String?,
@@ -93,6 +126,7 @@ class OracleVmRepositoryImpl(
     ): NetworkResult<List<MatchDto>> = try {
         val order = if (ascending) "utc_date.asc,id.asc" else "utc_date.desc,id.desc"
         val effectiveLimit = if (limit > 0) limit else 20
+        val compFilter = resolveCompetitionFilter(competitionId, competitionIds)
         val response = client.get("$databaseUrl/rest/v1/matches") {
             optionalPostgrestAuth(databaseApiKey)
             url {
@@ -101,10 +135,7 @@ class OracleVmRepositoryImpl(
                 parameters.append("limit", effectiveLimit.toString())
                 parameters.append("offset", offset.toString())
                 season?.let { parameters.append("season", "eq.$it") }
-                competitionId?.takeIf { it.isNotBlank() }?.let {
-                    val filter = if (it.equals("INTL", ignoreCase = true)) INTL_CODES_FILTER else "ilike.$it"
-                    parameters.append("competition_id", filter)
-                }
+                compFilter?.let { parameters.append("competition_id", it) }
                 status?.takeIf { it.isNotBlank() }?.let { parameters.append("status", "eq.$it") }
                 excludeStatus?.takeIf { it.isNotBlank() }?.let { parameters.append("status", "neq.$it") }
                 startDate?.let { parameters.append("utc_date", "gte.$it") }
@@ -126,7 +157,7 @@ class OracleVmRepositoryImpl(
             if (offset == 0 && query.isNullOrBlank()) matchesCache.put(cacheKey, body)
             NetworkResult.Success(body)
         } else {
-            staleOrError(cacheKey, NetworkResult.Error(response.status.value, "Error fetching matches from Oracle VM"))
+            staleOrError(cacheKey, NetworkResult.Error(response.status.value, "Unable to load matches right now. Please try again."))
         }
     } catch (e: CancellationException) {
         throw e

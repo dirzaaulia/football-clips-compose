@@ -76,7 +76,11 @@ fun ClubStoreScreen(
     val competitions by repository.competitions.collectAsStateWithLifecycle()
     val favoriteClubs by preferenceManager.favoriteClubs.collectAsStateWithLifecycle(initialValue = emptySet())
     val deviceCountry = runCatching { getDeviceCountryCode() }.getOrNull()
-    val marketplace = AffiliateConfiguration.resolveMarketplace(deviceCountry)
+    val marketplace = when {
+        AffiliateConfiguration.isIndonesia(deviceCountry) -> "shopee.co.id"
+        AffiliateConfiguration.resolveSeaShopeeDomain(deviceCountry) != null -> AffiliateConfiguration.resolveSeaShopeeDomain(deviceCountry)!!
+        else -> AffiliateConfiguration.resolveMarketplace(deviceCountry)
+    }
 
     ClubStoreContent(
         allClubs = allClubs,
@@ -100,76 +104,75 @@ fun ClubStoreContent(
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedLeague by rememberSaveable { mutableStateOf("ALL") }
-
-    val filteredClubs = remember(allClubs, searchQuery, selectedLeague) {
-        allClubs.filter { club ->
-            val matchesLeague = selectedLeague == "ALL" ||
-                club.competitionCode.equals(selectedLeague, ignoreCase = true)
-            val query = searchQuery.trim().lowercase()
-            val matchesQuery = query.isEmpty() ||
-                club.name.lowercase().contains(query) ||
-                (club.shortName?.lowercase()?.contains(query) == true)
-            matchesLeague && matchesQuery
-        }
-    }
-
+    val filteredClubs = remember(allClubs, searchQuery, selectedLeague) { filterStoreClubs(allClubs, searchQuery, selectedLeague) }
+    val filterItems = remember(competitions) { buildStoreFilterItems(competitions) }
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = {
-            ClubStoreTopBar(onBack = onBack)
-        },
+        topBar = { ClubStoreTopBar(onBack = onBack) },
     ) { innerPadding ->
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 160.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 48.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                ClubStoreHeroBanner(marketplace = marketplace)
-            }
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                ClubStoreSearchField(
-                    searchQuery = searchQuery,
-                    onQueryChange = { searchQuery = it },
-                )
-            }
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                val filterItems = remember(competitions) {
-                    if (competitions.isEmpty()) DEFAULT_LEAGUE_FILTERS
-                    else listOf("ALL" to "All") + competitions.map { comp ->
-                        comp.competitionId to (comp.shortName?.takeIf { it.isNotBlank() } ?: comp.name)
-                    }
-                }
-                ClubStoreLeagueFilterRow(
-                    filters = filterItems,
-                    selectedLeague = selectedLeague,
-                    onLeagueSelected = { selectedLeague = it },
-                )
-            }
-            if (filteredClubs.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    ClubStoreEmptyState()
-                }
-            } else {
-                items(
-                    items = filteredClubs,
-                    key = { it.id },
-                ) { club ->
-                    ClubStoreCard(
-                        club = club,
-                        isFavorite = club.id in favoriteClubs,
-                    )
-                }
-            }
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                ClubStoreDisclosure()
+        ClubStoreGrid(
+            filteredClubs = filteredClubs,
+            favoriteClubs = favoriteClubs,
+            marketplace = marketplace,
+            searchQuery = searchQuery,
+            onSearchQueryChange = { searchQuery = it },
+            filterItems = filterItems,
+            selectedLeague = selectedLeague,
+            onLeagueSelected = { selectedLeague = it },
+            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(horizontal = 16.dp),
+        )
+    }
+}
+
+private fun filterStoreClubs(
+    allClubs: List<SupportedClub>,
+    searchQuery: String,
+    selectedLeague: String,
+): List<SupportedClub> = allClubs.filter { club ->
+    val matchesLeague = selectedLeague == "ALL" || club.competitionCode.equals(selectedLeague, ignoreCase = true)
+    val query = searchQuery.trim().lowercase()
+    val matchesQuery = query.isEmpty() ||
+        club.name.lowercase().contains(query) ||
+        (club.shortName?.lowercase()?.contains(query) == true)
+    matchesLeague && matchesQuery
+}
+
+private fun buildStoreFilterItems(competitions: List<BigLeague>): List<Pair<String, String>> =
+    if (competitions.isEmpty()) DEFAULT_LEAGUE_FILTERS
+    else listOf("ALL" to "All") + competitions.map { comp ->
+        comp.competitionId to (comp.shortName?.takeIf { it.isNotBlank() } ?: comp.name)
+    }
+
+@Composable
+private fun ClubStoreGrid(
+    filteredClubs: List<SupportedClub>,
+    favoriteClubs: Set<String>,
+    marketplace: String,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    filterItems: List<Pair<String, String>>,
+    selectedLeague: String,
+    onLeagueSelected: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 160.dp),
+        modifier = modifier,
+        contentPadding = PaddingValues(top = 8.dp, bottom = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) { ClubStoreHeroBanner(marketplace = marketplace) }
+        item(span = { GridItemSpan(maxLineSpan) }) { ClubStoreSearchField(searchQuery, onSearchQueryChange) }
+        item(span = { GridItemSpan(maxLineSpan) }) { ClubStoreLeagueFilterRow(filterItems, selectedLeague, onLeagueSelected) }
+        if (filteredClubs.isEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) { ClubStoreEmptyState() }
+        } else {
+            items(items = filteredClubs, key = { it.id }) { club ->
+                ClubStoreCard(club = club, isFavorite = club.id in favoriteClubs)
             }
         }
+        item(span = { GridItemSpan(maxLineSpan) }) { ClubStoreDisclosure() }
     }
 }
 
@@ -178,9 +181,7 @@ fun ClubStoreContent(
 private fun ClubStoreTopBar(
     onBack: () -> Unit,
 ) {
-    val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     TopAppBar(
-        modifier = Modifier.height(50.dp + statusBarInset),
         title = {
             Text(
                 text = "Club Store",

@@ -37,86 +37,112 @@ export async function findVerifiedMatchReport(
   return null;
 }
 
+/** Rejects short or syndicated external snippets (e.g. "Continue reading...") */
+export function isCleanEditorialStory(story?: string | null): boolean {
+  if (!story) return false;
+  const trimmed = story.trim();
+  if (trimmed.length < 600) return false;
+  const lower = trimmed.toLowerCase();
+  if (lower.includes('continue reading') || lower.includes('sign up now')) {
+    return false;
+  }
+  const wordCount = trimmed.split(/\s+/).filter(Boolean).length;
+  return wordCount >= 120;
+}
+
+/** True only when a match has real, non-boilerplate editorial or tactical data. */
+export function isSubstantiveMatchContent(match: MatchRecord): boolean {
+  if (match.recap_analysis && match.recap_analysis.trim().length >= 250) {
+    return true;
+  }
+  if (isCleanEditorialStory(match.editorial_story)) {
+    return true;
+  }
+  const hasFormations = Boolean(match.formations?.home?.formation || match.formations?.away?.formation);
+  const hasStats = Boolean(
+    match.statistics?.home &&
+      Object.keys(match.statistics.home).length > 0 &&
+      match.statistics?.away &&
+      Object.keys(match.statistics.away).length > 0,
+  );
+  const hasEvents = Boolean(match.events && match.events.length >= 2);
+  return hasFormations && hasStats && hasEvents;
+}
+
 function buildMatchContext(match: MatchRecord, home: string, away: string): string {
-  const comp = match.competition_name || 'European Football';
+  const comp = match.competition_name || 'League Competition';
   const stage = match.round_name || match.stage || (match.matchday ? `Matchday ${match.matchday}` : 'Official Fixture');
-  const finished = match.status === 'FINISHED';
+  const finished = match.status === 'FINISHED' || match.status === 'AWARDED';
   const scoreLine = match.home_score != null && match.away_score != null
     ? `${home} ${match.home_score} - ${match.away_score} ${away}`
     : 'Scoreline pending confirmation';
 
-  return `### 1. Match Overview & Competitive Context
-The encounter between **${home}** and **${away}** took center stage in the **${comp}** (${stage}). In high-stakes European football, every tactical point carries significant championship, qualification, and coefficient consequences. 
+  return `### 1. Match Overview
+The ${comp} (${stage}) fixture between **${home}** and **${away}** kicked off on ${new Date(match.utc_date).toUTCString()}.
 
-${finished ? `The contest concluded with a final scoreline of **${scoreLine}**.` : `The match is currently scheduled with competitive intensity at peak levels.`} Both managers deployed distinct tactical identities tailored to neutralize opposition strengths while maximizing spatial overloads in critical transition corridors.`;
+${finished ? `The match concluded with a final scoreline of **${scoreLine}**.` : `Fixture status is currently listed as **${match.status || 'SCHEDULED'}**.`}`;
 }
 
-function buildTacticalSetups(match: MatchRecord, home: string, away: string): string {
-  const homeFormation = match.formations?.home?.formation || 'Structured 4-3-3';
-  const awayFormation = match.formations?.away?.formation || 'Adaptive 4-2-3-1';
+function buildTacticalSetups(match: MatchRecord, home: string, away: string): string | null {
+  const homeFormation = match.formations?.home?.formation;
+  const awayFormation = match.formations?.away?.formation;
+  if (!homeFormation && !awayFormation) return null;
+
   const homeStarters = match.formations?.home?.starters?.slice(0, 4).map((p) => p.name).join(', ');
   const awayStarters = match.formations?.away?.starters?.slice(0, 4).map((p) => p.name).join(', ');
 
-  const homeLineupText = homeStarters ? ` Key structural anchors for ${home} included ${homeStarters}.` : '';
-  const awayLineupText = awayStarters ? ` Countering them, ${away} relied on pivotal defensive and central contributions from ${awayStarters}.` : '';
-
-  return `### 2. Tactical Architecture & Structural Formations
-${home} lined up in a designated **${homeFormation}** shape, prioritizing positional rotation, progressive vertical passes through half-spaces, and proactive counter-pressing triggers.${homeLineupText}
-
-Conversely, ${away} set out in an organized **${awayFormation}** framework, looking to absorb sustained pressure in a compact mid-block and exploit vertical transition channels directly behind advancing wing-backs.${awayLineupText} The central battleground in the middle third dictated the tempo throughout both halves.`;
-}
-
-function buildMatchFlowAndStats(match: MatchRecord, home: string, away: string): string {
-  const stats = match.statistics;
-  const homePoss = stats?.home?.['possession'] || stats?.home?.['possessionPct'] || '52%';
-  const awayPoss = stats?.away?.['possession'] || stats?.away?.['possessionPct'] || '48%';
-  const homeShots = stats?.home?.['shots'] || stats?.home?.['totalShots'] || '14';
-  const awayShots = stats?.away?.['shots'] || stats?.away?.['totalShots'] || '11';
-
-  return `### 3. Territorial Momentum & Statistical Domination
-Possession metrics reflected the strategic narrative, with **${home} registering ${homePoss}** possession against **${away}'s ${awayPoss}**. The territorial tilt demonstrated deliberate attacking emphasis through Zone 14—the crucial corridor outside the 18-yard box where modern matches are won and lost.
-
-In the final third, ${home} generated approximately ${homeShots} goal attempts, systematically testing the opposition defensive line with low crosses and third-man combination runs. In response, ${away} maintained an incisive transitional posture, producing ${awayShots} attempts and testing recovery pace on counter-attacks.`;
-}
-
-function buildDecisiveMoments(match: MatchRecord): string {
-  const goals = match.events?.filter((e) => e.scoring_play || e.type.toLowerCase().includes('goal')) || [];
-  if (goals.length > 0) {
-    const goalDescriptions = goals.map((g) => `- **${g.clock}**: Goal scored by **${g.player}**${g.assist ? ` (assisted by ${g.assist})` : ''} for the ${g.side || 'attacking'} side.`).join('\n');
-    return `### 4. Decisive Match Moments & Tactical Inflection Points
-The breakthrough moments of this clash hinged on decisive execution in the penalty box:
-${goalDescriptions}
-
-Each goal was the culmination of structured spatial execution—either breaking an organized defensive line with rapid one-touch interplay or capitalizing on high turnovers generated from high-intensity pressing traps.`;
+  const parts: string[] = ['### 2. Confirmed Lineups & Formations'];
+  if (homeFormation) {
+    parts.push(`${home} started in a **${homeFormation}** setup${homeStarters ? `, anchored by ${homeStarters}` : ''}.`);
   }
-
-  return `### 4. Decisive Match Moments & Tactical Inflection Points
-Both defensive units executed with discipline across all phases of play. Key saves, well-timed tactical fouls, and disciplined recovery runs inside the defensive third prevented either side from surrendering easy scoring lanes. Substitutions introduced in the second half provided fresh pressing energy and defensive reinforcement to preserve tactical balance.`;
+  if (awayFormation) {
+    parts.push(`${away} lined up in a **${awayFormation}** shape${awayStarters ? `, featuring ${awayStarters}` : ''}.`);
+  }
+  return parts.join('\n\n');
 }
 
-function buildStrategicTakeaways(match: MatchRecord, home: string, away: string): string {
-  const comp = match.competition_name || 'the league';
-  return `### 5. Analytical Takeaways & Season Impact
-This clash underscores the analytical evolution of contemporary football in ${comp}. Key analytical takeaways include:
-- **Rest-Defense Stability**: Maintaining at least five players behind the ball during sustained build-up play remains essential to blunt rapid opposition counters.
-- **Half-Space Penetration**: The winner of the half-space duel consistently generated the highest quality expected goals (xG) opportunities.
-- **Physical Output & Press-Resistance**: High-intensity sprint volume in the final twenty minutes dictated the momentum swing in transition.
+function buildMatchFlowAndStats(match: MatchRecord, home: string, away: string): string | null {
+  const stats = match.statistics;
+  const homePoss = stats?.home?.['possession'] || stats?.home?.['possessionPct'];
+  const awayPoss = stats?.away?.['possession'] || stats?.away?.['possessionPct'];
+  const homeShots = stats?.home?.['shots'] || stats?.home?.['totalShots'];
+  const awayShots = stats?.away?.['shots'] || stats?.away?.['totalShots'];
 
-Both ${home} and ${away} will take essential tactical lessons from this match into their upcoming matchweeks as the title race and European qualification battles intensify.
+  if (!homePoss && !homeShots) return null;
 
-*Football Highlights & Clips · Accredited Tactical Analysis Desk.*`;
+  const lines: string[] = ['### 3. Official Match Statistics'];
+  if (homePoss && awayPoss) {
+    lines.push(`**Possession**: ${home} held **${homePoss}** compared to ${away}'s **${awayPoss}**.`);
+  }
+  if (homeShots && awayShots) {
+    lines.push(`**Total Shots**: ${home} recorded **${homeShots}** attempts while ${away} registered **${awayShots}**.`);
+  }
+  return lines.join('\n\n');
 }
 
-/** Build a comprehensive, 5-section tactical debrief (400-600 words) from catalog telemetry. */
+function buildDecisiveMoments(match: MatchRecord): string | null {
+  const goals = match.events?.filter((e) => e.scoring_play || e.type.toLowerCase().includes('goal')) || [];
+  if (goals.length === 0) return null;
+
+  const goalDescriptions = goals
+    .map((g) => `- **${g.clock}**: Goal scored by **${g.player}**${g.assist ? ` (assisted by ${g.assist})` : ''}.`)
+    .join('\n');
+
+  return `### 4. Key Match Events
+${goalDescriptions}`;
+}
+
+/** Build a strictly factual match summary from verified match fields (zero fabricated metrics). */
 export function generateAlgorithmicTacticalRecap(match: MatchRecord): string {
   const home = match.home_team_name || match.home_team || 'Home Club';
   const away = match.away_team_name || match.away_team || 'Away Club';
 
-  const section1 = buildMatchContext(match, home, away);
-  const section2 = buildTacticalSetups(match, home, away);
-  const section3 = buildMatchFlowAndStats(match, home, away);
-  const section4 = buildDecisiveMoments(match);
-  const section5 = buildStrategicTakeaways(match, home, away);
+  const sections = [
+    buildMatchContext(match, home, away),
+    buildTacticalSetups(match, home, away),
+    buildMatchFlowAndStats(match, home, away),
+    buildDecisiveMoments(match),
+  ].filter((s): s is string => Boolean(s));
 
-  return [section1, section2, section3, section4, section5].join('\n\n');
+  return sections.join('\n\n');
 }

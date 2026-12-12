@@ -2,6 +2,7 @@ package com.dirzaaulia.footballclips.data.billing
 
 import android.content.Context
 import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
+import com.dirzaaulia.footballclips.ui.theme.AppBrand
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -164,7 +165,7 @@ class AndroidBillingManager(
         updatePremiumStatus(snapshot)
         sendMessage(
             if (isTip) {
-                "Thank you for supporting independent FootballClips development!"
+                "Thank you for supporting independent ${AppBrand.FULL_NAME} development!"
             } else {
                 "Purchase completed successfully! Premium features unlocked."
             },

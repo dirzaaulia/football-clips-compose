@@ -4,7 +4,10 @@ import { Tv, Megaphone, CreditCard, ShieldCheck, ShoppingBag } from 'lucide-reac
 
 export const metadata = {
   title: 'Privacy Policy - Football Highlights & Clips',
-  description: 'Privacy Policy for Football Highlights & Clips (Football Highlights & Clips / FC).'
+  description: 'Privacy Policy for Football Highlights & Clips (FC).',
+  alternates: {
+    canonical: '/privacy',
+  },
 };
 
 export default function PrivacyPage() {
@@ -23,7 +26,7 @@ export default function PrivacyPage() {
       <section className="space-y-4 text-sm leading-relaxed">
         <p>
           Welcome to <strong className="text-white">Football Highlights &amp; Clips</strong> (also referred to as{' '}
-          <strong className="text-white">Football Highlights &amp; Clips</strong> or <strong className="text-white">FC</strong>, &quot;we&quot;, &quot;our&quot;, or &quot;us&quot;),
+          <strong className="text-white">FC</strong>, &quot;we&quot;, &quot;our&quot;, or &quot;us&quot;),
           developed by <strong className="text-white">Dirza Aulia</strong>. Football Highlights &amp; Clips is available across Android and Web platforms (
           <a href="https://fc.dirzaaulia.com" className="text-sky-400 hover:underline">
             fc.dirzaaulia.com

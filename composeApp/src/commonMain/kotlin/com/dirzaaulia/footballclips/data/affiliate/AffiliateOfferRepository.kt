@@ -2,6 +2,7 @@ package com.dirzaaulia.footballclips.data.affiliate
 
 import com.dirzaaulia.footballclips.data.cache.InMemorySwrCache
 import com.dirzaaulia.footballclips.data.constants.DatabaseConstants
+import com.dirzaaulia.footballclips.ui.theme.AppBrand
 import com.dirzaaulia.footballclips.util.getDeviceCountryCode
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -70,11 +71,11 @@ class AffiliateOfferRepositoryImpl(
         return try {
             val raw: String = client.get(url).body()
             val parsed = json.decodeFromString(AffiliateOfferDto.serializer(), raw)
-            val resolved = if (parsed.destinationUrl.isBlank()) buildFallbackOffer(cc, club) else parsed
+            val resolved = if (parsed.destinationUrl.isBlank()) buildFallbackOffer(cc, club, optOut) else parsed
             cache.put(key, resolved)
             resolved
         } catch (_: Exception) {
-            cache.getStale(key) ?: buildFallbackOffer(cc, club)
+            cache.getStale(key) ?: buildFallbackOffer(cc, club, optOut)
         }
     }
 
@@ -92,11 +93,11 @@ class AffiliateOfferRepositoryImpl(
         return try {
             val raw: String = client.get(url).body()
             val parsed = json.decodeFromString(AffiliateFeedDto.serializer(), raw)
-            val offers = parsed.offers.ifEmpty { listOf(buildFallbackOffer(cc, clubs.firstOrNull())) }
+            val offers = parsed.offers.ifEmpty { listOf(buildFallbackOffer(cc, clubs.firstOrNull(), optOut)) }
             feedCache.put(key, offers)
             offers
         } catch (_: Exception) {
-            feedCache.getStale(key) ?: listOf(buildFallbackOffer(cc, clubs.firstOrNull()))
+            feedCache.getStale(key) ?: listOf(buildFallbackOffer(cc, clubs.firstOrNull(), optOut))
         }
     }
 
@@ -126,40 +127,32 @@ class AffiliateOfferRepositoryImpl(
         return "${apiBaseUrl.trimEnd('/')}/v1/affiliate/offer?${params.joinToString("&")}"
     }
 
-    private fun buildFallbackOffer(cc: String, club: String?): AffiliateOfferDto {
-        val label = club?.takeIf { it.isNotBlank() } ?: "Football Club"
-        val destUrl = AmazonUrlBuilder.buildClubMerchandiseUrl(clubName = label, countryCode = cc)
-        return when {
-            AffiliateConfiguration.isIndonesia(cc) -> AffiliateOfferDto(
-                network = "tokopedia",
-                title = "$label Official Gear",
-                subtitle = "Tokopedia Official Store • Indonesia",
-                cta = "Shop Tokopedia",
-                destinationUrl = destUrl,
-                disclosure = "Affiliate partner link supporting FootballClips.",
-                isSponsored = true,
-                countryCode = cc,
-            )
-            AffiliateConfiguration.resolveSeaShopeeDomain(cc) != null -> AffiliateOfferDto(
-                network = "shopee_${cc.lowercase()}",
-                title = "$label Official Gear",
-                subtitle = "Shopee $cc Official Store",
-                cta = "Shop Shopee",
-                destinationUrl = destUrl,
-                disclosure = "Affiliate partner link supporting FootballClips.",
-                isSponsored = true,
-                countryCode = cc,
-            )
-            else -> AffiliateOfferDto(
-                network = "amazon",
-                title = "$label Matchday Gear",
-                subtitle = "Jerseys, scarves & collectibles from regional store",
-                cta = "Shop Gear",
-                destinationUrl = destUrl,
-                disclosure = AffiliateConfiguration.AFFILIATE_DISCLOSURE,
-                isSponsored = true,
+    private fun buildFallbackOffer(cc: String, club: String?, optOut: Boolean): AffiliateOfferDto {
+        val isSeaRegion = AffiliateConfiguration.isIndonesia(cc) ||
+            AffiliateConfiguration.resolveSeaShopeeDomain(cc) != null
+        if (optOut || isSeaRegion) {
+            return AffiliateOfferDto(
+                network = "house_pro",
+                title = AppBrand.PRO_NAME,
+                subtitle = "Ad-free viewing, tactical stats & club alerts",
+                cta = "Go Pro",
+                destinationUrl = "https://fc.dirzaaulia.com/settings",
+                disclosure = AppBrand.PRO_NAME,
+                isSponsored = false,
                 countryCode = cc,
             )
         }
+        val label = club?.takeIf { it.isNotBlank() } ?: "Football Club"
+        val destUrl = AmazonUrlBuilder.buildClubMerchandiseUrl(clubName = label, countryCode = cc)
+        return AffiliateOfferDto(
+            network = "amazon",
+            title = "$label Matchday Gear",
+            subtitle = "Jerseys, scarves & collectibles from regional store",
+            cta = "Shop Gear",
+            destinationUrl = destUrl,
+            disclosure = AffiliateConfiguration.AFFILIATE_DISCLOSURE,
+            isSponsored = true,
+            countryCode = cc,
+        )
     }
 }

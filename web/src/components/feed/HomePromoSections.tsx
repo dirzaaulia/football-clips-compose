@@ -12,30 +12,30 @@ export function AnalyticalMissionSection() {
         </h2>
       </div>
       <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed font-tech">
-        Football Highlights &amp; Tactical Analysis delivers rigorous, data-driven football journalism. Every fixture breakdown integrates official match telemetry, Expected Goals (xG), Zone 14 spatial models, and tactical formation tracking. Our editorial team pairs verified club highlights with in-depth tactical deconstructions, providing supporters and analysts with professional analytical depth across Europe&apos;s elite competitions.
+        Football Highlights &amp; Clips delivers data-driven football journalism. Every fixture breakdown integrates live match stats, tactical formation tracking, and goal timelines. Our editorial team pairs match highlights with in-depth tactical analysis across top football competitions.
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
         <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-1">
-          <span className="text-[11px] font-bold text-[#DFFF00] font-tech uppercase tracking-wide">
+          <span className="text-xs font-bold text-[#DFFF00] font-tech uppercase tracking-wide">
             Official Broadcast Feeds
           </span>
-          <p className="text-[11px] text-[#A1A1AA] leading-normal font-tech">
-            Direct integration with official club and broadcaster channels with zero pirated feeds.
+          <p className="text-xs text-[#A1A1AA] leading-normal font-tech">
+            Embedded directly from public club, league, and broadcaster YouTube channels.
           </p>
         </div>
         <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-1">
-          <span className="text-[11px] font-bold text-[#DFFF00] font-tech uppercase tracking-wide">
+          <span className="text-xs font-bold text-[#DFFF00] font-tech uppercase tracking-wide">
             Algorithmic Debriefs
           </span>
-          <p className="text-[11px] text-[#A1A1AA] leading-normal font-tech">
+          <p className="text-xs text-[#A1A1AA] leading-normal font-tech">
             Multi-vector match recaps detailing tactical formations, xG variance, and decisive substitutions.
           </p>
         </div>
         <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-1">
-          <span className="text-[11px] font-bold text-[#DFFF00] font-tech uppercase tracking-wide">
+          <span className="text-xs font-bold text-[#DFFF00] font-tech uppercase tracking-wide">
             Independent Research
           </span>
-          <p className="text-[11px] text-[#A1A1AA] leading-normal font-tech">
+          <p className="text-xs text-[#A1A1AA] leading-normal font-tech">
             Original long-form tactical dossiers covering spatial geometry, rest-defense, and European strategy.
           </p>
         </div>
@@ -59,7 +59,7 @@ export function OfficialAppPromoSection() {
           />
         </div>
         <div>
-          <span className="text-[10px] font-tech font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30">
+          <span className="text-xs font-tech font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30">
             Official Android App
           </span>
           <h3 className="font-scoreboard text-xl sm:text-2xl text-white tracking-wider uppercase mt-1">

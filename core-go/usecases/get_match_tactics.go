@@ -60,11 +60,13 @@ func (uc *GetMatchTacticsUseCase) Execute(
 	if hit := uc.getCached(matchID); hit != nil {
 		return hit, nil
 	}
-	val, err, _ := uc.sf.Do(fmt.Sprintf("%d:%s", matchID, compCodeHint), func() (any, error) {
+	val, err, _ := uc.sf.Do(fmt.Sprintf("%d", matchID), func() (any, error) {
 		if hit := uc.getCached(matchID); hit != nil {
 			return hit, nil
 		}
-		return uc.computeAndCache(ctx, matchID, compCodeHint, compSlugHint)
+		sfCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 25*time.Second)
+		defer cancel()
+		return uc.computeAndCache(sfCtx, matchID, compCodeHint, compSlugHint)
 	})
 	if err != nil {
 		return nil, err

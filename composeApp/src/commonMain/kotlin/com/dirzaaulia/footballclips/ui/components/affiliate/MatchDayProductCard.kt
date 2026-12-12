@@ -1,7 +1,6 @@
 package com.dirzaaulia.footballclips.ui.components.affiliate
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,19 +16,23 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
@@ -40,6 +43,9 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.dirzaaulia.footballclips.data.affiliate.AffiliateConfiguration
 import com.dirzaaulia.footballclips.data.affiliate.AmazonUrlBuilder
+import com.dirzaaulia.footballclips.ui.theme.LocalThemeIsDark
+import com.dirzaaulia.footballclips.ui.theme.VoltLime
+import com.dirzaaulia.footballclips.ui.theme.VoltLimeDarkText
 import com.dirzaaulia.footballclips.util.toProxyUrl
 
 @Composable
@@ -88,56 +94,80 @@ private fun ProductImageBanner(
     crestUrl: String?,
     teamName: String,
 ) {
+    val isDark = LocalThemeIsDark.current
+    val kit = remember(teamName) { resolveClubKitColors(teamName) }
+    var imageFailed by remember(photoUrl, crestUrl) { mutableStateOf(false) }
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(115.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        MaterialTheme.colorScheme.surfaceContainerHighest,
-                    ),
-                ),
-            ),
+        modifier = Modifier.fillMaxWidth().height(126.dp).clip(RoundedCornerShape(14.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        if (photoUrl.isNotBlank() && photoUrl != crestUrl) {
-            AsyncImage(
-                model = photoUrl.toProxyUrl(),
-                contentDescription = "$teamName Official Jersey",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(115.dp),
-                contentScale = ContentScale.Fit,
-            )
-        } else if (!crestUrl.isNullOrBlank()) {
-            AsyncImage(
-                model = crestUrl.toProxyUrl(),
-                contentDescription = "$teamName Crest",
-                modifier = Modifier.size(56.dp),
-                contentScale = ContentScale.Fit,
-            )
-        }
-
+        StadiumGlowBackdrop(kit = kit, isDark = isDark, modifier = Modifier.matchParentSize())
+        ClubJerseyArtwork(clubName = teamName, tiltDegrees = -5f, modifier = Modifier.size(92.dp))
+        KitSeasonBadge(modifier = Modifier.align(Alignment.TopStart).padding(8.dp))
+        ProductBannerArtwork(photoUrl, crestUrl, teamName, imageFailed) { imageFailed = true }
         if (!crestUrl.isNullOrBlank() && photoUrl != crestUrl) {
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(6.dp)
-                    .size(24.dp),
-                shape = RoundedCornerShape(6.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-            ) {
-                AsyncImage(
-                    model = crestUrl.toProxyUrl(),
-                    contentDescription = null,
-                    modifier = Modifier.padding(3.dp),
-                    contentScale = ContentScale.Fit,
-                )
-            }
+            ProductCornerCrest(crestUrl, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp))
         }
+    }
+}
+
+@Composable
+private fun KitSeasonBadge(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(999.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+    ) {
+        Text(
+            text = "26/27 KIT",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun ProductBannerArtwork(
+    photoUrl: String,
+    crestUrl: String?,
+    teamName: String,
+    imageFailed: Boolean,
+    onError: () -> Unit,
+) {
+    if (!imageFailed && photoUrl.isNotBlank() && photoUrl != crestUrl) {
+        AsyncImage(
+            model = photoUrl.toProxyUrl(),
+            contentDescription = "$teamName Official Jersey",
+            modifier = Modifier.fillMaxWidth().height(115.dp),
+            contentScale = ContentScale.Fit,
+            onError = { onError() },
+        )
+    } else if (!imageFailed && !crestUrl.isNullOrBlank()) {
+        AsyncImage(
+            model = crestUrl.toProxyUrl(),
+            contentDescription = "$teamName Crest",
+            modifier = Modifier.size(56.dp),
+            contentScale = ContentScale.Fit,
+            onError = { onError() },
+        )
+    }
+}
+
+@Composable
+private fun ProductCornerCrest(crestUrl: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(6.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+    ) {
+        AsyncImage(
+            model = crestUrl.toProxyUrl(),
+            contentDescription = null,
+            modifier = Modifier.padding(3.dp),
+            contentScale = ContentScale.Fit,
+        )
     }
 }
 
@@ -165,7 +195,7 @@ private fun ProductInfoBlock(teamName: String) {
                 tint = Color(0xFFFFB800),
             )
             Text(
-                text = "4.8 • Official Gear",
+                text = "Matchday Gear",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
@@ -176,35 +206,28 @@ private fun ProductInfoBlock(teamName: String) {
 
 @Composable
 private fun ProductShopButton(onClick: () -> Unit) {
-    FilledTonalButton(
+    val isDark = LocalThemeIsDark.current
+    val accentColor = if (isDark) VoltLime else MaterialTheme.colorScheme.primary
+    val onAccentColor = if (isDark) VoltLimeDarkText else MaterialTheme.colorScheme.onPrimary
+    val cc = remember {
+        runCatching { com.dirzaaulia.footballclips.util.getDeviceCountryCode() }.getOrNull()?.uppercase() ?: "US"
+    }
+    val shopName = when {
+        AffiliateConfiguration.isIndonesia(cc) -> "Shop Shopee"
+        AffiliateConfiguration.resolveSeaShopeeDomain(cc) != null -> "Shop Shopee"
+        else -> "Shop Amazon"
+    }
+    Button(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(34.dp),
-        shape = RoundedCornerShape(8.dp),
-        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+        modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize(),
+        shape = RoundedCornerShape(999.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = onAccentColor),
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Default.ShoppingBag,
-                contentDescription = null,
-                modifier = Modifier.size(13.dp),
-            )
-            Text(
-                text = "Amazon",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.sp,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                contentDescription = null,
-                modifier = Modifier.size(11.dp),
-            )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Icon(imageVector = Icons.Default.ShoppingBag, contentDescription = null, modifier = Modifier.size(14.dp))
+            Text(text = shopName, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+            Icon(imageVector = Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(12.dp))
         }
     }
 }

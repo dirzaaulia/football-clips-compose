@@ -76,7 +76,7 @@ export default function CookieConsentBanner() {
       </div>
 
       <p className="text-[11px] text-[#A1A1AA] leading-relaxed font-tech">
-        We utilize necessary cookies, anonymous telemetry, and advertising cookies to ensure site functionality, deliver verified match telemetry, and support free sports journalism. Read our{' '}
+        We use necessary cookies, anonymous analytics, and advertising cookies to ensure site functionality, deliver live match stats, and support free sports coverage. Read our{' '}
         <Link href="/privacy" className="text-[#DFFF00] hover:underline font-bold">
           Privacy Policy
         </Link>

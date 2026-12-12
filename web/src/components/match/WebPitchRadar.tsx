@@ -8,7 +8,7 @@ import WebPitchRadarCanvas from './WebPitchRadarCanvas';
 import WebPitchRadarControls, { PitchViewMode, ShotFilterType } from './WebPitchRadarControls';
 import WebPitchTimelineScrubber from './WebPitchTimelineScrubber';
 import MatchTacticalIntelligenceFooter from './MatchTacticalIntelligenceFooter';
-import { computeAvailablePitchModes, formatTierLabel, mergeTacticsShotPlays, resolvePitchMomentum } from './WebPitchTacticsHelper';
+import { computeAvailablePitchModes, mergeTacticsShotPlays, resolvePitchMomentum } from './WebPitchTacticsHelper';
 import { resolveDistinctTeamColors } from '@/lib/colors';
 
 export type { PitchViewMode } from './WebPitchRadarControls';
@@ -64,7 +64,6 @@ export default function WebPitchRadar({
   const [selectedPlayerName, setSelectedPlayerName] = useState<string | null>(null);
   const [heatmapTeam, setHeatmapTeam] = useState<'ALL' | 'HOME' | 'AWAY'>('ALL');
   const [shotFilter, setShotFilter] = useState<ShotFilterType>('ALL');
-  const [isHalfPitch, setIsHalfPitch] = useState(false);
   const [internalMinute, setInternalMinute] = useState(0);
   const [isPlayingTimeline, setIsPlayingTimeline] = useState(false);
 
@@ -94,8 +93,9 @@ export default function WebPitchRadar({
   const shotPlays = useMemo(() => {
     return mergedPlays.filter((p) => {
       const t = (p.type_text || p.type || '').toLowerCase();
+      const txt = (p.text || '').toLowerCase();
       const isGoal = t.includes('goal');
-      if (!t.includes('shot') && !isGoal && !t.includes('attempt')) return false;
+      if (!t.includes('shot') && !isGoal && !t.includes('attempt') && !t.includes('save') && !txt.includes('saved')) return false;
       const m = p.clock.match(/(\d+)/);
       if ((m ? parseInt(m[1], 10) : 0) > timelineMinute) return false;
       if (shotFilter === 'GOALS') return isGoal;
@@ -147,10 +147,6 @@ export default function WebPitchRadar({
       <WebPitchRadarHeader
         homeTeam={homeTeam}
         awayTeam={awayTeam}
-        viewMode={viewMode}
-        isHalfPitch={isHalfPitch}
-        onToggleHalfPitch={() => setIsHalfPitch((prev) => !prev)}
-        tierLabel={formatTierLabel(tactics?.data_tier)}
       />
 
       {availableModes.length > 0 ? (
@@ -161,7 +157,7 @@ export default function WebPitchRadar({
           passNetworkSide={passNetworkSide} formations={formations}
           selectedPlayerName={selectedPlayerName} onSelectPlayerName={setSelectedPlayerName}
           heatmapTeam={heatmapTeam} homeTeam={homeTeam} awayTeam={awayTeam}
-          isHalfPitch={isHalfPitch} timelineMinute={timelineMinute}
+          timelineMinute={timelineMinute}
         />
       ) : (
         <BoxscoreTacticalNotice />
@@ -171,12 +167,14 @@ export default function WebPitchRadar({
         <ActivePassNodeStrip activePassNode={activePassNode} onClear={() => setSelectedPlayerName(null)} />
       )}
 
-      <WebPitchTimelineScrubber
-        momentum={momentum} currentMinute={timelineMinute} onMinuteChange={handleMinuteChange}
-        isPlaying={isPlayingTimeline} onTogglePlay={() => setIsPlayingTimeline((prev) => !prev)}
-        onReset={() => { setIsPlayingTimeline(false); handleMinuteChange(0); }}
-        plays={mergedPlays} homeColor={hColor} awayColor={aColor}
-      />
+      {availableModes.length > 0 && (
+        <WebPitchTimelineScrubber
+          momentum={momentum} currentMinute={timelineMinute} onMinuteChange={handleMinuteChange}
+          isPlaying={isPlayingTimeline} onTogglePlay={() => setIsPlayingTimeline((prev) => !prev)}
+          onReset={() => { setIsPlayingTimeline(false); handleMinuteChange(0); }}
+          plays={mergedPlays} homeColor={hColor} awayColor={aColor}
+        />
+      )}
 
       {viewMode === 'SHOTS' && timelineMinute === 0 && shotPlays.length === 0 && (
         <ZeroMinuteShotsNotice onJumpFullTime={() => handleMinuteChange(120)} />

@@ -166,32 +166,6 @@ private fun AdaptiveScaffoldMainPane(
 }
 
 @Composable
-private fun BoxScope.AdaptiveBottomDockHost(
-    deps: AdaptiveScaffoldDeps,
-    isLandscape: Boolean,
-    bottomNavPadding: Dp,
-) {
-    val hasLiveMatch by deps.fixturesViewModel.hasLiveMatch.collectAsStateWithLifecycle()
-    val isHomeScrolled by deps.homeViewModel.showScrollToTop.collectAsStateWithLifecycle()
-    val isFixturesScrolled by deps.fixturesViewModel.showScrollToTop.collectAsStateWithLifecycle()
-    AdaptiveBottomFloatingDock(
-        currentDestination = deps.currentDestination,
-        navItems = deps.navItems,
-        hasLiveMatch = hasLiveMatch,
-        isHomeScrolled = isHomeScrolled,
-        isFixturesScrolled = isFixturesScrolled,
-        bottomNavPadding = bottomNavPadding,
-        verticalPadding = if (isLandscape) 10.dp else 20.dp,
-        onTabSwitch = { route ->
-            deps.homeViewModel.appAnalytics.trackTabSwitch(tabName = route)
-            deps.navigateToTab(route)
-        },
-        onHomeScrollToTop = { deps.homeViewModel.triggerScrollToTop() },
-        onFixturesScrollToTop = { deps.fixturesViewModel.triggerScrollToTop() },
-    )
-}
-
-@Composable
 private fun BoxScope.AdaptiveScaffoldOverlays(
     deps: AdaptiveScaffoldDeps,
     showMyClubsSheet: Boolean,

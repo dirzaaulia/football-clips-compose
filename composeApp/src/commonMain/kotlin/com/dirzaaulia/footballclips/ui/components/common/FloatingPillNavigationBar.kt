@@ -162,7 +162,7 @@ private fun PillNavItem(
                         text = screen.title,
                         style = MaterialTheme.typography.labelSmall,
                         color = iconColor,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false,

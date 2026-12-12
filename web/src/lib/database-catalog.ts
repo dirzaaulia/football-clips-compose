@@ -158,5 +158,5 @@ export async function getLiveMatches(): Promise<MatchRecord[]> {
   const now = Date.now();
   return (data || [])
     .map(normalizeMatch)
-    .filter((m) => now - new Date(m.utc_date).getTime() < 135 * 60 * 1000);
+    .filter((m) => now - new Date(m.utc_date).getTime() < 180 * 60 * 1000);
 }

@@ -105,17 +105,19 @@ export default function FixtureItemCard({ match }: FixtureItemCardProps) {
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              router.push(`/match/${match.id}`);
-            }}
-            className="p-2 rounded-lg bg-[#292A2E] hover:bg-[#32343A] text-white/70 hover:text-white border border-white/10 transition-colors cursor-pointer"
-            title="Tactical Telemetry"
-          >
-            <BarChart3 className="w-4 h-4 text-[#DFFF00]" />
-          </button>
+          {match.highlight_video_id && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                router.push(`/match/${match.id}`);
+              }}
+              className="p-2 rounded-lg bg-[#292A2E] hover:bg-[#32343A] text-white/70 hover:text-white border border-white/10 transition-colors cursor-pointer"
+              title="Match Centre"
+            >
+              <BarChart3 className="w-4 h-4 text-[#DFFF00]" />
+            </button>
+          )}
         </div>
       </div>
 

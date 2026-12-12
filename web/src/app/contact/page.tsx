@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Mail, Globe, Send, CheckCircle2, ShieldCheck, Clock } from 'lucide-react';
 import CustomDropdown from '@/components/common/CustomDropdown';
+import { SITE_SHORT_NAME } from '@/lib/site-config';
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
@@ -16,6 +17,9 @@ export default function ContactPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name || !formData.email || !formData.message) return;
+    const subject = encodeURIComponent(`[${SITE_SHORT_NAME}] ${formData.category} — ${formData.name}`);
+    const body = encodeURIComponent(`From: ${formData.name} (${formData.email})\nCategory: ${formData.category}\n\n${formData.message}`);
+    window.location.href = `mailto:dirzaaulia11@gmail.com?subject=${subject}&body=${body}`;
     setSubmitted(true);
   };
 

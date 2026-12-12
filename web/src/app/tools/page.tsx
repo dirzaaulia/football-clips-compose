@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description:
     'Interactive European football tools: Attacking Zones Breakdown, Head-to-Head Club Comparator, Live League Form, and Global Broadcast Directory.',
   alternates: {
-    canonical: 'https://dirzaaulia.com/tools',
+    canonical: '/tools',
   },
 };
 
@@ -20,7 +20,7 @@ export default function ToolsPage() {
       {/* Header */}
       <div className="space-y-2">
         <div className="flex items-center gap-2">
-          <span className="px-2.5 py-0.5 rounded bg-[#DFFF00]/15 text-[#DFFF00] font-tech text-[10px] font-bold uppercase tracking-wider border border-[#DFFF00]/30">
+          <span className="px-2.5 py-0.5 rounded bg-[#DFFF00]/15 text-[#DFFF00] font-tech text-xs font-bold uppercase tracking-wider border border-[#DFFF00]/30">
             FOOTBALL ANALYTICS • MATCH TOOLS
           </span>
           <span className="text-xs text-white/50 font-tech">2026/27 Season</span>

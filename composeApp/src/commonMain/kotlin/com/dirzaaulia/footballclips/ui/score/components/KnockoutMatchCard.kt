@@ -82,7 +82,7 @@ internal fun KnockoutMatchCard(
             ) {
                 Text(
                     text = match.dateOnly.ifBlank { "TBD" },
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (isLive) {
@@ -94,7 +94,7 @@ internal fun KnockoutMatchCard(
                     ) {
                         Text(
                             text = "LIVE",
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Black,
                             color = Color(0xFF10B981),
                         )
@@ -102,7 +102,7 @@ internal fun KnockoutMatchCard(
                 } else if (isFinished) {
                     Text(
                         text = "FT",
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -202,7 +202,7 @@ internal fun KnockoutMatchCard(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "Watch Highlights",
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
                     )

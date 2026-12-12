@@ -6,29 +6,37 @@ import { ChevronUp, ChevronDown } from 'lucide-react';
 import { FootballShortRecord } from '@/lib/shorts';
 import ShortsReelItem from './ShortsReelItem';
 import { trackShortsSwipe } from '@/lib/analytics';
+import { SITE_NAME } from '@/lib/site-config';
 
 interface ShortsReelContainerProps {
   shorts: FootballShortRecord[];
 }
 
-async function shareShortRecord(short: FootballShortRecord) {
+async function shareShortRecord(short: FootballShortRecord, onCopied?: () => void) {
   const shareUrl = `https://fc.dirzaaulia.com/shorts?v=${short.youtube_video_id}`;
   if (typeof navigator !== 'undefined' && navigator.share) {
     try {
       await navigator.share({
         title: short.title,
-        text: `Watch ${short.title} on FootballClips!`,
+        text: `Watch ${short.title} on ${SITE_NAME}!`,
         url: shareUrl,
       });
     } catch {}
   } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
     await navigator.clipboard.writeText(shareUrl);
-    alert('Short link copied to clipboard!');
+    onCopied?.();
   }
 }
 
 export default function ShortsReelContainer({ shorts }: ShortsReelContainerProps) {
-  const [activeIndex, setActiveIndex] = useState(0);
+  const initialIndex = React.useMemo(() => {
+    if (typeof window === 'undefined') return 0;
+    const vid = new URLSearchParams(window.location.search).get('v');
+    if (!vid) return 0;
+    const idx = shorts.findIndex((s) => s.youtube_video_id === vid);
+    return idx >= 0 ? idx : 0;
+  }, [shorts]);
+  const [activeIndex, setActiveIndex] = useState(initialIndex);
   const [isMuted, setIsMuted] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);

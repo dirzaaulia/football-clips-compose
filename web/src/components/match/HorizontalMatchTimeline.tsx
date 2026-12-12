@@ -130,14 +130,14 @@ export default function HorizontalMatchTimeline({
             Match Timeline
           </span>
         </div>
-        <div className="flex items-center gap-3 sm:gap-4 text-[11px] text-white/60 font-tech">
+        <div className="flex items-center gap-3 sm:gap-4 text-xs text-white/80 font-tech font-bold">
           <span className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: effectiveHomeColor }} />
-            <span>{homeName} (Top)</span>
+            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: effectiveHomeColor }} />
+            <span>{homeName}</span>
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: effectiveAwayColor }} />
-            <span>{awayName} (Bottom)</span>
+            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: effectiveAwayColor }} />
+            <span>{awayName}</span>
           </span>
         </div>
       </div>

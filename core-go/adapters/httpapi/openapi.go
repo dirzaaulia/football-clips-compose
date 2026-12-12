@@ -6,7 +6,7 @@ func (s *Server) handleOpenAPISpec(w http.ResponseWriter, r *http.Request) {
 	spec := map[string]any{
 		"openapi": "3.1.0",
 		"info": map[string]any{
-			"title":       "FootballClips Commercial Data API",
+			"title":       "Football Highlights & Clips Commercial Data API",
 			"version":     "1.0.0",
 			"description": "Global football fixtures, live scores, standings, clubs, verified official highlights, shorts, and tactical xG analytics.",
 		},
@@ -80,7 +80,7 @@ func (s *Server) handleAPIDocs(w http.ResponseWriter, r *http.Request) {
 	const html = `<!doctype html>
 <html>
 <head>
-  <title>FootballClips API Docs</title>
+  <title>Football Highlights & Clips API Docs</title>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 </head>

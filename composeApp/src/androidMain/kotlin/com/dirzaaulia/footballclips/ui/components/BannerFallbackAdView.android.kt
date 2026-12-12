@@ -52,58 +52,79 @@ internal fun BannerFallbackAdView(
     }
 
     if (!canRequestAds) {
-        LaunchedEffect(Unit) {
-            onAdFailed("CONSENT_DENIED")
-        }
+        LaunchedEffect(Unit) { onAdFailed("CONSENT_DENIED") }
         return
     }
-
     if (bannerUnitId.isBlank()) {
-        LaunchedEffect(Unit) {
-            onAdFailed("ADMOB_BANNER_ID not configured")
-        }
+        LaunchedEffect(Unit) { onAdFailed("ADMOB_BANNER_ID not configured") }
         return
     }
+    BannerFallbackBox(
+        context = context,
+        bannerUnitId = bannerUnitId,
+        style = style,
+        onAdLoaded = onAdLoaded,
+        onAdFailed = onAdFailed,
+        modifier = modifier,
+    )
+}
 
+@Composable
+private fun BannerFallbackBox(
+    context: Context,
+    bannerUnitId: String,
+    style: NativeAdStyle,
+    onAdLoaded: () -> Unit,
+    onAdFailed: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
         val widthDp = maxWidth.value.toInt().coerceAtLeast(320)
-        val adSize = remember(style, widthDp) {
-            resolveBannerAdSize(context, style, widthDp)
-        }
+        val adSize = remember(style, widthDp) { resolveBannerAdSize(context, style, widthDp) }
         val adView = remember(bannerUnitId, adSize) { AdView(context) }
-
-        DisposableEffect(adView) {
-            onDispose { adView.destroy() }
+        DisposableEffect(adView) { onDispose { adView.destroy() } }
+        androidx.compose.runtime.key(adView) {
+            BannerAdContainerView(adView, bannerUnitId, adSize, style, onAdLoaded, onAdFailed)
         }
-
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { ctx ->
-                FrameLayout(ctx).apply {
-                    addView(
-                        adView,
-                        FrameLayout.LayoutParams(
-                            FrameLayout.LayoutParams.MATCH_PARENT,
-                            FrameLayout.LayoutParams.WRAP_CONTENT,
-                            Gravity.CENTER,
-                        ),
-                    )
-                    loadBannerIntoAdView(
-                        context = ctx,
-                        adView = adView,
-                        adUnitId = bannerUnitId,
-                        adSize = adSize,
-                        placement = style.name.lowercase(),
-                        onAdLoaded = onAdLoaded,
-                        onAdFailed = onAdFailed,
-                    )
-                }
-            },
-        )
     }
+}
+
+@Composable
+private fun BannerAdContainerView(
+    adView: AdView,
+    bannerUnitId: String,
+    adSize: AdSize,
+    style: NativeAdStyle,
+    onAdLoaded: () -> Unit,
+    onAdFailed: (String) -> Unit,
+) {
+    AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = { ctx ->
+            FrameLayout(ctx).apply {
+                addView(
+                    adView,
+                    FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                        Gravity.CENTER,
+                    ),
+                )
+                loadBannerIntoAdView(
+                    context = ctx,
+                    adView = adView,
+                    adUnitId = bannerUnitId,
+                    adSize = adSize,
+                    placement = style.name.lowercase(),
+                    onAdLoaded = onAdLoaded,
+                    onAdFailed = onAdFailed,
+                )
+            }
+        },
+    )
 }
 
 @Suppress("DEPRECATION")

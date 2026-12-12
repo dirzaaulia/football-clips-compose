@@ -34,36 +34,11 @@ class DeviceTelemetrySync(
         userId: String? = null,
         removedClubId: Int? = null,
     ) {
-        if (!isProductionBuild || !canCollectTelemetry()) return
-
+        if (!isProductionBuild) return
         scope.launch {
-            try {
-                val payload = JsonObject(
-                    buildMap {
-                        put("app_version", JsonPrimitive(appVersion))
-                        put("version_code", JsonPrimitive(versionCode))
-                        put("theme_mode", JsonPrimitive(themeMode))
-                        put("favorite_clubs_count", JsonPrimitive(favoriteClubs.size))
-                        deviceName?.let { put("device_name", JsonPrimitive(it)) }
-                    },
-                )
-                client.post("${apiBaseUrl.trimEnd('/')}/v1/analytics/events") {
-                    contentType(ContentType.Application.Json)
-                    setBody(
-                        AnalyticsEventDto(
-                            eventName = "app_session",
-                            userId = userId,
-                            deviceId = deviceId,
-                            platform = "android",
-                            payload = payload,
-                        ),
-                    )
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
+            if (canCollectTelemetry()) {
+                sendAppSessionEvent(deviceId, favoriteClubs.size, themeMode, appVersion, versionCode, deviceName, userId)
             }
-
             syncClubFollows(
                 client = client,
                 apiBaseUrl = apiBaseUrl,
@@ -72,6 +47,35 @@ class DeviceTelemetrySync(
                 clubs = favoriteClubs.mapNotNull { it.toIntOrNull() },
                 removedClubId = removedClubId,
             )
+        }
+    }
+
+    private suspend fun sendAppSessionEvent(
+        deviceId: String,
+        favoriteClubsCount: Int,
+        themeMode: String,
+        appVersion: String,
+        versionCode: Long,
+        deviceName: String?,
+        userId: String?,
+    ) {
+        try {
+            val payload = JsonObject(
+                buildMap {
+                    put("app_version", JsonPrimitive(appVersion))
+                    put("version_code", JsonPrimitive(versionCode))
+                    put("theme_mode", JsonPrimitive(themeMode))
+                    put("favorite_clubs_count", JsonPrimitive(favoriteClubsCount))
+                    deviceName?.let { put("device_name", JsonPrimitive(it)) }
+                },
+            )
+            client.post("${apiBaseUrl.trimEnd('/')}/v1/analytics/events") {
+                contentType(ContentType.Application.Json)
+                setBody(AnalyticsEventDto("app_session", userId, deviceId, "android", payload))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
         }
     }
 }

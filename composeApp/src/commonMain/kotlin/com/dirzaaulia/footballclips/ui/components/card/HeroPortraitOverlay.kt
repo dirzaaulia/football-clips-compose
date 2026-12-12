@@ -64,7 +64,7 @@ internal fun BoxScope.HeroPortraitOverlay(
             Text(
                 text = excitementTag?.uppercase() ?: "MATCH OF THE WEEK",
                 color = VoltLime,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 1.sp,
             )

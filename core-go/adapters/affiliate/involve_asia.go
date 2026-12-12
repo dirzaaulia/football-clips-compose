@@ -68,7 +68,17 @@ func (c *InvolveAsiaClient) GenerateDeeplink(ctx context.Context, countryCode, o
 	if err != nil {
 		return "", err
 	}
-	link, err := c.requestDeeplink(ctx, tok, originURL)
+	link, status, err := c.requestDeeplink(ctx, tok, originURL)
+	if status == http.StatusUnauthorized {
+		c.mu.Lock()
+		c.token = ""
+		c.tokenExp = time.Time{}
+		c.mu.Unlock()
+		if tok, err = c.ensureToken(ctx); err != nil {
+			return "", err
+		}
+		link, _, err = c.requestDeeplink(ctx, tok, originURL)
+	}
 	if err != nil || link == "" {
 		return "", err
 	}
@@ -122,21 +132,21 @@ func (c *InvolveAsiaClient) ensureToken(ctx context.Context) (string, error) {
 	return out.Data.Token, nil
 }
 
-func (c *InvolveAsiaClient) requestDeeplink(ctx context.Context, token, originURL string) (string, error) {
+func (c *InvolveAsiaClient) requestDeeplink(ctx context.Context, token, originURL string) (string, int, error) {
 	body, _ := json.Marshal(map[string]string{"url": originURL})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+"/deeplink/generate", bytes.NewReader(body))
 	if err != nil {
-		return "", err
+		return "", 0, err
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return "", err
+		return "", 0, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("involve asia deeplink http %d", resp.StatusCode)
+		return "", resp.StatusCode, fmt.Errorf("involve asia deeplink http %d", resp.StatusCode)
 	}
 	var out struct {
 		Data struct {
@@ -144,7 +154,7 @@ func (c *InvolveAsiaClient) requestDeeplink(ctx context.Context, token, originUR
 		} `json:"data"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&out); err != nil {
-		return "", err
+		return "", resp.StatusCode, err
 	}
-	return out.Data.TrackingLink, nil
+	return out.Data.TrackingLink, resp.StatusCode, nil
 }

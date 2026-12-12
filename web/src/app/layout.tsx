@@ -41,9 +41,6 @@ export const metadata: Metadata = {
   ],
   metadataBase: new URL(SITE_URL),
   manifest: '/manifest.json',
-  alternates: {
-    canonical: `${SITE_URL}/`,
-  },
   openGraph: {
     title: 'Football Highlights & Clips - Official Highlights & Tactical Analysis',
     description: 'Watch verified official European football match highlights, live scores, and tactical recaps.',

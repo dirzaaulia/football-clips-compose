@@ -1,0 +1,43 @@
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "color": {
+    "obsidian": {
+      "canvas": { "$value": "#0A0A0C", "$type": "color" },
+      "surfaceTier1": { "$value": "#121316", "$type": "color" },
+      "surfaceTier2": { "$value": "#1A1C22", "$type": "color" },
+      "surfaceElevated": { "$value": "#252830", "$type": "color" },
+      "textHigh": { "$value": "#E3E2E6", "$type": "color" },
+      "textMuted": { "$value": "#A1A1AA", "$type": "color" },
+      "voltLime": { "$value": "#DFFF00", "$type": "color" },
+      "voltDarkText": { "$value": "#0A0A0C", "$type": "color" },
+      "matchPulseRed": { "$value": "#FF2E4D", "$type": "color" },
+      "tacticalCyan": { "$value": "#38BDF8", "$type": "color" }
+    },
+    "daylight": {
+      "canvas": { "$value": "#F4F6F9", "$type": "color" },
+      "surfaceCard": { "$value": "#FFFFFF", "$type": "color" },
+      "surfaceLow": { "$value": "#E8ECF2", "$type": "color" },
+      "border": { "$value": "#CBD5E1", "$type": "color" },
+      "textHigh": { "$value": "#0A0A0C", "$type": "color" },
+      "textMuted": { "$value": "#475569", "$type": "color" },
+      "primary": { "$value": "#4A6900", "$type": "color" },
+      "primaryContainer": { "$value": "#EAF5B0", "$type": "color" },
+      "onPrimaryContainer": { "$value": "#1F2E00", "$type": "color" },
+      "tacticalCyan": { "$value": "#0284C7", "$type": "color" }
+    }
+  },
+  "spacing": {
+    "xs": { "$value": "4px", "$type": "dimension" },
+    "sm": { "$value": "8px", "$type": "dimension" },
+    "md": { "$value": "12px", "$type": "dimension" },
+    "lg": { "$value": "16px", "$type": "dimension" },
+    "xl": { "$value": "24px", "$type": "dimension" }
+  },
+  "radius": {
+    "sm": { "$value": "8px", "$type": "dimension" },
+    "md": { "$value": "12px", "$type": "dimension" },
+    "lg": { "$value": "14px", "$type": "dimension" },
+    "xl": { "$value": "16px", "$type": "dimension" },
+    "pill": { "$value": "999px", "$type": "dimension" }
+  }
+}

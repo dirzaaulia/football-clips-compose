@@ -21,21 +21,15 @@ internal fun MatchRadarTab(
     isLive: Boolean,
     tactics: MatchTacticsDto? = null,
     isProLabUnlocked: Boolean = true,
+    onUpgradeToPro: (() -> Unit)? = null,
     onMinuteSelected: ((Int) -> Unit)? = null,
     selectedMinuteOverride: Int? = null,
     modifier: Modifier = Modifier,
 ) {
-    val plays = remember(match.events, match.status) {
-        buildPitchPlays(match = match, isLive = isLive)
-    }
-
+    val plays = remember(match.events, match.status) { buildPitchPlays(match = match, isLive = isLive) }
     val homeColor = match.homeColor.toLegibleColor(Color(0xFFDFFF00))
     val awayColor = match.awayColor.toLegibleColor(Color(0xFF38BDF8))
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PitchRadarDeck(
             plays = plays,
             homeColor = homeColor,
@@ -45,15 +39,11 @@ internal fun MatchRadarTab(
             homeTeam = match.homeTeamName,
             awayTeam = match.awayTeamName,
             isProLabUnlocked = isProLabUnlocked,
+            onUpgradeToPro = onUpgradeToPro,
             selectedMinuteOverride = selectedMinuteOverride,
             onMinuteChange = onMinuteSelected,
         )
-        MatchFanPollCard(
-            matchId = match.id,
-            homeName = match.homeTeamName,
-            awayName = match.awayTeamName,
-            playerRatings = tactics?.playerRatings.orEmpty(),
-        )
+        MatchFanPollCard(match.id, match.homeTeamName, match.awayTeamName, tactics?.playerRatings.orEmpty())
     }
 }
 

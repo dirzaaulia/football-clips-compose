@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.dirzaaulia.footballclips.ui.theme.AppBrand
 import footballclips.composeapp.generated.resources.Res
 import footballclips.composeapp.generated.resources.app_icon
 import org.jetbrains.compose.resources.painterResource
@@ -46,30 +47,30 @@ internal fun WelcomeStep(modifier: Modifier = Modifier) {
     ) {
         Image(
             painter = painterResource(Res.drawable.app_icon),
-            contentDescription = "Football Clips",
+            contentDescription = AppBrand.FULL_NAME,
             modifier = Modifier.size(72.dp).clip(RoundedCornerShape(18.dp)),
         )
         Text(
-            text = "Welcome to Football Clips",
+            text = "Welcome to ${AppBrand.FULL_NAME}",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.ExtraBold,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            text = "Your home for verified club highlights, live match tracking, and tactical scorelines.",
+            text = "Your home for football highlights, live match tracking, and league standings.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.height(8.dp))
         FeatureCard(
             icon = Icons.Rounded.SportsSoccer,
-            title = "Official Publisher Highlights",
-            description = "Multi-tier coverage from official club channels and authorized broadcasters.",
+            title = "Match Highlights",
+            description = "Curated highlights from club, league, and broadcast channels.",
         )
         FeatureCard(
             icon = Icons.Rounded.FormatListNumbered,
             title = "Live Scores & League Tables",
-            description = "Fast real-time scores, lineups, and interactive standings across 17 competitions.",
+            description = "Fast live scores, lineups, and standings across global competitions.",
         )
         FeatureCard(
             icon = Icons.Rounded.VisibilityOff,

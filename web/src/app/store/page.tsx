@@ -9,7 +9,7 @@ import { useUserRegion } from '@/hooks/useUserRegion';
 import CustomDropdown from '@/components/common/CustomDropdown';
 import ClubStoreCard, { StoreKitCategory } from '@/components/store/ClubStoreCard';
 import { StoreFollowedSection, StoreTrustFooter } from '@/components/store/StoreSections';
-import { resolveAmazonMarketplace } from '@/lib/affiliate/amazon';
+import { resolveMarketplaceLabel } from '@/lib/affiliate/amazon';
 
 const CATEGORIES: Array<{ id: StoreKitCategory; label: string }> = [
   { id: 'ALL', label: 'All Kits' },
@@ -27,7 +27,7 @@ export default function StorePage() {
   const allClubs = useSupportedClubs();
   const competitions = useCompetitions();
   const { country } = useUserRegion();
-  const marketplace = resolveAmazonMarketplace(country);
+  const marketplace = resolveMarketplaceLabel(country);
 
   const [search, setSearch] = useState('');
   const [selectedLeague, setSelectedLeague] = useState('ALL');

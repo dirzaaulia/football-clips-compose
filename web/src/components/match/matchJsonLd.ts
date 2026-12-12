@@ -48,8 +48,8 @@ export function generateMatchJsonLd(
         ? [
             {
               '@type': 'VideoObject',
-              name: `${homeName} vs ${awayName} Official Highlights`,
-              description: `Watch official match highlights from ${homeName} vs ${awayName} in ${compName}.`,
+              name: `${homeName} vs ${awayName} Highlights`,
+              description: `Watch match highlights from ${homeName} vs ${awayName} in ${compName}.`,
               thumbnailUrl: `https://i.ytimg.com/vi/${match.highlight_video_id}/hqdefault.jpg`,
               embedUrl: `https://www.youtube.com/embed/${match.highlight_video_id}`,
               uploadDate: match.utc_date,

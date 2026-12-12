@@ -151,7 +151,7 @@ internal fun PaywallTierSelector(
                         Text(text = option.label, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
                         option.badge?.let { badge ->
                             Surface(shape = RoundedCornerShape(6.dp), color = VoltLime.copy(alpha = 0.2f)) {
-                                Text(text = badge, color = VoltLime, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                Text(text = badge, color = VoltLime, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                             }
                         }
                     }

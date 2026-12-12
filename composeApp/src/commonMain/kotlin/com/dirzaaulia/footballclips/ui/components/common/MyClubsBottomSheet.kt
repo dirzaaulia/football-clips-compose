@@ -102,33 +102,10 @@ internal fun MyClubsSheetContent(
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedLeagueCode by remember { mutableStateOf<String?>(null) }
-
-    val clubLeagueOptions = remember(clubs, competitions) {
-        clubs.mapNotNull { club ->
-            val code = club.leagueCode.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            val name = club.leagueName.takeIf { it.isNotBlank() } ?: code
-            code to name
-        }.distinctBy { it.first }.map { (code, name) ->
-            competitions.firstOrNull {
-                it.competitionId.equals(code, ignoreCase = true) ||
-                    it.id.equals(code, ignoreCase = true) ||
-                    it.name.equals(name, ignoreCase = true)
-            } ?: BigLeague(id = code, name = name)
-        }
-    }
-
+    val clubLeagueOptions = remember(clubs, competitions) { buildClubLeagueOptions(clubs, competitions) }
     val filteredClubs = remember(clubs, searchQuery, selectedLeagueCode) {
-        clubs.filter { club ->
-            val matchesLeague = selectedLeagueCode.isNullOrBlank() ||
-                club.leagueCode.equals(selectedLeagueCode, ignoreCase = true)
-            val matchesSearch = searchQuery.isBlank() ||
-                club.name.contains(searchQuery, ignoreCase = true) ||
-                (club.shortName?.contains(searchQuery, ignoreCase = true) == true) ||
-                club.aliases.any { it.contains(searchQuery, ignoreCase = true) }
-            matchesLeague && matchesSearch
-        }
+        filterSupportedClubs(clubs, searchQuery, selectedLeagueCode)
     }
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -137,80 +114,48 @@ internal fun MyClubsSheetContent(
             .padding(horizontal = 20.dp)
             .padding(top = if (isSideSheet) 16.dp else 4.dp, bottom = 24.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column {
-                Text(
-                    text = "My Clubs",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black,
-                )
-                val slotSummary = when {
-                    isPremium -> "${selectedClubIds.size} favorite clubs (Pro Unlimited)"
-                    selectedClubIds.size > FREE_CLUB_FOLLOW_LIMIT -> "${selectedClubIds.size} favorite clubs (Grandfathered)"
-                    else -> "${selectedClubIds.size} / $FREE_CLUB_FOLLOW_LIMIT Free Club Slots"
-                }
-                Text(text = slotSummary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-            }
-            IconButton(onClick = onDismissRequest) {
-                Icon(Icons.Default.Close, contentDescription = "Close")
-            }
-        }
-
+        MyClubsSheetHeader(selectedClubIds.size, isPremium, FREE_CLUB_FOLLOW_LIMIT, onDismissRequest)
         Spacer(modifier = Modifier.height(12.dp))
-
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Search your club...", style = MaterialTheme.typography.bodyMedium) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-            ),
-        )
-
+        MyClubsSearchField(searchQuery) { searchQuery = it }
         Spacer(modifier = Modifier.height(12.dp))
-
         LeagueDropdownSelector(
             selectedCompetitionId = selectedLeagueCode,
             dynamicCompetitions = clubLeagueOptions,
-            onLeagueSelected = { _, compId ->
-                selectedLeagueCode = compId?.takeIf { it.isNotBlank() }
-            },
+            onLeagueSelected = { _, compId -> selectedLeagueCode = compId?.takeIf { it.isNotBlank() } },
             modifier = Modifier.fillMaxWidth(),
         )
-
         Spacer(modifier = Modifier.height(12.dp))
-
-        val clubMinSize = if (LocalDensity.current.fontScale >= 1.5f) 260.dp else 150.dp
-
-        LazyVerticalStaggeredGrid(
-            columns = StaggeredGridCells.Adaptive(minSize = clubMinSize),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalItemSpacing = 8.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (isSideSheet) Modifier.weight(1f) else Modifier.heightIn(max = 420.dp)),
-        ) {
-            items(filteredClubs, key = { it.id }) { club ->
-                ClubSelectionCard(
-                    club = club,
-                    isSelected = selectedClubIds.contains(club.id),
-                    onToggle = { onToggleClub(club.id) },
-                )
-            }
-        }
-
+        MyClubsGrid(filteredClubs, selectedClubIds, isSideSheet, onToggleClub, Modifier.weight(1f, fill = isSideSheet))
         if (selectedClubIds.isNotEmpty()) {
             Spacer(modifier = Modifier.height(12.dp))
             NotificationTopicsInlineSection()
+        }
+    }
+}
+
+@Composable
+private fun MyClubsGrid(
+    filteredClubs: List<SupportedClub>,
+    selectedClubIds: Set<String>,
+    isSideSheet: Boolean,
+    onToggleClub: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val clubMinSize = if (LocalDensity.current.fontScale >= 1.5f) 260.dp else 150.dp
+    LazyVerticalStaggeredGrid(
+        columns = StaggeredGridCells.Adaptive(minSize = clubMinSize),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalItemSpacing = 8.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (isSideSheet) Modifier else Modifier.heightIn(max = 420.dp)),
+    ) {
+        items(filteredClubs, key = { it.id }) { club ->
+            ClubSelectionCard(
+                club = club,
+                isSelected = selectedClubIds.contains(club.id),
+                onToggle = { onToggleClub(club.id) },
+            )
         }
     }
 }

@@ -39,6 +39,7 @@ type ClubFollowInput struct {
 	ClubID     int    `json:"club_id"`
 	Platform   string `json:"platform"`
 	AppVersion string `json:"app_version,omitempty"`
+	FCMToken   string `json:"fcm_token,omitempty"`
 }
 
 // HighlightReportInput models a user highlight correction report.

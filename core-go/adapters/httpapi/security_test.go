@@ -106,11 +106,11 @@ func TestGoogleAuthSessionJWTRCWebhookAndAffiliateRouter(t *testing.T) {
 		t.Fatalf("expected /readyz 200 off-peak within deadline, got %d", readyRec.Code)
 	}
 
-	// Involve Asia SEA deeplink route check + /metrics prometheus labels check
+	// Custom SEA deeplink linker override check + /metrics prometheus labels check
 	affRec := httptest.NewRecorder()
 	h.ServeHTTP(affRec, httptest.NewRequest(http.MethodGet, "/v1/affiliate/offer?country=ID&club=Arsenal", nil))
-	if !strings.Contains(affRec.Body.String(), "involve_asia") || !strings.Contains(affRec.Body.String(), "invl.io") {
-		t.Fatalf("expected involve_asia SEA offer, got %s", affRec.Body.String())
+	if !strings.Contains(affRec.Body.String(), "custom_linker") || !strings.Contains(affRec.Body.String(), "invl.io") {
+		t.Fatalf("expected custom_linker SEA offer, got %s", affRec.Body.String())
 	}
 	metRec := httptest.NewRecorder()
 	h.ServeHTTP(metRec, httptest.NewRequest(http.MethodGet, "/metrics", nil))

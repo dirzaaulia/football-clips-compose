@@ -3,10 +3,12 @@
 import React, { useMemo } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { MatchRecord, MatchEvent } from '@/lib/database';
+import { resolveDistinctTeamColors } from '@/lib/colors';
 import GlassLogoBadge from '@/components/common/GlassLogoBadge';
 import MatchScrubberStrip, {
   GoalBallIcon,
   extractScorerDisplayName,
+  parseMinute,
 } from './MatchScrubberStrip';
 
 interface MatchScoreboardBannerProps {
@@ -20,13 +22,40 @@ interface MatchScoreboardBannerProps {
 }
 
 function isTrueGoalEvent(e: MatchEvent): boolean {
-  if (e.scoring_play === true) return true;
+  if (e.period != null && Number(e.period) >= 5) return false;
   const t = (e.type || e.type_text || '').toLowerCase();
-  if (!t.includes('goal')) return false;
-  if (t.includes('kick') || t.includes('attempt') || t.includes('miss') || t.includes('save')) {
+  const txt = (e.text || '').toLowerCase();
+  if (
+    t.includes('shootout') ||
+    t.includes('disallowed') ||
+    t.includes('no goal') ||
+    t.includes('kick') ||
+    t.includes('attempt') ||
+    t.includes('miss') ||
+    t.includes('save') ||
+    t.includes('blocked') ||
+    txt.includes('disallowed') ||
+    txt.includes('no goal')
+  ) {
     return false;
   }
-  return true;
+  if (e.scoring_play === true) return true;
+  return t.includes('goal') || txt.startsWith('goal!');
+}
+
+function dedupeAndSortGoals(events: MatchEvent[]): MatchEvent[] {
+  const sorted = [...events].sort((a, b) => {
+    const sa = typeof a.seconds === 'number' ? a.seconds : parseMinute(a.clock) * 60;
+    const sb = typeof b.seconds === 'number' ? b.seconds : parseMinute(b.clock) * 60;
+    return sa - sb;
+  });
+  const seen = new Set<string>();
+  return sorted.filter((e) => {
+    const key = `${e.side || ''}|${(e.clock || '').trim()}|${extractScorerDisplayName(e).toLowerCase()}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function groupGoalsByPlayer(events: MatchEvent[]): Array<{ name: string; minutes: string[] }> {
@@ -61,9 +90,10 @@ export default function MatchScoreboardBanner({
 
   const homeScoreVal = match.home_score ?? 0;
   const awayScoreVal = match.away_score ?? 0;
+  const { homeColor, awayColor } = resolveDistinctTeamColors(match.home_color, match.away_color);
 
   const { homeScorers, awayScorers } = useMemo(() => {
-    const allGoals = (match.events || []).filter(isTrueGoalEvent);
+    const allGoals = dedupeAndSortGoals((match.events || []).filter(isTrueGoalEvent));
     const hRaw = homeScoreVal > 0 ? allGoals.filter((e) => e.side === 'home').slice(0, homeScoreVal) : [];
     const aRaw = awayScoreVal > 0 ? allGoals.filter((e) => e.side === 'away').slice(0, awayScoreVal) : [];
     return {
@@ -170,8 +200,8 @@ export default function MatchScoreboardBanner({
         <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-3 pt-3 border-t border-white/10 font-tech text-xs">
           <div className="flex flex-col items-end gap-1 text-right min-w-0">
             {homeScorers.map((g, i) => (
-              <div key={i} className="inline-flex items-center justify-end gap-2 text-white/90 max-w-full">
-                <span className="font-bold text-xs sm:text-sm text-white">{g.name}</span>
+              <div key={i} className="flex items-center justify-end gap-2 text-white/90 max-w-full min-w-0">
+                <span className="font-bold text-xs sm:text-sm text-white truncate">{g.name}</span>
                 <span className="font-mono text-xs font-black text-[#DFFF00] shrink-0">
                   {g.minutes.join(', ')}
                 </span>
@@ -185,11 +215,11 @@ export default function MatchScoreboardBanner({
 
           <div className="flex flex-col items-start gap-1 text-left min-w-0">
             {awayScorers.map((g, i) => (
-              <div key={i} className="inline-flex items-center gap-2 text-white/90 max-w-full">
+              <div key={i} className="flex items-center gap-2 text-white/90 max-w-full min-w-0">
                 <span className="font-mono text-xs font-black text-[#DFFF00] shrink-0">
                   {g.minutes.join(', ')}
                 </span>
-                <span className="font-bold text-xs sm:text-sm text-white">{g.name}</span>
+                <span className="font-bold text-xs sm:text-sm text-white truncate">{g.name}</span>
               </div>
             ))}
           </div>
@@ -198,7 +228,13 @@ export default function MatchScoreboardBanner({
 
       {/* Dual-Lane Key Moments Timeline Scrubber */}
       {!isHidden && match.events && match.events.length > 0 && (
-        <MatchScrubberStrip events={match.events} homeName={homeName} awayName={awayName} />
+        <MatchScrubberStrip
+          events={match.events}
+          homeName={homeName}
+          awayName={awayName}
+          homeColor={homeColor}
+          awayColor={awayColor}
+        />
       )}
     </div>
   );

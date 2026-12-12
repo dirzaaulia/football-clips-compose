@@ -1,6 +1,7 @@
 package com.dirzaaulia.footballclips.ui.components.paywall
 
 import androidx.compose.runtime.Composable
+import com.dirzaaulia.footballclips.ui.theme.AppBrand
 import com.revenuecat.purchases.Offerings
 import com.revenuecat.purchases.Package
 import com.revenuecat.purchases.PackageType
@@ -35,8 +36,8 @@ actual fun extractTipJarPackages(offerings: Any?): List<TipJarPackageOption> {
             val pid = pkg.product.id.lowercase()
             val (title, subtitle) = when {
                 pid.contains("coffee") -> "Coffee Tip" to "Fuel late-night matchday updates"
-                pid.contains("matchday") -> "Matchday Boost" to "Keep $0 telemetry & tactical pitch running"
-                pid.contains("champion") -> "Champion Supporter" to "Back independent FootballClips development"
+                pid.contains("matchday") -> "Matchday Boost" to "Keep FC free & tactical pitch running"
+                pid.contains("champion") -> "Champion Supporter" to "Back independent ${AppBrand.FULL_NAME} development"
                 else -> "Developer Tip" to "One-time thank-you via Google Play"
             }
             TipJarPackageOption(

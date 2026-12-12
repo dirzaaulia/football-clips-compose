@@ -105,30 +105,33 @@ internal fun CompactSegmentedStatusPill(
     onStatusFilterSelected: (MatchStatusFilter) -> Unit,
     modifier: Modifier = Modifier,
     fillWidth: Boolean = false,
+    liveMatchCount: Int = 0,
 ) {
+    val activeFilter = if (isLiveOnlyActive) MatchStatusFilter.LIVE else selectedStatusFilter
     Row(
         modifier = modifier
             .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
-            .heightIn(min = 36.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .heightIn(min = 38.dp)
+            .clip(RoundedCornerShape(19.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(19.dp),
             )
             .padding(3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        listOf(
-            MatchStatusFilter.ALL to "All",
-            MatchStatusFilter.FINISHED to "FT",
-            MatchStatusFilter.UPCOMING to "Up",
-        ).forEach { (status, label) ->
+        MatchStatusFilter.entries.forEach { status ->
+            val label = when {
+                status == MatchStatusFilter.LIVE && liveMatchCount > 0 -> "Live ($liveMatchCount)"
+                else -> status.label
+            }
             StatusPillOption(
                 label = label,
-                isSelected = selectedStatusFilter == status && !isLiveOnlyActive,
+                isSelected = activeFilter == status,
+                isLive = status == MatchStatusFilter.LIVE,
                 onClick = { onStatusFilterSelected(status) },
                 modifier = if (fillWidth) Modifier.weight(1f) else Modifier,
             )
@@ -140,32 +143,33 @@ internal fun CompactSegmentedStatusPill(
 private fun StatusPillOption(
     label: String,
     isSelected: Boolean,
+    isLive: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val pillColor = when {
+        isSelected && isLive -> Color(0xFFEF4444)
+        isSelected -> MaterialTheme.colorScheme.primary
+        else -> Color.Transparent
+    }
+    val textColor = when {
+        isSelected && isLive -> Color.White
+        isSelected -> MaterialTheme.colorScheme.onPrimary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(15.dp))
-            .background(
-                if (isSelected) MaterialTheme.colorScheme.primary
-                else Color.Transparent,
-            )
+            .background(pillColor)
             .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 5.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = if (isSelected) {
-                MaterialTheme.colorScheme.onPrimary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            maxLines = 1,
-            softWrap = false,
-            textAlign = TextAlign.Center,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (isLive) {
+                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(if (isSelected) Color.White else Color(0xFFEF4444)))
+            }
+            Text(label, fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium, color = textColor, maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
+        }
     }
 }

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Trophy, Calendar, BarChart3, ArrowRight } from 'lucide-react';
 import { database, MatchRecord, StandingRecord } from '@/lib/database';
+import { buildLeagueEditorialSummary } from '@/lib/hub-editorial';
 import { ALL_SEO_COMPETITIONS, resolveSeoClubByName, resolveSeoLeague } from '@/lib/seo-catalog';
 import { SITE_URL } from '@/lib/site-config';
 
@@ -20,8 +21,8 @@ export async function generateMetadata({ params }: LeaguePageProps): Promise<Met
   const league = resolveSeoLeague(code);
   if (!league) return { title: 'Competition Not Found' };
 
-  const title = `${league.name} (${league.code}) Highlights, Standings & Tactical Radar`;
-  const description = `Official ${league.name} match highlights, live fixtures, verified standings, and broadcast 2D tactical telemetry on FootballClips.`;
+  const title = `${league.name} (${league.code}) Highlights, Standings & Match Hub`;
+  const description = `Official ${league.name} match highlights, live fixtures, verified standings, and season form guides on Football Highlights & Clips.`;
   const canonical = `${SITE_URL}/league/${encodeURIComponent(league.code)}`;
 
   return {
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: LeaguePageProps): Promise<Met
     description,
     alternates: { canonical },
     openGraph: { title, description, url: canonical, type: 'website' },
-    robots: { index: true, follow: true },
+    robots: { index: false, follow: true },
   };
 }
 
@@ -65,6 +66,7 @@ export default async function LeagueSeoPage({ params }: LeaguePageProps) {
   if (!league) notFound();
 
   const { matches, standings } = await loadLeagueSnapshot(league.code);
+  const editorial = buildLeagueEditorialSummary(league, matches, standings);
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'SportsOrganization',
@@ -79,7 +81,7 @@ export default async function LeagueSeoPage({ params }: LeaguePageProps) {
 
       <header className="rounded-2xl bg-[#121316] border border-white/10 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#DFFF00]/10 border border-[#DFFF00]/30 text-[11px] font-tech font-bold text-[#DFFF00] uppercase">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#DFFF00]/10 border border-[#DFFF00]/30 text-xs font-tech font-bold text-[#DFFF00] uppercase">
             <Trophy className="w-3.5 h-3.5" /> {league.category}
           </span>
           <h1 className="font-scoreboard text-3xl sm:text-4xl text-white uppercase tracking-wide">
@@ -98,6 +100,24 @@ export default async function LeagueSeoPage({ params }: LeaguePageProps) {
           </Link>
         </div>
       </header>
+
+      <section className="rounded-2xl bg-[#121316] border border-white/10 p-5 sm:p-6 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+          <h2 className="font-scoreboard text-lg text-white uppercase tracking-wider">
+            Competition Overview &amp; Season Form
+          </h2>
+          {editorial.finishedCount > 0 && (
+            <span className="text-xs font-tech font-bold text-[#DFFF00] bg-[#DFFF00]/10 border border-[#DFFF00]/30 px-2.5 py-1 rounded-full">
+              {editorial.avgGoalsPerMatch} Goals / Match
+            </span>
+          )}
+        </div>
+        <div className="space-y-3 text-sm text-white/80 leading-relaxed">
+          {editorial.paragraphs.map((paragraph, idx) => (
+            <p key={idx}>{paragraph}</p>
+          ))}
+        </div>
+      </section>
 
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 rounded-2xl bg-[#121316] border border-white/10 p-5 space-y-3">

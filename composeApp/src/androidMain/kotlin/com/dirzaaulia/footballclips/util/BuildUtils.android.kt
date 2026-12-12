@@ -1,6 +1,6 @@
 package com.dirzaaulia.footballclips.util
 
-private val nonProductionTracks = setOf("internal", "alpha", "beta")
+private val allowedDeveloperTracks = setOf("internal")
 
 actual val isDebugBuild: Boolean
     get() = AppBuildConfigHolder.current.isDebug
@@ -11,10 +11,8 @@ actual val isDeveloperModeAllowed: Boolean
         val config = AppBuildConfigHolder.current
         val track = config.releaseTrack.lowercase()
         val versionName = config.versionName.lowercase()
-        return track in nonProductionTracks ||
+        return track in allowedDeveloperTracks ||
             versionName.contains("-internal") ||
-            versionName.contains("-alpha") ||
-            versionName.contains("-beta") ||
             versionName.contains("-debug")
     }
 

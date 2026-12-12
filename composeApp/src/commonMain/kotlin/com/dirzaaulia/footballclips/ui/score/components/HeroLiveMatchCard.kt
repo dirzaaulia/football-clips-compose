@@ -80,7 +80,7 @@ internal fun HeroLiveMatchCard(
                 ) {
                     Text(
                         text = "KO ${match.kickoffTime}",
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -100,7 +100,7 @@ internal fun HeroLiveMatchCard(
                             )
                             Text(
                                 text = "LIVE ${match.displayClock ?: "In-Play"}",
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Black,
                                 color = Color(0xFFEF4444),
                             )

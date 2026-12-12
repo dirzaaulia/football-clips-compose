@@ -49,106 +49,92 @@ fun FixturesViewModel.getMatches(
     silent: Boolean = false,
     season: Int = selectedSeason.value,
 ) {
-    if (!silent) {
-        _uiState.value = ScoreState.Loading
-    }
+    if (!silent) _uiState.value = ScoreState.Loading
     matchesJob?.cancel()
     matchesJob = viewModelScope.launch {
         try {
-            val currSeason = season
-            val isArchiveSeason = currSeason != 2026
-            val selectedDateStr = selectedDate.value
-            val statusFilter = selectedStatusFilter.value
-            val isLiveOnly = isLiveOnlyFilterActive.value || statusFilter == MatchStatusFilter.LIVE
-            val (startDate, endDate) = if (!isArchiveSeason && selectedDateStr != null && !isLiveOnly) {
-                try {
-                    val date = LocalDate.parse(selectedDateStr)
-                    date.plus(-1, DateTimeUnit.DAY).toString() to date.plus(1, DateTimeUnit.DAY).toString()
-                } catch (_: Throwable) {
-                    null to null
-                }
-            } else null to null
-
-            val isToday = selectedDateStr == availableDates.firstOrNull { it.isToday }?.date
-            val result = if (isLiveOnly && !isArchiveSeason) {
-                oracleVmRepository.getLiveMatches()
-            } else {
-                oracleVmRepository.getMatches(
-                    competitionId = selectedCompetitionId.value,
-                    excludeStatus = null,
-                    startDate = startDate,
-                    endDate = endDate,
-                    ascending = !isArchiveSeason,
-                    limit = if (isArchiveSeason) 50 else 60,
-                    season = currSeason,
-                )
-            }
-
-            when (result) {
-                is NetworkResult.Success -> {
-                    val selDate = selectedDate.value
-                    val favIds = favoriteClubs.value
-                    val isMyClubsOnly = isMyClubsFilterActive.value
-                    val clubs = supportedClubs.value
-
-                    val baseMatches = result.data.map {
-                        it.toMatch(oracleVmRepository.getCompetitionEmblem(it.competitionId))
-                    }
-                    val liveMatchesList = if (!isArchiveSeason && !isLiveOnly && (isToday || selDate == null)) {
-                        val liveRes = oracleVmRepository.getLiveMatches()
-                        if (liveRes is NetworkResult.Success) {
-                            liveRes.data.map { it.toMatch(oracleVmRepository.getCompetitionEmblem(it.competitionId)) }
-                        } else emptyList()
-                    } else emptyList()
-
-                    val liveMap = liveMatchesList.associateBy { it.id }
-                    val merged = if (liveMap.isNotEmpty()) {
-                        baseMatches.filter { it.id !in liveMap } + liveMatchesList
-                    } else baseMatches
-
-                    val selComp = selectedCompetitionId.value?.takeIf { it.isNotBlank() }
-                    val filteredMatches = merged.filter { match ->
-                        if (selComp != null && !match.competitionId.equals(selComp, ignoreCase = true)) {
-                            return@filter false
-                        }
-                        if (!isArchiveSeason) {
-                            if (isLiveOnly) {
-                                if (!match.isLive) return@filter false
-                            } else {
-                                val isSelectedDate = match.dateOnlyISO == selDate
-                                val isLiveNow = match.isLive
-                                when (statusFilter) {
-                                    MatchStatusFilter.FINISHED -> if (!match.isFinished || !isSelectedDate) return@filter false
-                                    MatchStatusFilter.UPCOMING -> if (!match.isScheduled || !isSelectedDate) return@filter false
-                                    MatchStatusFilter.LIVE -> if (!match.isLive) return@filter false
-                                    MatchStatusFilter.ALL -> if (!isSelectedDate && !isLiveNow) return@filter false
-                                }
-                            }
-                        }
-                        if (isMyClubsOnly) match.isMatchForFavoriteClubs(favIds, clubs) else true
-                    }
-
-                    val matches = deduplicateMatches(filteredMatches)
-                        .sortedWith(
-                            compareByDescending<Match> { it.isLive }
-                                .thenByDescending { it.isMatchForFavoriteClubs(favIds, clubs) }
-                                .thenBy { it.utcDate },
-                        )
-                        .map { HighlightUiItem.OracleMatch(it) }
-
-                    val adsRemoved = isAdsRemoved.value
-                    _uiState.value = ScoreState.Success(
-                        matches = buildFixtureListWithAds(matches, adsRemoved),
-                        isAdsRemoved = adsRemoved,
-                    )
-                }
-                is NetworkResult.Error -> _uiState.value = ScoreState.Error("Error: ${result.code} - ${result.message}")
-                is NetworkResult.Exception -> _uiState.value = ScoreState.Error("Exception: ${result.e.message}")
-            }
+            loadMatchesForSeason(silent, season)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (t: Throwable) {
-            _uiState.value = ScoreState.Error("Critical Error: ${t.message}")
+            if (!silent || _uiState.value !is ScoreState.Success) {
+                _uiState.value = ScoreState.Error("Critical Error: ${t.message}")
+            }
         }
     }
+}
+
+private suspend fun FixturesViewModel.loadMatchesForSeason(silent: Boolean, season: Int) {
+    val isArchiveSeason = season != 2026
+    val selectedDateStr = selectedDate.value
+    val statusFilter = selectedStatusFilter.value
+    val isLiveOnly = isLiveOnlyFilterActive.value || statusFilter == MatchStatusFilter.LIVE
+    val (startDate, endDate) = resolveDateRange(isArchiveSeason, selectedDateStr, isLiveOnly)
+    val result = if (isLiveOnly && !isArchiveSeason) {
+        oracleVmRepository.getLiveMatches()
+    } else {
+        oracleVmRepository.getMatches(
+            competitionId = selectedCompetitionId.value,
+            excludeStatus = null,
+            startDate = startDate,
+            endDate = endDate,
+            ascending = !isArchiveSeason,
+            limit = if (isArchiveSeason) 50 else 200,
+            season = season,
+        )
+    }
+    handleMatchesFetchResult(result, silent, isArchiveSeason, isLiveOnly, selectedDateStr, statusFilter)
+}
+
+private suspend fun FixturesViewModel.handleMatchesFetchResult(
+    result: NetworkResult<List<com.dirzaaulia.footballclips.data.model.remote.MatchDto>>,
+    silent: Boolean,
+    isArchiveSeason: Boolean,
+    isLiveOnly: Boolean,
+    selectedDateStr: String?,
+    statusFilter: MatchStatusFilter,
+) {
+    when (result) {
+        is NetworkResult.Success -> {
+            val baseMatches = result.data.map { it.toMatch(oracleVmRepository.getCompetitionEmblem(it.competitionId)) }
+            val isToday = selectedDateStr == availableDates.firstOrNull { it.isToday }?.date
+            val merged = mergeWithLiveMatches(baseMatches, isArchiveSeason, isLiveOnly, isToday, selectedDateStr)
+            val filtered = filterAndSortMatches(
+                merged = merged,
+                selectedComp = selectedCompetitionId.value?.takeIf { it.isNotBlank() },
+                isArchiveSeason = isArchiveSeason,
+                isLiveOnly = isLiveOnly,
+                selDate = selectedDateStr,
+                statusFilter = statusFilter,
+                isMyClubsOnly = isMyClubsFilterActive.value,
+                favIds = favoriteClubs.value,
+                clubs = supportedClubs.value,
+            ).map { HighlightUiItem.OracleMatch(it) }
+            val adsRemoved = isAdsRemoved.value
+            _uiState.value = ScoreState.Success(buildFixtureListWithAds(filtered, adsRemoved), adsRemoved)
+        }
+        is NetworkResult.Error -> if (!silent || _uiState.value !is ScoreState.Success) {
+            _uiState.value = ScoreState.Error("Error: ${result.code} - ${result.message}")
+        }
+        is NetworkResult.Exception -> if (!silent || _uiState.value !is ScoreState.Success) {
+            _uiState.value = ScoreState.Error("Exception: ${result.e.message}")
+        }
+    }
+}
+
+private suspend fun FixturesViewModel.mergeWithLiveMatches(
+    baseMatches: List<Match>,
+    isArchiveSeason: Boolean,
+    isLiveOnly: Boolean,
+    isToday: Boolean,
+    selectedDateStr: String?,
+): List<Match> {
+    if (isArchiveSeason || isLiveOnly || (!isToday && selectedDateStr != null)) return baseMatches
+    val liveRes = oracleVmRepository.getLiveMatches()
+    if (liveRes !is NetworkResult.Success) return baseMatches
+    val liveList = liveRes.data.map { it.toMatch(oracleVmRepository.getCompetitionEmblem(it.competitionId)) }
+    val liveIds = liveList.map { it.id }.toSet()
+    return baseMatches.filter { it.id !in liveIds } + liveList
 }
 
 fun FixturesViewModel.buildFixtureListWithAds(

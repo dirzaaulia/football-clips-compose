@@ -45,11 +45,11 @@ internal fun PitchTimeScrubber(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = "Match Window", color = Color(0xFF94A3B8), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(text = "Match Window", color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 ScrubberControlChip(label = if (isPlaying) "Pause" else "Play", highlighted = isPlaying, onClick = onTogglePlay)
                 ScrubberControlChip(label = "Reset", highlighted = false, onClick = onReset)
-                Text(text = "0' - ${currentMinute}'", color = Color(0xFFDFFF00), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                Text(text = "0' - ${currentMinute}'", color = Color(0xFFDFFF00), fontSize = 12.sp, fontWeight = FontWeight.Black)
             }
         }
         Slider(
@@ -80,7 +80,7 @@ private fun ScrubberControlChip(
         Text(
             text = label,
             color = if (highlighted) Color(0xFF0A0A0C) else Color.White,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         )
@@ -107,7 +107,7 @@ internal fun ShotOutcomeFilters(
                 Text(
                     text = label,
                     color = if (selected) Color(0xFF0A0A0C) else Color.White,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
@@ -122,7 +122,7 @@ internal fun PitchTacticalMetricsRow(
     homeColor: Color,
     awayColor: Color,
 ) {
-    val xgLabel = if (tactics.xgSummary.isEstimated) "Est. xG" else "Spatial xG"
+    val xgLabel = if (tactics.xgSummary.isEstimated) "Est. xG" else "Shot Quality (xG)"
     val z14Text = if (tactics.zoneControl.available) {
         "${tactics.zoneControl.zone14HomePct.roundToInt()}% - ${tactics.zoneControl.zone14AwayPct.roundToInt()}%"
     } else {
@@ -149,7 +149,7 @@ private fun MetricChipCard(
         modifier = modifier,
     ) {
         Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
-            Text(text = title, color = Color(0xFF94A3B8), fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = title, color = Color(0xFF94A3B8), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(text = value, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -168,7 +168,7 @@ internal fun PitchTopRatingsStrip(
             Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFF151820), border = BorderStroke(1.dp, accent.copy(alpha = 0.35f))) {
                 Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     PitchRatingPill(rating = player.rating)
-                    Text(text = player.name.substringAfterLast(' '), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(text = player.name.substringAfterLast(' '), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
         }
@@ -187,7 +187,7 @@ internal fun PitchBriefCard(brief: AiTacticalBriefDto) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(text = brief.headline.ifBlank { "Tactical Match Brief" }, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
             if (brief.summary.isNotBlank()) {
-                Text(text = brief.summary, color = Color(0xFFCBD5E1), fontSize = 10.sp, lineHeight = 14.sp)
+                Text(text = brief.summary, color = Color(0xFFCBD5E1), fontSize = 11.sp, lineHeight = 14.sp)
             }
         }
     }
@@ -210,7 +210,7 @@ internal fun PitchDeckHeader(dataTier: String?) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(text = "TACTICAL MATCH CENTRE", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.5.sp)
         Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFDFFF00).copy(alpha = 0.12f), border = BorderStroke(1.dp, Color(0xFFDFFF00).copy(alpha = 0.35f))) {
-            Text(text = tierLabel, color = Color(0xFFDFFF00), fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+            Text(text = tierLabel, color = Color(0xFFDFFF00), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
         }
     }
 }

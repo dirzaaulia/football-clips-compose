@@ -35,6 +35,7 @@ internal class MobileVideoPlayerState {
     fun onDismiss(isExternal: Boolean) {
         showVideoPlayer = false
         isMinimized = false
+        selectedItem = null
         onDismissVideo?.invoke(isExternal)
     }
 }

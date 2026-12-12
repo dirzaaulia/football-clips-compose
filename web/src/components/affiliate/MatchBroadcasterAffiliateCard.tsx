@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Tv, ExternalLink, Info } from 'lucide-react';
+import { Tv, ExternalLink } from 'lucide-react';
 import { useUserRegion } from '@/hooks/useUserRegion';
 import { useMerchandisePreference } from '@/hooks/useMerchandisePreference';
 import { resolveMatchBroadcasters } from '@/lib/affiliate/broadcasters';
@@ -32,9 +32,6 @@ export default function MatchBroadcasterAffiliateCard({
             Official Broadcasters ({competitionName})
           </h3>
         </div>
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-bold text-white/70">
-          <Info className="w-3 h-3 text-[#38BDF8]" /> Affiliate Disclosure
-        </span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -48,7 +45,7 @@ export default function MatchBroadcasterAffiliateCard({
           >
             <div className="min-w-0">
               <span className="text-xs font-bold text-white block truncate">{b.broadcasterName}</span>
-              <span className="text-[10px] text-white/50 block">
+              <span className="text-xs text-white/70 block">
                 {b.countryName} | {b.platformType}
               </span>
             </div>
@@ -56,10 +53,6 @@ export default function MatchBroadcasterAffiliateCard({
           </a>
         ))}
       </div>
-
-      <p className="text-[10px] text-white/40 leading-relaxed">
-        Official rights-holder directory. Outbound links may carry partner referral attribution at zero extra cost; disable recommendations anytime in Settings.
-      </p>
     </section>
   );
 }

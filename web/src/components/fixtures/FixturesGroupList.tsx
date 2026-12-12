@@ -72,7 +72,7 @@ export default function FixturesGroupList({
                       </span>
                     </div>
                     <p className="text-xs text-white/45 font-tech mt-0.5">
-                      Official European Broadcaster Feed • Calibrated Match Telemetry
+                      Live Match Feed &amp; Matchday Scores
                     </p>
                   </div>
                 </div>

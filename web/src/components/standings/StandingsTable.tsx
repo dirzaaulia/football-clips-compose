@@ -55,7 +55,7 @@ export default function StandingsTable({ standings, competitionCode }: Standings
 
               const subLabel = isLeader
                 ? 'League Leader • Top Seed'
-                : zone?.label || (isRelegation ? 'Relegation Zone' : 'Official League Member');
+                : zone?.label || (isRelegation ? 'Relegation Zone' : 'League Club');
 
               return (
                 <tr

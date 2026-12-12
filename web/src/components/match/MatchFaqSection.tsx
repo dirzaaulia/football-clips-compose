@@ -27,8 +27,8 @@ export default function MatchFaqSection({ match }: MatchFaqSectionProps) {
       answer: `${scoreSummary} Comprehensive match highlights, decisive goal replays, and tactical analysis are available directly in this Match Centre.`,
     },
     {
-      question: `Where are the official highlights for this match sourced from?`,
-      answer: `All highlight clips and videos featured on Football Highlights & Clips are embedded from verified, official club channels and rights-holding league broadcasters (such as UEFA, Premier League, and official club media) via the official YouTube embed player.`,
+      question: `Where are the highlights for this match sourced from?`,
+      answer: `All highlight clips and videos featured on Football Highlights & Clips are embedded from public club, league, and broadcaster channels via the official embedded player.`,
     },
     {
       question: `What were the tactical systems deployed in ${homeName} vs ${awayName}?`,

@@ -15,6 +15,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react';
+import { SITE_NAME, SITE_SHORT_NAME } from '@/lib/site-config';
 
 interface SidebarNavProps {
   isCollapsed?: boolean;
@@ -98,14 +99,14 @@ export default function SidebarNav({
             <div className="flex flex-col min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className="font-scoreboard text-base text-white tracking-wider leading-none group-hover:text-[#DFFF00] transition-colors">
-                  FOOTBALL
+                  {SITE_SHORT_NAME}
                 </span>
                 <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30 leading-none">
-                  CLIPS
+                  HIGHLIGHTS
                 </span>
               </div>
-              <span className="text-xs font-tech text-white/70 tracking-widest uppercase mt-1 leading-none font-semibold">
-                OTT ARENA
+              <span className="text-xs font-tech text-white/70 tracking-wide mt-1 leading-tight font-semibold truncate">
+                {SITE_NAME}
               </span>
             </div>
           </Link>

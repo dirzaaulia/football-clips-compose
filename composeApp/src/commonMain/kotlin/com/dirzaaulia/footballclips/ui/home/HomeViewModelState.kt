@@ -23,16 +23,21 @@ internal fun HomeViewModel.observeProfileForBilling() {
     }
 
     viewModelScope.launch {
+        var lastSyncedKey: String? = null
         combine(
             profilesRepository.profile,
-            billingManager.customerInfo
+            billingManager.customerInfo,
         ) { profile, customerInfo ->
             Pair(profile, customerInfo)
         }.collectLatest { (profile, customerInfo) ->
             if (profile != null && customerInfo != null) {
                 if (!customerInfo.isAnonymous && customerInfo.userId == profile.id) {
-                    if (customerInfo.isActive != profile.isPremium) {
-                        profilesRepository.updatePremiumStatus(customerInfo.isActive)
+                    val syncKey = "${profile.id}:${customerInfo.isActive}"
+                    if (customerInfo.isActive && !profile.isPremium && lastSyncedKey != syncKey) {
+                        lastSyncedKey = syncKey
+                        profilesRepository.updatePremiumStatus(true)
+                    } else if (!customerInfo.isActive && !profile.isPremium) {
+                        preferenceManager.setAdsRemoved(false)
                     }
                 }
             }

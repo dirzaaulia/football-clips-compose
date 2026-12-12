@@ -30,23 +30,23 @@ export default function SpoilerEducationDialog({
         onClick={handleSave}
       />
 
-      {/* Modal Dialog Card (Material 3 Parity) */}
+      {/* Modal Dialog Card (Stadium Noir + Volt Lime) */}
       <div
         role="dialog"
         aria-modal="true"
-        className="relative z-10 w-full max-w-md bg-[#181C20] border border-[#334155] rounded-3xl shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden p-6 sm:p-7 space-y-5 animate-in zoom-in-95 duration-200"
+        className="relative z-10 w-full max-w-md bg-[#121316] border border-white/15 rounded-3xl shadow-[0_0_50px_rgba(0,0,0,0.85)] overflow-hidden p-6 sm:p-7 space-y-5 animate-in zoom-in-95 duration-200"
       >
         {/* Top Icon Badge */}
         <div className="flex flex-col items-center text-center space-y-2.5">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#1E3A8A] to-[#7098F8] flex items-center justify-center text-white shadow-[0_0_20px_rgba(112,152,248,0.35)]">
-            <ShieldAlert className="w-7 h-7 text-white" />
+          <div className="w-14 h-14 rounded-2xl bg-[#DFFF00]/15 border border-[#DFFF00]/35 flex items-center justify-center text-[#DFFF00] shadow-[0_0_24px_rgba(223,255,0,0.2)]">
+            <ShieldAlert className="w-7 h-7 text-[#DFFF00]" />
           </div>
           <div>
-            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+            <h2 className="font-scoreboard text-2xl sm:text-3xl font-black text-white uppercase tracking-wider">
               Viewing Preference
             </h2>
-            <p className="text-xs text-[#94A3B8] mt-1">
-              How would you like to see match scores & highlights?
+            <p className="text-xs font-tech text-white/70 mt-1">
+              How would you like to see match scores &amp; highlights?
             </p>
           </div>
         </div>
@@ -58,32 +58,32 @@ export default function SpoilerEducationDialog({
             onClick={() => setSelectedSpoilerFree(true)}
             className={`p-4 rounded-2xl border transition-all cursor-pointer select-none flex items-start gap-3.5 ${
               selectedSpoilerFree
-                ? 'bg-[#1E3A8A]/30 border-[#7098F8] shadow-[0_0_16px_rgba(112,152,248,0.2)]'
-                : 'bg-[#101418] border-[#334155]/60 hover:border-[#334155]'
+                ? 'bg-[#DFFF00]/10 border-[#DFFF00] shadow-[0_0_16px_rgba(223,255,0,0.18)]'
+                : 'bg-[#0A0A0C] border-white/10 hover:border-white/25'
             }`}
           >
             <div
               className={`p-2 rounded-xl shrink-0 mt-0.5 ${
                 selectedSpoilerFree
-                  ? 'bg-[#7098F8] text-[#101418]'
-                  : 'bg-[#1E2227] text-[#94A3B8]'
+                  ? 'bg-[#DFFF00] text-[#0A0A0C]'
+                  : 'bg-[#1A1C22] text-white/60'
               }`}
             >
               <EyeOff className="w-4 h-4" />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-sm font-bold text-white">Spoiler-Free Mode</span>
-                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-[#1E3A8A]/60 text-[#4FC3F7] border border-[#7098F8]/40">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-bold text-white font-tech">Spoiler-Free Mode</span>
+                <span className="text-xs font-tech font-black uppercase px-2 py-0.5 rounded-full bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/40">
                   Recommended
                 </span>
               </div>
-              <p className="text-xs text-[#94A3B8] mt-0.5 leading-relaxed">
+              <p className="text-xs text-white/70 mt-1 leading-relaxed">
                 Scores and thumbnails are blurred until revealed. Watch highlights without knowing the result!
               </p>
             </div>
             {selectedSpoilerFree && (
-              <Check className="w-4 h-4 text-[#7098F8] shrink-0 mt-1" />
+              <Check className="w-4 h-4 text-[#DFFF00] shrink-0 mt-1" />
             )}
           </div>
 
@@ -92,27 +92,27 @@ export default function SpoilerEducationDialog({
             onClick={() => setSelectedSpoilerFree(false)}
             className={`p-4 rounded-2xl border transition-all cursor-pointer select-none flex items-start gap-3.5 ${
               !selectedSpoilerFree
-                ? 'bg-[#1E3A8A]/30 border-[#7098F8] shadow-[0_0_16px_rgba(112,152,248,0.2)]'
-                : 'bg-[#101418] border-[#334155]/60 hover:border-[#334155]'
+                ? 'bg-[#DFFF00]/10 border-[#DFFF00] shadow-[0_0_16px_rgba(223,255,0,0.18)]'
+                : 'bg-[#0A0A0C] border-white/10 hover:border-white/25'
             }`}
           >
             <div
               className={`p-2 rounded-xl shrink-0 mt-0.5 ${
                 !selectedSpoilerFree
-                  ? 'bg-[#7098F8] text-[#101418]'
-                  : 'bg-[#1E2227] text-[#94A3B8]'
+                  ? 'bg-[#DFFF00] text-[#0A0A0C]'
+                  : 'bg-[#1A1C22] text-white/60'
               }`}
             >
               <Eye className="w-4 h-4" />
             </div>
             <div className="flex-1 min-w-0">
-              <span className="text-sm font-bold text-white block">Standard Mode</span>
-              <p className="text-xs text-[#94A3B8] mt-0.5 leading-relaxed">
+              <span className="text-sm font-bold text-white font-tech block">Standard Mode</span>
+              <p className="text-xs text-white/70 mt-1 leading-relaxed">
                 Scores and match results are immediately visible for instant check-ins.
               </p>
             </div>
             {!selectedSpoilerFree && (
-              <Check className="w-4 h-4 text-[#7098F8] shrink-0 mt-1" />
+              <Check className="w-4 h-4 text-[#DFFF00] shrink-0 mt-1" />
             )}
           </div>
         </div>
@@ -120,13 +120,13 @@ export default function SpoilerEducationDialog({
         {/* CTA Button */}
         <button
           onClick={handleSave}
-          className="w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-[#1E3A8A] via-[#7098F8] to-[#4FC3F7] text-white font-extrabold text-sm shadow-[0_0_20px_rgba(112,152,248,0.35)] hover:brightness-110 transition-all cursor-pointer"
+          className="w-full py-3.5 px-5 rounded-2xl bg-[#DFFF00] hover:bg-[#cbe800] text-[#0A0A0C] font-tech font-black uppercase tracking-wider text-xs shadow-[0_0_20px_rgba(223,255,0,0.3)] transition-all cursor-pointer"
         >
-          Save Preference & Continue
+          Save Preference &amp; Continue
         </button>
 
-        <p className="text-[11px] text-[#94A3B8] text-center">
-          You can toggle this at any time in the sidebar menu.
+        <p className="text-xs text-white/60 text-center font-tech">
+          You can toggle this at any time in the navigation bar.
         </p>
       </div>
     </div>

@@ -10,11 +10,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Diamond
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -24,7 +21,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,6 +39,10 @@ fun QuickActionHubSheet(
     onNavigateToStore: () -> Unit,
     onShowPaywall: () -> Unit,
     onToggleDarkMode: (Boolean) -> Unit,
+    favoriteClubsCount: Int = 0,
+    onOpenMyClubs: () -> Unit = {},
+    isSpoilerFreeMode: Boolean = false,
+    onToggleSpoilerFree: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -58,7 +58,7 @@ fun QuickActionHubSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 12.dp)
                 .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             HubSubscriptionHeader(
                 isPremium = isPremium,
@@ -67,34 +67,27 @@ fun QuickActionHubSheet(
                     onShowPaywall()
                 },
             )
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-            if (isMerchandiseEnabled) {
-                HubActionRow(
-                    icon = Icons.Default.ShoppingBag,
-                    title = "Club Store",
-                    subtitle = "Official kits, gear & merchandise",
-                    onClick = {
-                        onDismissRequest()
-                        onNavigateToStore()
-                    },
-                )
-            }
-
-            HubActionRow(
-                icon = Icons.Default.Settings,
-                title = "App Settings",
-                subtitle = "Preferences, notifications & sources",
-                onClick = {
+            HubTogglesGroupCard(
+                isSpoilerFreeMode = isSpoilerFreeMode,
+                isDarkMode = isDarkMode,
+                onToggleSpoilerFree = onToggleSpoilerFree,
+                onToggleDarkMode = onToggleDarkMode,
+            )
+            HubNavigationGroupCard(
+                favoriteClubsCount = favoriteClubsCount,
+                isMerchandiseEnabled = isMerchandiseEnabled,
+                onOpenMyClubs = {
+                    onDismissRequest()
+                    onOpenMyClubs()
+                },
+                onNavigateToStore = {
+                    onDismissRequest()
+                    onNavigateToStore()
+                },
+                onNavigateToSettings = {
                     onDismissRequest()
                     onNavigateToSettings()
                 },
-            )
-
-            HubThemeToggleRow(
-                isDarkMode = isDarkMode,
-                onToggleDarkMode = onToggleDarkMode,
             )
         }
     }

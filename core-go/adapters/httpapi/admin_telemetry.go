@@ -3,7 +3,9 @@ package httpapi
 import (
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
+	"net/netip"
 	"slices"
 	"strconv"
 	"strings"
@@ -11,6 +13,8 @@ import (
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
+
+var tailscaleCGNAT = netip.MustParsePrefix("100.64.0.0/10")
 
 func (s *Server) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -23,6 +27,9 @@ func (s *Server) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
 }
 
 func (s *Server) isAuthorizedAdmin(r *http.Request) bool {
+	if isTailscalePeerRequest(r) {
+		return true
+	}
 	if s.cfg.AdminToken != "" && constantTimeBearerMatch(r.Header.Get("Authorization"), s.cfg.AdminToken) {
 		return true
 	}
@@ -31,6 +38,24 @@ func (s *Server) isAuthorizedAdmin(r *http.Request) bool {
 		return s.verifyCloudflareAccessJWT(r, cfJWT)
 	}
 	return s.verifyAdminSessionBearer(r)
+}
+
+func isTailscalePeerRequest(r *http.Request) bool {
+	if strings.TrimSpace(r.Header.Get("CF-Connecting-IP")) != "" {
+		return false
+	}
+	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
+	if err != nil {
+		host = strings.TrimSpace(r.RemoteAddr)
+	}
+	addr, err := netip.ParseAddr(host)
+	if err != nil {
+		return false
+	}
+	if tailscaleCGNAT.Contains(addr) {
+		return true
+	}
+	return addr.IsLoopback() && strings.TrimSpace(r.Header.Get("Tailscale-User-Login")) != ""
 }
 
 func (s *Server) verifyAdminSessionBearer(r *http.Request) bool {

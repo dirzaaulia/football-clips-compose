@@ -140,7 +140,7 @@ private fun RecentMatchPillCard(
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF10B981),
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                 )
             }
 

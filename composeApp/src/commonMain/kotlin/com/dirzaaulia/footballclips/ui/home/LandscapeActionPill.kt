@@ -91,7 +91,7 @@ private fun LandscapeActionPillButtons(
                 badge = {
                     if (favoriteClubs.isNotEmpty()) {
                         Badge(containerColor = Color(0xFFFFB300), contentColor = Color.Black) {
-                            Text("${favoriteClubs.size}", fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("${favoriteClubs.size}", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 },

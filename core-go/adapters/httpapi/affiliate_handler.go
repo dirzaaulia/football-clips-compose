@@ -33,7 +33,11 @@ func (s *Server) handleGetAffiliateOffer(w http.ResponseWriter, r *http.Request)
 		s.writeAffiliateOffer(w, *offer)
 		return
 	}
-	s.writeAffiliateOffer(w, buildAmazonOrHouseOffer(country, club))
+	if _, isSea := seaShopeeDomains[country]; isSea {
+		s.writeAffiliateOffer(w, buildHouseProOffer(country))
+		return
+	}
+	s.writeAffiliateOffer(w, buildGlobalAffiliateOffer(country, club))
 }
 
 func (s *Server) writeAffiliateOffer(w http.ResponseWriter, offer domain.AffiliateOffer) {
@@ -68,47 +72,34 @@ var amazonCountryDomains = map[string]string{
 }
 
 func (s *Server) resolveSeaDeeplinkOffer(r *http.Request, country, club string) *domain.AffiliateOffer {
-	storeBase, ok := seaShopeeDomains[country]
+	storeBase, ok := seaShopeeRedirectBase(country)
 	if !ok {
 		return nil
 	}
-	label := strings.TrimSpace(club)
-	if label == "" {
-		label = "Football Club"
-	}
-	shopeeURL := storeBase + url.QueryEscape(label+" jersey official")
-	if country == "ID" {
-		tokopediaOffer := buildTokopediaOffer(label)
-		if s.cfg.AffiliateLinker != nil {
-			if tracked, err := s.cfg.AffiliateLinker.GenerateDeeplink(r.Context(), country, shopeeURL); err == nil && tracked != "" {
-				return buildShopeeOffer(country, label, tracked, "involve_asia")
-			}
-		}
-		if strings.EqualFold(strings.TrimSpace(os.Getenv("ID_DEFAULT_STORE")), "shopee") {
-			return buildShopeeOffer(country, label, appendAffiliateParam(shopeeURL, "SHOPEE_AFFILIATE_PARAM"), "shopee_id")
-		}
-		return &tokopediaOffer
-	}
+	label := clubOrDefault(club, "Football Club")
+	shopeeOrigin := storeBase + url.QueryEscape(label+" jersey official")
 	if s.cfg.AffiliateLinker != nil {
-		if tracked, err := s.cfg.AffiliateLinker.GenerateDeeplink(r.Context(), country, shopeeURL); err == nil && tracked != "" {
-			return buildShopeeOffer(country, label, tracked, "involve_asia")
+		if tracked, err := s.cfg.AffiliateLinker.GenerateDeeplink(r.Context(), country, shopeeOrigin); err == nil && tracked != "" {
+			return buildShopeeOffer(country, label, tracked, "custom_linker")
 		}
 	}
-	return buildShopeeOffer(country, label, appendAffiliateParam(shopeeURL, "SHOPEE_AFFILIATE_PARAM"), "shopee_"+strings.ToLower(country))
+	if country == "ID" && strings.EqualFold(strings.TrimSpace(os.Getenv("ID_DEFAULT_STORE")), "tokopedia") {
+		if tokped := buildTokopediaDirectOffer(label); tokped != nil {
+			return tokped
+		}
+	}
+	if tracked := buildShopeeDirectLink(country, shopeeOrigin, label); tracked != "" {
+		return buildShopeeOffer(country, label, tracked, "shopee_"+strings.ToLower(country))
+	}
+	if country == "ID" {
+		return buildTokopediaDirectOffer(label)
+	}
+	return nil
 }
 
-func buildTokopediaOffer(label string) domain.AffiliateOffer {
-	rawURL := "https://www.tokopedia.com/search?st=product&q=" + url.QueryEscape("jersey "+label+" original")
-	return domain.AffiliateOffer{
-		Network:        "tokopedia",
-		Title:          fmt.Sprintf("%s Official Gear", label),
-		Subtitle:       "Tokopedia Official Store • Indonesia",
-		CTA:            "Shop Tokopedia",
-		DestinationURL: appendAffiliateParam(rawURL, "TOKOPEDIA_AFFILIATE_PARAM"),
-		Disclosure:     "Affiliate partner link supporting FootballClips.",
-		IsSponsored:    true,
-		CountryCode:    "ID",
-	}
+func seaShopeeRedirectBase(country string) (string, bool) {
+	base, ok := seaShopeeDomains[strings.ToUpper(strings.TrimSpace(country))]
+	return base, ok
 }
 
 func buildShopeeOffer(country, label, destURL, network string) *domain.AffiliateOffer {
@@ -118,21 +109,10 @@ func buildShopeeOffer(country, label, destURL, network string) *domain.Affiliate
 		Subtitle:       fmt.Sprintf("Shopee %s Official Store", country),
 		CTA:            "Shop Shopee",
 		DestinationURL: destURL,
-		Disclosure:     "Affiliate partner link supporting FootballClips.",
+		Disclosure:     affiliateSupportNotice,
 		IsSponsored:    true,
 		CountryCode:    country,
 	}
-}
-
-func appendAffiliateParam(rawURL, envKey string) string {
-	extra := strings.TrimLeft(strings.TrimSpace(os.Getenv(envKey)), "?&")
-	if extra == "" {
-		return rawURL
-	}
-	if strings.Contains(rawURL, "?") {
-		return rawURL + "&" + extra
-	}
-	return rawURL + "?" + extra
 }
 
 func buildAmazonOrHouseOffer(country, club string) domain.AffiliateOffer {
@@ -149,7 +129,7 @@ func buildAmazonOrHouseOffer(country, club string) domain.AffiliateOffer {
 		Subtitle:       "Supplied via Amazon Associates",
 		CTA:            "Shop Gear",
 		DestinationURL: fmt.Sprintf("https://%s/s?k=%s&tag=%s", domainHost, q, tag),
-		Disclosure:     "As an Amazon Associate, FootballClips earns from qualifying purchases.",
+		Disclosure:     "As an Amazon Associate, " + brandFullName + " earns from qualifying purchases.",
 		IsSponsored:    true,
 		CountryCode:    country,
 	}
@@ -162,7 +142,7 @@ func buildHouseProOffer(country string) domain.AffiliateOffer {
 		Subtitle:       "Support independent match highlights with zero distractions",
 		CTA:            "Upgrade",
 		DestinationURL: "https://fc.dirzaaulia.com/settings?upgrade=1",
-		Disclosure:     "First-party FootballClips Pro upgrade offer.",
+		Disclosure:     "First-party " + brandProName + " upgrade offer.",
 		IsSponsored:    false,
 		CountryCode:    country,
 	}

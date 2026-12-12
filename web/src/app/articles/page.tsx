@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Sparkles, ArrowRight, BookOpen, Clock, Newspaper, ExternalLink } from 'lucide-react';
 import AdSenseBanner from '@/components/ads/AdSenseBanner';
@@ -6,6 +7,15 @@ import { MatchRecord, getRecentAnalysisMatches } from '@/lib/database';
 import { getVerifiedFootballNews, FeedArticle } from '@/lib/articles';
 import { getPublishedArticles, EditorialArticle } from '@/lib/editorial-repository';
 import AnalysisHubClient from '@/components/articles/AnalysisHubClient';
+
+export const metadata: Metadata = {
+  title: 'Football Tactical Analysis & Match Reports | Football Highlights & Clips',
+  description:
+    'In-depth football tactical essays, formation analyses, pressing breakdowns, and verified match reports across European and global competitions.',
+  alternates: {
+    canonical: '/articles',
+  },
+};
 
 export default async function ArticlesPage() {
   const editorialArticles: EditorialArticle[] = await getPublishedArticles();
@@ -21,10 +31,10 @@ export default async function ArticlesPage() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-tech font-bold uppercase tracking-wider bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30 shadow-sm">
               <Sparkles className="w-3.5 h-3.5" />
-              Tactical Lab • UEFA Matrix
+              Tactical Analysis
             </span>
             <span className="text-xs text-white/60 font-tech font-bold">
-              Verified Sports Intelligence
+              Match Reports &amp; Scouting
             </span>
           </div>
 
@@ -33,22 +43,22 @@ export default async function ArticlesPage() {
           </h1>
 
           <p className="text-xs sm:text-sm text-white/70 font-tech leading-relaxed">
-            Algorithmic tactical dossiers, lidar-calibrated passing models, spatial Zone 14 infiltration metrics, and verified sports journalism across Europe.
+            In-depth match reports, tactical formation breakdowns, and football scouting analysis across global competitions.
           </p>
         </div>
 
-        {/* Telemetry Metric Pills */}
+        {/* Metric Pills */}
         <div className="relative z-10 flex flex-wrap lg:flex-col gap-2.5 shrink-0 self-start lg:self-auto">
           <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#0A0A0C]/80 border border-white/10 shadow-sm">
             <span className="w-2 h-2 rounded-full bg-[#DFFF00] animate-pulse" />
             <span className="font-tech text-xs text-white/90 font-bold">
-              {editorialArticles.length} Long-Form Dossiers
+              {editorialArticles.length} Match Reports
             </span>
           </div>
           <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#0A0A0C]/80 border border-white/10 shadow-sm">
             <span className="w-2 h-2 rounded-full bg-[#38BDF8]" />
             <span className="font-tech text-xs text-white/90 font-bold">
-              Zone 14 Spatial Engine
+              Formation &amp; Match Analysis
             </span>
           </div>
           <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#0A0A0C]/80 border border-white/10 shadow-sm">

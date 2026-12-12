@@ -16,6 +16,7 @@ import SettingsNotificationCard from './SettingsNotificationCard';
 import MerchandisePreferenceCard from './MerchandisePreferenceCard';
 import { trackCheckUpdates } from '@/lib/analytics';
 import { openCookieSettings } from '@/lib/consent';
+import { SITE_NAME } from '@/lib/site-config';
 
 interface SettingsHubCardsProps {
   onOpenMyClubs: () => void;
@@ -154,7 +155,7 @@ export default function SettingsHubCards({
                 App Version &amp; Sync Status
               </div>
               <p className="text-xs text-white/50 truncate font-tech">
-                FootballClips Web • Live Gateway
+                {SITE_NAME} Web • Live Gateway
               </p>
             </div>
           </div>

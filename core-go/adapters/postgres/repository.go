@@ -121,8 +121,14 @@ func (r *Repository) UpsertMatches(ctx context.Context, matches []domain.Match) 
 				WHEN matches.status = 'FINISHED' AND EXCLUDED.status IN ('IN_PLAY', 'PAUSED', 'TIMED', 'SCHEDULED') THEN matches.away_score
 				ELSE EXCLUDED.away_score
 			END,
-			home_penalties = EXCLUDED.home_penalties,
-			away_penalties = EXCLUDED.away_penalties,
+			home_penalties = CASE
+				WHEN matches.status = 'FINISHED' AND EXCLUDED.status IN ('IN_PLAY', 'PAUSED', 'TIMED', 'SCHEDULED') THEN matches.home_penalties
+				ELSE EXCLUDED.home_penalties
+			END,
+			away_penalties = CASE
+				WHEN matches.status = 'FINISHED' AND EXCLUDED.status IN ('IN_PLAY', 'PAUSED', 'TIMED', 'SCHEDULED') THEN matches.away_penalties
+				ELSE EXCLUDED.away_penalties
+			END,
 			display_clock = CASE
 				WHEN matches.status = 'FINISHED' AND EXCLUDED.status IN ('IN_PLAY', 'PAUSED', 'TIMED', 'SCHEDULED') THEN matches.display_clock
 				ELSE EXCLUDED.display_clock
@@ -131,12 +137,16 @@ func (r *Repository) UpsertMatches(ctx context.Context, matches []domain.Match) 
 		WHERE matches.season >= 2026`
 
 	for _, m := range matches {
+		season := m.Season
+		if season <= 0 {
+			season = domain.ActiveSeason(m.UTCDate)
+		}
 		batch.Queue(query,
 			m.ID, m.CompetitionID, m.CompetitionName, m.UTCDate, m.Status,
 			m.Matchday, m.HomeTeamID, m.HomeTeamName, m.HomeTeamCrest,
 			m.AwayTeamID, m.AwayTeamName, m.AwayTeamCrest,
 			m.HomeScore, m.AwayScore, m.HomePenalties, m.AwayPenalties,
-			m.Season, m.DisplayClock, time.Now().UTC(),
+			season, m.DisplayClock, time.Now().UTC(),
 		)
 	}
 
@@ -198,5 +208,43 @@ func (r *Repository) AutoFinishStaleMatches(ctx context.Context, cutoff time.Dur
 		return 0, fmt.Errorf("auto-finish stale matches: %w", err)
 	}
 	return tag.RowsAffected(), nil
+}
+
+// GetStaleNonTerminalMatches returns non-terminal matches older than cutoff past kickoff for ESPN summary reconciliation.
+func (r *Repository) GetStaleNonTerminalMatches(ctx context.Context, cutoff time.Duration) ([]domain.Match, error) {
+	secs := int64(cutoff.Seconds())
+	if secs <= 0 {
+		secs = 9000 // 2h 30m default
+	}
+	query := `
+		SELECT id, competition_id, competition_name, utc_date, status,
+		       home_team_id, home_team_name, home_team_crest,
+		       away_team_id, away_team_name, away_team_crest,
+		       home_score, away_score, display_clock, season
+		FROM matches
+		WHERE status IN ('TIMED', 'IN_PLAY', 'PAUSED', 'SCHEDULED')
+		  AND utc_date < NOW() - ($1 * INTERVAL '1 second')
+		  AND season >= 2026
+		ORDER BY utc_date ASC
+		LIMIT 25`
+	rows, err := r.pool.Query(ctx, query, secs)
+	if err != nil {
+		return nil, fmt.Errorf("query stale non-terminal matches: %w", err)
+	}
+	defer rows.Close()
+	var results []domain.Match
+	for rows.Next() {
+		var m domain.Match
+		if err := rows.Scan(
+			&m.ID, &m.CompetitionID, &m.CompetitionName, &m.UTCDate, &m.Status,
+			&m.HomeTeamID, &m.HomeTeamName, &m.HomeTeamCrest,
+			&m.AwayTeamID, &m.AwayTeamName, &m.AwayTeamCrest,
+			&m.HomeScore, &m.AwayScore, &m.DisplayClock, &m.Season,
+		); err != nil {
+			return nil, fmt.Errorf("scan stale match: %w", err)
+		}
+		results = append(results, m)
+	}
+	return results, rows.Err()
 }
 

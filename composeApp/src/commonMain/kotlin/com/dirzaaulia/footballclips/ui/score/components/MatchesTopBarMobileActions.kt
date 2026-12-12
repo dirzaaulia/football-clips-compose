@@ -96,7 +96,7 @@ internal fun MatchesTopBarMobileActions(
                     )
                     Text(
                         text = "LIVE ($liveMatchCount)",
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isLiveOnlyActive) Color.White else Color(0xFFEF4444),
                         maxLines = 1,
@@ -135,7 +135,7 @@ internal fun MatchesTopBarMobileActions(
                             containerColor = Color(0xFFFFB300),
                             contentColor = Color.Black,
                         ) {
-                            Text(favoriteClubsCount.toString(), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text(favoriteClubsCount.toString(), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 },

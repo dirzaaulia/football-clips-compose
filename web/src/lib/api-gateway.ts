@@ -1,6 +1,7 @@
 'use client';
 
 import { API_GATEWAY_URL } from './site-config';
+import { getAdminGatewayBaseUrl } from './tailscale-gateway';
 
 export interface GatewayProfile {
   id: string;
@@ -56,17 +57,32 @@ function getAdminAuthHeader(): Record<string, string> {
   }
 }
 
+async function extractGatewayErrorMessage(res: Response): Promise<string> {
+  let message = `Gateway error (${res.status})`;
+  try {
+    const errBody = (await res.json()) as { message?: string };
+    if (errBody?.message) message = errBody.message;
+  } catch {
+    // Ignore parse failures
+  }
+  return message;
+}
+
 async function requestGateway<T>(
   path: string,
   options: RequestInit & { timeoutMs?: number; includeCredentials?: boolean } = {},
 ): Promise<T> {
   const { timeoutMs = 10_000, headers, includeCredentials, ...rest } = options;
-  const adminHeaders = path.startsWith('/v1/admin/') ? getAdminAuthHeader() : {};
+  const isAdminPath = path.startsWith('/v1/admin/');
+  const baseUrl = isAdminPath ? getAdminGatewayBaseUrl() : API_GATEWAY_URL;
+  const isCfAccessProxy = isAdminPath && baseUrl === '/telemetry-api';
+  const adminHeaders = isAdminPath ? getAdminAuthHeader() : {};
   let res: Response;
   try {
-    res = await fetch(`${API_GATEWAY_URL}${path}`, {
+    res = await fetch(`${baseUrl}${path}`, {
       ...rest,
       ...(includeCredentials ? { credentials: 'include' as const } : {}),
+      ...(isCfAccessProxy ? { redirect: 'manual' as const } : {}),
       headers: {
         'Content-Type': 'application/json',
         ...adminHeaders,
@@ -80,15 +96,11 @@ async function requestGateway<T>(
     }
     throw err;
   }
+  if (res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)) {
+    throw new Error('Cloudflare Zero Trust session required');
+  }
   if (!res.ok) {
-    let message = `Gateway error (${res.status})`;
-    try {
-      const errBody = (await res.json()) as { message?: string };
-      if (errBody?.message) message = errBody.message;
-    } catch {
-      // Ignore parse failures
-    }
-    throw new Error(message);
+    throw new Error(await extractGatewayErrorMessage(res));
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
@@ -137,6 +149,7 @@ export function postClubFollow(input: {
   club_id: number;
   platform: string;
   app_version?: string;
+  fcm_token?: string;
 }): Promise<void> {
   return requestGateway<void>('/v1/follows', {
     method: 'POST',

@@ -76,8 +76,10 @@ async function fetchAndProcessMw(
 
     let records = result.items.map(middlewareHighlightToMatchRecord);
     if (selectedComp && selectedComp !== 'ALL' && competition) {
-      records = records.filter(
-        (m) => isLeagueMatch(competition.name, m.competition_name) || m.competition_id === selectedComp,
+      records = records.filter((m) =>
+        m.competition_id
+          ? m.competition_id.toUpperCase() === selectedComp.toUpperCase()
+          : isLeagueMatch(competition.name, m.competition_name),
       );
     }
     collected.push(...records);

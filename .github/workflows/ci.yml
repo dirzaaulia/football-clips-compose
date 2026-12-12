@@ -108,9 +108,16 @@ jobs:
           npm run test
           npm run build
           npm run budget
+      - name: Verify Design Tokens sync (Style Dictionary v4)
+        working-directory: .
+        run: |
+          cd design-tokens
+          npm ci
+          npm run build
+          cd ..
+          git diff --exit-code composeApp/src/commonMain/kotlin/com/dirzaaulia/footballclips/ui/theme/DesignTokens.kt web/src/styles/design-tokens.css
       - name: Run L4 Playwright + Axe Accessibility Smoke
         run: |
-          npm install --no-save @playwright/test@1.51.1 @axe-core/playwright@4.10.2
           npx playwright install --with-deps chromium
           npx playwright test --project=chromium-desktop --project=chromium-mobile
       - name: Run L4 Lighthouse CI Budgets

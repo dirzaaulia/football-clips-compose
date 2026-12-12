@@ -13,7 +13,6 @@ class ResolvePremiumStateUseCase {
     ): Boolean = when {
         forceNonPremium -> false
         debugPremium -> true
-        customerInfo != null && !customerInfo.isAnonymous && !customerInfo.isActive -> false
         else -> billingPremium || profile?.isPremium == true
     }
 
@@ -21,5 +20,5 @@ class ResolvePremiumStateUseCase {
         localAdsRemoved: Boolean,
         isPremium: Boolean,
         forceNonPremium: Boolean,
-    ): Boolean = if (forceNonPremium) false else localAdsRemoved || isPremium
+    ): Boolean = if (forceNonPremium) false else isPremium
 }

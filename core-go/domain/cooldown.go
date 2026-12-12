@@ -37,7 +37,7 @@ func ShouldCheckYouTubeForMatch(m Match, now time.Time) (bool, string) {
 	switch {
 	case sinceMatch < 6:
 		tierName = "Tier 0 (<6h)"
-		cooldownMin = 45
+		cooldownMin = 30
 	case sinceMatch < 24:
 		tierName = "Tier 1a (6-24h)"
 		cooldownMin = 120
@@ -46,13 +46,13 @@ func ShouldCheckYouTubeForMatch(m Match, now time.Time) (bool, string) {
 		cooldownMin = 360
 	case sinceMatch < 14*24:
 		tierName = "Tier 1c (3-14d)"
-		cooldownMin = 720
+		cooldownMin = 1440
 	case sinceMatch < 30*24:
 		tierName = "Tier 2 (14-30d)"
-		cooldownMin = 1440
+		cooldownMin = 4320
 	default:
 		tierName = "Tier 3 (>30d)"
-		cooldownMin = 2880
+		cooldownMin = 5760
 	}
 
 	if sinceCheck >= cooldownMin {
@@ -110,12 +110,12 @@ func getPriorityRank(m Match, now time.Time) int {
 		return 3 // P4: Older missing (>14 days)
 	}
 
-	// Has video: check watchability (blocked lists or whitelist restrictions)
-	if m.HasGeoDeficit() {
+	// Has video: check watchability (blocked lists or whitelist restrictions) and embeddability
+	if m.HasGeoDeficit() || m.HasEmbedDeficit() {
 		if ageHours < 336.0 {
-			return 1 // P2: Recent match with Geo Deficit (<14 days)
+			return 1 // P2: Recent match with Geo or Embed Deficit (<14 days)
 		}
-		return 2 // P3: Older Geo Deficit
+		return 2 // P3: Older Geo/Embed Deficit
 	}
 	return 4 // P5: Satisfied
 }

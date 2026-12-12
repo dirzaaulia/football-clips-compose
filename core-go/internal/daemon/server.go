@@ -10,7 +10,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/dirzaaulia/footballclips/core-go/adapters/affiliate"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/discord"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/fcm"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/httpapi"
@@ -50,7 +49,7 @@ func startGatewayServer(
 	}
 	gw := httpapi.NewServer(buildGatewayConfig(version, isShadow, deps, discHandler, websubH, logger))
 	port := firstNonEmpty(os.Getenv("PORT"), "8094")
-	bindAddr := firstNonEmpty(os.Getenv("BIND_ADDR"), "127.0.0.1:"+port)
+	bindAddr := firstNonEmpty(os.Getenv("BIND_ADDR"), "0.0.0.0:"+port)
 	srv := &http.Server{
 		Addr:              bindAddr,
 		Handler:           gw.Handler(),
@@ -72,7 +71,7 @@ func startGatewayServer(
 	return srv
 }
 
-func newWebSubHandler(ctx context.Context, deps *cycleDeps, hlLock *atomic.Bool, isShadow bool) *websub.Handler {
+func newWebSubHandler(ctx context.Context, deps *cycleDeps, hlLock, hlDirty *atomic.Bool, isShadow bool) *websub.Handler {
 	return websub.NewHandler(deps.logger, func(n websub.Notification) {
 		deps.logger.Info("[WEBSUB_PUSH_TRIGGER] Instant match highlight sweep",
 			slog.String("video_id", n.VideoID),
@@ -90,6 +89,8 @@ func newWebSubHandler(ctx context.Context, deps *cycleDeps, hlLock *atomic.Bool,
 		if hlLock.CompareAndSwap(false, true) {
 			defer hlLock.Store(false)
 			runHighlightCycle(ctx, deps)
+		} else {
+			hlDirty.Store(true)
 		}
 	}).WithSecret(os.Getenv("WEBSUB_HMAC_SECRET")).RequireSecret(!isShadow)
 }
@@ -150,7 +151,7 @@ func startAdaptiveSyncScheduler(
 	}()
 }
 
-func startSchedulers(ctx context.Context, wg *sync.WaitGroup, deps *cycleDeps, hlLock *atomic.Bool) {
+func startSchedulers(ctx context.Context, wg *sync.WaitGroup, deps *cycleDeps, hlLock, hlDirty *atomic.Bool) {
 	fallbackComps := defaultTargetComps()
 	standingsComps := defaultStandingsComps()
 
@@ -160,6 +161,9 @@ func startSchedulers(ctx context.Context, wg *sync.WaitGroup, deps *cycleDeps, h
 		if hlLock.CompareAndSwap(false, true) {
 			defer hlLock.Store(false)
 			runHighlightCycle(ctx, deps)
+			for hlDirty.Swap(false) && ctx.Err() == nil {
+				runHighlightCycle(ctx, deps)
+			}
 		}
 	})
 	startSingleflightTicker(ctx, wg, 30*time.Minute, true, func() { runShortsCycle(ctx, deps) })
@@ -208,9 +212,9 @@ func buildGatewayConfig(
 		CommercialRepo:      deps.repo,
 		FirstPartyClientKey: os.Getenv("FIRST_PARTY_CLIENT_KEY"),
 		TaxonomyRepo:        deps.repo,
+		FCMSubscriber:       deps.fcmClient,
 		PollRepo:           deps.repo,
 		AffiliateRepo:      deps.repo,
-		AffiliateLinker:    affiliate.NewInvolveAsiaFromEnv(),
 		TacticsUC:          deps.tacticsUC,
 		Purger:             deps.purge,
 		WebSubHandler:      websubH,

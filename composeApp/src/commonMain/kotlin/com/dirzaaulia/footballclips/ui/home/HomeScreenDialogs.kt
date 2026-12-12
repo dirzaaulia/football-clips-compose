@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dirzaaulia.footballclips.data.billing.CustomerInfoModel
 import com.dirzaaulia.footballclips.data.model.remote.Profile
-import com.dirzaaulia.footballclips.ui.components.developer.DeveloperOptionsBottomSheet
 import com.dirzaaulia.footballclips.ui.components.filter.FilterBottomSheet
 import com.dirzaaulia.footballclips.ui.components.paywall.PaywallBottomSheet
 
@@ -13,7 +12,6 @@ import com.dirzaaulia.footballclips.ui.components.paywall.PaywallBottomSheet
 internal fun HomeScreenDialogs(
     showPaywall: Boolean,
     showFilterSheet: Boolean,
-    showDevScreen: Boolean,
     isPremium: Boolean,
     profile: Profile?,
     customerInfo: CustomerInfoModel?,
@@ -22,13 +20,10 @@ internal fun HomeScreenDialogs(
     isBillingLoading: Boolean,
     filterState: FilterState,
     isLoadingMore: Boolean,
-    isDebugPremium: Boolean,
-    isForceNonPremium: Boolean,
     viewModel: HomeViewModel,
     onSignIn: () -> Unit,
     onDismissPaywall: () -> Unit,
     onDismissFilter: () -> Unit,
-    onDismissDev: () -> Unit
 ) {
     if (showPaywall) {
         val billingStatusMessage by viewModel.billingStatusMessage.collectAsStateWithLifecycle()
@@ -55,25 +50,11 @@ internal fun HomeScreenDialogs(
     if (showFilterSheet) {
         FilterBottomSheet(
             state = filterState,
-            onSearchQueryChanged = viewModel::onSearchQueryChanged,
-            onLeagueToggle = viewModel::toggleLeague,
-            onReset = viewModel::resetFilters,
-            onApply = {
-                viewModel.applyFilters()
+            onApplyFilters = { query, leagues ->
+                viewModel.applyDraftFilters(query, leagues)
                 onDismissFilter()
             },
-            onDismiss = onDismissFilter
-        )
-    }
-
-    if (showDevScreen) {
-        DeveloperOptionsBottomSheet(
-            isDebugPremium = isDebugPremium,
-            onToggleDebugPremium = { enabled -> viewModel.setDebugPremium(enabled) },
-            isForceNonPremium = isForceNonPremium,
-            onToggleForceNonPremium = { enabled -> viewModel.setForceNonPremium(enabled) },
-            onOpenAdInspector = { viewModel.openAdInspector() },
-            onDismiss = onDismissDev
+            onDismiss = onDismissFilter,
         )
     }
 }

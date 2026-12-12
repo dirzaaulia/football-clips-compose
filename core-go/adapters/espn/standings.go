@@ -126,10 +126,6 @@ func mapStandingEntry(it rawStandingEntry, compCode string, season, activeSeason
 	var formStr *string
 	for _, s := range it.Stats {
 		stats[s.Name] = s.Value
-		if s.Name == "overall" && s.Summary != "" {
-			summary := s.Summary
-			formStr = &summary
-		}
 	}
 	rowID := fmt.Sprintf("%s_%d", compCode, teamID)
 	if season != activeSeason {

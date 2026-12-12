@@ -84,6 +84,7 @@ class FakeOracleVmRepository : OracleVmRepository {
 
     override suspend fun getMatches(
         competitionId: String?,
+        competitionIds: List<String>?,
         status: String?,
         excludeStatus: String?,
         startDate: String?,
@@ -96,7 +97,8 @@ class FakeOracleVmRepository : OracleVmRepository {
         query: String?,
     ): NetworkResult<List<MatchDto>> {
         val targetSeason = season ?: 2026
-        val cacheKey = "$competitionId-$status-$targetSeason-$hasHighlight-$query"
+        val idsKey = competitionIds?.sorted()?.joinToString(",")
+        val cacheKey = "$competitionId-$idsKey-$status-$targetSeason-$hasHighlight-$query"
 
         if (shouldFailNetwork) {
             val stale = swrCache.getStale(cacheKey)
@@ -109,7 +111,12 @@ class FakeOracleVmRepository : OracleVmRepository {
 
         val source = if (targetSeason == 2025) mockArchive2025Matches else mockSeason2026Matches
         val filtered = source.filter { m ->
-            (competitionId.isNullOrBlank() || m.competitionId.equals(competitionId, ignoreCase = true)) &&
+            val matchesComp = if (!competitionIds.isNullOrEmpty()) {
+                competitionIds.any { m.competitionId.equals(it, ignoreCase = true) }
+            } else {
+                competitionId.isNullOrBlank() || m.competitionId.equals(competitionId, ignoreCase = true)
+            }
+            matchesComp &&
                 (status.isNullOrBlank() || m.status.equals(status, ignoreCase = true)) &&
                 (!hasHighlight || m.highlightVideoId != null) &&
                 (query.isNullOrBlank() || m.homeTeamName.contains(query, ignoreCase = true) || m.awayTeamName.contains(query, ignoreCase = true))

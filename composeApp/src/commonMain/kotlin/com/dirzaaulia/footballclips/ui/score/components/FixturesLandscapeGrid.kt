@@ -58,7 +58,7 @@ internal fun FixturesLandscapeGrid(
                         revealedMatchIds = revealedMatchIds,
                         selectedCompetitionId = selectedCompetitionId,
                         onSelectCompetition = { viewModel.selectCompetition(it) },
-                        onToggleFilters = { viewModel.toggleFiltersExpanded() },
+                        onToggleFilters = { viewModel.toggleFilterSheet() },
                         onVideoClick = onVideoClick,
                     )
                 }

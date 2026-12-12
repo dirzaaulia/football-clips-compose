@@ -162,7 +162,7 @@ private fun WebRailBottomDock(
                     ) {
                         Text(
                             text = favoriteClubsCount.toString(),
-                            fontSize = 8.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Black,
                         )
                     }

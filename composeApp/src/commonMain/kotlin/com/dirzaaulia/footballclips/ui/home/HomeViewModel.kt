@@ -56,6 +56,7 @@ class HomeViewModel(
     val selectedLeagueId: StateFlow<Int?> = _selectedLeagueId.asStateFlow()
     internal val _selectedCompetitionId = MutableStateFlow<String?>(null)
     val selectedCompetitionId: StateFlow<String?> = _selectedCompetitionId.asStateFlow()
+    internal val _selectedCompetitionIds = MutableStateFlow<List<String>>(emptyList())
 
     val selectedSeason: StateFlow<Int> = preferenceManager.selectedSeason
         .stateIn(viewModelScope, SharingStarted.Eagerly, 2026)

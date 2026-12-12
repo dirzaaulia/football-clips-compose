@@ -110,9 +110,16 @@ func TestSortMatchesByPriority(t *testing.T) {
 	mP1 := domain.Match{ID: 1, UTCDate: now.Add(-5 * time.Hour), CompetitionID: "PL"}
 	// P2: Missing highlight, 5 days old (<14d)
 	mP2 := domain.Match{ID: 2, UTCDate: now.Add(-5 * 24 * time.Hour), CompetitionID: "PL"}
-	// P5: Satisfied (has video, no block)
+	// P5: Satisfied (has embeddable 100% WW video, no block)
 	vid := "abc"
-	mP5 := domain.Match{ID: 3, UTCDate: now.Add(-2 * time.Hour), HighlightVideoID: &vid, CompetitionID: "PL"}
+	emb := true
+	mP5 := domain.Match{
+		ID:               3,
+		UTCDate:          now.Add(-2 * time.Hour),
+		HighlightVideoID: &vid,
+		CompetitionID:    "PL",
+		RegionInfo:       &domain.RegionInfo{Embeddable: &emb, WatchabilityPct: 100.0},
+	}
 
 	sorted := domain.SortMatchesByPriority([]domain.Match{mP5, mP2, mP1}, now)
 	if sorted[0].ID != 1 || sorted[1].ID != 2 || sorted[2].ID != 3 {

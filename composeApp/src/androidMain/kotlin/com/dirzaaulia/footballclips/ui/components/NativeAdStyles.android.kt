@@ -48,7 +48,7 @@ private fun createCompactBadge(ctx: Context, label: String): TextView {
     return TextView(ctx).apply {
         text = label
         setTextColor(AndroidColor.parseColor("#DFFF00"))
-        textSize = 9f
+        textSize = 11f
         setTypeface(null, Typeface.BOLD)
         background = badgeBg
         setPadding(6.dpToPx(ctx), 2.dpToPx(ctx), 6.dpToPx(ctx), 2.dpToPx(ctx))
@@ -92,7 +92,6 @@ internal fun createMatchAdView(ctx: Context, nativeView: NativeAdView, nativeAd:
         setBackgroundColor(AndroidColor.parseColor("#111318"))
         setPadding(10.dpToPx(ctx), 8.dpToPx(ctx), 12.dpToPx(ctx), 8.dpToPx(ctx))
     }
-
     val (mediaContainer, mediaView) = createPrioritizedMediaView(
         ctx = ctx,
         nativeAd = nativeAd,
@@ -101,19 +100,22 @@ internal fun createMatchAdView(ctx: Context, nativeView: NativeAdView, nativeAd:
         endMarginDp = 10,
     )
     rootLayout.addView(mediaContainer)
+    rootLayout.addView(buildMatchAdInfoColumn(ctx, nativeView, nativeAd))
+    nativeView.addView(rootLayout)
+    nativeView.registerNativeAd(nativeAd, mediaView)
+}
 
+private fun buildMatchAdInfoColumn(
+    ctx: Context,
+    nativeView: NativeAdView,
+    nativeAd: NativeAd,
+): LinearLayout {
     val infoColumn = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_VERTICAL
         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
     }
-    infoColumn.addView(createCompactBadge(ctx, "Sponsored").apply {
-        layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply { setMargins(0, 0, 0, 4.dpToPx(ctx)) }
-    })
-
+    infoColumn.addView(buildMatchAdBadgeRow(ctx, nativeView, nativeAd))
     val headlineView = TextView(ctx).apply {
         text = nativeAd.headline
         setTextColor(AndroidColor.WHITE)
@@ -124,26 +126,48 @@ internal fun createMatchAdView(ctx: Context, nativeView: NativeAdView, nativeAd:
     }
     infoColumn.addView(headlineView)
     nativeView.headlineView = headlineView
-
     if (!nativeAd.body.isNullOrBlank()) {
         val bodyView = TextView(ctx).apply {
             text = nativeAd.body
             setTextColor(AndroidColor.parseColor("#94A3B8"))
-            textSize = 10f
+            textSize = 11f
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
         infoColumn.addView(bodyView)
         nativeView.bodyView = bodyView
     }
-
     val ctaView = createVoltCta(ctx, nativeAd.callToAction ?: "View")
     infoColumn.addView(ctaView)
     nativeView.callToActionView = ctaView
+    return infoColumn
+}
 
-    rootLayout.addView(infoColumn)
-    nativeView.addView(rootLayout)
-    nativeView.registerNativeAd(nativeAd, mediaView)
+private fun buildMatchAdBadgeRow(
+    ctx: Context,
+    nativeView: NativeAdView,
+    nativeAd: NativeAd,
+): LinearLayout {
+    val badgeRow = LinearLayout(ctx).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { setMargins(0, 0, 0, 4.dpToPx(ctx)) }
+    }
+    nativeAd.icon?.drawable?.let { drawable ->
+        val iconView = ImageView(ctx).apply {
+            setImageDrawable(drawable)
+            layoutParams = LinearLayout.LayoutParams(16.dpToPx(ctx), 16.dpToPx(ctx)).apply {
+                setMargins(0, 0, 6.dpToPx(ctx), 0)
+            }
+        }
+        badgeRow.addView(iconView)
+        nativeView.iconView = iconView
+    }
+    badgeRow.addView(createCompactBadge(ctx, "Sponsored"))
+    return badgeRow
 }
 
 internal fun createStandingsAdView(ctx: Context, nativeView: NativeAdView, nativeAd: NativeAd) {
@@ -197,7 +221,7 @@ internal fun createStandingsAdView(ctx: Context, nativeView: NativeAdView, nativ
     val bodyView = TextView(ctx).apply {
         text = nativeAd.body ?: (nativeAd.advertiser ?: "")
         setTextColor(AndroidColor.parseColor("#94A3B8"))
-        textSize = 10f
+        textSize = 11f
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
     }

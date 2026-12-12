@@ -1,109 +1,89 @@
 package com.dirzaaulia.footballclips.util
 
+private val EXACT_LEAGUE_ALIASES = mapOf(
+    "primera division" to "La Liga",
+    "primera división" to "La Liga",
+    "spanish primera division" to "La Liga",
+    "laliga" to "La Liga",
+    "la liga" to "La Liga",
+    "pd" to "La Liga",
+    "premier league" to "Premier League",
+    "epl" to "Premier League",
+    "pl" to "Premier League",
+    "serie a" to "Serie A",
+    "sa" to "Serie A",
+    "bundesliga" to "Bundesliga",
+    "bl1" to "Bundesliga",
+    "ligue 1" to "Ligue 1",
+    "fl1" to "Ligue 1",
+    "uefa champions league" to "Champions League",
+    "champions league" to "Champions League",
+    "cl" to "Champions League",
+    "uefa europa league" to "Europa League",
+    "europa league" to "Europa League",
+    "el" to "Europa League",
+    "uefa conference league" to "Conference League",
+    "uefa europa conference league" to "Conference League",
+    "conference league" to "Conference League",
+    "ecl" to "Conference League",
+    "uecl" to "Conference League",
+    "saudi pro league" to "Saudi Pro League",
+    "saudi professional league" to "Saudi Pro League",
+    "spl" to "Saudi Pro League",
+    "major league soccer" to "MLS",
+    "mls" to "MLS",
+    "eredivisie" to "Eredivisie",
+    "ded" to "Eredivisie",
+    "ed" to "Eredivisie",
+    "liga portugal" to "Liga Portugal",
+    "primeira liga" to "Liga Portugal",
+    "ppl" to "Liga Portugal",
+    "fa cup" to "FA Cup",
+    "fac" to "FA Cup",
+    "carabao cup" to "Carabao Cup",
+    "efl cup" to "Carabao Cup",
+    "efl" to "Carabao Cup",
+    "copa del rey" to "Copa del Rey",
+    "cdr" to "Copa del Rey",
+    "dfb-pokal" to "DFB-Pokal",
+    "dfb pokal" to "DFB-Pokal",
+    "dfb" to "DFB-Pokal",
+    "coppa italia" to "Coppa Italia",
+    "cit" to "Coppa Italia",
+    "conmebol libertadores" to "CONMEBOL Libertadores",
+    "copa libertadores" to "CONMEBOL Libertadores",
+    "libertadores" to "CONMEBOL Libertadores",
+    "lib" to "CONMEBOL Libertadores",
+    "conmebol sudamericana" to "CONMEBOL Sudamericana",
+    "copa sudamericana" to "CONMEBOL Sudamericana",
+    "sudamericana" to "CONMEBOL Sudamericana",
+    "sud" to "CONMEBOL Sudamericana",
+    "conmebol recopa" to "CONMEBOL Recopa",
+    "recopa sudamericana" to "CONMEBOL Recopa",
+    "recopa" to "CONMEBOL Recopa",
+    "rec" to "CONMEBOL Recopa",
+    "bra" to "Brasileirão Série A",
+    "argentine liga profesional" to "Argentine Liga Profesional",
+    "liga profesional de fútbol" to "Argentine Liga Profesional",
+    "liga argentina" to "Argentine Liga Profesional",
+    "arg" to "Argentine Liga Profesional",
+    "idn" to "BRI Super League (Liga Indonesia)",
+    "acl" to "AFC Champions League Elite",
+    "acl2" to "AFC Champions League Two",
+    "championship" to "EFL Championship",
+    "eng2" to "EFL Championship",
+    "jpn1" to "J1 League",
+    "tur1" to "Turkish Super Lig",
+    "mex1" to "Liga MX",
+    "bel1" to "Belgian Pro League",
+)
+
 fun String.normalizeLeagueName(): String {
-    val trimmed = this.trim()
-    return when {
-        trimmed.equals("Primera Division", ignoreCase = true) || 
-        trimmed.equals("Primera División", ignoreCase = true) ||
-        trimmed.equals("Spanish Primera Division", ignoreCase = true) ||
-        trimmed.equals("LaLiga", ignoreCase = true) ||
-        trimmed.equals("La Liga", ignoreCase = true) ||
-        trimmed.equals("PD", ignoreCase = true) -> "La Liga"
-
-        trimmed.equals("Premier League", ignoreCase = true) ||
-        trimmed.equals("EPL", ignoreCase = true) ||
-        trimmed.equals("PL", ignoreCase = true) -> "Premier League"
-
-        trimmed.equals("Serie A", ignoreCase = true) ||
-        trimmed.equals("SA", ignoreCase = true) -> "Serie A"
-
-        trimmed.equals("Bundesliga", ignoreCase = true) ||
-        trimmed.equals("BL1", ignoreCase = true) -> "Bundesliga"
-
-        trimmed.equals("Ligue 1", ignoreCase = true) ||
-        trimmed.equals("FL1", ignoreCase = true) -> "Ligue 1"
-
-        trimmed.equals("UEFA Champions League", ignoreCase = true) ||
-        trimmed.equals("Champions League", ignoreCase = true) ||
-        trimmed.equals("CL", ignoreCase = true) -> "Champions League"
-
-        trimmed.equals("UEFA Europa League", ignoreCase = true) ||
-        trimmed.equals("Europa League", ignoreCase = true) ||
-        trimmed.equals("EL", ignoreCase = true) -> "Europa League"
-
-        trimmed.equals("UEFA Conference League", ignoreCase = true) ||
-        trimmed.equals("UEFA Europa Conference League", ignoreCase = true) ||
-        trimmed.equals("Conference League", ignoreCase = true) ||
-        trimmed.equals("ECL", ignoreCase = true) ||
-        trimmed.equals("UECL", ignoreCase = true) -> "Conference League"
-
-        trimmed.equals("Saudi Pro League", ignoreCase = true) ||
-        trimmed.equals("Saudi Professional League", ignoreCase = true) ||
-        trimmed.equals("SPL", ignoreCase = true) -> "Saudi Pro League"
-
-        trimmed.equals("Major League Soccer", ignoreCase = true) ||
-        trimmed.equals("MLS", ignoreCase = true) -> "MLS"
-
-        trimmed.equals("Eredivisie", ignoreCase = true) ||
-        trimmed.equals("DED", ignoreCase = true) ||
-        trimmed.equals("ED", ignoreCase = true) -> "Eredivisie"
-
-        trimmed.equals("Liga Portugal", ignoreCase = true) ||
-        trimmed.equals("Primeira Liga", ignoreCase = true) ||
-        trimmed.equals("PPL", ignoreCase = true) -> "Liga Portugal"
-
-        trimmed.equals("FA Cup", ignoreCase = true) ||
-        trimmed.equals("FAC", ignoreCase = true) -> "FA Cup"
-
-        trimmed.equals("Carabao Cup", ignoreCase = true) ||
-        trimmed.equals("EFL Cup", ignoreCase = true) ||
-        trimmed.equals("EFL", ignoreCase = true) -> "Carabao Cup"
-
-        trimmed.equals("Copa del Rey", ignoreCase = true) ||
-        trimmed.equals("CDR", ignoreCase = true) -> "Copa del Rey"
-
-        trimmed.equals("DFB-Pokal", ignoreCase = true) ||
-        trimmed.equals("DFB Pokal", ignoreCase = true) ||
-        trimmed.equals("DFB", ignoreCase = true) -> "DFB-Pokal"
-
-        trimmed.equals("Coppa Italia", ignoreCase = true) ||
-        trimmed.equals("CIT", ignoreCase = true) -> "Coppa Italia"
-
-        trimmed.equals("CONMEBOL Libertadores", ignoreCase = true) ||
-        trimmed.equals("Copa Libertadores", ignoreCase = true) ||
-        trimmed.equals("Libertadores", ignoreCase = true) ||
-        trimmed.equals("LIB", ignoreCase = true) -> "CONMEBOL Libertadores"
-
-        trimmed.equals("CONMEBOL Sudamericana", ignoreCase = true) ||
-        trimmed.equals("Copa Sudamericana", ignoreCase = true) ||
-        trimmed.equals("Sudamericana", ignoreCase = true) ||
-        trimmed.equals("SUD", ignoreCase = true) -> "CONMEBOL Sudamericana"
-
-        trimmed.equals("CONMEBOL Recopa", ignoreCase = true) ||
-        trimmed.equals("Recopa Sudamericana", ignoreCase = true) ||
-        trimmed.equals("Recopa", ignoreCase = true) ||
-        trimmed.equals("REC", ignoreCase = true) -> "CONMEBOL Recopa"
-
-        trimmed.contains("Brasileir", ignoreCase = true) ||
-        trimmed.equals("BRA", ignoreCase = true) -> "Brasileirão Série A"
-
-        trimmed.equals("Argentine Liga Profesional", ignoreCase = true) ||
-        trimmed.equals("Liga Profesional de Fútbol", ignoreCase = true) ||
-        trimmed.equals("Liga Argentina", ignoreCase = true) ||
-        trimmed.equals("ARG", ignoreCase = true) -> "Argentine Liga Profesional"
-
-        trimmed.contains("Indonesia", ignoreCase = true) ||
-        trimmed.contains("BRI", ignoreCase = true) ||
-        trimmed.equals("IDN", ignoreCase = true) -> "BRI Super League (Liga Indonesia)"
-
-        trimmed.equals("ACL", ignoreCase = true) -> "AFC Champions League Elite"
-        trimmed.equals("ACL2", ignoreCase = true) -> "AFC Champions League Two"
-        trimmed.equals("ENG2", ignoreCase = true) -> "EFL Championship"
-        trimmed.equals("JPN1", ignoreCase = true) -> "J1 League"
-        trimmed.equals("TUR1", ignoreCase = true) -> "Turkish Super Lig"
-        trimmed.equals("MEX1", ignoreCase = true) -> "Liga MX"
-        trimmed.equals("BEL1", ignoreCase = true) -> "Belgian Pro League"
-
+    val trimmed = trim()
+    val lower = trimmed.lowercase()
+    return EXACT_LEAGUE_ALIASES[lower] ?: when {
+        "brasileir" in lower -> "Brasileirão Série A"
+        "indonesia" in lower || "bri" in lower -> "BRI Super League (Liga Indonesia)"
         else -> trimmed
     }
 }

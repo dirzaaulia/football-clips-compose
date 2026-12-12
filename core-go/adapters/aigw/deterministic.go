@@ -2,11 +2,14 @@ package aigw
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
+
+var scoreOrWeekSignalRx = regexp.MustCompile(`(\b\d{1,2}\s*[-:]\s*\d{1,2}\b|\bweek\s+\d+\b|\bmatchday\s+\d+\b|\bjornada\s+\d+\b|\bspieltag\s+\d+\b)`)
 
 func findChosenCandidate(candidates []domain.VideoCandidate, sel aiSelectionJSON) (domain.VideoCandidate, bool) {
 	for _, c := range candidates {
@@ -20,8 +23,8 @@ func findChosenCandidate(candidates []domain.VideoCandidate, sel aiSelectionJSON
 	return domain.VideoCandidate{}, false
 }
 
-// IsValidHighlightCandidate checks whether a candidate satisfies all deterministic highlight gates.
-func IsValidHighlightCandidate(match domain.Match, cand domain.VideoCandidate) bool {
+// IsSafeHighlightCandidate checks hard time, duration, and non-highlight exclusion gates.
+func IsSafeHighlightCandidate(match domain.Match, cand domain.VideoCandidate) bool {
 	if cand.PublishedAt != nil && !match.UTCDate.IsZero() && cand.PublishedAt.Before(match.UTCDate.Add(30*time.Minute)) {
 		return false
 	}
@@ -29,14 +32,23 @@ func IsValidHighlightCandidate(match domain.Match, cand domain.VideoCandidate) b
 		return false
 	}
 	tLower := strings.ToLower(cand.Title)
-	tNorm := normalizeText(cand.Title)
-	if strings.Contains(tLower, "#shorts") || strings.Contains(tLower, "/shorts") || isPreMatchOrNonHighlight(tLower) {
+	return !strings.Contains(tLower, "#shorts") && !strings.Contains(tLower, "/shorts") && !isPreMatchOrNonHighlight(tLower)
+}
+
+// IsValidHighlightCandidate checks whether a candidate satisfies all deterministic highlight gates.
+func IsValidHighlightCandidate(match domain.Match, cand domain.VideoCandidate) bool {
+	if !IsSafeHighlightCandidate(match, cand) {
 		return false
 	}
+	tLower := strings.ToLower(cand.Title)
+	tNorm := normalizeText(cand.Title)
 	if !matchesTeam(tLower, strings.ToLower(match.HomeTeamName)) || !matchesTeam(tLower, strings.ToLower(match.AwayTeamName)) {
 		return false
 	}
-	return hasHighlightSignal(tNorm)
+	if hasHighlightSignal(tNorm) {
+		return true
+	}
+	return cand.Tier == 1 && cand.DurationSeconds >= 60 && cand.DurationSeconds <= 900 && scoreOrWeekSignalRx.MatchString(tNorm)
 }
 
 func hasHighlightSignal(tNorm string) bool {
@@ -45,6 +57,7 @@ func hasHighlightSignal(tNorm string) bool {
 		"mejores jugadas", "cuplikan", "sintesi", "samenvatting", "hoogtepunten",
 		"zusammenfassung", "spielbericht", "temps forts", "goals", "goles",
 		"tore", "buts", "ozet", "recap", "extended",
+		"ملخص", "أهداف", "ハイライト", "하이라이트",
 	}
 	for _, kw := range keywords {
 		if strings.Contains(tNorm, kw) {

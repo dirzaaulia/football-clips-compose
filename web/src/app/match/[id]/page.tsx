@@ -2,7 +2,11 @@ import React, { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getMatchById, getRelatedMatches, MatchRecord, database } from '@/lib/database';
-import { generateAlgorithmicTacticalRecap } from '@/lib/match-analysis';
+import {
+  generateAlgorithmicTacticalRecap,
+  isCleanEditorialStory,
+  isSubstantiveMatchContent,
+} from '@/lib/match-analysis';
 import { fetchEspnMatchSummary } from '@/lib/espn';
 import { SITE_URL } from '@/lib/site-config';
 import MatchDetailClient from '@/components/match/MatchDetailClient';
@@ -87,6 +91,8 @@ export async function generateMetadata({ params }: MatchPageProps): Promise<Meta
   const title = `${homeName} vs ${awayName} Match Centre & Tactical Analysis`;
   const description = `Watch highlights and read full tactical breakdown for ${homeName} vs ${awayName} in the ${compName}. ${scoreInfo}`;
 
+  const isRichMatch = isSubstantiveMatchContent(match);
+
   return {
     title,
     description,
@@ -94,7 +100,7 @@ export async function generateMetadata({ params }: MatchPageProps): Promise<Meta
       canonical: `${SITE_URL}/match/${id}`,
     },
     robots: {
-      index: true,
+      index: isRichMatch,
       follow: true,
     },
     openGraph: {
@@ -114,10 +120,9 @@ export default async function MatchDetailPage({ params }: MatchPageProps) {
 
   if (!match) notFound();
 
-  const recapAnalysis =
-    match.editorial_story && match.editorial_story.trim().length > 30
-      ? `${match.editorial_headline ? `### ${match.editorial_headline}\n\n` : ''}${match.editorial_story}`
-      : match.recap_analysis || generateAlgorithmicTacticalRecap(match);
+  const recapAnalysis = isCleanEditorialStory(match.editorial_story)
+    ? `${match.editorial_headline ? `### ${match.editorial_headline}\n\n` : ''}${match.editorial_story}`
+    : match.recap_analysis || generateAlgorithmicTacticalRecap(match);
   const related = await getRelatedMatches(match.competition_id, match.id, 8);
 
   const homeName = match.home_team_name || match.home_team || 'Home';
@@ -145,51 +150,11 @@ export default async function MatchDetailPage({ params }: MatchPageProps) {
       : {}),
   };
 
-  const isFinished = match.status === 'FINISHED';
-  const scoreText = isFinished
-    ? `${homeName} scored ${match.home_score ?? 0} and ${awayName} scored ${match.away_score ?? 0}.`
-    : `Kickoff scheduled for ${new Date(match.utc_date).toUTCString()}.`;
-
-  const faqSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: [
-      {
-        '@type': 'Question',
-        name: `Where can I watch official highlights for ${homeName} vs ${awayName}?`,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: `Official match highlights for ${homeName} vs ${awayName} are curated from verified broadcaster channels on Football Highlights & Clips with zero spam.`,
-        },
-      },
-      {
-        '@type': 'Question',
-        name: `What was the final score of ${homeName} against ${awayName}?`,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: `${scoreText} The match took place in the ${match.competition_name || 'official competition'}.`,
-        },
-      },
-      {
-        '@type': 'Question',
-        name: `What tactical setup did ${homeName} and ${awayName} deploy?`,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: `Read our comprehensive tactical analysis and formation breakdown detailing pressing triggers, transitional lanes, and key match momentum phases.`,
-        },
-      },
-    ],
-  };
-
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(eventSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
       />
       <MatchDetailClient
         initialMatch={match}

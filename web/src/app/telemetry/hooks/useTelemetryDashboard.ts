@@ -2,17 +2,9 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { adminClearTelemetry, adminReadTable } from '@/lib/api-gateway';
-import type {
-  TelemetryPayload, MatchWaterfall, NotificationsPayload,
-  AudiencePayload, AppSessionItem, UserAnalyticsEvent, DbFinishedMatch,
-  CoverageFilterType, SeasonFilterType,
-} from '../types';
-import {
-  fetchFinishedMatchesBySeason,
-  fetchTelemetryChannels,
-  computeCoverageMetrics,
-  matchesCoverageFilter,
-} from '../coverageMetricsHelper';
+import { probeTailscaleAdminGateway } from '@/lib/tailscale-gateway';
+import type { TelemetryPayload, MatchWaterfall, NotificationsPayload, AudiencePayload, AppSessionItem, UserAnalyticsEvent, DbFinishedMatch, CoverageFilterType, SeasonFilterType } from '../types';
+import { fetchFinishedMatchesBySeason, fetchTelemetryChannels, computeCoverageMetrics, matchesCoverageFilter } from '../coverageMetricsHelper';
 import { fetchAllAnalyticsData } from '../components/analytics/analyticsHelper';
 import { buildMatchWaterfalls } from '../mapper';
 import { fetchFcmLiveData, FcmDeliveryDay, ProfileRow } from '../fcmLiveData';
@@ -27,7 +19,11 @@ interface TelemetryStateRow {
 }
 
 interface WorkerEventTraceRow extends WaterfallTraceRow {
+  id?: number;
   action?: string;
+  level?: string;
+  subsystem?: string;
+  message?: string;
 }
 
 export function useTelemetryDashboard() {
@@ -47,8 +43,10 @@ export function useTelemetryDashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isClearingLogs, setIsClearingLogs] = useState(false);
+  const [authStatus, setAuthStatus] = useState<'checking' | 'authorized' | 'unauthorized'>('checking');
   const [authError, setAuthError] = useState<string | null>(null);
-  const [autoRefreshInterval, setAutoRefreshInterval] = useState(15);
+  const [rateLimitNotice, setRateLimitNotice] = useState<string | null>(null);
+  const [autoRefreshInterval, setAutoRefreshInterval] = useState(60);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<CoverageFilterType>('ALL');
   const [seasonFilter, setSeasonFilter] = useState<SeasonFilterType>('2026');
@@ -62,22 +60,34 @@ export function useTelemetryDashboard() {
 
   const fetchTelemetry = useCallback(async () => {
     setIsRefreshing(true);
-    setAuthError(null);
+    setRateLimitNotice(null);
     try {
       let telemetryPayload: TelemetryPayload | null = null;
       try {
-        const rows = await adminReadTable<TelemetryStateRow>('telemetry_state', 5);
-        const match = rows.find((r) => r.key === 'telemetry');
-        if (match) {
-          telemetryPayload = match.payload;
-          setData(telemetryPayload);
+        let rows: TelemetryStateRow[];
+        try {
+          rows = await adminReadTable<TelemetryStateRow>('telemetry_state', 5);
+        } catch (primaryErr: unknown) {
+          if (await probeTailscaleAdminGateway()) {
+            rows = await adminReadTable<TelemetryStateRow>('telemetry_state', 5);
+          } else {
+            throw primaryErr;
+          }
         }
+        setAuthStatus('authorized');
+        setAuthError(null);
+        const match = rows.find((r) => r.key === 'telemetry');
+        if (match) { telemetryPayload = match.payload; setData(telemetryPayload); }
       } catch (err: unknown) {
-        setAuthError(
-          err instanceof Error
-            ? err.message
-            : 'Admin session required via Cloudflare Zero Trust Access.',
-        );
+        const msg = err instanceof Error ? err.message : 'Admin authentication required.';
+        const lower = msg.toLowerCase();
+        if (lower.includes('429') || lower.includes('too many') || lower.includes('rate')) {
+          setRateLimitNotice('Telemetry refresh rate limit reached — retrying automatically on next cycle.');
+          return;
+        }
+        setAuthStatus('unauthorized');
+        setAuthError(msg);
+        return;
       }
 
       const extraIds = Array.from(
@@ -110,6 +120,28 @@ export function useTelemetryDashboard() {
       setWaterfallTraces(
         rawWorkerEvents.filter((row) => row.action === 'WATERFALL_TRACE').slice(0, 250),
       );
+      const nonWaterfallEvents = rawWorkerEvents
+        .filter((row) => row.action !== 'WATERFALL_TRACE' && row.message)
+        .map((row) => ({
+          id: typeof row.id === 'number' ? row.id : undefined,
+          pipeline: row.subsystem,
+          subsystem: row.subsystem,
+          event_text: row.message || '',
+          level: row.level || 'INFO',
+          timestamp: row.timestamp,
+        }));
+      if (nonWaterfallEvents.length > 0) {
+        setData((prev) => {
+          const base = prev || telemetryPayload;
+          if (!base) return prev;
+          const existingTexts = new Set((base.events || []).map((e) => e.event_text));
+          const merged = [
+            ...(base.events || []),
+            ...nonWaterfallEvents.filter((e) => !existingTexts.has(e.event_text)),
+          ];
+          return { ...base, events: merged };
+        });
+      }
     } catch (err) {
       console.error('Failed to load telemetry state:', err);
     } finally {
@@ -139,8 +171,9 @@ export function useTelemetryDashboard() {
     try {
       await adminClearTelemetry();
       if (data) setData({ ...data, events: [] });
+      setWaterfallTraces([]);
     } catch (err: unknown) {
-      setAuthError(err instanceof Error ? err.message : 'Failed to clear telemetry logs.');
+      setRateLimitNotice(err instanceof Error ? err.message : 'Failed to clear telemetry logs.');
     } finally {
       setIsClearingLogs(false);
     }
@@ -190,7 +223,9 @@ export function useTelemetryDashboard() {
     isLoading,
     isRefreshing,
     isClearingLogs,
+    authStatus,
     authError,
+    rateLimitNotice,
     autoRefreshInterval,
     setAutoRefreshInterval,
     searchQuery,

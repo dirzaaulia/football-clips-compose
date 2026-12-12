@@ -40,7 +40,9 @@ type interactionResponse struct {
 }
 
 type interactionMessageData struct {
-	Content string `json:"content"`
+	Content    string             `json:"content,omitempty"`
+	Embeds     []discordEmbed     `json:"embeds,omitempty"`
+	Components []discordActionRow `json:"components,omitempty"`
 }
 
 // InteractionsHandler processes Discord Ed25519-signed interaction callbacks.
@@ -111,7 +113,6 @@ func (h *InteractionsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "invalid request signature", http.StatusUnauthorized)
 		return
 	}
-
 	var req interactionRequest
 	if err := json.Unmarshal(body, &req); err != nil {
 		http.Error(w, "malformed json", http.StatusBadRequest)
@@ -156,6 +157,14 @@ func (h *InteractionsHandler) handleDismiss(w http.ResponseWriter, ctx context.C
 		return
 	}
 	h.logger.Info("[REPORT_DISMISSED]", slog.Int64("report_id", reportID))
+	if report, _ := h.repo.GetHighlightReportByID(ctx, reportID); report != nil {
+		dismissed := buildDismissedPayload(*report)
+		writeJSON(w, interactionResponse{
+			Type: 7,
+			Data: &interactionMessageData{Embeds: dismissed.Embeds, Components: dismissed.Components},
+		})
+		return
+	}
 	writeMessageResponse(w, fmt.Sprintf("Report #%d dismissed. No resync triggered.", reportID))
 }
 
@@ -171,8 +180,7 @@ func (h *InteractionsHandler) handleResync(w http.ResponseWriter, req interactio
 		writeMessageResponse(w, "Invalid report or match ID.")
 		return
 	}
-
-	writeJSON(w, interactionResponse{Type: 5})
+	writeJSON(w, interactionResponse{Type: 6})
 	h.wg.Add(1)
 	go func() {
 		defer h.wg.Done()
@@ -185,21 +193,26 @@ func (h *InteractionsHandler) executeAsyncResync(appID, token string, reportID, 
 	if parent == nil {
 		parent = context.Background()
 	}
-	ctx, cancel := context.WithTimeout(parent, 30*time.Second)
+	ctx, cancel := context.WithTimeout(parent, 45*time.Second)
 	defer cancel()
 
-	summary := h.runResyncAndSummarize(ctx, reportID, matchID, badVideoID)
+	payload := h.runResyncAndBuildPayload(ctx, reportID, matchID, badVideoID)
 	if h.client != nil && appID != "" && token != "" {
-		if err := h.client.EditInteractionResponse(ctx, appID, token, summary); err != nil {
+		if err := h.client.EditInteractionMessage(ctx, appID, token, payload); err != nil {
 			h.logger.Warn("[DISCORD_FOLLOWUP_ERR]", slog.Int64("report_id", reportID), slog.String("err", err.Error()))
 		}
 	}
 }
 
-func (h *InteractionsHandler) runResyncAndSummarize(ctx context.Context, reportID, matchID int64, badVideoID string) string {
+func (h *InteractionsHandler) runResyncAndBuildPayload(
+	ctx context.Context,
+	reportID, matchID int64,
+	badVideoID string,
+) discordMessagePayload {
+	report := h.loadReportOrFallback(ctx, reportID, matchID, badVideoID)
 	match, err := h.repo.GetMatchByID(ctx, matchID)
 	if err != nil || match == nil {
-		return fmt.Sprintf("Resync failed for report #%d: match %d not found.", reportID, matchID)
+		return buildResyncUpdatedPayload(report, nil, nil, []string{badVideoID}, fmt.Sprintf("match %d not found", matchID))
 	}
 	excluded, _ := h.repo.GetExcludedVideoIDsForMatch(ctx, matchID)
 	excluded = appendUnique(excluded, badVideoID)
@@ -207,20 +220,27 @@ func (h *InteractionsHandler) runResyncAndSummarize(ctx context.Context, reportI
 	trace, err := h.resyncer.ResyncMatch(ctx, *match, excluded)
 	if err != nil {
 		h.logger.Warn("[REPORT_RESYNC_ERR]", slog.Int64("match_id", matchID), slog.String("err", err.Error()))
-		return fmt.Sprintf("Resync failed for match #%d (%s vs %s): %s", matchID, match.HomeTeamName, match.AwayTeamName, err.Error())
+		return buildResyncUpdatedPayload(report, match, trace, excluded, err.Error())
 	}
-
 	_ = h.repo.MarkHighlightReportResolved(ctx, reportID, "resynced")
-	if trace != nil && trace.Outcome == "LINKED" && trace.LinkedVideoID != nil {
+	if trace != nil && (trace.Outcome == "LINKED" || trace.Outcome == "OPTIMAL_LINKED") && trace.LinkedVideoID != nil {
 		if h.purge != nil {
 			h.purge.PurgeMatchesCache(ctx)
 		}
 		h.logger.Info("[REPORT_RESYNC_LINKED]", slog.Int64("match_id", matchID), slog.String("new_video_id", *trace.LinkedVideoID))
-		return fmt.Sprintf("Resync linked new highlight for %s vs %s: https://youtu.be/%s (excluded `%s`)",
-			match.HomeTeamName, match.AwayTeamName, *trace.LinkedVideoID, badVideoID)
+	} else {
+		h.logger.Info("[REPORT_RESYNC_EMPTY]", slog.Int64("match_id", matchID), slog.String("excluded", badVideoID))
 	}
+	updatedMatch, _ := h.repo.GetMatchByID(ctx, matchID)
+	if updatedMatch == nil {
+		updatedMatch = match
+	}
+	return buildResyncUpdatedPayload(report, updatedMatch, trace, excluded, "")
+}
 
-	h.logger.Info("[REPORT_RESYNC_EMPTY]", slog.Int64("match_id", matchID), slog.String("excluded", badVideoID))
-	return fmt.Sprintf("Resync completed for %s vs %s: no replacement highlight found yet (excluded `%s`).",
-		match.HomeTeamName, match.AwayTeamName, badVideoID)
+func (h *InteractionsHandler) loadReportOrFallback(ctx context.Context, reportID, matchID int64, videoID string) domain.HighlightReport {
+	if report, err := h.repo.GetHighlightReportByID(ctx, reportID); err == nil && report != nil {
+		return *report
+	}
+	return domain.HighlightReport{ID: reportID, MatchID: matchID, ReportedVideoID: videoID, CreatedAt: time.Now().UTC()}
 }

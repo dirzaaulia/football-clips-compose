@@ -41,14 +41,33 @@ internal fun NotificationTopicsInlineSection(
         if (isPreview) null else runCatching { KoinPlatform.getKoin().get<PreferenceManager>() }.getOrNull()
     }
     val coroutineScope = rememberCoroutineScope()
-
     val highlightsReady by (preferenceManager?.notifyHighlights?.collectAsStateWithLifecycle(initialValue = true)
         ?: remember { mutableStateOf(true) })
     val kickoffAndWhistle by (preferenceManager?.notifyKickoffWhistle?.collectAsStateWithLifecycle(initialValue = true)
         ?: remember { mutableStateOf(true) })
     val goalAlerts by (preferenceManager?.notifyLiveGoals?.collectAsStateWithLifecycle(initialValue = true)
         ?: remember { mutableStateOf(true) })
+    PushTopicsCard(
+        highlightsReady = highlightsReady,
+        kickoffAndWhistle = kickoffAndWhistle,
+        goalAlerts = goalAlerts,
+        onToggleHighlights = { v -> coroutineScope.launch { preferenceManager?.setNotifyHighlights(v) } },
+        onToggleKickoff = { v -> coroutineScope.launch { preferenceManager?.setNotifyKickoffWhistle(v) } },
+        onToggleGoals = { v -> coroutineScope.launch { preferenceManager?.setNotifyLiveGoals(v) } },
+        modifier = modifier,
+    )
+}
 
+@Composable
+private fun PushTopicsCard(
+    highlightsReady: Boolean,
+    kickoffAndWhistle: Boolean,
+    goalAlerts: Boolean,
+    onToggleHighlights: (Boolean) -> Unit,
+    onToggleKickoff: (Boolean) -> Unit,
+    onToggleGoals: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
@@ -56,40 +75,20 @@ internal fun NotificationTopicsInlineSection(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Notifications,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = "Push Topics",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
+            PushTopicsHeader()
             Spacer(modifier = Modifier.height(6.dp))
-            TopicToggleItem(
-                label = "Highlights Ready",
-                checked = highlightsReady,
-                onCheckedChange = { v -> coroutineScope.launch { preferenceManager?.setNotifyHighlights(v) } },
-            )
-            TopicToggleItem(
-                label = "Kickoff & Whistle",
-                checked = kickoffAndWhistle,
-                onCheckedChange = { v -> coroutineScope.launch { preferenceManager?.setNotifyKickoffWhistle(v) } },
-            )
-            TopicToggleItem(
-                label = "Live Goal Alerts",
-                checked = goalAlerts,
-                onCheckedChange = { v -> coroutineScope.launch { preferenceManager?.setNotifyLiveGoals(v) } },
-            )
+            TopicToggleItem("Highlights Ready", highlightsReady, onToggleHighlights)
+            TopicToggleItem("Kickoff & Whistle", kickoffAndWhistle, onToggleKickoff)
+            TopicToggleItem("Live Goal Alerts", goalAlerts, onToggleGoals)
         }
+    }
+}
+
+@Composable
+private fun PushTopicsHeader() {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(Icons.Rounded.Notifications, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+        Text("Push Topics", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 

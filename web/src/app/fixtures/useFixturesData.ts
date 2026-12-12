@@ -16,30 +16,37 @@ const INTL_IDS = new Set([
   'UNL', 'CNL', 'WCQ_CONMEBOL', 'WCQ_AFC', 'WCQ_UEFA', 'WCQ_CONCACAF', 'WCQ_CAF', 'FRI',
 ]);
 
-function groupMatchesByCompetition(
+export function groupMatchesByCompetition(
   matches: MatchRecord[],
   competitions: Array<{ competitionId?: string | null; name: string; logo?: string }>,
 ): CompetitionFixtureGroup[] {
   const map = new Map<string, CompetitionFixtureGroup>();
   matches.forEach((m) => {
-    const matchedLeague = competitions.find(
-      (b) =>
-        b.competitionId !== 'ALL' &&
-        (b.competitionId === m.competition_id ||
-          b.name === m.competition_name ||
-          isLeagueMatch(b.name, m.competition_name)),
+    const compId = (m.competition_id || '').trim();
+    const matchedById = compId
+      ? competitions.find(
+          (b) => b.competitionId !== 'ALL' && b.competitionId?.toUpperCase() === compId.toUpperCase(),
+        )
+      : undefined;
+    const matchedLeague = matchedById || (
+      !compId
+        ? competitions.find(
+            (b) => b.competitionId !== 'ALL' && (b.name === m.competition_name || isLeagueMatch(b.name, m.competition_name)),
+          )
+        : undefined
     );
-    if (!matchedLeague && !m.competition_id) return;
-    const normName = matchedLeague?.name || m.competition_name || m.competition_id;
-    if (!map.has(normName)) {
-      map.set(normName, {
-        competitionId: matchedLeague?.competitionId || m.competition_id,
+    if (!matchedLeague && !compId) return;
+    const normName = matchedLeague?.name || m.competition_name || compId;
+    const groupKey = matchedLeague?.competitionId || compId || normName;
+    if (!map.has(groupKey)) {
+      map.set(groupKey, {
+        competitionId: matchedLeague?.competitionId || compId,
         competitionName: normName,
         logo: matchedLeague?.logo,
         matches: [],
       });
     }
-    map.get(normName)!.matches.push(m);
+    map.get(groupKey)!.matches.push(m);
   });
   return Array.from(map.values());
 }
@@ -150,10 +157,9 @@ export function useFixturesData(opts: {
       } else if (selectedComp !== 'ALL') {
         if (selectedComp === 'INTL') {
           if (!m.competition_id || !INTL_IDS.has(m.competition_id.toUpperCase())) return false;
-        } else if (
-          m.competition_id !== selectedComp &&
-          (!competition || !isLeagueMatch(competition.name, m.competition_name))
-        ) {
+        } else if (m.competition_id) {
+          if (m.competition_id.toUpperCase() !== selectedComp.toUpperCase()) return false;
+        } else if (!competition || !isLeagueMatch(competition.name, m.competition_name)) {
           return false;
         }
       }

@@ -20,6 +20,7 @@ type auditConfig struct {
 	limit       int
 	dryRun      bool
 	force       bool
+	backupsOnly bool
 }
 
 type auditRunner struct {
@@ -33,6 +34,7 @@ type auditRunner struct {
 }
 
 type liveVideoMeta struct {
+	ChannelID       string
 	DurationSeconds int
 	Embeddable      bool
 	Allowed         []string
@@ -59,6 +61,9 @@ func (r *auditRunner) Run(ctx context.Context) error {
 
 	if r.cfg.phase == "official-audit" {
 		return r.runPhaseOfficialAudit(ctx, rows)
+	}
+	if r.cfg.phase == "verify-zero-quota" {
+		return r.runPhaseVerifyZeroQuota(ctx, rows)
 	}
 	if r.cfg.phase == "audit" || r.cfg.phase == "all" {
 		if err := r.runPhase1Audit(ctx, rows); err != nil {
@@ -93,9 +98,12 @@ func (r *auditRunner) runPhase1Audit(ctx context.Context, rows []auditMatchRow) 
 	if err != nil {
 		return fmt.Errorf("phase1 videos.list: %w", err)
 	}
+	probeEmbedAvailability(ctx, liveMap)
+	compAllowed := r.loadCompetitionBroadcasterCountries(ctx, rows)
 
 	var stats auditCounters
 	for i := range rows {
+		applyBroadcasterFallbackToRow(rows[i].Match, liveMap, compAllowed)
 		newPReg, newBReg, ok := applyMatchAuditRow(&rows[i], liveMap, &stats)
 		if !ok || r.cfg.dryRun {
 			continue

@@ -31,7 +31,7 @@ fun HighlightUiItem.matchesLeague(league: BigLeague): Boolean {
     return when (this) {
         is HighlightUiItem.OracleMatch -> {
             if (match.competitionId.isNotBlank() && league.id.isNotBlank()) {
-                if (match.competitionId.equals(league.id, ignoreCase = true)) return true
+                return match.competitionId.equals(league.id, ignoreCase = true)
             }
             val matchNorm = match.competitionName.normalizeLeagueName()
             val leagueNorm = league.name.normalizeLeagueName()

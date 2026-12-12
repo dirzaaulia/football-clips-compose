@@ -147,20 +147,25 @@ export function parseEspnSummaryPayload(data: any): EspnSummaryResult {
   };
 
   const series = data.seasonseries?.[0];
-  const h2hMatches: EspnH2HMatch[] = (series?.events || []).map((ev: any, idx: number) => ({
-    id: String(ev.id || idx),
-    date: ev.date || ev.gameDate || '',
-    homeTeamId: String(ev.homeTeamId || ev.competitors?.[0]?.id || ''),
-    awayTeamId: String(ev.awayTeamId || ev.competitors?.[1]?.id || ''),
-    homeTeamName: ev.competitors?.[0]?.team?.displayName || ev.homeTeam?.displayName || 'Home',
-    awayTeamName: ev.competitors?.[1]?.team?.displayName || ev.awayTeam?.displayName || 'Away',
-    homeScore: String(ev.homeTeamScore ?? ev.competitors?.[0]?.score ?? '0'),
-    awayScore: String(ev.awayTeamScore ?? ev.competitors?.[1]?.score ?? '0'),
-    scoreText: ev.score || `${ev.homeTeamScore ?? 0}-${ev.awayTeamScore ?? 0}`,
-    competitionName:
-      ev.leagueName ||
-      (series?.title && !series.title.toLowerCase().includes(' vs ') ? series.title : 'H2H Archive'),
-  }));
+  const h2hMatches: EspnH2HMatch[] = (series?.events || []).map((ev: any, idx: number) => {
+    const evComps: any[] = ev.competitors || [];
+    const evHome = evComps.find((c) => c.homeAway === 'home') || evComps[0];
+    const evAway = evComps.find((c) => c.homeAway === 'away') || evComps[1];
+    return {
+      id: String(ev.id || idx),
+      date: ev.date || ev.gameDate || '',
+      homeTeamId: String(ev.homeTeamId || evHome?.id || ''),
+      awayTeamId: String(ev.awayTeamId || evAway?.id || ''),
+      homeTeamName: evHome?.team?.displayName || ev.homeTeam?.displayName || 'Home',
+      awayTeamName: evAway?.team?.displayName || ev.awayTeam?.displayName || 'Away',
+      homeScore: String(ev.homeTeamScore ?? evHome?.score ?? '0'),
+      awayScore: String(ev.awayTeamScore ?? evAway?.score ?? '0'),
+      scoreText: ev.score || `${ev.homeTeamScore ?? evHome?.score ?? 0}-${ev.awayTeamScore ?? evAway?.score ?? 0}`,
+      competitionName:
+        ev.leagueName ||
+        (series?.title && !series.title.toLowerCase().includes(' vs ') ? series.title : 'H2H Archive'),
+    };
+  });
 
   const rawEvents =
     data.commentary && data.commentary.length > 0

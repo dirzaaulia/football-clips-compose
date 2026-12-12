@@ -1,7 +1,7 @@
 import { MetadataRoute } from 'next';
-import { database } from '@/lib/database';
+import { database, MatchRecord } from '@/lib/database';
 import { getPublishedArticles } from '@/lib/editorial-repository';
-import { ALL_SEO_COMPETITIONS, CURATED_SEO_CLUBS } from '@/lib/seo-catalog';
+import { isSubstantiveMatchContent } from '@/lib/match-analysis';
 import { SITE_URL } from '@/lib/site-config';
 
 export const dynamic = 'force-static';
@@ -92,37 +92,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
-  const leagueRoutes: MetadataRoute.Sitemap = ALL_SEO_COMPETITIONS.map((comp) => ({
-    url: `${baseUrl}/league/${encodeURIComponent(comp.code)}`,
-    lastModified: new Date(),
-    changeFrequency: 'daily',
-    priority: 0.85,
-  }));
-
-  const clubRoutes: MetadataRoute.Sitemap = CURATED_SEO_CLUBS.map((club) => ({
-    url: `${baseUrl}/club/${club.slug}`,
-    lastModified: new Date(),
-    changeFrequency: 'daily',
-    priority: 0.8,
-  }));
-
   let matchRoutes: MetadataRoute.Sitemap = [];
   try {
     const { data } = await database
       .from('matches')
-      .select<{ id: number; utc_date?: string }[]>('id,utc_date')
-      .not('highlight_video_id', 'is', null)
+      .select<MatchRecord[]>('id,utc_date,status,competition_id,season,home_team,away_team,recap_analysis,editorial_story,formations,statistics,events')
       .order('utc_date', { ascending: false })
-      .limit(250);
-    matchRoutes = (data || []).map((m) => ({
-      url: `${baseUrl}/match/${m.id}`,
-      lastModified: m.utc_date ? new Date(m.utc_date) : new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.75,
-    }));
+      .limit(200);
+    matchRoutes = (data || [])
+      .filter((m) => isSubstantiveMatchContent(m))
+      .slice(0, 100)
+      .map((m) => ({
+        url: `${baseUrl}/match/${m.id}`,
+        lastModified: m.utc_date ? new Date(m.utc_date) : new Date(),
+        changeFrequency: 'weekly',
+        priority: 0.75,
+      }));
   } catch {
     matchRoutes = [];
   }
 
-  return [...staticRoutes, ...leagueRoutes, ...clubRoutes, ...articleRoutes, ...matchRoutes];
+  return [...staticRoutes, ...articleRoutes, ...matchRoutes];
 }

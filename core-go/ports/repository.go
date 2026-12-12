@@ -59,6 +59,7 @@ type ShortsRepository interface {
 // HighlightReportRepository defines persistence for Match Centre highlight reports and resync exclusions.
 type HighlightReportRepository interface {
 	GetPendingHighlightReports(ctx context.Context, limit int) ([]domain.HighlightReport, error)
+	GetHighlightReportByID(ctx context.Context, reportID int64) (*domain.HighlightReport, error)
 	MarkHighlightReportNotified(ctx context.Context, reportID int64, discordMessageID string) error
 	MarkHighlightReportResolved(ctx context.Context, reportID int64, status string) error
 	GetExcludedVideoIDsForMatch(ctx context.Context, matchID int64) ([]string, error)

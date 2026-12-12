@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description:
     'Live league tables, UEFA Champions League 36-team League Phase standings, knockout brackets, and form analytics for Europe top divisions.',
   alternates: {
-    canonical: 'https://dirzaaulia.com/standings',
+    canonical: '/standings',
   },
 };
 

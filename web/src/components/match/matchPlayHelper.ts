@@ -1,7 +1,77 @@
+import { useState, useEffect } from 'react';
 import { isRegionSupported, MatchRecord } from '@/lib/database';
+import { API_GATEWAY_URL } from '@/lib/site-config';
 import { EspnSummaryResult } from '@/lib/espn';
 import { WebPitchPlay } from './WebPitchRadar';
 import { extractScorerDisplayName } from './MatchScrubberStrip';
+
+export interface ServerPlaybackResolution {
+  video_id: string;
+  playback_mode: 'embed' | 'external' | 'region_blocked' | 'unavailable';
+  blocked_country?: string;
+  reason?: string;
+}
+
+export async function fetchServerMatchPlayback(
+  matchId: string | number,
+  country?: string | null,
+): Promise<ServerPlaybackResolution | null> {
+  const qs = country ? `?country=${encodeURIComponent(country)}` : '';
+  try {
+    const res = await fetch(`${API_GATEWAY_URL}/v1/matches/${matchId}/playback${qs}`, {
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as ServerPlaybackResolution;
+  } catch {
+    return null;
+  }
+}
+
+export function useServerMatchPlayback(
+  matchId: string | number | undefined,
+  country?: string | null,
+): ServerPlaybackResolution | null {
+  const [resolved, setResolved] = useState<ServerPlaybackResolution | null>(null);
+  useEffect(() => {
+    if (!matchId) return;
+    let cancelled = false;
+    fetchServerMatchPlayback(matchId, country).then((res) => {
+      if (!cancelled && res && res.video_id) setResolved(res);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [matchId, country]);
+  return resolved;
+}
+
+export function resolveMatchPlaybackProps(
+  match: MatchRecord,
+  country: string | null,
+  serverPlayback: ServerPlaybackResolution | null,
+): { playerVideoId: string | null; activeVideoId: string | null; isRegionBlocked: boolean; effectivePlaybackMode: 'embed' | 'external' } {
+  const activeVideoId =
+    serverPlayback?.playback_mode === 'region_blocked'
+      ? null
+      : (serverPlayback?.video_id || resolveRegionVideoId(match, country) || null);
+  const fallbackVideoId = match.highlight_video_id || match.backup_highlight_video_id || null;
+  const playerVideoId = activeVideoId || fallbackVideoId;
+  const isRegionBlocked =
+    serverPlayback?.playback_mode === 'region_blocked' || Boolean(fallbackVideoId && !activeVideoId);
+  const activeReg =
+    activeVideoId && activeVideoId === match.backup_highlight_video_id
+      ? match.backup_youtube_region_info
+      : match.youtube_region_info;
+  const effectivePlaybackMode =
+    serverPlayback?.playback_mode === 'external' ||
+    isRegionBlocked ||
+    match.playback_mode === 'external' ||
+    activeReg?.embeddable === false
+      ? 'external'
+      : 'embed';
+  return { playerVideoId, activeVideoId, isRegionBlocked, effectivePlaybackMode };
+}
 
 export function resolveRegionVideoId(
   match: MatchRecord,
@@ -9,13 +79,15 @@ export function resolveRegionVideoId(
 ): string | null | undefined {
   const primary = match.highlight_video_id;
   const backup = match.backup_highlight_video_id;
-  if (!country) return primary || backup;
-  if (primary && isRegionSupported(match.youtube_region_info, country)) {
-    return primary;
-  }
-  if (backup && isRegionSupported(match.backup_youtube_region_info, country)) {
-    return backup;
-  }
+  const pAllowed = primary ? isRegionSupported(match.youtube_region_info, country) : false;
+  const bAllowed = backup ? isRegionSupported(match.backup_youtube_region_info, country) : false;
+  const pEmbed = match.youtube_region_info?.embeddable !== false;
+  const bEmbed = match.backup_youtube_region_info?.embeddable !== false;
+
+  if (pAllowed && pEmbed) return primary;
+  if (bAllowed && bEmbed) return backup;
+  if (pAllowed) return primary;
+  if (bAllowed) return backup;
   return null;
 }
 

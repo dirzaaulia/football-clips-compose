@@ -2,8 +2,7 @@
 
 import React from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
-import { ShoppingBag, Star, ExternalLink, ArrowRight } from 'lucide-react';
+import { ShoppingBag, ExternalLink } from 'lucide-react';
 import GlassLogoBadge from '@/components/common/GlassLogoBadge';
 import { useMyClubs } from '@/hooks/useMyClubs';
 import { useSupportedClubs } from '@/hooks/useSupportedClubs';
@@ -14,6 +13,7 @@ import {
   resolveAmazonMarketplace,
   AMAZON_AFFILIATE_DISCLOSURE,
 } from '@/lib/affiliate/amazon';
+import { SITE_NAME } from '@/lib/site-config';
 
 interface MyClubsStoreShelfProps {
   onOpenMyClubs?: () => void;
@@ -42,7 +42,7 @@ export default function MyClubsStoreShelf({
           </div>
           <div>
             <h4 className="font-extrabold text-white text-sm">Personalized Club Stores</h4>
-            <p className="text-white/70 text-xs font-tech">Follow your favorite clubs in My Clubs to unlock direct official gear and kit stores.</p>
+            <p className="text-white/70 text-xs font-tech">Follow your favorite clubs in My Clubs to unlock direct gear and kit stores.</p>
           </div>
         </div>
         {onOpenMyClubs && (
@@ -74,13 +74,6 @@ export default function MyClubsStoreShelf({
           <span className="hidden sm:inline text-xs text-white/65 font-tech">
             {marketplace}
           </span>
-          <Link
-            href="/store"
-            className="flex items-center gap-1 text-xs font-tech font-bold text-[#DFFF00] hover:underline transition-colors"
-          >
-            <span>All Stores</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
         </div>
       </div>
 
@@ -140,19 +133,14 @@ export default function MyClubsStoreShelf({
                     {club.competition_name || 'Official Store'}
                   </span>
                   <div className="flex items-center gap-1.5 text-xs text-white/75 pt-1">
-                    <div className="flex items-center text-amber-400">
-                      <Star className="w-3 h-3 fill-current" />
-                      <span className="font-bold ml-1 text-white">4.8</span>
-                    </div>
-                    <span>•</span>
-                    <span className="text-[#DFFF00] font-semibold">Authentic Gear</span>
+                    <span className="text-[#DFFF00] font-semibold">Official Club Gear</span>
                   </div>
                 </div>
               </div>
 
               <div className="mt-3.5 w-full py-2 px-3 rounded-xl bg-[#1A1C22] group-hover:bg-[#DFFF00] text-[#DFFF00] group-hover:text-[#0A0A0C] border border-white/10 group-hover:border-[#DFFF00] flex items-center justify-center gap-1.5 text-xs font-bold transition-all">
                 <ShoppingBag className="w-3.5 h-3.5" />
-                <span>Visit Store on Amazon</span>
+                <span>{['ID', 'MY', 'PH', 'TH', 'VN', 'SG'].includes((country || '').toUpperCase()) ? 'Shop Shopee' : 'Visit Store'}</span>
                 <ExternalLink className="w-3 h-3" />
               </div>
             </a>
@@ -161,7 +149,7 @@ export default function MyClubsStoreShelf({
       </div>
 
       <p className="text-xs text-white/55 leading-relaxed pt-1">
-        {AMAZON_AFFILIATE_DISCLOSURE}
+        Affiliate partner links supporting {SITE_NAME}. {AMAZON_AFFILIATE_DISCLOSURE}
       </p>
     </section>
   );

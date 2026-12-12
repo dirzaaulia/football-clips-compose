@@ -34,7 +34,7 @@ object NotificationHelper {
                 "Match Video Highlights",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Immediate notifications when official YouTube highlights are ready to watch."
+                description = "Immediate notifications when YouTube match highlights are ready to watch."
                 enableVibration(true)
             }
 
@@ -59,40 +59,64 @@ object NotificationHelper {
         channelId: String,
         matchId: String = "",
         videoId: String = "",
-        eventType: String = "score"
+        eventType: String = "score",
     ) {
         createNotificationChannels(context)
-
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra("EXTRA_MATCH_ID", matchId)
-            putExtra("EXTRA_VIDEO_ID", videoId)
-            putExtra("EXTRA_EVENT_TYPE", eventType)
-            if (matchId.isNotBlank()) {
-                data = Uri.parse("drzfc://match/$matchId")
-            }
-        }
-
+        val stableId = computeStableNotificationId(matchId, eventType)
+        val intent = buildNotificationIntent(context, matchId, videoId, eventType)
         val pendingIntent = PendingIntent.getActivity(
             context,
-            (System.currentTimeMillis() % 100000).toInt(),
+            stableId,
             intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val notification = buildNotification(context, channelId, title, body, pendingIntent)
+        try {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.notify(stableId, notification)
+            android.util.Log.d("NotificationHelper", "Notification posted successfully! id=$stableId, channel=$channelId")
+        } catch (t: Throwable) {
+            android.util.Log.e("NotificationHelper", "Failed to post notification: ${t.message}", t)
+        }
+    }
 
+    private fun buildNotificationIntent(
+        context: Context,
+        matchId: String,
+        videoId: String,
+        eventType: String,
+    ): Intent = Intent(context, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        putExtra("EXTRA_MATCH_ID", matchId)
+        putExtra("EXTRA_VIDEO_ID", videoId)
+        putExtra("EXTRA_EVENT_TYPE", eventType)
+        if (matchId.isNotBlank()) {
+            data = Uri.parse("drzfc://match/$matchId")
+        }
+    }
+
+    private fun computeStableNotificationId(matchId: String, eventType: String): Int =
+        if (matchId.isNotBlank()) {
+            ((matchId.hashCode() * 31) + eventType.hashCode()) and 0x7FFFFFFF
+        } else {
+            (System.currentTimeMillis() % 100000).toInt()
+        }
+
+    private fun buildNotification(
+        context: Context,
+        channelId: String,
+        title: String,
+        body: String,
+        pendingIntent: PendingIntent,
+    ): android.app.Notification {
         val largeIconBitmap = try {
             android.graphics.BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher)
         } catch (_: Throwable) {
             null
         }
-
-        val builder = NotificationCompat.Builder(context, channelId)
+        return NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification)
-            .apply {
-                if (largeIconBitmap != null) {
-                    setLargeIcon(largeIconBitmap)
-                }
-            }
+            .apply { if (largeIconBitmap != null) setLargeIcon(largeIconBitmap) }
             .setColor(androidx.core.content.ContextCompat.getColor(context, R.color.notification_brand))
             .setContentTitle(title)
             .setContentText(body)
@@ -100,15 +124,7 @@ object NotificationHelper {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-
-        try {
-            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val notificationId = (matchId.hashCode() + eventType.hashCode() + (System.currentTimeMillis() % 1000).toInt()).let { if (it < 0) -it else it }
-            notificationManager.notify(notificationId, builder.build())
-            android.util.Log.d("NotificationHelper", "Notification posted successfully! id=$notificationId, channel=$channelId")
-        } catch (t: Throwable) {
-            android.util.Log.e("NotificationHelper", "Failed to post notification: ${t.message}", t)
-        }
+            .build()
     }
 }
 

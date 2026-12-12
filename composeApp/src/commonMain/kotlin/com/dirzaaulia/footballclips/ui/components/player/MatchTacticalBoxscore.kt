@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,54 +37,57 @@ import org.koin.core.context.GlobalContext
 fun MatchTacticalBoxscore(
     match: Match,
     isSpoilerFree: Boolean = false,
+    onUpgradeToPro: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val tacticsRepo = remember {
-        GlobalContext.getOrNull()?.runCatching { get<MatchTacticsRepository>() }?.getOrNull()
-    }
+    val tacticsRepo = remember { GlobalContext.getOrNull()?.runCatching { get<MatchTacticsRepository>() }?.getOrNull() }
     val tactics by produceState<MatchTacticsDto?>(
         initialValue = buildFallbackTactics(match),
-        match.id,
-        match.status,
+        match.id, match.status, match.events?.size, match.homeScore, match.awayScore,
     ) {
         if (tacticsRepo != null) {
-            value = runCatching { tacticsRepo.getMatchTactics(match) }
-                .getOrElse { buildFallbackTactics(match) }
+            value = runCatching { tacticsRepo.getMatchTactics(match) }.getOrElse { buildFallbackTactics(match) }
         }
     }
-    val isProLabUnlocked = rememberIsProLabUnlocked()
+    val tabs = remember(match, tactics) { resolveTacticalTabs(match, tactics) }
+    if (tabs.isEmpty()) return
+    var isRevealed by rememberSaveable(match.id) { mutableStateOf(!isSpoilerFree || match.isLive) }
+    if (isSpoilerFree && !isRevealed && !match.isLive) {
+        TacticalSpoilerGuardCard(onReveal = { isRevealed = true }, modifier = modifier)
+        return
+    }
+    TacticalBoxscoreCard(match, tactics, tabs, rememberIsProLabUnlocked(), onUpgradeToPro, modifier)
+}
+
+private fun resolveTacticalTabs(match: Match, tactics: MatchTacticsDto?): List<String> {
     val hasEvents = !match.events.isNullOrEmpty()
     val hasStats = !match.statistics.isNullOrEmpty()
     val hasLineups = match.formations?.home?.starters?.isNotEmpty() == true ||
         match.formations?.away?.starters?.isNotEmpty() == true
     val hasStory = !match.editorialStory.isNullOrBlank()
-    val hasTactics = tactics?.let {
-        it.shotMap.isNotEmpty() || it.teamStats.isNotEmpty() || it.playerRatings.isNotEmpty()
-    } == true
-
-    if (!hasEvents && !hasStats && !hasLineups && !hasStory && !match.isLive && !hasTactics) return
-
-    var isRevealed by rememberSaveable(match.id) { mutableStateOf(!isSpoilerFree || match.isLive) }
-    val tabs = remember(hasEvents, hasStats, hasLineups, hasStory, match.isLive, hasTactics) {
-        buildList {
-            if (hasEvents) add("TIMELINE")
-            if (hasEvents || match.isLive || hasTactics) add("PITCH RADAR")
-            if (hasStats) add("STATISTICS")
-            if (hasLineups) add("LINEUPS")
-            if (hasStory) add("REPORT")
-            if (isEmpty() && match.isLive) add("LIVE TELEMETRY")
-        }
+    val hasTactics = tactics?.let { it.shotMap.isNotEmpty() || it.teamStats.isNotEmpty() || it.playerRatings.isNotEmpty() } == true
+    return buildList {
+        if (hasEvents) add("TIMELINE")
+        if (hasEvents || hasTactics) add("PITCH RADAR")
+        if (hasStats) add("STATISTICS")
+        if (hasLineups) add("LINEUPS")
+        if (hasStory) add("REPORT")
+        if (isEmpty() && match.isLive) add("LIVE STATS")
     }
+}
+
+@Composable
+private fun TacticalBoxscoreCard(
+    match: Match,
+    tactics: MatchTacticsDto?,
+    tabs: List<String>,
+    isProLabUnlocked: Boolean,
+    onUpgradeToPro: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     var selectedTabKey by rememberSaveable(match.id) { mutableStateOf("") }
     var syncedMinute by rememberSaveable(match.id) { mutableStateOf(0) }
     val activeTab = tabs.firstOrNull { it == selectedTabKey } ?: tabs.firstOrNull().orEmpty()
-    val selectedTabIndex = tabs.indexOf(activeTab).coerceAtLeast(0)
-
-    if (isSpoilerFree && !isRevealed && !match.isLive) {
-        TacticalSpoilerGuardCard(onReveal = { isRevealed = true }, modifier = modifier)
-        return
-    }
-
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         shape = RoundedCornerShape(14.dp),
@@ -91,11 +95,9 @@ fun MatchTacticalBoxscore(
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (tabs.size > 1) {
-                TacticalBoxscoreTabRow(
-                    tabs = tabs,
-                    selectedTabIndex = selectedTabIndex,
-                    onSelectTab = { idx -> tabs.getOrNull(idx)?.let { selectedTabKey = it } },
-                )
+                TacticalBoxscoreTabRow(tabs, tabs.indexOf(activeTab).coerceAtLeast(0)) { idx ->
+                    tabs.getOrNull(idx)?.let { selectedTabKey = it }
+                }
             } else {
                 Text(
                     text = activeTab.ifBlank { "Tactical Data" },
@@ -106,14 +108,8 @@ fun MatchTacticalBoxscore(
                 )
             }
             RenderTacticalBoxscoreContent(
-                currentTab = activeTab,
-                match = match,
-                isLive = match.isLive,
-                tactics = tactics,
-                isProLabUnlocked = isProLabUnlocked,
-                syncedMinute = syncedMinute,
-                onMinuteChange = { syncedMinute = it },
-            )
+                activeTab, match, match.isLive, tactics, isProLabUnlocked, onUpgradeToPro, syncedMinute,
+            ) { syncedMinute = it }
         }
     }
 }
@@ -135,40 +131,31 @@ private fun RenderTacticalBoxscoreContent(
     isLive: Boolean,
     tactics: MatchTacticsDto?,
     isProLabUnlocked: Boolean,
+    onUpgradeToPro: (() -> Unit)?,
     syncedMinute: Int,
     onMinuteChange: (Int) -> Unit,
 ) {
+    val uriHandler = LocalUriHandler.current
     when (currentTab) {
-        "TIMELINE" -> {
-            val hColor = match.homeColor.toLegibleColor(Color(0xFF7098F8))
-            val aColor = match.awayColor.toLegibleColor(Color(0xFF4FC3F7))
-            MatchEventsTimeline(
-                events = match.events,
-                homeName = match.homeTeamName,
-                awayName = match.awayTeamName,
-                homeColor = hColor,
-                awayColor = aColor,
-                isSpoilerFree = false,
-            )
-        }
-        "PITCH RADAR" -> {
-            MatchRadarTab(
-                match = match,
-                isLive = isLive,
-                tactics = tactics,
-                isProLabUnlocked = isProLabUnlocked,
-                selectedMinuteOverride = syncedMinute,
-                onMinuteSelected = onMinuteChange,
-            )
-        }
-        "STATISTICS" -> TacticalStatisticsTab(
+        "TIMELINE" -> MatchEventsTimeline(
+            events = match.events,
+            homeName = match.homeTeamName,
+            awayName = match.awayTeamName,
+            homeColor = match.homeColor.toLegibleColor(Color(0xFF7098F8)),
+            awayColor = match.awayColor.toLegibleColor(Color(0xFF4FC3F7)),
+            isSpoilerFree = false,
+        )
+        "PITCH RADAR" -> MatchRadarTab(
             match = match,
+            isLive = isLive,
             tactics = tactics,
-            selectedMinute = syncedMinute,
+            isProLabUnlocked = isProLabUnlocked,
+            onUpgradeToPro = onUpgradeToPro ?: { runCatching { uriHandler.openUri("https://fc.dirzaaulia.com/settings") }; Unit },
+            selectedMinuteOverride = syncedMinute,
             onMinuteSelected = onMinuteChange,
         )
+        "STATISTICS" -> TacticalStatisticsTab(match, tactics, syncedMinute, onMinuteChange)
         "LINEUPS" -> TacticalLineupsTab(match = match, tactics = tactics)
         "REPORT" -> TacticalReportTab(match = match)
-        "LIVE TELEMETRY" -> LiveMatchTelemetryTab(match = match)
     }
 }

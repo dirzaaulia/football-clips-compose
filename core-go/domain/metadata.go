@@ -18,6 +18,10 @@ type MatchSummary struct {
 	CompetitionCode string `json:"competition_code"`
 	Status          string `json:"status"`
 	DisplayClock    string `json:"display_clock,omitempty"`
+	HomeScore       *int   `json:"home_score,omitempty"`
+	AwayScore       *int   `json:"away_score,omitempty"`
+	HomePenalties   *int   `json:"home_penalties,omitempty"`
+	AwayPenalties   *int   `json:"away_penalties,omitempty"`
 }
 
 // TelemetryEventMeta models typed diagnostic metadata persisted with worker_events.

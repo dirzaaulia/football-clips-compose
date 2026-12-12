@@ -92,7 +92,7 @@ func (c *Client) enrichBatch(ctx context.Context, batch []domain.VideoCandidate)
 			idMap[cand.VideoID] = i
 		}
 	}
-	if len(ids) == 0 {
+	if len(ids) == 0 || c.GetRemainingQuota() < 1 {
 		return nil
 	}
 

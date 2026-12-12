@@ -48,6 +48,7 @@ type Config struct {
 	FirstPartyClientKey string
 	OnAPIAbuse          func(ev any)
 	TaxonomyRepo        ports.TaxonomyRepository
+	FCMSubscriber       ports.FCMTopicSubscriber
 	PollRepo           ports.PollRepository
 	AffiliateRepo      ports.AffiliateRepository
 	AffiliateLinker    ports.AffiliateDeeplinker
@@ -73,13 +74,10 @@ type Server struct {
 	cfg              Config
 	logger           *slog.Logger
 	mux              *http.ServeMux
-	limiter          *ipRateLimiter
-	reportLimiter    *ipRateLimiter
-	followLimiter    *ipRateLimiter
-	authLimiter      *ipRateLimiter
-	pollLimiter      *ipRateLimiter
-	tacticsLimiter   *ipRateLimiter
-	telemetryLimiter *ipRateLimiter
+	limiter, reportLimiter, followLimiter *ipRateLimiter
+	authLimiter, adminLimiter             *ipRateLimiter
+	pollLimiter, tacticsLimiter           *ipRateLimiter
+	telemetryLimiter                      *ipRateLimiter
 	httpMetrics      *httpMetricsCollector
 	httpRequests     atomic.Int64
 	httpErrors       atomic.Int64
@@ -118,6 +116,7 @@ func NewServer(cfg Config) *Server {
 		reportLimiter:    newIPRateLimiter(15),
 		followLimiter:    newIPRateLimiter(30),
 		authLimiter:      newIPRateLimiter(15),
+		adminLimiter:     newIPRateLimiter(120),
 		pollLimiter:      newIPRateLimiter(10),
 		tacticsLimiter:   newIPRateLimiter(30),
 		telemetryLimiter: newIPRateLimiter(30),
@@ -162,6 +161,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /v1/auth/google", s.handleGoogleAuth)
 	s.mux.HandleFunc("GET /v1/me/entitlement", s.handleGetEntitlement)
 	s.mux.HandleFunc("GET /v1/matches/{id}/tactics", s.handleGetMatchTactics)
+	s.mux.HandleFunc("GET /v1/matches/{id}/playback", s.handleGetMatchPlayback)
 	s.mux.HandleFunc("GET /v1/matches/{id}/poll", s.handleGetMatchPoll)
 	s.mux.HandleFunc("POST /v1/matches/{id}/poll", s.handleVoteMatchPoll)
 	s.mux.HandleFunc("GET /v1/matches/{id}/motm", s.handleGetMatchPoll)
@@ -178,6 +178,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /v1/admin/cache/purge", s.requireAdmin(s.handleAdminPurgeCache))
 	s.mux.HandleFunc("GET /v1/admin/analytics", s.requireAdmin(s.handleAdminListAnalytics))
 	s.mux.HandleFunc("GET /v1/admin/table/{name}", s.requireAdmin(s.handleAdminReadTable))
+	s.mux.HandleFunc("GET /v1/admin/telemetry/snapshot", s.requireAdmin(s.handleAdminTelemetrySnapshot))
 	s.mux.HandleFunc("POST /v1/admin/websub/renew", s.requireAdmin(s.handleAdminRenewWebSub))
 	s.mux.HandleFunc("POST /v1/admin/telemetry/clear", s.requireAdmin(s.handleAdminClearTelemetry))
 	if s.cfg.WebSubHandler != nil {

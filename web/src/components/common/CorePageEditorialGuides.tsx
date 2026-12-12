@@ -50,7 +50,7 @@ export function FixturesEditorialGuide() {
           Elite European football calendars now demand upwards of 55 to 65 competitive fixtures per season across domestic leagues, UEFA club tournaments, domestic knockout cups, and FIFA international windows. Tracking exact kickoff intervals—particularly 72-hour turnarounds between Wednesday Champions League away nights and Saturday lunchtime domestic fixtures—provides critical insight into tactical pressing intensity and starting XI rotation.
         </p>
         <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
-          All match kickoffs displayed on Football Highlights &amp; Tactical Analysis automatically calibrate to your local browser timezone while syncing live scoreboards, full-time status transitions, and official verified highlight availability across Europe&apos;s Big Five leagues, Eredivisie, Liga Portugal, CONMEBOL qualifiers, and UEFA Nations League.
+          All match kickoffs displayed on Football Highlights &amp; Clips automatically calibrate to your local browser timezone while syncing live scoreboards, full-time status transitions, and official verified highlight availability across Europe&apos;s Big Five leagues, Eredivisie, Liga Portugal, CONMEBOL qualifiers, and UEFA Nations League.
         </p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 text-xs text-[#A1A1AA]">
           <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1.5">
@@ -85,7 +85,7 @@ export function ToolsEditorialGuide() {
           Methodology Behind Our Tactical H2H Comparator &amp; Spatial Metrics
         </h2>
         <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
-          The Football Highlights &amp; Tactical Analysis Comparator allows analysts, coaches, and supporters to benchmark European clubs side by side across attacking efficiency, defensive resilience, points-per-game trajectory, and five-match momentum. Rather than relying on surface-level league rank alone, comparing goal-scoring velocity against goals-conceded stability exposes stylistic mismatches ahead of weekend derbies and European knockout ties.
+          The Football Highlights &amp; Clips Comparator allows analysts, coaches, and supporters to benchmark European clubs side by side across attacking efficiency, defensive resilience, points-per-game trajectory, and five-match momentum. Rather than relying on surface-level league rank alone, comparing goal-scoring velocity against goals-conceded stability exposes stylistic mismatches ahead of weekend derbies and European knockout ties.
         </p>
         <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
           When evaluating a high-pressing possession side against a compact 5-3-2 transition club, pay close attention to clean-sheet ratio, away-fixture points retention, and goal-difference margin per 90 minutes. Pair these quantitative benchmarks with our long-form tactical dossiers on <Link href="/articles/zone-14-danger-corridor-penetration-science" className="text-[#DFFF00] hover:underline">Zone 14 penetration</Link>, <Link href="/articles/xg-vs-xpts-decoupling-luck-from-sustainable-form" className="text-[#DFFF00] hover:underline">xG vs. xPts sustainability</Link>, and <Link href="/articles/rest-defense-3-2-vs-2-3-transition-prevention" className="text-[#DFFF00] hover:underline">3-2 vs. 2-3 rest-defense architecture</Link>.

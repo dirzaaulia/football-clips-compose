@@ -3,6 +3,7 @@ import { getMessaging, getToken, onMessage, Messaging } from 'firebase/messaging
 import { deleteClubFollow, postClubFollow } from '@/lib/api-gateway';
 import { getWebDeviceId } from '@/lib/telemetry/device-sync';
 import { isNotificationEventAllowed } from './notificationPrefs';
+import { SITE_SHORT_NAME } from '@/lib/site-config';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || undefined,
@@ -96,6 +97,7 @@ export async function syncWebPushSubscription(
               club_id: clubId,
               platform: 'web',
               app_version: '3.0.1',
+              fcm_token: token,
             }),
       ),
     );
@@ -115,7 +117,7 @@ export function setupForegroundMessageListener(
     if (!isNotificationEventAllowed(payload.data?.event_type)) {
       return;
     }
-    const title = payload.notification?.title || payload.data?.title || 'FootballClips Match Alert';
+    const title = payload.notification?.title || payload.data?.title || `${SITE_SHORT_NAME} Match Alert`;
     const body = payload.notification?.body || payload.data?.body || '';
     const url = payload.fcmOptions?.link || payload.data?.url;
     onNotification({ title, body, url });

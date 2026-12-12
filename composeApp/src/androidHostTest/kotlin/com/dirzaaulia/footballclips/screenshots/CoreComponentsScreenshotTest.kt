@@ -91,7 +91,7 @@ class CoreComponentsScreenshotTest {
                 })
                 add(MatrixSnapshotCase("comp_settings_cards_$label", profile, scale) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        CollapsibleInfoCard(title = "About FootballClips", icon = Icons.Default.Info, initialExpanded = true) {
+                        CollapsibleInfoCard(title = "About Football Highlights & Clips", icon = Icons.Default.Info, initialExpanded = true) {
                             Text("Obsidian + Volt Lime theme verified card body.")
                         }
                         ExpressiveSupportCard(

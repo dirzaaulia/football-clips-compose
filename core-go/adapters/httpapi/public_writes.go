@@ -1,11 +1,14 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
@@ -54,6 +57,7 @@ func (s *Server) handleUpsertFollow(w http.ResponseWriter, r *http.Request) {
 	}
 	in.DeviceID = clampRunes(in.DeviceID, 128)
 	in.Platform = clampRunes(in.Platform, 32)
+	in.FCMToken = clampRunes(in.FCMToken, 512)
 	if in.DeviceID == "" || in.ClubID <= 0 || in.Platform == "" {
 		writeError(w, r, http.StatusBadRequest, "VALIDATION_ERROR", "device_id, club_id, and platform are required")
 		return
@@ -61,6 +65,13 @@ func (s *Server) handleUpsertFollow(w http.ResponseWriter, r *http.Request) {
 	if err := s.cfg.Repo.UpsertClubFollow(r.Context(), in); err != nil {
 		writeError(w, r, http.StatusInternalServerError, "DB_ERROR", "failed to persist club follow")
 		return
+	}
+	if in.FCMToken != "" && s.cfg.FCMSubscriber != nil {
+		go func(tok string, cid int) {
+			subCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			_ = s.cfg.FCMSubscriber.SubscribeTokenToTopic(subCtx, tok, fmt.Sprintf("club_%d", cid))
+		}(in.FCMToken, in.ClubID)
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }

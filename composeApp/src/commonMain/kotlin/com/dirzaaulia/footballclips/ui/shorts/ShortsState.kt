@@ -41,15 +41,7 @@ sealed interface ShortsUiAction {
 
     data object OnAutoMuted : ShortsUiAction
 
-    data class LikeShort(val videoId: String) : ShortsUiAction
-
-    data class SelectCategory(val category: String?) : ShortsUiAction
-
-    data object Retry : ShortsUiAction
-
     data object LoadMore : ShortsUiAction
-
-    data class OnAdFailed(val adIndex: Int) : ShortsUiAction
 }
 
 sealed interface ShortsUiEffect {

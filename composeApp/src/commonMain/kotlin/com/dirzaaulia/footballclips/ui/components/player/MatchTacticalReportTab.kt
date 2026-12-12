@@ -61,7 +61,7 @@ internal fun LiveMatchTelemetryTab(match: Match) {
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "Live telemetry streaming from ESPN API. Key events, boxscore dual-meters, and tactical formations update in real-time as match progresses.",
+                text = "Live match updates, key events, team stats, and formations appear here as the match progresses.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
@@ -171,4 +172,38 @@ func (r *Repository) collectBroadcasterChannels(ctx context.Context, compID stri
 		return fmt.Errorf("iterate broadcaster channels: %w", err)
 	}
 	return nil
+}
+
+// GetMatchChannelAllowedCountries returns known allowed_countries for regional broadcasters.
+func (r *Repository) GetMatchChannelAllowedCountries(ctx context.Context, match domain.Match) (map[string][]string, error) {
+	if match.CompetitionID == "" {
+		return nil, nil
+	}
+	rows, err := r.pool.Query(
+		ctx,
+		`SELECT channel_id, allowed_countries::text
+		 FROM broadcasters
+		 WHERE competitions ? $1
+		   AND channel_id IS NOT NULL AND channel_id != ''
+		   AND LOWER(status) = 'active'
+		   AND allowed_countries IS NOT NULL
+		   AND jsonb_typeof(allowed_countries) = 'array'
+		   AND jsonb_array_length(allowed_countries) > 0`,
+		match.CompetitionID,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("query broadcaster countries: %w", err)
+	}
+	defer rows.Close()
+	out := make(map[string][]string)
+	for rows.Next() {
+		var cid, rawJSON string
+		if err := rows.Scan(&cid, &rawJSON); err == nil && cid != "" && rawJSON != "" {
+			var countries []string
+			if json.Unmarshal([]byte(rawJSON), &countries) == nil && len(countries) > 0 {
+				out[cid] = countries
+			}
+		}
+	}
+	return out, rows.Err()
 }

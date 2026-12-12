@@ -167,9 +167,9 @@ fun FormBadges(form: String?, modifier: Modifier = Modifier) {
                 Text(
                     text = text,
                     color = Color.White,
-                    fontSize = 9.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
-                    lineHeight = 9.sp
+                    lineHeight = 11.sp
                 )
             }
         }

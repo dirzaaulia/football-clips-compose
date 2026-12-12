@@ -31,9 +31,9 @@ export default function MatchTacticalIntelligenceFooter({
     <div className="space-y-3 pt-2 border-t border-white/10 font-tech">
       {xgSummary && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-          <div className="rounded-xl bg-[#0A0A0C] border border-white/10 px-3 py-2">
-            <span className="text-[10px] uppercase text-white/45 block">
-              {xgSummary.is_estimated ? 'Est. xG' : 'Spatial xG'}
+          <div className="rounded-xl bg-[#0A0A0C] border border-white/10 px-3 py-2.5">
+            <span className="text-xs uppercase text-white/65 block">
+              {xgSummary.is_estimated ? 'Est. xG' : 'Expected Goals (xG)'}
             </span>
             <span className="font-black text-white">
               <span style={{ color: homeColor }}>{xgSummary.home.toFixed(2)}</span>
@@ -41,26 +41,40 @@ export default function MatchTacticalIntelligenceFooter({
               <span style={{ color: awayColor }}>{xgSummary.away.toFixed(2)}</span>
             </span>
           </div>
-          <div className="rounded-xl bg-[#0A0A0C] border border-white/10 px-3 py-2">
-            <span className="text-[10px] uppercase text-white/45 block">Shots (On Target)</span>
+          <div className="rounded-xl bg-[#0A0A0C] border border-white/10 px-3 py-2.5">
+            <span className="text-xs uppercase text-white/65 block">Shots (On Target)</span>
             <span className="font-black text-white">
-              {xgSummary.home_shots} ({xgSummary.home_on_target ?? '-'}) - {xgSummary.away_shots} ({xgSummary.away_on_target ?? '-'})
+              <span style={{ color: homeColor }}>{xgSummary.home_shots} ({xgSummary.home_on_target ?? '-'})</span>
+              <span className="text-white/40 mx-1.5">-</span>
+              <span style={{ color: awayColor }}>{xgSummary.away_shots} ({xgSummary.away_on_target ?? '-'})</span>
             </span>
           </div>
-          <div className="rounded-xl bg-[#0A0A0C] border border-white/10 px-3 py-2">
-            <span className="text-[10px] uppercase text-white/45 block">Zone 14 Share</span>
+          <div className="rounded-xl bg-[#0A0A0C] border border-white/10 px-3 py-2.5">
+            <span className="text-xs uppercase text-white/65 block">Zone 14 Share</span>
             <span className="font-black text-white">
-              {zoneControl?.available
-                ? `${zoneControl.zone14_home_pct.toFixed(0)}% - ${zoneControl.zone14_away_pct.toFixed(0)}%`
-                : 'N/A'}
+              {zoneControl?.available ? (
+                <>
+                  <span style={{ color: homeColor }}>{zoneControl.zone14_home_pct.toFixed(0)}%</span>
+                  <span className="text-white/40 mx-1.5">-</span>
+                  <span style={{ color: awayColor }}>{zoneControl.zone14_away_pct.toFixed(0)}%</span>
+                </>
+              ) : (
+                'N/A'
+              )}
             </span>
           </div>
-          <div className="rounded-xl bg-[#0A0A0C] border border-white/10 px-3 py-2">
-            <span className="text-[10px] uppercase text-white/45 block">Final 3rd Field Tilt</span>
+          <div className="rounded-xl bg-[#0A0A0C] border border-white/10 px-3 py-2.5">
+            <span className="text-xs uppercase text-white/65 block">Final 3rd Field Tilt</span>
             <span className="font-black text-white">
-              {zoneControl?.available
-                ? `${zoneControl.field_tilt_home_pct.toFixed(0)}% / ${(100 - zoneControl.field_tilt_home_pct).toFixed(0)}%`
-                : 'N/A'}
+              {zoneControl?.available ? (
+                <>
+                  <span style={{ color: homeColor }}>{zoneControl.field_tilt_home_pct.toFixed(0)}%</span>
+                  <span className="text-white/40 mx-1.5">/</span>
+                  <span style={{ color: awayColor }}>{(100 - zoneControl.field_tilt_home_pct).toFixed(0)}%</span>
+                </>
+              ) : (
+                'N/A'
+              )}
             </span>
           </div>
         </div>
@@ -68,12 +82,16 @@ export default function MatchTacticalIntelligenceFooter({
 
       {topPlayers.length > 0 && (
         <div className="rounded-xl bg-[#0A0A0C] border border-white/10 p-3 space-y-2">
-          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-white/70">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-white/80">
             <span className="flex items-center gap-1.5">
               <Award className="w-3.5 h-3.5 text-[#DFFF00]" />
-              Player Performance Index (Model Rating)
+              Top Performers
             </span>
-            <span className="text-[10px] text-white/40">{homeTeam} / {awayTeam}</span>
+            <span className="text-xs">
+              <span style={{ color: homeColor }}>{homeTeam}</span>
+              <span className="text-white/40 mx-1">/</span>
+              <span style={{ color: awayColor }}>{awayTeam}</span>
+            </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {topPlayers.map((p) => {

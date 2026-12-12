@@ -2,6 +2,8 @@ package com.dirzaaulia.footballclips.ui.score
 
 import androidx.lifecycle.viewModelScope
 import com.dirzaaulia.footballclips.data.model.NetworkResult
+import com.dirzaaulia.footballclips.data.model.remote.MatchDto
+import com.dirzaaulia.footballclips.domain.model.Match
 import com.dirzaaulia.footballclips.domain.model.toMatch
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -15,12 +17,7 @@ fun StandingsViewModel.getStandings(
     standingsJob?.cancel()
     standingsJob = viewModelScope.launch {
         _standingsState.value = StandingsState.Loading
-        val matchRes = oracleVmRepository.getMatches(
-            competitionId = compId,
-            limit = 300,
-            ascending = true,
-            season = season,
-        )
+        val matchRes = oracleVmRepository.getMatches(competitionId = compId, limit = 300, ascending = true, season = season)
         val matches = if (matchRes is NetworkResult.Success) {
             matchRes.data.map { it.toMatch(oracleVmRepository.getCompetitionEmblem(it.competitionId)) }
         } else {
@@ -31,36 +28,42 @@ fun StandingsViewModel.getStandings(
         val compDef = oracleVmRepository.competitions.value.firstOrNull { it.id.equals(compId, ignoreCase = true) }
         val isCup = (compDef?.isCup == true) || (hasKnockouts && !hasLeaguePhase)
         val isHybrid = (compDef?.isHybrid == true || compDef?.isInternational == true) || (hasKnockouts && hasLeaguePhase)
-
-        when {
-            isCup -> when (matchRes) {
-                is NetworkResult.Success -> _standingsState.value = StandingsState.Success(
-                    standings = persistentListOf(),
-                    knockoutMatches = matches.toImmutableList(),
-                )
-                is NetworkResult.Error -> _standingsState.value = StandingsState.Error("Error ${matchRes.code}: ${matchRes.message}")
-                is NetworkResult.Exception -> _standingsState.value = StandingsState.Error(matchRes.e.message ?: "Failed to load cup matches")
-            }
-            isHybrid -> {
-                val standingsRes = oracleVmRepository.getStandings(compId, season)
-                val standings = if (standingsRes is NetworkResult.Success) deduplicateStandings(standingsRes.data) else emptyList()
-                if (standings.isEmpty() && matches.isEmpty() && standingsRes is NetworkResult.Error) {
-                    _standingsState.value = StandingsState.Error("Error ${standingsRes.code}: ${standingsRes.message}")
-                } else {
-                    _standingsState.value = StandingsState.Success(
-                        standings = standings.toImmutableList(),
-                        knockoutMatches = matches.toImmutableList(),
-                    )
-                }
-            }
-            else -> when (val res = oracleVmRepository.getStandings(compId, season)) {
-                is NetworkResult.Success -> _standingsState.value = StandingsState.Success(
-                    standings = deduplicateStandings(res.data).toImmutableList(),
-                    knockoutMatches = persistentListOf(),
-                )
-                is NetworkResult.Error -> _standingsState.value = StandingsState.Error("Error ${res.code}: ${res.message}")
-                is NetworkResult.Exception -> _standingsState.value = StandingsState.Error(res.e.message ?: "Failed to load standings")
-            }
+        _standingsState.value = when {
+            isCup -> resolveCupStandingsState(matchRes, matches)
+            isHybrid -> resolveHybridStandingsState(compId, season, matches)
+            else -> resolveLeagueStandingsState(compId, season)
         }
     }
+}
+
+private fun resolveCupStandingsState(
+    matchRes: NetworkResult<List<MatchDto>>,
+    matches: List<Match>,
+): StandingsState = when (matchRes) {
+    is NetworkResult.Success -> StandingsState.Success(persistentListOf(), matches.toImmutableList())
+    is NetworkResult.Error -> StandingsState.Error("Error ${matchRes.code}: ${matchRes.message}")
+    is NetworkResult.Exception -> StandingsState.Error(matchRes.e.message ?: "Failed to load cup matches")
+}
+
+private suspend fun StandingsViewModel.resolveHybridStandingsState(
+    compId: String,
+    season: Int,
+    matches: List<Match>,
+): StandingsState {
+    val standingsRes = oracleVmRepository.getStandings(compId, season)
+    val standings = if (standingsRes is NetworkResult.Success) deduplicateStandings(standingsRes.data) else emptyList()
+    return if (standings.isEmpty() && matches.isEmpty() && standingsRes is NetworkResult.Error) {
+        StandingsState.Error("Error ${standingsRes.code}: ${standingsRes.message}")
+    } else {
+        StandingsState.Success(standings.toImmutableList(), matches.toImmutableList())
+    }
+}
+
+private suspend fun StandingsViewModel.resolveLeagueStandingsState(
+    compId: String,
+    season: Int,
+): StandingsState = when (val res = oracleVmRepository.getStandings(compId, season)) {
+    is NetworkResult.Success -> StandingsState.Success(deduplicateStandings(res.data).toImmutableList(), persistentListOf())
+    is NetworkResult.Error -> StandingsState.Error("Error ${res.code}: ${res.message}")
+    is NetworkResult.Exception -> StandingsState.Error(res.e.message ?: "Failed to load standings")
 }

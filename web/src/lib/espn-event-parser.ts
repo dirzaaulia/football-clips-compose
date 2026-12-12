@@ -2,10 +2,17 @@
 import type { MatchEvent } from './espn';
 
 function extractCleanPlayerName(ev: any): string {
-  const fromParticipant = ev.participants?.[0]?.athlete?.displayName || ev.participants?.[0]?.athlete?.shortName;
+  const p = ev.play || ev;
+  const fromParticipant =
+    p.participants?.[0]?.athlete?.displayName ||
+    p.participants?.[0]?.athlete?.shortName ||
+    p.athletesInvolved?.[0]?.displayName ||
+    p.athletesInvolved?.[0]?.shortName ||
+    ev.participants?.[0]?.athlete?.displayName ||
+    ev.athletesInvolved?.[0]?.displayName;
   if (fromParticipant) return String(fromParticipant).trim();
 
-  const rawText = String(ev.shortText || ev.text || '');
+  const rawText = String(p.shortText || p.text || ev.shortText || ev.text || '');
   const goalMatch = rawText.match(/\.\s*([A-ZÀ-Ž][a-zA-ZÀ-ž'.\-\s]{1,32}?)\s*\(/);
   if (goalMatch?.[1]) return goalMatch[1].trim();
 
@@ -22,17 +29,18 @@ function resolveEventSide(
   homeName: string,
   awayName: string,
 ): 'home' | 'away' | null {
-  const teamId = String(ev.team?.id || ev.participants?.[0]?.team?.id || '');
+  const p = ev.play || ev;
+  const teamId = String(p.team?.id || p.participants?.[0]?.team?.id || ev.team?.id || ev.participants?.[0]?.team?.id || '');
   if (teamId && homeId && teamId === homeId) return 'home';
   if (teamId && awayId && teamId === awayId) return 'away';
 
-  const teamDisplay = String(ev.team?.displayName || ev.team?.name || '').toLowerCase();
+  const teamDisplay = String(p.team?.displayName || p.team?.name || ev.team?.displayName || ev.team?.name || '').toLowerCase();
   const hLower = homeName.toLowerCase();
   const aLower = awayName.toLowerCase();
   if (teamDisplay && hLower && (teamDisplay.includes(hLower) || hLower.includes(teamDisplay))) return 'home';
   if (teamDisplay && aLower && (teamDisplay.includes(aLower) || aLower.includes(teamDisplay))) return 'away';
 
-  const rawText = String(ev.text || ev.shortText || '');
+  const rawText = String(p.text || p.shortText || ev.text || ev.shortText || '');
   const parenTeams = Array.from(rawText.matchAll(/\(([^)]+)\)/g)).map((m) => m[1].toLowerCase());
   for (const pt of parenTeams) {
     if (hLower && (pt.includes(hLower) || hLower.includes(pt))) return 'home';

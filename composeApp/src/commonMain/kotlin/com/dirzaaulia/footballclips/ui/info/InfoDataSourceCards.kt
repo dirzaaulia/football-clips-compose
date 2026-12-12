@@ -32,7 +32,7 @@ internal fun DataSourceCard(
         val linkColor = MaterialTheme.colorScheme.primary
 
         val annotatedString = buildAnnotatedString {
-            append("All football match highlights are embedded strictly from verified official league and club channels on ")
+            append("All football match highlights are embedded from public league, club, and broadcast channels on ")
             withLink(LinkAnnotation.Url("https://www.youtube.com/t/terms")) {
                 withStyle(
                     style = SpanStyle(
@@ -44,7 +44,7 @@ internal fun DataSourceCard(
                     append("YouTube")
                 }
             }
-            append(" in full compliance with YouTube API Services. Fixtures, live scores, and tables are powered by ")
+            append(" in compliance with YouTube API Services. Fixtures, live scores, and tables are powered by ")
             withLink(LinkAnnotation.Url("https://www.espn.com/soccer")) {
                 withStyle(
                     style = SpanStyle(
@@ -53,10 +53,10 @@ internal fun DataSourceCard(
                         textDecoration = TextDecoration.Underline,
                     ),
                 ) {
-                    append("ESPN Live Sports Engine")
+                    append("ESPN")
                 }
             }
-            append(". All team crests and competition emblems are delivered through verified official media CDN assets with edge caching.")
+            append(". Team crests and competition emblems are delivered via media CDN assets.")
         }
 
         Text(
@@ -79,7 +79,7 @@ internal fun AccountPurchasesCard(
         modifier = modifier
     ) {
         Text(
-            text = "Signing in is strictly for linking your Premium 'Remove Ads' entitlement across devices. We do not collect, store, or sell any personal information. If you have previously purchased Premium on another device, simply sign in with the same account to restore your access.",
+            text = "Signing in links your Premium ad-free access across devices. We do not collect, store, or sell any personal information. If you have previously purchased Premium on another device, sign in with the same account to restore your access.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface
         )

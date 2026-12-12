@@ -39,9 +39,25 @@ func hasExactTwoTeamMatch(videos []domain.VideoCandidate, match domain.Match) bo
 	return false
 }
 
+func (c *Client) canRunAPISearch(match domain.Match) bool {
+	if c.apiKey == "" || c.GetRemainingQuota() < 100 {
+		return false
+	}
+	if c.ignoreAgeGuard {
+		return true
+	}
+	ageHours := time.Since(match.UTCDate).Hours()
+	isMissingOrSubOptimal := match.HighlightVideoID == nil || *match.HighlightVideoID == "" ||
+		match.HasGeoDeficit() || match.HasEmbedDeficit()
+	if isMissingOrSubOptimal && c.GetRemainingQuota() >= domain.QuotaSafetyFloor+200 {
+		return ageHours <= 1080.0
+	}
+	return ageHours <= 336.0
+}
+
 func (c *Client) searchAPI(ctx context.Context, query string) ([]domain.VideoCandidate, error) {
 	endpoint := fmt.Sprintf(
-		"https://www.googleapis.com/youtube/v3/search?part=snippet&q=%s&type=video&maxResults=5&key=%s",
+		"https://www.googleapis.com/youtube/v3/search?part=snippet&q=%s&type=video&maxResults=10&key=%s",
 		url.QueryEscape(query),
 		url.QueryEscape(c.apiKey),
 	)
@@ -76,7 +92,10 @@ func mapSearchItems(payload youtubeSearchPayload) []domain.VideoCandidate {
 		}
 		channelTitle := it.Snippet.ChannelTitle
 		channelID := it.Snippet.ChannelID
-		pubTime, _ := time.Parse(time.RFC3339, it.Snippet.PublishedAt)
+		var pubPtr *time.Time
+		if t, err := time.Parse(time.RFC3339, it.Snippet.PublishedAt); err == nil {
+			pubPtr = &t
+		}
 
 		candidates = append(candidates, domain.VideoCandidate{
 			VideoID:         vid,
@@ -84,13 +103,62 @@ func mapSearchItems(payload youtubeSearchPayload) []domain.VideoCandidate {
 			ChannelTitle:    &channelTitle,
 			ChannelHandle:   it.Snippet.ChannelTitle,
 			ChannelID:       &channelID,
-			PublishedAt:     &pubTime,
+			PublishedAt:     pubPtr,
 			IsEmbeddable:    true,
 			WatchabilityPct: 100.0,
 			Source:          "API",
 		})
 	}
 	return candidates
+}
+
+func (c *Client) filterCandidates(videos []domain.VideoCandidate, match domain.Match) []domain.VideoCandidate {
+	homeNorm := normalizeText(match.HomeTeamName)
+	awayNorm := normalizeText(match.AwayTeamName)
+
+	var filtered []domain.VideoCandidate
+	for _, v := range videos {
+		tNorm := normalizeText(v.Title)
+		bothTeams := teamMatchesTitle(tNorm, homeNorm) && teamMatchesTitle(tNorm, awayNorm)
+		if !teamMatchesTitle(tNorm, homeNorm) && !teamMatchesTitle(tNorm, awayNorm) {
+			continue
+		}
+		if c.taxonomy != nil && c.taxonomy.Evaluate(v.Title).IsNegative {
+			continue
+		}
+		if !c.acceptCandidateChannel(&v, match, bothTeams) {
+			continue
+		}
+		if v.PublishedAt != nil && !match.UTCDate.IsZero() && v.PublishedAt.Before(match.UTCDate.Add(30*time.Minute)) {
+			continue
+		}
+		filtered = append(filtered, v)
+	}
+	return filtered
+}
+
+func (c *Client) acceptCandidateChannel(v *domain.VideoCandidate, match domain.Match, bothTeams bool) bool {
+	if v.ChannelID == nil || *v.ChannelID == "" {
+		_, allowed := c.IsOfficialChannel("")
+		return allowed
+	}
+	tier, allowed := c.IsOfficialChannel(*v.ChannelID)
+	if allowed {
+		if tier > 0 && v.Tier == 0 {
+			v.Tier = tier
+		}
+		return true
+	}
+	needsBackup := match.HasGeoDeficit() || match.HasEmbedDeficit()
+	isMissing := match.HighlightVideoID == nil || *match.HighlightVideoID == ""
+	isSafeFallback := v.Source == "API" && bothTeams &&
+		(isCupOrWildcardComp(match.CompetitionID) || needsBackup || isMissing) &&
+		(c.taxonomy == nil || c.taxonomy.HasPositiveHighlight(v.Title))
+	if !isSafeFallback {
+		return false
+	}
+	v.Tier = 0
+	return true
 }
 
 func redactAPIKeyError(op string, err error, apiKey string) error {
@@ -112,7 +180,7 @@ func (c *Client) fetchUploadsPlaylistAPI(ctx context.Context, channelID string) 
 	}
 	playlistID := "UU" + channelID[2:]
 	endpoint := fmt.Sprintf(
-		"https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=%s&maxResults=10&key=%s",
+		"https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=%s&maxResults=50&key=%s",
 		url.QueryEscape(playlistID),
 		url.QueryEscape(c.apiKey),
 	)
@@ -156,14 +224,17 @@ func (c *Client) fetchUploadsPlaylistAPI(ctx context.Context, channelID string) 
 		if chID == "" {
 			chID = channelID
 		}
-		pubTime, _ := time.Parse(time.RFC3339, it.Snippet.PublishedAt)
+		var pubPtr *time.Time
+		if t, err := time.Parse(time.RFC3339, it.Snippet.PublishedAt); err == nil {
+			pubPtr = &t
+		}
 		candidates = append(candidates, domain.VideoCandidate{
 			VideoID:         vid,
 			Title:           strings.TrimSpace(it.Snippet.Title),
 			ChannelTitle:    &chTitle,
 			ChannelHandle:   chTitle,
 			ChannelID:       &chID,
-			PublishedAt:     &pubTime,
+			PublishedAt:     pubPtr,
 			IsEmbeddable:    true,
 			WatchabilityPct: 100.0,
 			Source:          "API",

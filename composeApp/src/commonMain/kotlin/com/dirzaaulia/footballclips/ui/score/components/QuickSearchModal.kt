@@ -232,7 +232,7 @@ private fun SearchResultRow(
                 text = statusText,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 color = if (isLive) Color(0xFFEF4444) else MaterialTheme.colorScheme.primary,
             )
         }

@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 internal suspend fun fetchOracleMatches(
     oracleVmRepository: OracleVmRepository,
     competitionId: String?,
+    competitionIds: List<String>? = null,
     limit: Int,
     offset: Int,
     season: Int? = null,
@@ -25,6 +26,7 @@ internal suspend fun fetchOracleMatches(
     return when (
         val res = oracleVmRepository.getMatches(
             competitionId = competitionId,
+            competitionIds = competitionIds,
             hasHighlight = true,
             ascending = false,
             limit = limit,
@@ -90,49 +92,48 @@ internal suspend fun HomeViewModel.getOracleHighlights(
     season: Int = selectedSeason.value,
 ) {
     if (!isRefresh && !hasMoreOracle) return
-
-    if (oracleVmRepository.competitions.value.isEmpty()) {
-        oracleVmRepository.refreshCompetitions()
-    }
-
+    if (oracleVmRepository.competitions.value.isEmpty()) oracleVmRepository.refreshCompetitions()
     val requestOffset = if (isRefresh) 0 else oracleOffset
-    when (
-        val fetchResult = fetchOracleMatches(
-            oracleVmRepository = oracleVmRepository,
-            competitionId = _selectedCompetitionId.value,
-            limit = oracleLimit,
-            offset = requestOffset,
-            season = season,
-            query = searchQuery,
-        )
-    ) {
-        is NetworkResult.Success -> {
-            val (newM, hasMore) = fetchResult.data
-            if (isRefresh) {
-                oracleMatches.clear()
-                oracleOffset = 0
-            }
-            val exIds = oracleMatches.map { it.id }.toSet()
-            val exVideos = oracleMatches.mapNotNull { it.highlightVideoId }.toSet()
-            val deduplicated = newM.filter {
-                it.id !in exIds && (it.highlightVideoId == null || it.highlightVideoId !in exVideos)
-            }
-            oracleMatches.addAll(deduplicated)
-            hasMoreOracle = hasMore && newM.isNotEmpty()
-            oracleOffset = requestOffset + oracleLimit
-        }
+    val fetchResult = fetchOracleMatches(
+        oracleVmRepository = oracleVmRepository,
+        competitionId = _selectedCompetitionId.value,
+        competitionIds = _selectedCompetitionIds.value.takeIf { it.isNotEmpty() },
+        limit = oracleLimit,
+        offset = requestOffset,
+        season = season,
+        query = searchQuery,
+    )
+    when (fetchResult) {
+        is NetworkResult.Success -> applyOracleHighlightsSuccess(isRefresh, requestOffset, fetchResult.data.first, fetchResult.data.second)
         is NetworkResult.Error -> {
             if (!isRefresh) hasMoreOracle = false
             handleNetworkError(isRefresh = isRefresh, message = fetchResult.message)
         }
         is NetworkResult.Exception -> {
             if (!isRefresh) hasMoreOracle = false
-            handleNetworkError(
-                isRefresh = isRefresh,
-                message = fetchResult.e.message ?: "Network error loading highlights",
-            )
+            handleNetworkError(isRefresh = isRefresh, message = fetchResult.e.message ?: "Network error loading highlights")
         }
     }
+}
+
+private fun HomeViewModel.applyOracleHighlightsSuccess(
+    isRefresh: Boolean,
+    requestOffset: Int,
+    newMatches: List<Match>,
+    hasMore: Boolean,
+) {
+    if (isRefresh) {
+        oracleMatches.clear()
+        oracleOffset = 0
+    }
+    val exIds = oracleMatches.map { it.id }.toSet()
+    val exVideos = oracleMatches.mapNotNull { it.highlightVideoId }.toSet()
+    val deduplicated = newMatches.filter {
+        it.id !in exIds && (it.highlightVideoId == null || it.highlightVideoId !in exVideos)
+    }
+    oracleMatches.addAll(deduplicated)
+    hasMoreOracle = hasMore && newMatches.isNotEmpty()
+    oracleOffset = requestOffset + oracleLimit
 }
 
 internal fun HomeViewModel.handleNetworkError(isRefresh: Boolean, message: String) {

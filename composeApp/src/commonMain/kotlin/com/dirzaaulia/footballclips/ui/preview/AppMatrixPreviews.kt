@@ -138,7 +138,7 @@ fun MatrixScreenContainer(
                             ) {
                                 Text(
                                     text = deviceLabel,
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 )

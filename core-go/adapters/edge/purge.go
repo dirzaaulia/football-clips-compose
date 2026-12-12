@@ -17,7 +17,7 @@ type PurgeClient struct {
 // NewPurgeClient instantiates the edge cache invalidation client.
 func NewPurgeClient(endpoint string) *PurgeClient {
 	if strings.TrimSpace(endpoint) == "" {
-		endpoint = "https://fc-edge-proxy.dirzaaulia11.workers.dev/api/purge-cache"
+		endpoint = "https://edge.fc.dirzaaulia.com/api/purge-cache"
 	}
 	return &PurgeClient{
 		endpoint: endpoint,

@@ -64,7 +64,7 @@ internal fun MatchesTopBarMobileActions(
                             containerColor = Color(0xFFFFB300),
                             contentColor = Color.Black,
                         ) {
-                            Text(favoriteClubsCount.toString(), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text(favoriteClubsCount.toString(), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 },

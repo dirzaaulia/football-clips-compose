@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,7 +33,6 @@ import com.dirzaaulia.footballclips.ui.components.ad.BannerAdItem
 import com.dirzaaulia.footballclips.ui.components.ad.NativeAdStyle
 import com.dirzaaulia.footballclips.ui.player.YouTubePlayerView
 import com.dirzaaulia.footballclips.util.shareText
-import kotlin.math.abs
 
 @Composable
 fun ShortsRoute(
@@ -40,6 +41,7 @@ fun ShortsRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
+    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
@@ -49,22 +51,28 @@ fun ShortsRoute(
                         uriHandler.openUri(effect.url)
                     } catch (_: Throwable) {}
                 }
-                is ShortsUiEffect.ShowToast -> {}
+                is ShortsUiEffect.ShowToast -> snackbarHostState.showSnackbar(effect.message)
             }
         }
     }
 
-    when (val state = uiState) {
-        is ShortsUiState.Loading -> ShortsScreenShimmer(modifier = modifier)
-        is ShortsUiState.Error -> ShortsErrorContent(message = state.message, modifier = modifier)
-        is ShortsUiState.Success -> {
-            ShortsPagerContent(
-                state = state,
-                onAction = viewModel::onAction,
-                onOpenYouTube = viewModel::openYouTubeOutlink,
-                modifier = modifier,
-            )
+    Box(modifier = modifier.fillMaxSize()) {
+        when (val state = uiState) {
+            is ShortsUiState.Loading -> ShortsScreenShimmer(modifier = Modifier.fillMaxSize())
+            is ShortsUiState.Error -> ShortsErrorContent(message = state.message, modifier = Modifier.fillMaxSize())
+            is ShortsUiState.Success -> {
+                ShortsPagerContent(
+                    state = state,
+                    onAction = viewModel::onAction,
+                    onOpenYouTube = viewModel::openYouTubeOutlink,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 84.dp),
+        )
     }
 }
 
@@ -90,57 +98,42 @@ private fun ShortsPagerContent(
 ) {
     val initialPage = state.currentVideoIndex.coerceIn(0, (state.items.size - 1).coerceAtLeast(0))
     val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { state.items.size })
-
+    var readyVideoId by remember { mutableStateOf<String?>(null) }
+    val currentVideoId = (state.items.getOrNull(pagerState.currentPage) as? ShortsFeedItem.Video)?.short?.youtubeVideoId
     LaunchedEffect(pagerState.currentPage, state.items.size) {
         onAction(ShortsUiAction.OnPageChanged(pagerState.currentPage))
-        if (pagerState.currentPage >= state.items.size - 4) {
-            onAction(ShortsUiAction.LoadMore)
-        }
+        if (pagerState.currentPage >= state.items.size - 4) onAction(ShortsUiAction.LoadMore)
     }
-
     VerticalPager(
         state = pagerState,
-        beyondViewportPageCount = 2,
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color(0xFF050608))
-            .statusBarsPadding(),
+        beyondViewportPageCount = 1,
+        modifier = modifier.fillMaxSize().background(Color(0xFF050608)).statusBarsPadding(),
         key = { state.items[it].stableId },
     ) { page ->
         when (val item = state.items[page]) {
             is ShortsFeedItem.Video -> {
                 val isCurrent = page == pagerState.currentPage
+                val shouldPrewarm = (page == pagerState.currentPage + 1) && (readyVideoId == currentVideoId)
                 ShortVideoPage(
                     short = item.short,
                     isCurrent = isCurrent,
-                    isAdjacent = abs(page - pagerState.currentPage) <= 1,
+                    shouldMountPlayer = isCurrent || shouldPrewarm,
                     isPlaying = isCurrent && state.isPlaying,
                     isMuted = state.isMuted,
                     onAction = onAction,
+                    onReadyOrPlaying = { readyVideoId = item.short.youtubeVideoId },
                     onOpenYouTube = { onOpenYouTube(item.short.youtubeVideoId) },
                 )
             }
-            is ShortsFeedItem.Ad -> {
-                ShortAdPage()
-            }
+            is ShortsFeedItem.Ad -> ShortAdPage()
         }
     }
 }
 
 @Composable
-private fun ShortAdPage(
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color(0xFF050608)),
-        contentAlignment = Alignment.Center,
-    ) {
-        BannerAdItem(
-            modifier = Modifier.fillMaxSize(),
-            style = NativeAdStyle.SHORTS,
-        )
+private fun ShortAdPage(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize().background(Color(0xFF050608)), contentAlignment = Alignment.Center) {
+        BannerAdItem(modifier = Modifier.fillMaxSize(), style = NativeAdStyle.SHORTS)
     }
 }
 
@@ -148,16 +141,16 @@ private fun ShortAdPage(
 private fun ShortVideoPage(
     short: FootballShort,
     isCurrent: Boolean,
-    isAdjacent: Boolean,
+    shouldMountPlayer: Boolean,
     isPlaying: Boolean,
     isMuted: Boolean,
     onAction: (ShortsUiAction) -> Unit,
+    onReadyOrPlaying: () -> Unit,
     onOpenYouTube: () -> Unit,
 ) {
     var isPlaybackActive by remember(short.youtubeVideoId) { mutableStateOf(false) }
-
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        if (isAdjacent) {
+        if (shouldMountPlayer) {
             YouTubePlayerView(
                 videoId = short.youtubeVideoId,
                 backupVideoId = null,
@@ -166,33 +159,21 @@ private fun ShortVideoPage(
                 modifier = Modifier.fillMaxSize(),
                 isPlaying = isPlaying,
                 isMuted = isMuted,
-                onDismiss = { isPlaybackActive = true },
-                onPlaybackStarted = { isPlaybackActive = true },
+                onDismiss = { if (isCurrent) isPlaybackActive = true; onReadyOrPlaying() },
+                onPlaybackStarted = { isPlaybackActive = true; onReadyOrPlaying() },
                 isShort = true,
                 shouldAutoPlay = isCurrent,
                 onAutoMuted = { onAction(ShortsUiAction.OnAutoMuted) },
             )
         }
-
-        ShortVideoPosterCover(
-            thumbnailUrl = short.thumbnailUrl,
-            title = short.title,
-            visible = !isCurrent || !isPlaybackActive,
-        )
-
+        ShortVideoPosterCover(short.thumbnailUrl, short.title, visible = !isCurrent || !isPlaybackActive)
         ShortsOverlayControls(
             short = short,
             isPlaying = isPlaying,
             isMuted = isMuted,
             onTogglePlayPause = { onAction(ShortsUiAction.TogglePlayPause) },
             onToggleMute = { onAction(ShortsUiAction.ToggleMute) },
-            onShare = {
-                shareText(
-                    title = short.title,
-                    text = "Watch ${short.title} on Football Highlights & Clips!",
-                    url = "https://youtube.com/shorts/${short.youtubeVideoId}",
-                )
-            },
+            onShare = { shareText(short.title, "Watch ${short.title} on Football Highlights & Clips!", "https://youtube.com/shorts/${short.youtubeVideoId}") },
             onOpenYouTube = onOpenYouTube,
         )
     }
@@ -207,7 +188,7 @@ private fun ShortVideoPosterCover(
 ) {
     AnimatedVisibility(
         visible = visible,
-        exit = fadeOut(animationSpec = tween(400)),
+        exit = fadeOut(animationSpec = tween(220)),
         modifier = modifier.fillMaxSize(),
     ) {
         Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {

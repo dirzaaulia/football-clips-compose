@@ -84,12 +84,21 @@ export function GroupedWaterfallsView({ groups, channelLookup, onOverrideSuccess
 
       {groups.map((group) => {
         const isWeekExpanded = expandedWeeks.has(group.monthWeekKey);
-        const totalMatches = group.competitions.reduce((acc, c) => acc + c.matches.length, 0);
-        const linkedMatches = group.competitions.reduce(
-          (acc, c) => acc + c.matches.filter((m) => m.status === 'LINKED' || Boolean(m.outcomeVideoId)).length,
-          0,
+        const slaMatches = group.competitions.flatMap((c) =>
+          c.matches.filter(
+            (m) =>
+              (c.competitionId || '').toUpperCase() !== 'FRI' ||
+              m.status === 'LINKED' ||
+              Boolean(m.outcomeVideoId),
+          ),
         );
-        const coveragePercent = totalMatches > 0 ? Math.round((linkedMatches / totalMatches) * 100) : 0;
+        const totalMatches = slaMatches.length;
+        const linkedMatches = slaMatches.filter(
+          (m) => m.status === 'LINKED' || Boolean(m.outcomeVideoId),
+        ).length;
+        const excludedFriCount =
+          group.competitions.reduce((acc, c) => acc + c.matches.length, 0) - totalMatches;
+        const coveragePercent = totalMatches > 0 ? Math.round((linkedMatches / totalMatches) * 100) : 100;
         const allCompKeys = group.competitions.map((c) => `${group.monthWeekKey}-${c.competitionId}`);
         const areAllCompsExpanded = allCompKeys.length > 0 && allCompKeys.every((k) => expandedComps.has(k));
 
@@ -126,7 +135,7 @@ export function GroupedWaterfallsView({ groups, channelLookup, onOverrideSuccess
                         : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
                   }`}
                 >
-                  {linkedMatches} / {totalMatches} Linked · {coveragePercent}%
+                  {linkedMatches} / {totalMatches} Linked · {coveragePercent}%{excludedFriCount > 0 ? ` (${excludedFriCount} FRI excl.)` : ''}
                 </span>
 
                 {isWeekExpanded && (

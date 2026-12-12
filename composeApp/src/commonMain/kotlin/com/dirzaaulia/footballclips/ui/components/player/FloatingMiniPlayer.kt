@@ -1,6 +1,7 @@
 package com.dirzaaulia.footballclips.ui.components.player
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,13 +33,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import com.dirzaaulia.footballclips.ui.player.YouTubePlayerView
+import com.dirzaaulia.footballclips.ui.theme.ObsidianSurfaceTier1
+import com.dirzaaulia.footballclips.ui.theme.VoltLime
 
 @Composable
 fun FloatingMiniPlayer(
@@ -46,141 +51,125 @@ fun FloatingMiniPlayer(
     isSpoilerFree: Boolean,
     onRestore: () -> Unit,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    dragModifier: Modifier = Modifier,
+    playerWidth: Dp = 280.dp,
 ) {
     var isScoreRevealed by remember(item) { mutableStateOf(false) }
-    val isHidden = isSpoilerFree && !isScoreRevealed
-
-    val homeName: String
-    val awayName: String
-    val compName: String
-    val homeScore: Int?
-    val awayScore: Int?
-
-    when (item) {
-        is HighlightUiItem.OracleMatch -> {
-            homeName = item.match.homeTeamName
-            awayName = item.match.awayTeamName
-            compName = item.match.competitionName
-            homeScore = item.match.homeScore
-            awayScore = item.match.awayScore
-        }
-        else -> {
-            homeName = "Match"
-            awayName = "Highlight"
-            compName = "Football Highlights & Clips"
-            homeScore = null
-            awayScore = null
-        }
-    }
-
-    val hasScores = homeScore != null && awayScore != null
+    val match = (item as? HighlightUiItem.OracleMatch)?.match
+    val homeName = match?.homeTeamName ?: "Match"
+    val awayName = match?.awayTeamName ?: "Highlight"
+    val compName = match?.competitionName ?: "Football Highlights & Clips"
+    val hasScores = match?.homeScore != null && match.awayScore != null
 
     Card(
         modifier = modifier
-            .width(360.dp)
+            .width(playerWidth)
             .wrapContentHeight(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF101418)),
-        border = BorderStroke(1.dp, Color(0xFF7098F8).copy(alpha = 0.5f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = ObsidianSurfaceTier1),
+        border = BorderStroke(1.dp, VoltLime.copy(alpha = 0.4f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 14.dp),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Header Controls
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Tv,
-                        contentDescription = null,
-                        tint = Color(0xFF7098F8),
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "$homeName vs $awayName",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+            MiniPlayerHeaderBar(
+                title = "$homeName vs $awayName",
+                onRestore = onRestore,
+                onClose = onClose,
+                modifier = dragModifier,
+            )
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = onRestore,
-                        modifier = Modifier.size(24.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.OpenInFull,
-                            contentDescription = "Expand Player",
-                            tint = Color(0xFF7098F8),
-                            modifier = Modifier.size(14.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(2.dp))
-                    IconButton(
-                        onClick = onClose,
-                        modifier = Modifier.size(24.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Close Player",
-                            tint = Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier.size(14.dp)
-                        )
-                    }
-                }
-            }
-
-            // 16:9 Video Player View
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
+                    .aspectRatio(16f / 9f),
             ) {
-                val backupVideoId = when (item) {
-                    is HighlightUiItem.OracleMatch -> item.match.backupHighlightVideoId
-                    else -> null
-                }
-                val regionInfo = when (item) {
-                    is HighlightUiItem.OracleMatch -> item.match.youtubeRegionInfo
-                    else -> null
-                }
-                val backupRegionInfo = when (item) {
-                    is HighlightUiItem.OracleMatch -> item.match.backupYoutubeRegionInfo
-                    else -> null
-                }
                 YouTubePlayerView(
                     videoId = videoId,
-                    backupVideoId = backupVideoId,
-                    regionInfo = regionInfo,
-                    backupRegionInfo = backupRegionInfo,
+                    backupVideoId = match?.backupHighlightVideoId,
+                    regionInfo = match?.youtubeRegionInfo,
+                    backupRegionInfo = match?.backupYoutubeRegionInfo,
                     onDismiss = { onClose() },
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
 
-            // Footer info bar
             FloatingMiniPlayerFooter(
                 compName = compName,
                 hasScores = hasScores,
-                isHidden = isHidden,
+                isHidden = isSpoilerFree && !isScoreRevealed,
                 isSpoilerFree = isSpoilerFree,
-                homeScore = homeScore,
-                awayScore = awayScore,
+                homeScore = match?.homeScore,
+                awayScore = match?.awayScore,
                 onRevealScore = { isScoreRevealed = true },
                 onHideScore = { isScoreRevealed = false },
+                modifier = dragModifier,
             )
+        }
+    }
+}
+
+@Composable
+private fun MiniPlayerHeaderBar(
+    title: String,
+    onRestore: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(32.dp)
+                .height(3.5.dp)
+                .clip(RoundedCornerShape(50))
+                .background(VoltLime.copy(alpha = 0.45f)),
+        )
+        Spacer(Modifier.height(4.dp))
+        MiniPlayerHeaderActions(title = title, onRestore = onRestore, onClose = onClose)
+    }
+}
+
+@Composable
+private fun MiniPlayerHeaderActions(
+    title: String,
+    onRestore: () -> Unit,
+    onClose: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Tv, contentDescription = null, tint = VoltLime, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onRestore, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Default.OpenInFull, contentDescription = "Expand Player", tint = VoltLime, modifier = Modifier.size(16.dp))
+            }
+            IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Close Player",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
     }
 }

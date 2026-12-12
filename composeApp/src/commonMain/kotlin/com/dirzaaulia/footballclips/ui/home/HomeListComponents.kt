@@ -85,7 +85,7 @@ internal fun HomeGridFilterBar(
             Box(
                 modifier = Modifier
                     .width(280.dp)
-                    .height(140.dp),
+                    .height(190.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 BannerAdItem(

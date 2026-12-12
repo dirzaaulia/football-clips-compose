@@ -66,33 +66,49 @@ export function HeroXgBanner({
   const hPct = sum > 0 ? (xgSummary.home / sum) * 100 : 50;
   return (
     <div className="rounded-xl bg-[#0A0A0C] border border-white/10 p-4 space-y-3 font-tech">
-      <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-white/60 font-bold">
-        <span>{homeName}</span>
+      <div className="flex items-center justify-between text-xs uppercase tracking-wider text-white/75 font-bold">
+        <span style={{ color: homeColor }}>{homeName}</span>
         <span className="text-[#DFFF00]">{xgSummary.is_estimated ? 'Est. Expected Goals (xG)' : 'Expected Goals (xG)'}</span>
-        <span>{awayName}</span>
+        <span style={{ color: awayColor }}>{awayName}</span>
       </div>
       <div className="flex items-baseline justify-between font-scoreboard text-3xl sm:text-4xl">
         <span style={{ color: homeColor }}>{xgSummary.home.toFixed(2)}</span>
-        <span className="text-xs font-tech uppercase tracking-widest text-white/50">xG Comparison</span>
+        <span className="text-xs font-tech uppercase tracking-widest text-white/65">xG Comparison</span>
         <span style={{ color: awayColor }}>{xgSummary.away.toFixed(2)}</span>
       </div>
       <div className="h-2.5 w-full rounded-full bg-[#1A1C22] overflow-hidden flex gap-0.5">
         <div className="h-full transition-all duration-500" style={{ width: `${hPct}%`, backgroundColor: homeColor }} />
         <div className="h-full transition-all duration-500" style={{ width: `${100 - hPct}%`, backgroundColor: awayColor }} />
       </div>
-      <div className="grid grid-cols-3 gap-2 pt-1 text-center text-[11px]">
-        <div className="rounded-lg bg-[#121316] border border-white/5 px-2 py-1.5">
-          <span className="text-white/45 block text-[10px] uppercase">Shots On Target</span>
-          <span className="font-mono font-bold text-white">{xgSummary.home_on_target ?? '-'} : {xgSummary.away_on_target ?? '-'}</span>
+      <div className="grid grid-cols-3 gap-2 pt-1 text-center text-xs">
+        <div className="rounded-lg bg-[#121316] border border-white/5 px-2 py-2">
+          <span className="text-white/65 block text-xs uppercase">Shots On Target</span>
+          <span className="font-mono font-bold">
+            <span style={{ color: homeColor }}>{xgSummary.home_on_target ?? '-'}</span>
+            <span className="text-white/40 mx-1">:</span>
+            <span style={{ color: awayColor }}>{xgSummary.away_on_target ?? '-'}</span>
+          </span>
         </div>
-        <div className="rounded-lg bg-[#121316] border border-white/5 px-2 py-1.5">
-          <span className="text-white/45 block text-[10px] uppercase">Big Chances</span>
-          <span className="font-mono font-bold text-white">{xgSummary.home_big_chances ?? '-'} : {xgSummary.away_big_chances ?? '-'}</span>
+        <div className="rounded-lg bg-[#121316] border border-white/5 px-2 py-2">
+          <span className="text-white/65 block text-xs uppercase">Big Chances</span>
+          <span className="font-mono font-bold">
+            <span style={{ color: homeColor }}>{xgSummary.home_big_chances ?? '-'}</span>
+            <span className="text-white/40 mx-1">:</span>
+            <span style={{ color: awayColor }}>{xgSummary.away_big_chances ?? '-'}</span>
+          </span>
         </div>
-        <div className="rounded-lg bg-[#121316] border border-white/5 px-2 py-1.5">
-          <span className="text-white/45 block text-[10px] uppercase">Field Tilt</span>
-          <span className="font-mono font-bold text-[#DFFF00]">
-            {zoneControl?.available ? `${Math.round(zoneControl.field_tilt_home_pct)}%` : 'N/A'}
+        <div className="rounded-lg bg-[#121316] border border-white/5 px-2 py-2">
+          <span className="text-white/65 block text-xs uppercase">Field Tilt</span>
+          <span className="font-mono font-bold">
+            {zoneControl?.available ? (
+              <>
+                <span style={{ color: homeColor }}>{Math.round(zoneControl.field_tilt_home_pct)}%</span>
+                <span className="text-white/40 mx-1">/</span>
+                <span style={{ color: awayColor }}>{Math.round(100 - zoneControl.field_tilt_home_pct)}%</span>
+              </>
+            ) : (
+              <span className="text-white/60">N/A</span>
+            )}
           </span>
         </div>
       </div>
@@ -118,7 +134,7 @@ export function GroupedStatCards({
         if (rows.length === 0) return null;
         return (
           <div key={group.title} className="rounded-xl bg-[#0A0A0C] border border-white/10 p-3.5 space-y-3">
-            <h4 className="text-[11px] font-tech font-extrabold uppercase tracking-wider text-white/60 border-b border-white/5 pb-1.5">
+            <h4 className="text-xs font-tech font-extrabold uppercase tracking-wider text-white/75 border-b border-white/5 pb-1.5">
               {group.title}
             </h4>
             {rows.map(({ key, label, isPct, lowerIsBetter }) => {

@@ -2,14 +2,13 @@ import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ShieldCheck, FileCheck, Video, HelpCircle, ArrowRight } from 'lucide-react';
-import AdSenseBanner from '@/components/ads/AdSenseBanner';
 
 export const metadata: Metadata = {
   title: 'Editorial Standards & Verification Policy - Football Highlights & Clips',
   description:
     'Our commitment to authentic sports journalism, tactical analysis accuracy, official broadcaster video licensing, and factual verification.',
   alternates: {
-    canonical: 'https://dirzaaulia.com/editorial-standards',
+    canonical: '/editorial-standards',
   },
 };
 
@@ -27,8 +26,6 @@ export default function EditorialStandardsPage() {
           Delivering authentic tactical analysis, verified match data, and legally compliant official highlights.
         </p>
       </header>
-
-      <AdSenseBanner slotId="5616816386" format="horizontal" />
 
       {/* Pillar 1: Factual Accuracy & Match Data Verification */}
       <section className="bg-[#181C20] border border-[#334155] rounded-3xl p-6 sm:p-8 space-y-4 shadow-xl">

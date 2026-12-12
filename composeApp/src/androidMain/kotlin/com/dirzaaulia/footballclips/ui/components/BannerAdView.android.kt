@@ -45,50 +45,24 @@ actual fun BannerAdView(
     var useBannerFallback by remember { mutableStateOf(false) }
     var useFirstPartyFallback by remember { mutableStateOf(false) }
 
-    DisposableEffect(nativeAdState) {
-        val currentAd = nativeAdState
-        onDispose { currentAd?.destroy() }
-    }
-
-    LaunchedEffect(style, canRequestAds, adBlocked) {
-        detector?.refreshNetworkSignals()
-        if (adBlocked || detector?.isAdBlocked?.value == true) {
-            useFirstPartyFallback = true
-            onAdLoaded()
-            return@LaunchedEffect
-        }
-        if (!canRequestAds) {
+    BannerAdLoaderEffect(
+        style = style,
+        canRequestAds = canRequestAds,
+        adBlocked = adBlocked,
+        detector = detector,
+        appContext = activity?.applicationContext ?: context.applicationContext,
+        onClearNativeAd = {
             nativeAdState?.destroy()
             nativeAdState = null
-            useBannerFallback = false
-            if (detector?.isPrivateDnsActive() == true) {
-                detector.recordAdNetworkFailure()
-                useFirstPartyFallback = true
-                onAdLoaded()
-            } else {
-                useFirstPartyFallback = false
-                onAdFailed("CONSENT_DENIED")
-            }
-            return@LaunchedEffect
-        }
-        val appContext = activity?.applicationContext ?: context.applicationContext
-        val adUnitId = if (isDebugBuild) AdConfiguration.TEST_NATIVE_AD_UNIT_ID else AppBuildConfigHolder.current.admobNativeId
-        if (adUnitId.isBlank()) {
-            useBannerFallback = true
-            return@LaunchedEffect
-        }
-        NativeAdCache.fetchOrLoadAd(
-            context = appContext,
-            adUnitId = adUnitId,
-            placement = style.name.lowercase(),
-            onAdLoaded = { ad ->
-                detector?.recordAdLoaded()
-                nativeAdState = ad
-                onAdLoaded()
-            },
-            onAdFailed = { useBannerFallback = true },
-        )
-    }
+        },
+        onNativeAdLoaded = { nativeAdState = it; onAdLoaded() },
+        onUseBannerFallback = { useBannerFallback = it },
+        onUseFirstPartyFallback = {
+            useFirstPartyFallback = it
+            if (it) onAdLoaded()
+        },
+        onAdFailed = onAdFailed,
+    )
 
     RenderBannerOrFallback(
         canRequestAds = canRequestAds,
@@ -105,6 +79,60 @@ actual fun BannerAdView(
         },
         onAdFailed = onAdFailed,
     )
+}
+
+@Composable
+private fun BannerAdLoaderEffect(
+    style: NativeAdStyle,
+    canRequestAds: Boolean,
+    adBlocked: Boolean,
+    detector: AdBlockerDetector?,
+    appContext: android.content.Context,
+    onClearNativeAd: () -> Unit,
+    onNativeAdLoaded: (NativeAd) -> Unit,
+    onUseBannerFallback: (Boolean) -> Unit,
+    onUseFirstPartyFallback: (Boolean) -> Unit,
+    onAdFailed: (String) -> Unit,
+) {
+    LaunchedEffect(style, canRequestAds, adBlocked) {
+        detector?.refreshNetworkSignals()
+        if (adBlocked || detector?.isAdBlocked?.value == true) {
+            onUseFirstPartyFallback(true)
+            return@LaunchedEffect
+        }
+        if (!canRequestAds) {
+            onClearNativeAd()
+            onUseBannerFallback(false)
+            handleDeniedConsent(detector, onUseFirstPartyFallback, onAdFailed)
+            return@LaunchedEffect
+        }
+        val adUnitId = if (isDebugBuild) AdConfiguration.TEST_NATIVE_AD_UNIT_ID else AppBuildConfigHolder.current.admobNativeId
+        if (adUnitId.isBlank()) {
+            onUseBannerFallback(true)
+            return@LaunchedEffect
+        }
+        NativeAdCache.fetchOrLoadAd(
+            context = appContext,
+            adUnitId = adUnitId,
+            placement = style.name.lowercase(),
+            onAdLoaded = { ad -> detector?.recordAdLoaded(); onNativeAdLoaded(ad) },
+            onAdFailed = { onUseBannerFallback(true) },
+        )
+    }
+}
+
+private fun handleDeniedConsent(
+    detector: AdBlockerDetector?,
+    onUseFirstPartyFallback: (Boolean) -> Unit,
+    onAdFailed: (String) -> Unit,
+) {
+    if (detector?.isPrivateDnsActive() == true) {
+        detector.recordAdNetworkFailure()
+        onUseFirstPartyFallback(true)
+    } else {
+        onUseFirstPartyFallback(false)
+        onAdFailed("CONSENT_DENIED")
+    }
 }
 
 @Composable

@@ -13,8 +13,9 @@ object AmazonUrlBuilder {
         val cc = (countryCode ?: runCatching { getDeviceCountryCode() }.getOrNull())?.trim()?.uppercase()
         val cleanClub = clubName.trim().ifBlank { "Football Club" }
         if (AffiliateConfiguration.isIndonesia(cc)) {
-            val query = "$cleanClub $category original".trim().encodeURLParameter()
-            return "https://www.tokopedia.com/search?st=product&q=$query"
+            val encodedOrigin = "https://shopee.co.id/search?keyword=${"$cleanClub $category original".trim().encodeURLParameter()}".encodeURLParameter()
+            val subId = "fc_${cleanClub.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_').take(32).ifBlank { "matchday" }}"
+            return "https://s.shopee.co.id/an_redir?origin_link=$encodedOrigin&affiliate_id=${AffiliateConfiguration.SHOPEE_ID_AFFILIATE_ID}&sub_id=$subId"
         }
         AffiliateConfiguration.resolveSeaShopeeDomain(cc)?.let { shopeeHost ->
             val query = "$cleanClub official $category".trim().encodeURLParameter()

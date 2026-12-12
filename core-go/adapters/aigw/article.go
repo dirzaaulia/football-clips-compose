@@ -21,10 +21,15 @@ type chatMessage struct {
 	Content string `json:"content"`
 }
 
+type responseFormatSpec struct {
+	Type string `json:"type"`
+}
+
 type chatCompletionReq struct {
-	Model     string        `json:"model"`
-	MaxTokens int           `json:"max_tokens,omitempty"`
-	Messages  []chatMessage `json:"messages"`
+	Model          string              `json:"model"`
+	MaxTokens      int                 `json:"max_tokens,omitempty"`
+	ResponseFormat *responseFormatSpec `json:"response_format,omitempty"`
+	Messages       []chatMessage       `json:"messages"`
 }
 
 type chatCompletionResp struct {

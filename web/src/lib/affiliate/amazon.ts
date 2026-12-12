@@ -1,6 +1,7 @@
-import { API_GATEWAY_URL } from '../site-config';
+import { AFFILIATE_SUPPORT_DISCLOSURE, API_GATEWAY_URL } from '../site-config';
 
 export const AMAZON_ASSOCIATE_TAG = 'drzfc-20';
+export const SHOPEE_ID_AFFILIATE_ID = (process.env.NEXT_PUBLIC_SHOPEE_AFFILIATE_ID || '11348382254').trim();
 export const DEFAULT_MARKETPLACE = 'amazon.com';
 export const AMAZON_AFFILIATE_DISCLOSURE =
   'As an Amazon Associate, Football Highlights & Clips earns from qualifying purchases. We only recommend authentic gear and licensed club merchandise.';
@@ -70,6 +71,12 @@ export function resolveAmazonMarketplace(country?: string | null): string {
   return AMAZON_MARKETPLACES[upper] || REGIONAL_FALLBACK_MAP[upper] || DEFAULT_MARKETPLACE;
 }
 
+export function resolveMarketplaceLabel(country?: string | null): string {
+  const upper = (country || inferBrowserCountry()).toUpperCase();
+  if (upper === 'ID') return 'shopee.co.id';
+  return SEA_SHOPEE_DOMAINS[upper] || resolveAmazonMarketplace(upper);
+}
+
 export function resolveAssociateTag(country?: string | null): string {
   if (!country) return AMAZON_ASSOCIATE_TAG;
   const upper = country.toUpperCase();
@@ -82,6 +89,20 @@ export function resolveAssociateTag(country?: string | null): string {
   return AMAZON_ASSOCIATE_TAG;
 }
 
+function slugifyClubSubId(raw: string): string {
+  const cleaned = raw.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 32);
+  return `fc_${cleaned || 'matchday'}`;
+}
+
+export function buildShopeeIndonesiaLink(keyword: string, clubLabel: string): string {
+  const originUrl = `https://shopee.co.id/search?keyword=${encodeURIComponent(keyword)}`;
+  return (
+    `https://s.shopee.co.id/an_redir?origin_link=${encodeURIComponent(originUrl)}` +
+    `&affiliate_id=${encodeURIComponent(SHOPEE_ID_AFFILIATE_ID)}` +
+    `&sub_id=${encodeURIComponent(slugifyClubSubId(clubLabel))}`
+  );
+}
+
 export function buildClubGearUrl(
   clubName: string,
   gearType: 'jersey' | 'scarf' | 'hat' | 'gear' = 'jersey',
@@ -90,8 +111,7 @@ export function buildClubGearUrl(
   const upper = (country || inferBrowserCountry()).toUpperCase();
   const cleanClub = (clubName || 'Football Club').replace(/\b(FC|CF|AFC|SC|SV|FK|SSC)\b/gi, '').trim() || 'Football Club';
   if (upper === 'ID') {
-    const q = encodeURIComponent(`jersey ${cleanClub} original`);
-    return `https://www.tokopedia.com/search?st=product&q=${q}`;
+    return buildShopeeIndonesiaLink(`jersey ${cleanClub} original`, cleanClub);
   }
   const shopeeHost = SEA_SHOPEE_DOMAINS[upper];
   if (shopeeHost) {
@@ -110,12 +130,12 @@ export function buildRegionalFallbackOffer(club?: string | null, country?: strin
   const url = buildClubGearUrl(label, 'jersey', cc);
   if (cc === 'ID') {
     return {
-      network: 'tokopedia',
+      network: 'shopee_id',
       title: `${label} Official Gear`,
-      subtitle: 'Tokopedia Official Store • Indonesia',
-      cta: 'Shop Tokopedia',
+      subtitle: 'Shopee Official Store • Indonesia',
+      cta: 'Shop Shopee',
       destination_url: url,
-      disclosure: 'Affiliate partner link supporting FootballClips.',
+      disclosure: AFFILIATE_SUPPORT_DISCLOSURE,
       is_sponsored: true,
       country_code: cc,
     };
@@ -127,7 +147,7 @@ export function buildRegionalFallbackOffer(club?: string | null, country?: strin
       subtitle: `Shopee ${cc} Official Store`,
       cta: 'Shop Shopee',
       destination_url: url,
-      disclosure: 'Affiliate partner link supporting FootballClips.',
+      disclosure: AFFILIATE_SUPPORT_DISCLOSURE,
       is_sponsored: true,
       country_code: cc,
     };

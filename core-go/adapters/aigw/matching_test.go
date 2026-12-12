@@ -118,4 +118,44 @@ func TestIsValidHighlightCandidateMelhoresMomentosAndManUtd(t *testing.T) {
 	}) {
 		t.Fatal("expected Man Utd alias highlight to be valid")
 	}
+
+	fl1Match := domain.Match{HomeTeamName: "Brest", AwayTeamName: "Paris FC", UTCDate: kickoff}
+	if !IsValidHighlightCandidate(fl1Match, domain.VideoCandidate{
+		VideoID: "HKTGZkYpux8", Title: "STADE BRESTOIS 29 - PARIS FC (1-0) | Week 12 - Ligue 1 McDonald's 26/27",
+		Tier: 1, DurationSeconds: 320, PublishedAt: &pub,
+	}) {
+		t.Fatal("expected Ligue 1 official Tier 1 highlight without 'Highlights' word to be valid")
+	}
+
+	eng2Match := domain.Match{HomeTeamName: "Queens Park Rangers", AwayTeamName: "Wolverhampton Wanderers", UTCDate: kickoff}
+	if !IsValidHighlightCandidate(eng2Match, domain.VideoCandidate{
+		VideoID: "Gx_i6jIu240", Title: "QPR 0-1 Wolverhampton Wanderers | Match Highlights | Sky Bet Championship",
+		Tier: 1, DurationSeconds: 146, PublishedAt: &pub,
+	}) {
+		t.Fatal("expected QPR alias highlight to be valid")
+	}
+
+	splMatch := domain.Match{HomeTeamName: "Al Riyadh", AwayTeamName: "Al Hazem", UTCDate: kickoff}
+	if !IsValidHighlightCandidate(splMatch, domain.VideoCandidate{
+		VideoID: "SPL_AR_1", Title: "ملخص مباراة الرياض والحزم | دوري روشن السعودي",
+		Tier: 1, DurationSeconds: 210, PublishedAt: &pub,
+	}) {
+		t.Fatal("expected Arabic SPL highlight to be valid")
+	}
+
+	bl1Match := domain.Match{HomeTeamName: "1. FC Union Berlin", AwayTeamName: "Hamburg SV", UTCDate: kickoff}
+	if !IsValidHighlightCandidate(bl1Match, domain.VideoCandidate{
+		VideoID: "qRWJQoqD1Kc", Title: "Capaldo Hits LAST-MINUTE Winner! | UNION BERLIN - HAMBURGER SV | Highlights | MD 12 – Bundesliga",
+		Tier: 1, DurationSeconds: 188, PublishedAt: &pub,
+	}) {
+		t.Fatal("expected Hamburger SV highlight to match Hamburg SV")
+	}
+
+	olMatch := domain.Match{HomeTeamName: "Lyon", AwayTeamName: "AS Monaco", UTCDate: kickoff}
+	if !IsValidHighlightCandidate(olMatch, domain.VideoCandidate{
+		VideoID: "XsY0TeOvR-w", Title: "HIGHLIGHTS, OL 1-3 AS Monaco (Abline, Vanderson, Balogun) | Ligue 1, J12",
+		Tier: 1, DurationSeconds: 681, PublishedAt: &pub,
+	}) {
+		t.Fatal("expected OL highlight to match Lyon")
+	}
 }

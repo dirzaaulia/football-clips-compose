@@ -126,17 +126,110 @@ export function useCompetitions() {
   return competitions;
 }
 
+const COMPETITION_ALIAS_MAP: Record<string, string> = {
+  pl: 'premier league',
+  epl: 'premier league',
+  'premier league': 'premier league',
+  'english premier league': 'premier league',
+  pd: 'la liga',
+  'la liga': 'la liga',
+  laliga: 'la liga',
+  'primera division': 'la liga',
+  'primera división': 'la liga',
+  'spanish primera division': 'la liga',
+  cl: 'uefa champions league',
+  ucl: 'uefa champions league',
+  'champions league': 'uefa champions league',
+  'uefa champions league': 'uefa champions league',
+  acl: 'afc champions league elite',
+  'acl elite': 'afc champions league elite',
+  'afc champions league': 'afc champions league elite',
+  'afc champions league elite': 'afc champions league elite',
+  acl2: 'afc champions league two',
+  'acl two': 'afc champions league two',
+  'afc champions league two': 'afc champions league two',
+  'afc champions league 2': 'afc champions league two',
+  eng2: 'efl championship',
+  elc: 'efl championship',
+  championship: 'efl championship',
+  'efl championship': 'efl championship',
+  'english league championship': 'efl championship',
+  el: 'uefa europa league',
+  uel: 'uefa europa league',
+  'europa league': 'uefa europa league',
+  'uefa europa league': 'uefa europa league',
+  ecl: 'uefa conference league',
+  uecl: 'uefa conference league',
+  'conference league': 'uefa conference league',
+  'uefa conference league': 'uefa conference league',
+  'uefa europa conference league': 'uefa conference league',
+  sa: 'serie a',
+  'serie a': 'serie a',
+  'italian serie a': 'serie a',
+  bra: 'brasileirao serie a',
+  brasileirao: 'brasileirao serie a',
+  'brasileirão': 'brasileirao serie a',
+  'brasileirao serie a': 'brasileirao serie a',
+  'brasileirão série a': 'brasileirao serie a',
+  'brazilian serie a': 'brasileirao serie a',
+  bl1: 'bundesliga',
+  bundesliga: 'bundesliga',
+  'german bundesliga': 'bundesliga',
+  fl1: 'ligue 1',
+  'ligue 1': 'ligue 1',
+  'french ligue 1': 'ligue 1',
+  efl: 'carabao cup',
+  'efl cup': 'carabao cup',
+  'carabao cup': 'carabao cup',
+  ppl: 'liga portugal',
+  'liga portugal': 'liga portugal',
+  'primeira liga': 'liga portugal',
+  spl: 'saudi pro league',
+  'saudi pro': 'saudi pro league',
+  'saudi pro league': 'saudi pro league',
+  'saudi professional league': 'saudi pro league',
+  mls: 'mls',
+  'major league soccer': 'mls',
+  ded: 'eredivisie',
+  ed: 'eredivisie',
+  eredivisie: 'eredivisie',
+  fac: 'fa cup',
+  'fa cup': 'fa cup',
+  cdr: 'copa del rey',
+  'copa del rey': 'copa del rey',
+  dfb: 'dfb-pokal',
+  'dfb-pokal': 'dfb-pokal',
+  'dfb pokal': 'dfb-pokal',
+  cit: 'coppa italia',
+  'coppa italia': 'coppa italia',
+  lib: 'conmebol libertadores',
+  libertadores: 'conmebol libertadores',
+  'copa libertadores': 'conmebol libertadores',
+  'conmebol libertadores': 'conmebol libertadores',
+  sud: 'conmebol sudamericana',
+  sudamericana: 'conmebol sudamericana',
+  'copa sudamericana': 'conmebol sudamericana',
+  'conmebol sudamericana': 'conmebol sudamericana',
+  rec: 'conmebol recopa',
+  recopa: 'conmebol recopa',
+  'recopa sudamericana': 'conmebol recopa',
+  'conmebol recopa': 'conmebol recopa',
+  idn: 'bri super league (liga indonesia)',
+  'liga indonesia': 'bri super league (liga indonesia)',
+  'bri liga 1': 'bri super league (liga indonesia)',
+  'bri super league': 'bri super league (liga indonesia)',
+  'bri super league (liga indonesia)': 'bri super league (liga indonesia)',
+};
+
+export function normalizeCompetitionAlias(name: string): string {
+  const normalized = name.toLowerCase().trim();
+  return COMPETITION_ALIAS_MAP[normalized] || normalized;
+}
+
 export function isLeagueMatch(target?: string | null, candidate?: string | null): boolean {
   if (!target || !candidate) return false;
   const t = target.toLowerCase().trim();
   const c = candidate.toLowerCase().trim();
   if (t === c) return true;
-
-  const plRegex = /\b(pl|epl|premier league)\b/i;
-  if (plRegex.test(t) && plRegex.test(c)) return true;
-
-  const laligaRegex = /\b(la liga|laliga|primera division|primera división|pd)\b/i;
-  if (laligaRegex.test(t) && laligaRegex.test(c)) return true;
-
-  return t.includes(c) || c.includes(t);
+  return normalizeCompetitionAlias(t) === normalizeCompetitionAlias(c);
 }

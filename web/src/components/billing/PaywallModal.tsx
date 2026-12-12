@@ -14,6 +14,7 @@ import { useAuthUser } from '@/hooks/useAuthUser';
 import PaywallAccountCard from './PaywallAccountCard';
 import PaywallInlineCheckout from './PaywallInlineCheckout';
 import ModalSideSheet from '@/components/common/ModalSideSheet';
+import { SITE_NAME } from '@/lib/site-config';
 
 interface PaywallModalProps {
   isOpen: boolean;
@@ -95,7 +96,7 @@ export default function PaywallModal({ isOpen, onClose }: PaywallModalProps) {
     '100% Ad-Free across all highlights, scores, fixtures, and standings',
     'Customize or hide club merchandise recommendation shelves',
     'Cross-platform Pro sync between Web and the Android app via Google Sign-In',
-    'Directly support ongoing FootballClips development and server operations',
+    `Directly support ongoing ${SITE_NAME} development and server operations`,
   ];
 
   const titleHeader = (
@@ -155,7 +156,7 @@ export default function PaywallModal({ isOpen, onClose }: PaywallModalProps) {
 
             {/* Feature List */}
             <div className="space-y-2.5 bg-[#0A0A0C] p-4 rounded-xl border border-white/10">
-              <span className="text-[10px] font-tech font-bold uppercase tracking-wider text-[#DFFF00]">
+              <span className="text-xs font-tech font-bold uppercase tracking-wider text-[#DFFF00]">
                 EXCLUSIVE PRO BENEFITS
               </span>
               {benefits.map((feat, i) => (
@@ -211,7 +212,7 @@ export default function PaywallModal({ isOpen, onClose }: PaywallModalProps) {
             </div>
 
             {/* Secure Checkout Note */}
-            <div className="flex items-center justify-center gap-1.5 text-[11px] text-white/50 font-tech">
+            <div className="flex items-center justify-center gap-1.5 text-xs text-white/60 font-tech">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
               <span>Encrypted checkout securely managed by Paddle & RevenueCat</span>
             </div>

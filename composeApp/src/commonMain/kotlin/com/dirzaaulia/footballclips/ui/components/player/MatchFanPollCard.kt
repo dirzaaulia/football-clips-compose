@@ -121,7 +121,7 @@ internal fun MatchFanPollCard(
 private fun PollCardHeader(totalVotes: Int) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(text = "FAN MATCH POLL", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black)
-        Text(text = "$totalVotes votes", color = Color(0xFF94A3B8), fontSize = 10.sp)
+        Text(text = "$totalVotes votes", color = Color(0xFF94A3B8), fontSize = 11.sp)
     }
 }
 
@@ -178,7 +178,7 @@ private fun MotmVotingSection(
     }
     if (merged.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(text = "MAN OF THE MATCH", color = Color(0xFFCBD5E1), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text(text = "MAN OF THE MATCH", color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.Bold)
         merged.forEach { (pid, info) ->
             val picked = activeMotm == pid
             Surface(
@@ -196,7 +196,7 @@ private fun MotmVotingSection(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(text = info.first, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Text(text = "${info.second} (${info.third.roundToInt()}%)", color = Color(0xFF38BDF8), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(text = "${info.second} (${info.third.roundToInt()}%)", color = Color(0xFF38BDF8), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

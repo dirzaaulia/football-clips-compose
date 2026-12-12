@@ -122,7 +122,7 @@ internal fun createHeroAdView(ctx: Context, nativeView: NativeAdView, nativeAd: 
     val adBadgeView = TextView(ctx).apply {
         text = "Sponsored"
         setTextColor(AndroidColor.parseColor("#DFFF00"))
-        textSize = 9f
+        textSize = 11f
         setTypeface(null, Typeface.BOLD)
         background = adBadgeDrawable
         setPadding(6.dpToPx(ctx), 2.dpToPx(ctx), 6.dpToPx(ctx), 2.dpToPx(ctx))

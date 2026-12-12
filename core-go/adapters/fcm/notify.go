@@ -20,6 +20,7 @@ func (c *Client) NotifyMatchEvent(ctx context.Context, match domain.Match, event
 	body := buildMatchEventBody(eventType, match.Status, hScore, aScore)
 	data := map[string]string{
 		"match_id":   fmt.Sprintf("%d", match.ID),
+		"url":        fmt.Sprintf("/match/%d", match.ID),
 		"event_type": eventType,
 		"utc_date":   match.UTCDate.Format(time.RFC3339),
 		"status":     match.Status,
@@ -35,17 +36,18 @@ func (c *Client) NotifyMatchEvent(ctx context.Context, match domain.Match, event
 	return nil
 }
 
-// NotifyHighlightLinked broadcasts when an official highlight video is linked.
+// NotifyHighlightLinked broadcasts when a highlight video is linked.
 func (c *Client) NotifyHighlightLinked(ctx context.Context, match domain.Match, videoID, title string, homeClubID, awayClubID int) error {
 	dedupKey := fmt.Sprintf("hl:%d:%s", match.ID, videoID)
 	if !c.claimDedupKey(dedupKey) {
 		return nil
 	}
 
-	notifTitle := fmt.Sprintf("Official Highlights: %s vs %s", match.HomeTeamName, match.AwayTeamName)
-	body := fmt.Sprintf("Highlights ready: %s", title)
+	notifTitle := fmt.Sprintf("Highlights Ready: %s vs %s", match.HomeTeamName, match.AwayTeamName)
+	body := fmt.Sprintf("Watch highlights: %s", title)
 	data := map[string]string{
 		"match_id":         fmt.Sprintf("%d", match.ID),
+		"url":              fmt.Sprintf("/match/%d", match.ID),
 		"event_type":       "highlight",
 		"video_id":         videoID,
 		"youtube_video_id": videoID,
@@ -70,6 +72,8 @@ func scoreInt(v *int) int {
 
 func buildMatchEventBody(eventType, status string, hScore, aScore int) string {
 	switch eventType {
+	case "upcoming":
+		return "Kickoff in 30 minutes! Tap to follow live match updates."
 	case "kickoff":
 		return "Kickoff! The match is underway."
 	case "score":

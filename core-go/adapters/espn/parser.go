@@ -115,6 +115,9 @@ func ParseEvent(ev RawEvent, leagueCode, leagueName string) (*domain.Match, erro
 	parsedDate := parseESPNDate(dateRaw)
 
 	status := NormalizeStatus(comp.Status.Type.State, comp.Status.Type.Detail)
+	if status == "FINISHED" && parsedDate.UTC().After(time.Now().UTC().Add(2*time.Hour)) {
+		status = "SCHEDULED"
+	}
 	displayClock := comp.Status.DisplayClock
 
 	match := &domain.Match{
@@ -147,12 +150,14 @@ func populateTeamsAndScores(m *domain.Match, competitors []RawCompetitor, status
 			m.HomeTeamCrest = &crest
 			if m.IsLive() || m.IsFinished() {
 				if c.Score != nil {
-					score, _ := strconv.Atoi(*c.Score)
-					m.HomeScore = &score
+					if score, err := strconv.Atoi(*c.Score); err == nil {
+						m.HomeScore = &score
+					}
 				}
 				if c.ShootoutScore != nil {
-					pen, _ := strconv.Atoi(*c.ShootoutScore)
-					m.HomePenalties = &pen
+					if pen, err := strconv.Atoi(*c.ShootoutScore); err == nil {
+						m.HomePenalties = &pen
+					}
 				}
 			}
 		} else {
@@ -161,12 +166,14 @@ func populateTeamsAndScores(m *domain.Match, competitors []RawCompetitor, status
 			m.AwayTeamCrest = &crest
 			if m.IsLive() || m.IsFinished() {
 				if c.Score != nil {
-					score, _ := strconv.Atoi(*c.Score)
-					m.AwayScore = &score
+					if score, err := strconv.Atoi(*c.Score); err == nil {
+						m.AwayScore = &score
+					}
 				}
 				if c.ShootoutScore != nil {
-					pen, _ := strconv.Atoi(*c.ShootoutScore)
-					m.AwayPenalties = &pen
+					if pen, err := strconv.Atoi(*c.ShootoutScore); err == nil {
+						m.AwayPenalties = &pen
+					}
 				}
 			}
 		}

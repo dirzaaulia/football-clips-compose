@@ -42,8 +42,9 @@ func Run(ctx context.Context, build BuildInfo, logger *slog.Logger) int {
 	runCtx, cancelRun := context.WithCancel(ctx)
 	defer cancelRun()
 
-	var hlLock atomic.Bool
-	deps, websubH, discordH := wireDependencies(runCtx, repo, isShadow, logger, &hlLock)
+	var hlLock, hlDirty atomic.Bool
+	var wg sync.WaitGroup
+	deps, websubH, discordH := wireDependencies(runCtx, &wg, repo, isShadow, logger, &hlLock, &hlDirty)
 	deps.lastHlSuccess.Store(time.Now().UTC().Unix())
 	defer websubH.Close()
 	if discordH != nil {
@@ -54,8 +55,7 @@ func Run(ctx context.Context, build BuildInfo, logger *slog.Logger) int {
 	stopNotify := startSystemdNotify(runCtx, logger)
 	defer stopNotify()
 
-	var wg sync.WaitGroup
-	startSchedulers(runCtx, &wg, deps, &hlLock)
+	startSchedulers(runCtx, &wg, deps, &hlLock, &hlDirty)
 
 	<-runCtx.Done()
 	logger.Info("[FC_DAEMON] Shutting down gracefully...")
@@ -68,10 +68,11 @@ func Run(ctx context.Context, build BuildInfo, logger *slog.Logger) int {
 
 func wireDependencies(
 	ctx context.Context,
+	wg *sync.WaitGroup,
 	repo *postgres.Repository,
 	isShadow bool,
 	logger *slog.Logger,
-	hlLock *atomic.Bool,
+	hlLock, hlDirty *atomic.Bool,
 ) (*cycleDeps, *websub.Handler, *discord.InteractionsHandler) {
 	fcmClient, fcmData := initFCMClients(repo, logger)
 	espnClient := espn.NewClient()
@@ -80,7 +81,7 @@ func wireDependencies(
 	if err := taxonomy.LoadFromDB(ctx, repo); err != nil {
 		logger.Warn("[TAXONOMY] DB load failed, running on fallback seed", slog.String("err", err.Error()))
 	}
-	taxonomy.StartAutoRefresh(ctx, repo, 15*time.Minute)
+	taxonomy.StartAutoRefreshWithWait(ctx, wg, repo, 15*time.Minute)
 
 	ytClient := youtube.NewClient(os.Getenv("YOUTUBE_API_KEY"), rssClient, taxonomy).
 		WithQuotaStore(repo).
@@ -99,6 +100,7 @@ func wireDependencies(
 	deps := &cycleDeps{
 		repo:          repo,
 		ytClient:      ytClient,
+		shortsProbe:   shortsProbe,
 		purge:         purgeClient,
 		discord:       discordClient,
 		websubRenewer: websubRenewer,
@@ -109,10 +111,11 @@ func wireDependencies(
 		editorial:     usecases.NewGenerateEditorialArticleUseCase(repo, aiClient, logger),
 		tacticsUC:     usecases.NewGetMatchTacticsUseCase(repo, espnClient, tacticsAI, logger),
 		fcmData:       fcmData,
+		fcmClient:     fcmClient,
 		logger:        logger,
 	}
 
-	websubH := newWebSubHandler(ctx, deps, hlLock, isShadow)
+	websubH := newWebSubHandler(ctx, deps, hlLock, hlDirty, isShadow)
 	discordH := discord.NewInteractionsHandler(os.Getenv("DISCORD_PUBLIC_KEY"), discordClient, repo, deps.hlUC, purgeClient, logger).
 		WithRootContext(ctx)
 	return deps, websubH, discordH

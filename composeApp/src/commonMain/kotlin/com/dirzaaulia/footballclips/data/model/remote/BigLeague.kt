@@ -22,11 +22,13 @@ data class BigLeague(
         get() = id
 
     fun getEmblemUrl(isDarkTheme: Boolean = true): String {
-        return if (isDarkTheme) {
-            emblemDarkUrl?.takeIf { it.isNotBlank() } ?: emblemUrl.orEmpty()
+        val raw = if (isDarkTheme) {
+            emblemDarkUrl?.takeIf { it.isNotBlank() }
+                ?: emblemUrl?.replace("/leaguelogos/soccer/500/", "/leaguelogos/soccer/500-dark/")
         } else {
-            emblemUrl.orEmpty()
+            emblemUrl
         }
+        return raw.orEmpty()
     }
 
     val logo: String

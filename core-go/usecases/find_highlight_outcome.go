@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
@@ -12,6 +13,7 @@ func (uc *FindHighlightUseCase) retainCurrentHighlight(
 	match domain.Match,
 	trace *domain.MatchWaterfallTrace,
 	start time.Time,
+	extraRegions ...[]*domain.RegionInfo,
 ) (*domain.MatchWaterfallTrace, error) {
 	sweepCount := nextSweepCount(match.RegionInfo)
 	reg := match.RegionInfo
@@ -19,7 +21,15 @@ func (uc *FindHighlightUseCase) retainCurrentHighlight(
 		reg = &domain.RegionInfo{}
 	}
 	reg.SweepCount = sweepCount
-	if exhausted, reason := domain.CheckMatchTargetMarketCutoff(match, start, sweepCount); exhausted {
+	regions := collectExistingRegions(reg, match.BackupRegionInfo, match.HighlightVideos)
+	if len(extraRegions) > 0 && len(extraRegions[0]) > 0 {
+		regions = extraRegions[0]
+	}
+	if hasAnyEmbeddableRegion(regions) && domain.CombinedVideosWatchabilityPct(regions) >= 99.9 {
+		reg.Terminal = true
+		reg.Status = "OPTIMAL_LINKED"
+		reg.Reason = "Combined Primary + Backup covers 100% of regions"
+	} else if exhausted, reason := domain.CheckMatchTargetMarketCutoff(match, start, sweepCount); exhausted {
 		reg.TargetMarketExhausted = true
 		reg.Terminal = true
 		reg.Reason = reason
@@ -76,14 +86,52 @@ func (uc *FindHighlightUseCase) filterPlayableEmbeds(
 	if uc.embedProbe == nil || len(candidates) == 0 {
 		return candidates
 	}
-	// Demote unplayable embeds via IsEmbeddable=false so scoring prefers embeddable videos
-	// without hard-rejecting official worldwide highlights when no embeddable copy exists.
+	results := uc.probeUniqueEmbeds(ctx, candidates)
 	for i := range candidates {
-		if candidates[i].IsEmbeddable && !uc.embedProbe.IsEmbedPagePlayable(ctx, candidates[i].VideoID) {
-			candidates[i].IsEmbeddable = false
+		if candidates[i].IsEmbeddable {
+			if ok, exists := results[candidates[i].VideoID]; exists && !ok {
+				candidates[i].IsEmbeddable = false
+			}
 		}
 	}
 	return candidates
+}
+
+func (uc *FindHighlightUseCase) probeUniqueEmbeds(ctx context.Context, candidates []domain.VideoCandidate) map[string]bool {
+	results := make(map[string]bool)
+	var mu sync.Mutex
+	sem := make(chan struct{}, 4)
+	var wg sync.WaitGroup
+	for _, c := range candidates {
+		if !c.IsEmbeddable {
+			continue
+		}
+		mu.Lock()
+		_, seen := results[c.VideoID]
+		if !seen {
+			results[c.VideoID] = true
+		}
+		mu.Unlock()
+		if seen {
+			continue
+		}
+		wg.Add(1)
+		go func(vid string) {
+			defer wg.Done()
+			select {
+			case sem <- struct{}{}:
+				defer func() { <-sem }()
+			case <-ctx.Done():
+				return
+			}
+			ok := uc.embedProbe.IsEmbedPagePlayable(ctx, vid)
+			mu.Lock()
+			results[vid] = ok
+			mu.Unlock()
+		}(c.VideoID)
+	}
+	wg.Wait()
+	return results
 }
 
 func (uc *FindHighlightUseCase) handleNotFound(
@@ -101,6 +149,10 @@ func (uc *FindHighlightUseCase) handleNotFound(
 		return trace, nil
 	}
 	if exhausted, reason := domain.IsBacklogSafeExhausted(match, start, sweepCount); exhausted {
+		if match.HighlightVideoID != nil && *match.HighlightVideoID != "" {
+			trace.Outcome = "RETAINED_SUPERIOR"
+			return uc.retainCurrentHighlight(ctx, match, trace, start)
+		}
 		trace.Outcome = "UNAVAILABLE"
 		_ = uc.matchRepo.MarkMatchUnavailable(ctx, match.ID, reason, match.RegionInfo)
 	} else {

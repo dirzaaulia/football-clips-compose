@@ -94,6 +94,7 @@ export interface MatchEvent {
 export interface RegionRestriction {
   allowed?: string[];
   blocked?: string[];
+  embeddable?: boolean;
 }
 
 export function isRegionSupported(region?: RegionRestriction | null, countryCode?: string | null): boolean {

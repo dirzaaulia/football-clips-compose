@@ -24,6 +24,7 @@ func main() {
 	limit := flag.Int("limit", 0, "Optional cap on matches processed in backfill phase (0 = unlimited)")
 	dryRun := flag.Bool("dry-run", false, "Log actions without writing to PostgreSQL")
 	force := flag.Bool("force", false, "Re-check matches already stamped with backup_audited_at")
+	backupsOnly := flag.Bool("backups-only", false, "Skip missing-primary rows and focus exclusively on complementary backups/upgrades")
 	flag.Parse()
 
 	dsn := os.Getenv("DATABASE_URL")
@@ -71,6 +72,7 @@ func main() {
 		limit:       *limit,
 		dryRun:      *dryRun,
 		force:       *force,
+		backupsOnly: *backupsOnly,
 	}
 
 	runner := &auditRunner{
