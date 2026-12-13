@@ -28,8 +28,8 @@ export default function PrivacyPage() {
           Welcome to <strong className="text-white">Football Highlights &amp; Clips</strong> (also referred to as{' '}
           <strong className="text-white">FC</strong>, &quot;we&quot;, &quot;our&quot;, or &quot;us&quot;),
           developed by <strong className="text-white">Dirza Aulia</strong>. Football Highlights &amp; Clips is available across Android and Web platforms (
-          <a href="https://fc.dirzaaulia.com" className="text-sky-400 hover:underline">
-            fc.dirzaaulia.com
+          <a href="https://dirzaaulia.com" className="text-sky-400 hover:underline">
+            dirzaaulia.com
           </a>
           ) to provide football video highlights, match scores, and schedules.
         </p>
@@ -226,7 +226,7 @@ export default function PrivacyPage() {
           <li>
             <span className="font-semibold text-white">Website:</span>{' '}
             <Link href="/" className="text-sky-400 hover:underline">
-              fc.dirzaaulia.com
+              dirzaaulia.com
             </Link>
           </li>
         </ul>

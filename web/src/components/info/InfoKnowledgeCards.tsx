@@ -161,13 +161,13 @@ function LegalAndPrivacySection({ showAffiliate }: { showAffiliate: boolean }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <ExpressiveLinkCard
               title="Privacy Policy"
-              subtitle="fc.dirzaaulia.com/privacy"
+              subtitle="dirzaaulia.com/privacy"
               icon={<ShieldAlert className="w-4 h-4 text-[#DFFF00]" />}
               href="/privacy"
             />
             <ExpressiveLinkCard
               title="Terms & Conditions"
-              subtitle="fc.dirzaaulia.com/terms"
+              subtitle="dirzaaulia.com/terms"
               icon={<Scale className="w-4 h-4 text-[#DFFF00]" />}
               href="/terms"
             />

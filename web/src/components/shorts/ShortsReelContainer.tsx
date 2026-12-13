@@ -6,14 +6,14 @@ import { ChevronUp, ChevronDown } from 'lucide-react';
 import { FootballShortRecord } from '@/lib/shorts';
 import ShortsReelItem from './ShortsReelItem';
 import { trackShortsSwipe } from '@/lib/analytics';
-import { SITE_NAME } from '@/lib/site-config';
+import { SITE_NAME, SITE_URL } from '@/lib/site-config';
 
 interface ShortsReelContainerProps {
   shorts: FootballShortRecord[];
 }
 
 async function shareShortRecord(short: FootballShortRecord, onCopied?: () => void) {
-  const shareUrl = `https://fc.dirzaaulia.com/shorts?v=${short.youtube_video_id}`;
+  const shareUrl = `${SITE_URL}/shorts?v=${short.youtube_video_id}`;
   if (typeof navigator !== 'undefined' && navigator.share) {
     try {
       await navigator.share({

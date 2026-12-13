@@ -5,7 +5,7 @@ export const AFFILIATE_SUPPORT_DISCLOSURE =
   'Affiliate partner link supporting Football Highlights & Clips.';
 
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || 'https://fc.dirzaaulia.com'
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://dirzaaulia.com'
 ).replace(/\/+$/, '');
 
 export const POSTGREST_URL = (

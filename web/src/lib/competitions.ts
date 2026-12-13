@@ -85,7 +85,7 @@ const COMPETITION_REGISTRY: Record<string, CompetitionMeta> = {
     id: 'IDN',
     name: 'BRI Super League (Liga Indonesia)',
     shortName: 'Liga Indonesia',
-    logo: 'https://fc.dirzaaulia.com/logos/competitions/idn-2026.png',
+    logo: 'https://dirzaaulia.com/logos/competitions/idn-2026.png',
   },
   FAC: {
     id: 'FAC',

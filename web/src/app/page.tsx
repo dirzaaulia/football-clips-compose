@@ -21,14 +21,14 @@ import { ChevronRight } from 'lucide-react';
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: 'Football Highlights & Tactical Analysis - Live Scores, Clips & Tools',
+  title: 'Football Highlights & Clips - Official Match Highlights, Live Scores & Analysis',
   description:
     'Watch verified official football match highlights, decisive goals, tactical debriefs, and use interactive H2H comparators for Premier League, Champions League, La Liga, and Serie A.',
   alternates: {
     canonical: `${SITE_URL}/`,
   },
   openGraph: {
-    title: 'Football Highlights & Tactical Analysis',
+    title: 'Football Highlights & Clips',
     description:
       'Official highlights, live scores, interactive tactical comparator, and tactical debriefs.',
     url: SITE_URL,

@@ -7,7 +7,11 @@ let activeAdminBaseUrl = API_GATEWAY_URL;
 let tailscaleProbePromise: Promise<boolean> | null = null;
 
 function isCloudflareAccessHost(): boolean {
-  return typeof window !== 'undefined' && window.location.hostname === 'fc.dirzaaulia.com';
+  if (typeof window === 'undefined') return false;
+  return (
+    window.location.hostname === 'dirzaaulia.com' ||
+    window.location.hostname === 'fc.dirzaaulia.com'
+  );
 }
 
 function hasStoredAdminBearer(): boolean {

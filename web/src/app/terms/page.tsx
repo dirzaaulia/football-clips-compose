@@ -28,8 +28,8 @@ export default function TermsPage() {
           <strong className="text-white">FC</strong>, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;),
           developed by <strong className="text-white">Dirza Aulia</strong>. These Terms and Conditions (&quot;Terms&quot;) govern your access to and use of the
           Football Highlights &amp; Clips mobile application, website (
-          <a href="https://fc.dirzaaulia.com" className="text-sky-400 hover:underline">
-            fc.dirzaaulia.com
+          <a href="https://dirzaaulia.com" className="text-sky-400 hover:underline">
+            dirzaaulia.com
           </a>
           ), and related services.
         </p>
@@ -185,7 +185,7 @@ export default function TermsPage() {
           <li>
             <span className="font-semibold text-white">Website:</span>{' '}
             <Link href="/" className="text-sky-400 hover:underline">
-              fc.dirzaaulia.com
+              dirzaaulia.com
             </Link>
           </li>
         </ul>

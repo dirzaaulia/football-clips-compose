@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   manifest: '/manifest.json',
   openGraph: {
-    title: 'Football Highlights & Clips - Official Highlights & Tactical Analysis',
+    title: 'Football Highlights & Clips - Official Match Highlights & Analysis',
     description: 'Watch verified official European football match highlights, live scores, and tactical recaps.',
     url: SITE_URL,
     siteName: 'Football Highlights & Clips',
@@ -78,7 +78,7 @@ export default function RootLayout({
       <head>
         {/* Official Native Google Play Smart App Banner & Android App Link */}
         <meta name="google-play-app" content="app-id=com.dirzaaulia.footballclips" />
-        <link rel="alternate" href="android-app://com.dirzaaulia.footballclips/https/fc.dirzaaulia.com" />
+        <link rel="alternate" href="android-app://com.dirzaaulia.footballclips/https/dirzaaulia.com" />
         {/* Official Google AdSense Account Verification */}
         <meta name="google-adsense-account" content="ca-pub-6717632447198427" />
         {/* Google Consent Mode v2 Synchronous Default-Denied Bootstrap */}
