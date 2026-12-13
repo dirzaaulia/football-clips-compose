@@ -92,9 +92,12 @@ export default function ContactPage() {
         {submitted ? (
           <div className="p-6 rounded-2xl bg-[#1E3A8A]/20 border border-[#7098F8]/40 text-center space-y-2">
             <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto" />
-            <h3 className="text-sm font-bold text-white">Thank you for your message!</h3>
+            <h3 className="text-sm font-bold text-white">Your email client has been opened</h3>
             <p className="text-xs text-[#94A3B8]">
-              Our editorial team has received your communication and will reply via email shortly.
+              Please send the pre-filled email in your mail app. If it did not launch, email us directly at{' '}
+              <a href="mailto:dirzaaulia11@gmail.com" className="text-[#7098F8] font-bold hover:underline">
+                dirzaaulia11@gmail.com
+              </a>.
             </p>
           </div>
         ) : (

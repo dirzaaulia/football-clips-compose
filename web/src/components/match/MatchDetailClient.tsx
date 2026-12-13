@@ -16,6 +16,7 @@ import MatchTacticalBoxscore from '@/components/match/MatchTacticalBoxscore';
 import MatchFanPollCard from '@/components/match/MatchFanPollCard';
 import MatchDayGearSection from '@/components/affiliate/MatchDayGearSection';
 import MatchBroadcasterAffiliateCard from '@/components/affiliate/MatchBroadcasterAffiliateCard';
+import { isWebAffiliateEnabled } from '@/lib/affiliate/amazon';
 import MatchScoreboardBanner from '@/components/match/MatchScoreboardBanner';
 import MatchDetailVideoPlayer from '@/components/match/MatchDetailVideoPlayer';
 import MatchDetailSpoilerCard from '@/components/match/MatchDetailSpoilerCard';
@@ -148,12 +149,14 @@ export default function MatchDetailClient({
             onHideScore={() => setIsScoreRevealed(false)}
           />
 
-          <div className="lg:hidden">
-            <MatchBroadcasterAffiliateCard
-              competitionId={match.competition_id}
-              competitionName={compName}
-            />
-          </div>
+          {isWebAffiliateEnabled() && (
+            <div className="lg:hidden">
+              <MatchBroadcasterAffiliateCard
+                competitionId={match.competition_id}
+                competitionName={compName}
+              />
+            </div>
+          )}
 
           {showMatchAds && <AdSenseBanner slotId="5616816386" format="horizontal" />}
 
@@ -177,23 +180,27 @@ export default function MatchDetailClient({
                 awayName={awayName}
                 playerRatings={tactics?.player_ratings}
               />
-              <MatchDayGearSection
-                homeName={homeName}
-                homeCrest={match.home_team_crest}
-                awayName={awayName}
-                awayCrest={match.away_team_crest}
-              />
+              {isWebAffiliateEnabled() && (
+                <MatchDayGearSection
+                  homeName={homeName}
+                  homeCrest={match.home_team_crest}
+                  awayName={awayName}
+                  awayCrest={match.away_team_crest}
+                />
+              )}
             </>
           )}
         </div>
 
         <div className="lg:col-span-4 space-y-4">
-          <div className="hidden lg:block">
-            <MatchBroadcasterAffiliateCard
-              competitionId={match.competition_id}
-              competitionName={compName}
-            />
-          </div>
+          {isWebAffiliateEnabled() && (
+            <div className="hidden lg:block">
+              <MatchBroadcasterAffiliateCard
+                competitionId={match.competition_id}
+                competitionName={compName}
+              />
+            </div>
+          )}
           <MatchTitleRaceCard
             competitionId={match.competition_id}
             competitionName={compName}

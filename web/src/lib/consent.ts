@@ -2,26 +2,7 @@ export const CONSENT_STORAGE_KEY = 'fc-cookie-consent-v1';
 
 interface WindowWithGtag extends Window {
   gtag?: (cmd: string, event: string, params: Record<string, unknown>) => void;
-}
-
-export function initGoogleConsentDefaults(): void {
-  if (typeof window === 'undefined') return;
-  const w = window as WindowWithGtag;
-  const granted = hasStoredConsent();
-  const state = granted ? 'granted' : 'denied';
-  if (typeof w.gtag === 'function') {
-    try {
-      w.gtag('consent', 'default', {
-        ad_storage: state,
-        ad_user_data: state,
-        ad_personalization: state,
-        analytics_storage: state,
-        wait_for_update: 500,
-      });
-    } catch {
-      // Ignore gtag initialization errors
-    }
-  }
+  adsbygoogle?: unknown[] & { requestNonPersonalizedAds?: number };
 }
 
 export function updateGoogleConsentMode(granted: boolean): void {
@@ -39,6 +20,10 @@ export function updateGoogleConsentMode(granted: boolean): void {
     } catch {
       // Ignore gtag errors
     }
+  }
+  w.adsbygoogle = w.adsbygoogle || ([] as unknown as WindowWithGtag['adsbygoogle']);
+  if (w.adsbygoogle) {
+    w.adsbygoogle.requestNonPersonalizedAds = granted ? 0 : 1;
   }
   window.dispatchEvent(new Event('fc-consent-changed'));
 }

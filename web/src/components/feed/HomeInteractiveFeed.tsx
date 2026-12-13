@@ -22,6 +22,7 @@ import { useVideoPlayer } from '@/hooks/useVideoPlayer';
 import { useMerchandisePreference } from '@/hooks/useMerchandisePreference';
 import { trackScreenView, trackSessionStart } from '@/lib/analytics';
 import { hasConsentDecision } from '@/lib/consent';
+import { isWebAffiliateEnabled } from '@/lib/affiliate/amazon';
 
 interface HomeInteractiveFeedProps {
   initialMatches?: MatchRecord[];
@@ -191,7 +192,7 @@ export default function HomeInteractiveFeed({
 
           {/* 4. Modern Vertical Grid List with Infinite Scroll (Chronological Newest Matches) */}
           <div className="max-w-[1600px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-10 py-4 space-y-6">
-            {isMerchandiseEnabled && isMyClubsActive && (
+            {isWebAffiliateEnabled() && isMerchandiseEnabled && isMyClubsActive && (
               <MyClubsStoreShelf onOpenMyClubs={() => setIsMyClubsModalOpen(true)} className="mb-4" />
             )}
 

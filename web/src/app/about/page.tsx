@@ -90,16 +90,16 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* 4. Editorial Standards & AI Methodology */}
+      {/* 4. Editorial Standards & Analysis Methodology */}
       <section className="space-y-4">
         <div className="flex items-center gap-2 pb-2 border-b border-[#334155]/40 text-white">
           <Sparkles className="w-5 h-5 text-[#7098F8]" />
-          <h2 className="text-xl font-bold">Tactical Debriefs &amp; Journalism Standards</h2>
+          <h2 className="text-xl font-bold">Tactical Analysis &amp; Journalism Standards</h2>
         </div>
         <p className="text-sm leading-relaxed">
-          Beyond visual highlights, we believe supporters deserve meaningful tactical understanding. Our match analysis
-          combines expected goals (xG) frameworks, pressing structure breakdowns, and substitution impact analysis, synthesized
-          through structured AI assistance and verified against live journalism feeds from BBC Sport and Sky Sports.
+          Beyond visual highlights, we believe supporters deserve meaningful tactical understanding. Our editorial team
+          pairs expected goals (xG) frameworks, pressing structure breakdowns, and substitution impact analysis with
+          verified match statistics and official lineups.
         </p>
         <p className="text-sm leading-relaxed">
           We maintain strict factual integrity: tactical reports reflect verified match outcomes and real tactical momentum
@@ -109,7 +109,7 @@ export default function AboutPage() {
 
       {/* 5. Commercial Transparency & Contact */}
       <section className="space-y-3 border-t border-[#334155]/60 pt-6 text-xs text-[#94A3B8]">
-        <h3 className="font-bold text-white uppercase tracking-wider text-[11px]">
+        <h3 className="font-bold text-white uppercase tracking-wider text-xs">
           Commercial Transparency
         </h3>
         <p className="leading-relaxed">

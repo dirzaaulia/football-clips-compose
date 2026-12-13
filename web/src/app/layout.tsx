@@ -66,7 +66,7 @@ export const metadata: Metadata = {
   },
 };
 
-const CONSENT_BOOTSTRAP_SCRIPT = `(function(){try{window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};var accepted=localStorage.getItem('fc-cookie-consent-v1')==='accepted';var st=accepted?'granted':'denied';window.gtag('consent','default',{ad_storage:st,ad_user_data:st,ad_personalization:st,analytics_storage:st,wait_for_update:500});}catch(e){window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};window.gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});}})();`;
+const CONSENT_BOOTSTRAP_SCRIPT = `(function(){try{window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};var accepted=localStorage.getItem('fc-cookie-consent-v1')==='accepted';var st=accepted?'granted':'denied';window.gtag('consent','default',{ad_storage:st,ad_user_data:st,ad_personalization:st,analytics_storage:st,wait_for_update:500});window.adsbygoogle=window.adsbygoogle||[];window.adsbygoogle.requestNonPersonalizedAds=accepted?0:1;}catch(e){window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};window.gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});window.adsbygoogle=window.adsbygoogle||[];window.adsbygoogle.requestNonPersonalizedAds=1;}})();`;
 
 export default function RootLayout({
   children,

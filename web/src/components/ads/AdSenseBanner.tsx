@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useSyncExternalStore } from 'react';
 import { hasAnalyticsConsent } from '@/lib/analytics';
 import { useProStatus } from '@/hooks/useProStatus';
 import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
+import { isWebAffiliateEnabled } from '@/lib/affiliate/amazon';
 import AffiliateFallbackBanner from './AffiliateFallbackBanner';
 
 interface AdSenseBannerProps {
@@ -56,7 +57,9 @@ export default function AdSenseBanner({
     return null;
   }
   if (isAdBlocked) {
-    return <AffiliateFallbackBanner club={club} className={className} />;
+    return isEnabled && isWebAffiliateEnabled() ? (
+      <AffiliateFallbackBanner club={club} className={className} />
+    ) : null;
   }
   if (!isEnabled || !hasConsent || !slotId) {
     return null;

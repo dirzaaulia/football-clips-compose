@@ -144,8 +144,8 @@ export default function FixturesPage() {
 
       <section className="rounded-2xl bg-gradient-to-r from-[#121316] via-[#1A1C22] to-[#121316] border border-white/10 p-5 sm:p-6 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="space-y-1">
-          <span className="text-[10px] font-tech font-bold uppercase tracking-wider text-[#DFFF00]">
-            Native Android App • Target SDK 37
+          <span className="text-xs font-tech font-bold uppercase tracking-wider text-[#DFFF00]">
+            FC Android App
           </span>
           <h3 className="font-scoreboard text-xl sm:text-2xl text-white uppercase tracking-wider leading-none">
             Get Real-Time Goal Alerts &amp; Spoiler Guard on Mobile

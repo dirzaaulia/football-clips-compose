@@ -14,6 +14,7 @@ import MatchTacticalBoxscore from '@/components/match/MatchTacticalBoxscore';
 import MatchDayGearSection from '@/components/affiliate/MatchDayGearSection';
 import PlayerRelatedHighlights from './PlayerRelatedHighlights';
 import GlassLogoBadge from '@/components/common/GlassLogoBadge';
+import { isWebAffiliateEnabled } from '@/lib/affiliate/amazon';
 import { useVideoPlayerSheetState } from './useVideoPlayerSheetState';
 
 interface VideoPlayerSideSheetProps {
@@ -157,12 +158,14 @@ export default function VideoPlayerSideSheet({
           />
         )}
 
-        <MatchDayGearSection
-          homeName={homeName}
-          homeCrest={currentMatch.home_team_crest}
-          awayName={awayName}
-          awayCrest={currentMatch.away_team_crest}
-        />
+        {isWebAffiliateEnabled() && (
+          <MatchDayGearSection
+            homeName={homeName}
+            homeCrest={currentMatch.home_team_crest}
+            awayName={awayName}
+            awayCrest={currentMatch.away_team_crest}
+          />
+        )}
 
         <MatchTacticalBoxscore match={currentMatch} />
 

@@ -153,23 +153,6 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
         </ul>
       </div>
 
-      {/* Analytical Reading Framework Outline */}
-      <div className="my-6 p-4 rounded-xl bg-white/[0.02] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-tech text-[#A1A1AA]">
-        <div className="flex items-center gap-2 text-white font-bold uppercase tracking-wider text-[11px]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#DFFF00]" />
-          <span>Analytical Reading Structure:</span>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
-          <span>1. Positional Geometry</span>
-          <span>•</span>
-          <span>2. Rest-Defense Traps</span>
-          <span>•</span>
-          <span>3. Spatial Overloads</span>
-          <span>•</span>
-          <span>4. Empirical Takeaways</span>
-        </div>
-      </div>
-
       {/* Main Prose Content */}
       <ArticleProseBody content={article.content} />
 

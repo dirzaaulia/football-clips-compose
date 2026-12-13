@@ -17,7 +17,7 @@ export function AnalyticalMissionSection() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
         <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-1">
           <span className="text-xs font-bold text-[#DFFF00] font-tech uppercase tracking-wide">
-            Official Broadcast Feeds
+            Official Match Highlights
           </span>
           <p className="text-xs text-[#A1A1AA] leading-normal font-tech">
             Embedded directly from public club, league, and broadcaster YouTube channels.
@@ -25,10 +25,10 @@ export function AnalyticalMissionSection() {
         </div>
         <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-1">
           <span className="text-xs font-bold text-[#DFFF00] font-tech uppercase tracking-wide">
-            Algorithmic Debriefs
+            Tactical Match Analysis
           </span>
           <p className="text-xs text-[#A1A1AA] leading-normal font-tech">
-            Multi-vector match recaps detailing tactical formations, xG variance, and decisive substitutions.
+            In-depth tactical breakdowns detailing formations, expected goals (xG), and decisive substitutions.
           </p>
         </div>
         <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-1">

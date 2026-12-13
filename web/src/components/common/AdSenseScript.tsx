@@ -44,19 +44,12 @@ const ADSENSE_BLOCKED_PREFIXES = [
   '/editorial-standards',
 ];
 
-function isAdSenseEligiblePath(pathname: string | null): boolean {
+export function isAdSenseEligiblePath(pathname: string | null): boolean {
   if (!pathname) return false;
   if (ADSENSE_BLOCKED_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
     return false;
   }
-  return (
-    pathname === '/' ||
-    pathname.startsWith('/articles') ||
-    pathname.startsWith('/match/') ||
-    pathname.startsWith('/fixtures') ||
-    pathname.startsWith('/standings') ||
-    pathname.startsWith('/tools')
-  );
+  return pathname === '/' || pathname === '/articles' || pathname.startsWith('/articles/');
 }
 
 function checkDomNoIndex(): boolean {
@@ -139,21 +132,13 @@ export default function AdSenseScript() {
   }
 
   const adsenseClientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-6717632447198427';
-  const npaInitScript = `(function(){window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};var accepted=false;try{accepted=localStorage.getItem('fc-cookie-consent-v1')==='accepted';}catch(e){}var st=accepted?'granted':'denied';window.gtag('consent','default',{ad_storage:st,ad_user_data:st,ad_personalization:st,analytics_storage:st,wait_for_update:500});window.adsbygoogle=window.adsbygoogle||[];window.adsbygoogle.requestNonPersonalizedAds=accepted?0:1;})();`;
 
   return (
-    <>
-      <Script
-        id="google-adsense-consent-init"
-        strategy="afterInteractive"
-        dangerouslySetInnerHTML={{ __html: npaInitScript }}
-      />
-      <Script
-        id="google-adsense"
-        strategy="afterInteractive"
-        src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClientId}`}
-        crossOrigin="anonymous"
-      />
-    </>
+    <Script
+      id="google-adsense"
+      strategy="afterInteractive"
+      src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClientId}`}
+      crossOrigin="anonymous"
+    />
   );
 }

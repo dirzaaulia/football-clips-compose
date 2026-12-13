@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ShieldCheck, X } from 'lucide-react';
-import { CONSENT_STORAGE_KEY, initGoogleConsentDefaults, updateGoogleConsentMode } from '@/lib/consent';
+import { CONSENT_STORAGE_KEY, hasStoredConsent, updateGoogleConsentMode } from '@/lib/consent';
 
 export default function CookieConsentBanner() {
   const [visible, setVisible] = useState(false);
@@ -13,7 +13,7 @@ export default function CookieConsentBanner() {
     window.addEventListener('fc-open-cookie-settings', onOpenSettings);
     let timer: ReturnType<typeof setTimeout> | null = null;
     try {
-      initGoogleConsentDefaults();
+      updateGoogleConsentMode(hasStoredConsent());
       // Yield initial auto-open if Google AdSense / TCF v2.2 CMP manages EEA/UK consent
       const hasTcf =
         typeof window !== 'undefined' && typeof (window as unknown as { __tcfapi?: unknown }).__tcfapi === 'function';
@@ -75,7 +75,7 @@ export default function CookieConsentBanner() {
         </button>
       </div>
 
-      <p className="text-[11px] text-[#A1A1AA] leading-relaxed font-tech">
+      <p className="text-xs text-[#A1A1AA] leading-relaxed font-tech">
         We use necessary cookies, anonymous analytics, and advertising cookies to ensure site functionality, deliver live match stats, and support free sports coverage. Read our{' '}
         <Link href="/privacy" className="text-[#DFFF00] hover:underline font-bold">
           Privacy Policy

@@ -104,6 +104,9 @@ export default function PrivacyPage() {
                 <strong className="text-white">Personalized Advertising:</strong> Google&apos;s use of advertising cookies enables it and its partners to serve personalized ads to users based on their visits to our site and/or other sites across the World Wide Web.
               </li>
               <li>
+                <strong className="text-white">Personalized vs. Non-Personalized Ads (Consent Mode):</strong> By default, visitors receive non-personalized ads based on contextual page topics until they grant advertising consent via our Cookie Settings control. You may update or revoke your consent preference at any time using the Cookie Settings link in the website footer.
+              </li>
+              <li>
                 <strong className="text-white">Opt-Out Mechanisms:</strong> Users may opt out of personalized advertising by visiting{' '}
                 <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:underline">
                   Google Ads Settings
@@ -137,19 +140,19 @@ export default function PrivacyPage() {
               <ShieldCheck className="w-4 h-4 text-[#38BDF8] shrink-0" /> Backend Infrastructure &amp; Datastore
             </h3>
             <p className="text-sm leading-relaxed">
-              Match statistics, verified telemetry, and user preferences are securely managed on our dedicated PostgreSQL 16 and PostgREST infrastructure hosted on Oracle Cloud Infrastructure (OCI). All data exchanges are encrypted in transit using industry-standard TLS 1.3 / HTTPS.
+              Match statistics, editorial content, and user preferences are securely managed on dedicated cloud servers. All data exchanges are encrypted in transit using industry-standard TLS 1.3 / HTTPS.
             </p>
           </div>
 
           <div className="p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 space-y-2">
             <h3 className="text-base font-semibold text-white flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4 text-amber-400 shrink-0" /> Amazon Associates Program
+              <ShoppingBag className="w-4 h-4 text-amber-400 shrink-0" /> Affiliate Programs (Amazon Associates &amp; Shopee Affiliate)
             </h3>
             <p className="text-sm leading-relaxed">
-              Football Highlights &amp; Clips is a participant in the <strong className="text-white">Amazon Services LLC Associates Program</strong>, an affiliate advertising program designed to provide a means for sites to earn advertising fees by advertising and linking to Amazon.com and affiliated international marketplaces.
+              Football Highlights &amp; Clips participates in the <strong className="text-white">Amazon Services LLC Associates Program</strong> and the <strong className="text-white">Shopee Affiliate Program</strong>, affiliate advertising programs designed to earn referral commissions from qualifying merchandise purchases at no additional cost to you.
             </p>
             <p className="text-sm leading-relaxed">
-              When you click on links to official merchandise, team kits, or equipment, you may be redirected to Amazon via an affiliate tracking link. If you choose to make a purchase, we may earn a small referral commission at no additional cost to you. Product links open directly in your web browser or official Amazon app. You can disable merchandise recommendations at any time in the app settings.
+              Where affiliate links appear, they are clearly disclosed and have zero influence on our match coverage or editorial content. You can disable merchandise recommendations at any time in Settings.
             </p>
           </div>
         </div>

@@ -2,6 +2,10 @@ import { AFFILIATE_SUPPORT_DISCLOSURE, API_GATEWAY_URL } from '../site-config';
 
 export const AMAZON_ASSOCIATE_TAG = 'drzfc-20';
 export const SHOPEE_ID_AFFILIATE_ID = (process.env.NEXT_PUBLIC_SHOPEE_AFFILIATE_ID || '11348382254').trim();
+
+export function isWebAffiliateEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_WEB_AFFILIATE_ENABLED === 'true';
+}
 export const DEFAULT_MARKETPLACE = 'amazon.com';
 export const AMAZON_AFFILIATE_DISCLOSURE =
   'As an Amazon Associate, Football Highlights & Clips earns from qualifying purchases. We only recommend authentic gear and licensed club merchandise.';

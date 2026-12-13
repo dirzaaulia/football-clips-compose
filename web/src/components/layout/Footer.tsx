@@ -45,15 +45,15 @@ export default function Footer() {
             <ul className="space-y-2.5 text-xs font-tech">
               <li className="flex items-center gap-2 text-white/80">
                 <Video className="w-3.5 h-3.5 text-[#DFFF00] shrink-0" />
-                <span>YouTube iFrame API (TOS Compliant)</span>
+                <span>Official Video Embeds</span>
               </li>
               <li className="flex items-center gap-2 text-white/80">
                 <Database className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
-                <span>ESPN FC Live Scores &amp; Stats</span>
+                <span>Live Scores &amp; Match Statistics</span>
               </li>
               <li className="flex items-center gap-2 text-white/80">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span>Paddle & RevenueCat Billing</span>
+                <span>Secure Subscription Billing</span>
               </li>
             </ul>
           </div>
@@ -74,7 +74,10 @@ export default function Footer() {
                 Interactive H2H Pitch Radar
               </Link>
               <Link href="/about" className="text-white hover:text-[#DFFF00] transition-colors">
-                About Us & Masthead
+                About Us &amp; Masthead
+              </Link>
+              <Link href="/author/dirza-aulia" className="text-white hover:text-[#DFFF00] transition-colors">
+                Editorial Author
               </Link>
               <Link href="/contact" className="text-white hover:text-[#DFFF00] transition-colors">
                 Contact Us & Inquiries

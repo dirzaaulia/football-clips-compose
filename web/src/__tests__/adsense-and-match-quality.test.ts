@@ -5,6 +5,8 @@ import {
   isSubstantiveMatchContent,
 } from '@/lib/match-analysis';
 import { buildClubEditorialSummary, buildLeagueEditorialSummary } from '@/lib/hub-editorial';
+import { isAdSenseEligiblePath } from '@/components/common/AdSenseScript';
+import { isWebAffiliateEnabled } from '@/lib/affiliate/amazon';
 import type { MatchRecord } from '@/lib/database';
 
 function makeStubMatch(overrides: Partial<MatchRecord> = {}): MatchRecord {
@@ -121,5 +123,19 @@ describe('AdSense Content Quality & Match Integrity', () => {
     const leagueWords = leagueSummary.paragraphs.join(' ').split(/\s+/).length;
     expect(leagueWords).toBeGreaterThan(100);
     expect(leagueSummary.avgGoalsPerMatch).toBe('3.00');
+  });
+
+  it('restricts AdSense script loading strictly to editorial routes and gates affiliate flag', () => {
+    expect(isAdSenseEligiblePath('/')).toBe(true);
+    expect(isAdSenseEligiblePath('/articles')).toBe(true);
+    expect(isAdSenseEligiblePath('/articles/some-essay')).toBe(true);
+    expect(isAdSenseEligiblePath('/match/401885371')).toBe(false);
+    expect(isAdSenseEligiblePath('/fixtures')).toBe(false);
+    expect(isAdSenseEligiblePath('/standings')).toBe(false);
+    expect(isAdSenseEligiblePath('/tools')).toBe(false);
+    expect(isAdSenseEligiblePath('/shorts')).toBe(false);
+    expect(isAdSenseEligiblePath('/privacy')).toBe(false);
+    expect(isAdSenseEligiblePath('/telemetry')).toBe(false);
+    expect(isWebAffiliateEnabled()).toBe(false);
   });
 });
