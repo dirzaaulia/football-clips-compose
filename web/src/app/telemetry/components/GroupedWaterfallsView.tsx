@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Trophy, Calendar, ChevronDown, ChevronRight, ChevronsUpDown, Zap, Rss, KeyRound, Wrench } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Trophy, Calendar, ChevronDown, ChevronRight, ChevronLeft, ChevronsUpDown } from 'lucide-react';
 import { WeekCompetitionGroup } from '../types';
 import { WaterfallCard } from './WaterfallCard';
 import { ChannelLookupMap } from '../mapperHelper';
@@ -12,28 +12,159 @@ interface GroupedWaterfallsViewProps {
   onOverrideSuccess?: () => void;
 }
 
-export function GroupedWaterfallsView({ groups, channelLookup, onOverrideSuccess }: GroupedWaterfallsViewProps) {
-  const [expandedWeeks, setExpandedWeeks] = useState<Set<string>>(
-    () => new Set(groups.map((g) => g.monthWeekKey)),
+function summarizeWeekCoverage(group: WeekCompetitionGroup) {
+  const slaMatches = group.competitions.flatMap((c) =>
+    c.matches.filter((m) => (c.competitionId || '').toUpperCase() !== 'FRI' || m.status === 'LINKED' || Boolean(m.outcomeVideoId)),
   );
+  const total = slaMatches.length;
+  const linked = slaMatches.filter((m) => m.status === 'LINKED' || Boolean(m.outcomeVideoId)).length;
+  const allCount = group.competitions.reduce((acc, c) => acc + c.matches.length, 0);
+  const pct = total > 0 ? Math.round((linked / total) * 100) : 100;
+  return { total, linked, pct, excludedFriCount: allCount - total };
+}
+
+function shortWeekLabel(monthWeekKey: string): string {
+  const match = monthWeekKey.match(/^([A-Za-z]{3})[a-z]*\s+\d{4}\s*·\s*Week\s+(\d+)/);
+  return match ? `${match[1]} W${match[2]}` : monthWeekKey;
+}
+
+function WeekSelectorStrip({
+  groups,
+  activeKey,
+  onSelect,
+}: {
+  groups: WeekCompetitionGroup[];
+  activeKey: string;
+  onSelect: (key: string) => void;
+}) {
+  const currentIdx = groups.findIndex((g) => g.monthWeekKey === activeKey);
+  const canPrev = activeKey !== 'ALL' && currentIdx < groups.length - 1;
+  const canNext = activeKey !== 'ALL' && currentIdx > 0;
+  return (
+    <div className="bg-[#121316] border border-white/10 rounded-2xl p-2.5 flex items-center gap-2">
+      <button
+        type="button"
+        disabled={!canNext}
+        onClick={() => canNext && onSelect(groups[currentIdx - 1].monthWeekKey)}
+        className="p-2 rounded-xl bg-[#0A0A0C] border border-white/10 text-white/70 hover:text-white disabled:opacity-30 cursor-pointer shrink-0"
+        title="Newer week"
+      >
+        <ChevronLeft className="w-4 h-4" />
+      </button>
+      <div className="flex items-center gap-1.5 overflow-x-auto flex-1 py-0.5">
+        {groups.map((g) => {
+          const { pct } = summarizeWeekCoverage(g);
+          const isSelected = activeKey === g.monthWeekKey;
+          const dotColor = pct >= 99 ? 'bg-emerald-400' : pct >= 80 ? 'bg-[#38BDF8]' : 'bg-amber-400';
+          return (
+            <button
+              key={g.monthWeekKey}
+              type="button"
+              onClick={() => onSelect(g.monthWeekKey)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-tech font-bold shrink-0 transition cursor-pointer ${
+                isSelected
+                  ? 'bg-[#DFFF00] text-[#0A0A0C]'
+                  : 'bg-[#0A0A0C] text-white/75 border border-white/10 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-[#0A0A0C]' : dotColor}`} />
+              <span>{shortWeekLabel(g.monthWeekKey)}</span>
+              <span className={isSelected ? 'text-[#0A0A0C]/80' : 'text-white/50'}>{pct}%</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => onSelect('ALL')}
+          className={`px-3 py-1.5 rounded-xl text-xs font-tech font-bold shrink-0 transition cursor-pointer ${
+            activeKey === 'ALL'
+              ? 'bg-[#DFFF00] text-[#0A0A0C]'
+              : 'bg-[#0A0A0C] text-white/70 border border-white/10 hover:bg-white/10'
+          }`}
+        >
+          All ({groups.length})
+        </button>
+      </div>
+      <button
+        type="button"
+        disabled={!canPrev}
+        onClick={() => canPrev && onSelect(groups[currentIdx + 1].monthWeekKey)}
+        className="p-2 rounded-xl bg-[#0A0A0C] border border-white/10 text-white/70 hover:text-white disabled:opacity-30 cursor-pointer shrink-0"
+        title="Older week"
+      >
+        <ChevronRight className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+
+function CompetitionAccordion({
+  comp,
+  compKey,
+  expanded,
+  onToggle,
+  channelLookup,
+  onOverrideSuccess,
+}: {
+  comp: WeekCompetitionGroup['competitions'][number];
+  compKey: string;
+  expanded: boolean;
+  onToggle: (key: string) => void;
+  channelLookup?: ChannelLookupMap;
+  onOverrideSuccess?: () => void;
+}) {
+  const total = comp.matches.length;
+  const linked = comp.matches.filter((m) => m.status === 'LINKED' || Boolean(m.outcomeVideoId)).length;
+  return (
+    <div className="space-y-2.5">
+      <button
+        type="button"
+        onClick={() => onToggle(compKey)}
+        className={`w-full text-left border rounded-xl px-4 py-3 transition cursor-pointer flex items-center justify-between ${
+          expanded
+            ? 'bg-[#1A1C22] border-[#DFFF00]/40'
+            : 'bg-[#121316] border-white/10 hover:border-white/25'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0 pr-2">
+          {expanded ? <ChevronDown className="w-4 h-4 text-[#DFFF00] shrink-0" /> : <ChevronRight className="w-4 h-4 text-white/45 shrink-0" />}
+          <Trophy className="w-4 h-4 text-[#DFFF00] shrink-0" />
+          <span className="text-xs sm:text-sm font-tech font-bold text-white uppercase tracking-wider truncate">{comp.competitionName}</span>
+        </div>
+        <span className="text-xs font-tech text-emerald-400 font-semibold shrink-0">{linked} / {total} linked</span>
+      </button>
+      {expanded && (
+        <div className="space-y-2.5 pl-1 sm:pl-3">
+          {comp.matches.map((wf) => (
+            <WaterfallCard key={wf.matchId} waterfall={wf} channelLookup={channelLookup} onOverrideSuccess={onOverrideSuccess} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function GroupedWaterfallsView({ groups, channelLookup, onOverrideSuccess }: GroupedWaterfallsViewProps) {
+  const [selectedWeekKey, setSelectedWeekKey] = useState<string>(() => groups[0]?.monthWeekKey ?? 'ALL');
   const [expandedComps, setExpandedComps] = useState<Set<string>>(() => new Set());
+
+  const activeKey = useMemo(() => {
+    if (selectedWeekKey === 'ALL' || groups.some((g) => g.monthWeekKey === selectedWeekKey)) return selectedWeekKey;
+    return groups[0]?.monthWeekKey ?? 'ALL';
+  }, [groups, selectedWeekKey]);
+
+  const visibleGroups = useMemo(
+    () => (activeKey === 'ALL' ? groups : groups.filter((g) => g.monthWeekKey === activeKey)),
+    [groups, activeKey],
+  );
 
   if (groups.length === 0) {
     return (
-      <div className="p-12 text-center text-slate-500 font-mono text-sm bg-slate-900/40 rounded-xl border border-slate-800">
-        No finished match waterfalls found for current search/filter.
+      <div className="p-12 text-center text-white/55 font-tech text-xs bg-[#121316] rounded-2xl border border-white/10">
+        No finished match waterfalls found for current search or filter.
       </div>
     );
   }
-
-  const toggleWeek = (weekKey: string) => {
-    setExpandedWeeks((prev) => {
-      const next = new Set(prev);
-      if (next.has(weekKey)) next.delete(weekKey);
-      else next.add(weekKey);
-      return next;
-    });
-  };
 
   const toggleComp = (compKey: string) => {
     setExpandedComps((prev) => {
@@ -44,179 +175,58 @@ export function GroupedWaterfallsView({ groups, channelLookup, onOverrideSuccess
     });
   };
 
-  const toggleAllCompsInWeek = (group: WeekCompetitionGroup, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const allCompKeys = group.competitions.map((c) => `${group.monthWeekKey}-${c.competitionId}`);
-    const areAllExpanded = allCompKeys.every((k) => expandedComps.has(k));
-
+  const toggleAllCompsInWeek = (group: WeekCompetitionGroup) => {
+    const keys = group.competitions.map((c) => `${group.monthWeekKey}-${c.competitionId}`);
+    const allOpen = keys.every((k) => expandedComps.has(k));
     setExpandedComps((prev) => {
       const next = new Set(prev);
-      for (const k of allCompKeys) {
-        if (areAllExpanded) next.delete(k);
-        else next.add(k);
-      }
+      keys.forEach((k) => (allOpen ? next.delete(k) : next.add(k)));
       return next;
     });
   };
 
   return (
-    <div className="space-y-6">
-      {/* Ingestion Source Legend */}
-      <div className="flex items-center justify-between p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400 flex-wrap gap-2">
-        <div className="flex items-center gap-1.5 font-semibold text-slate-300">
-          <span>Highlight Discovery Sources:</span>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap text-[11px] font-mono">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">
-            <Zap className="w-3 h-3" /> WebSub Push <span className="text-[10px] text-amber-400/70">(Instant Push)</span>
-          </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">
-            <Rss className="w-3 h-3" /> RSS Feed <span className="text-[10px] text-emerald-400/70">(0 Quota Channel Scan)</span>
-          </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold">
-            <KeyRound className="w-3 h-3" /> YouTube API <span className="text-[10px] text-sky-400/70">(Tiered Search Quota)</span>
-          </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30 font-semibold">
-            <Wrench className="w-3 h-3" /> Manual <span className="text-[10px] text-purple-400/70">(Operator Override)</span>
-          </span>
-        </div>
-      </div>
-
-      {groups.map((group) => {
-        const isWeekExpanded = expandedWeeks.has(group.monthWeekKey);
-        const slaMatches = group.competitions.flatMap((c) =>
-          c.matches.filter(
-            (m) =>
-              (c.competitionId || '').toUpperCase() !== 'FRI' ||
-              m.status === 'LINKED' ||
-              Boolean(m.outcomeVideoId),
-          ),
-        );
-        const totalMatches = slaMatches.length;
-        const linkedMatches = slaMatches.filter(
-          (m) => m.status === 'LINKED' || Boolean(m.outcomeVideoId),
-        ).length;
-        const excludedFriCount =
-          group.competitions.reduce((acc, c) => acc + c.matches.length, 0) - totalMatches;
-        const coveragePercent = totalMatches > 0 ? Math.round((linkedMatches / totalMatches) * 100) : 100;
-        const allCompKeys = group.competitions.map((c) => `${group.monthWeekKey}-${c.competitionId}`);
-        const areAllCompsExpanded = allCompKeys.length > 0 && allCompKeys.every((k) => expandedComps.has(k));
-
+    <div className="space-y-4">
+      <WeekSelectorStrip groups={groups} activeKey={activeKey} onSelect={setSelectedWeekKey} />
+      {visibleGroups.map((group) => {
+        const { total, linked, pct, excludedFriCount } = summarizeWeekCoverage(group);
+        const allOpen = group.competitions.length > 0 && group.competitions.every((c) => expandedComps.has(`${group.monthWeekKey}-${c.competitionId}`));
+        const badgeTone = pct >= 99 ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' : pct >= 80 ? 'bg-[#38BDF8]/10 text-[#38BDF8] border-[#38BDF8]/30' : 'bg-amber-500/10 text-amber-400 border-amber-500/30';
         return (
-          <section key={group.monthWeekKey} className="space-y-4">
-            {/* Week of Month Banner (Sticky Level 1) */}
-            <div
-              onClick={() => toggleWeek(group.monthWeekKey)}
-              className="sticky top-0 z-30 bg-slate-950/95 backdrop-blur-md py-2.5 px-3 border-b border-slate-800/90 rounded-lg shadow-sm flex items-center justify-between cursor-pointer select-none transition hover:bg-slate-900/50"
-            >
-              <div className="flex items-center gap-2">
-                {isWeekExpanded ? (
-                  <ChevronDown className="w-4 h-4 text-indigo-400 shrink-0" />
-                ) : (
-                  <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
-                )}
-                <Calendar className="w-4 h-4 text-indigo-400 shrink-0" />
-                <h3 className="text-sm font-bold font-mono text-slate-100 tracking-wide uppercase">
-                  {group.monthWeekKey}
-                </h3>
+          <section key={group.monthWeekKey} className="space-y-3">
+            <div className="bg-[#121316] border border-white/10 rounded-xl px-4 py-3 flex items-center justify-between flex-wrap gap-3">
+              <div className="flex items-center gap-2.5">
+                <Calendar className="w-4 h-4 text-[#DFFF00] shrink-0" />
+                <h3 className="font-scoreboard text-lg text-white tracking-wider uppercase leading-none">{group.monthWeekKey}</h3>
+                <span className="text-xs font-tech text-white/50 hidden sm:inline">{group.weekStart} – {group.weekEnd}</span>
               </div>
-
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <span className="text-xs font-mono text-slate-400 hidden sm:inline">
-                  {group.weekStart} – {group.weekEnd}
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className={`px-2.5 py-1 rounded-lg text-xs font-tech font-bold border ${badgeTone}`}>
+                  {linked} / {total} Linked · {pct}%{excludedFriCount > 0 ? ` (${excludedFriCount} FRI excl.)` : ''}
                 </span>
-
-                <span
-                  className={`px-2 py-0.5 rounded text-[11px] font-mono font-semibold border ${
-                    coveragePercent === 100
-                      ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                      : coveragePercent >= 80
-                        ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30'
-                        : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-                  }`}
+                <button
+                  type="button"
+                  onClick={() => toggleAllCompsInWeek(group)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-tech font-semibold text-white/80 hover:text-white bg-[#0A0A0C] hover:bg-white/10 border border-white/10 transition cursor-pointer"
                 >
-                  {linkedMatches} / {totalMatches} Linked · {coveragePercent}%{excludedFriCount > 0 ? ` (${excludedFriCount} FRI excl.)` : ''}
-                </span>
-
-                {isWeekExpanded && (
-                  <button
-                    onClick={(e) => toggleAllCompsInWeek(group, e)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono font-medium text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 transition"
-                    title={areAllCompsExpanded ? 'Collapse All Competitions' : 'Expand All Competitions'}
-                  >
-                    <ChevronsUpDown className="w-3 h-3 text-indigo-400" />
-                    <span>{areAllCompsExpanded ? 'Collapse All' : 'Expand All'}</span>
-                  </button>
-                )}
+                  <ChevronsUpDown className="w-3.5 h-3.5 text-[#DFFF00]" />
+                  <span>{allOpen ? 'Collapse All' : 'Expand All'}</span>
+                </button>
               </div>
             </div>
-
-            {/* Competitions Sorted by Priority (Rendered when Week is expanded) */}
-            {isWeekExpanded && (
-              <div className="space-y-4">
-                {group.competitions.map((comp) => {
-                  const compKey = `${group.monthWeekKey}-${comp.competitionId}`;
-                  const isCompExpanded = expandedComps.has(compKey);
-                  const compTotal = comp.matches.length;
-                  const compLinked = comp.matches.filter(
-                    (m) => m.status === 'LINKED' || Boolean(m.outcomeVideoId),
-                  ).length;
-
-                  return (
-                    <div key={comp.competitionId} className="space-y-2.5">
-                      {/* Competition Accordion Header (Sticky Level 2) */}
-                      <div
-                        onClick={() => toggleComp(compKey)}
-                        className={`sticky top-11 z-20 backdrop-blur-md border rounded-xl px-4 py-2.5 shadow-md select-none transition cursor-pointer flex items-center justify-between ${
-                          isCompExpanded
-                            ? 'bg-slate-900/95 border-indigo-500/40 shadow-indigo-950/20'
-                            : 'bg-slate-900/80 border-slate-800 hover:border-slate-700'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                          {isCompExpanded ? (
-                            <ChevronDown className="w-4 h-4 text-indigo-400 shrink-0" />
-                          ) : (
-                            <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
-                          )}
-                          <Trophy className="w-4 h-4 text-amber-400 shrink-0" />
-                          <h4 className="text-xs sm:text-sm font-bold text-slate-200 uppercase tracking-wider font-mono truncate">
-                            {comp.competitionName}
-                          </h4>
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
-                            Priority #{comp.priority}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-[11px] font-mono text-emerald-400/90 font-medium">
-                            {compLinked} / {compTotal} linked
-                          </span>
-                          <span className="text-slate-600 hidden xs:inline">·</span>
-                          <span className="text-[11px] font-mono text-slate-400 hidden xs:inline">
-                            {compTotal} {compTotal === 1 ? 'match' : 'matches'}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Matches inside Competition (Rendered when Competition is expanded) */}
-                      {isCompExpanded && (
-                        <div className="space-y-2.5 pl-1 sm:pl-3">
-                          {comp.matches.map((wf) => (
-                            <WaterfallCard
-                              key={wf.matchId}
-                              waterfall={wf}
-                              channelLookup={channelLookup}
-                              onOverrideSuccess={onOverrideSuccess}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+            <div className="space-y-2.5">
+              {group.competitions.map((comp) => (
+                <CompetitionAccordion
+                  key={comp.competitionId}
+                  comp={comp}
+                  compKey={`${group.monthWeekKey}-${comp.competitionId}`}
+                  expanded={expandedComps.has(`${group.monthWeekKey}-${comp.competitionId}`)}
+                  onToggle={toggleComp}
+                  channelLookup={channelLookup}
+                  onOverrideSuccess={onOverrideSuccess}
+                />
+              ))}
+            </div>
           </section>
         );
       })}

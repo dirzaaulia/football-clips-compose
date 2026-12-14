@@ -102,15 +102,15 @@ export function AdMonetizationDeck({ events }: AdMonetizationDeckProps) {
   }, [events]);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+    <div className="bg-[#121316] border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
+      <div className="flex items-center justify-between border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">
           <DollarSign className="w-4 h-4 text-lime-400" />
-          <h4 className="text-xs font-bold font-mono text-slate-100 uppercase tracking-wider">
+          <h4 className="text-xs font-bold font-mono text-white uppercase tracking-wider">
             AdMob Waterfall & Fill Telemetry (Prod Only)
           </h4>
         </div>
-        <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-md bg-lime-500/15 text-lime-300 border border-lime-500/30 font-bold">
+        <span className="text-xs font-mono px-2.5 py-0.5 rounded-md bg-lime-500/15 text-lime-300 border border-lime-500/30 font-bold">
           Fill Rate: {metrics.totalAttempts > 0 ? `${metrics.fillRatePct}%` : 'Awaiting Prod Data'}
         </span>
       </div>
@@ -121,14 +121,14 @@ export function AdMonetizationDeck({ events }: AdMonetizationDeckProps) {
         <KpiCard label="True NO_FILL" value={metrics.noFills} icon={<AlertTriangle className="w-3.5 h-3.5 text-rose-400" />} accentClass="text-rose-400" />
         <KpiCard label="Network/SDK Err" value={metrics.loadErrors} icon={<WifiOff className="w-3.5 h-3.5 text-orange-400" />} accentClass="text-orange-400" />
         <KpiCard label="Interstitials" value={metrics.interstitials} icon={<Zap className="w-3.5 h-3.5 text-amber-400" />} accentClass="text-amber-400" />
-        <KpiCard label="App Open" value={metrics.appOpens} icon={<Smartphone className="w-3.5 h-3.5 text-indigo-400" />} accentClass="text-indigo-400" />
+        <KpiCard label="App Open" value={metrics.appOpens} icon={<Smartphone className="w-3.5 h-3.5 text-[#DFFF00]" />} accentClass="text-[#DFFF00]" />
       </div>
 
       {metrics.rows.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full text-left font-mono text-xs">
             <thead>
-              <tr className="border-b border-slate-800 text-slate-400 text-[10px] uppercase">
+              <tr className="border-b border-white/10 text-white/60 text-xs uppercase">
                 <th className="py-2 pr-3">Placement</th>
                 <th className="py-2 px-2 text-right">Native</th>
                 <th className="py-2 px-2 text-right">Banner</th>
@@ -136,10 +136,10 @@ export function AdMonetizationDeck({ events }: AdMonetizationDeckProps) {
                 <th className="py-2 pl-2 text-right">Net/SDK Err</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-white/10">
               {metrics.rows.map((row) => (
-                <tr key={row.placement} className="text-slate-200">
-                  <td className="py-2 pr-3 font-bold uppercase text-slate-300">{row.placement}</td>
+                <tr key={row.placement} className="text-white">
+                  <td className="py-2 pr-3 font-bold uppercase text-white/80">{row.placement}</td>
                   <td className="py-2 px-2 text-right text-emerald-400">{row.nativeFills}</td>
                   <td className="py-2 px-2 text-right text-cyan-400">{row.bannerFallbacks}</td>
                   <td className="py-2 px-2 text-right text-rose-400">{row.noFills}</td>
@@ -152,19 +152,19 @@ export function AdMonetizationDeck({ events }: AdMonetizationDeckProps) {
       )}
 
       {metrics.errorRows.length > 0 && (
-        <div className="pt-2 border-t border-slate-800/80 space-y-2">
-          <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Ad Error Breakdown</p>
+        <div className="pt-2 border-t border-white/10 space-y-2">
+          <p className="text-xs font-mono text-white/60 uppercase tracking-wider">Ad Error Breakdown</p>
           <div className="space-y-1.5">
             {metrics.errorRows.slice(0, 6).map((err) => (
-              <div key={err.key} className="flex items-center justify-between gap-2 text-[11px] font-mono bg-slate-950/60 border border-slate-800/80 rounded-lg px-3 py-1.5">
+              <div key={err.key} className="flex items-center justify-between gap-2 text-xs font-mono bg-[#0A0A0C]/60 border border-white/10 rounded-lg px-3 py-1.5">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${err.errorType === 'NO_FILL' ? 'bg-rose-500/15 text-rose-400' : 'bg-orange-500/15 text-orange-400'}`}>
+                  <span className={`px-1.5 py-0.5 rounded text-xs font-bold ${err.errorType === 'NO_FILL' ? 'bg-rose-500/15 text-rose-400' : 'bg-orange-500/15 text-orange-400'}`}>
                     {err.errorType}
                   </span>
-                  <span className="text-slate-300 uppercase">{err.format}/{err.placement}</span>
-                  <span className="text-slate-500 truncate">{err.lastReason}</span>
+                  <span className="text-white/80 uppercase">{err.format}/{err.placement}</span>
+                  <span className="text-white/45 truncate">{err.lastReason}</span>
                 </div>
-                <span className="text-slate-200 font-bold shrink-0">{err.count}x</span>
+                <span className="text-white font-bold shrink-0">{err.count}x</span>
               </div>
             ))}
           </div>
@@ -176,8 +176,8 @@ export function AdMonetizationDeck({ events }: AdMonetizationDeckProps) {
 
 function KpiCard({ label, value, icon, accentClass }: { label: string; value: number; icon: React.ReactNode; accentClass: string }) {
   return (
-    <div className="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3">
-      <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">{label}</p>
+    <div className="bg-[#0A0A0C]/70 border border-white/10 rounded-xl p-3">
+      <p className="text-xs font-mono text-white/60 uppercase tracking-wider">{label}</p>
       <div className="flex items-center gap-1.5 mt-1">
         {icon}
         <p className={`text-base font-bold font-mono ${accentClass}`}>{value}</p>

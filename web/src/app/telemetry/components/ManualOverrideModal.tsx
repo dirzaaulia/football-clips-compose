@@ -61,35 +61,35 @@ export function ManualOverrideModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
+      <div className="relative w-full max-w-md bg-[#121316] border border-white/10 rounded-2xl shadow-2xl p-6 space-y-4">
+        <div className="flex items-center justify-between border-b border-white/10 pb-3">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center text-red-500">
               <Video className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-100">Force Link Highlight</h3>
-              <p className="text-xs font-mono text-slate-400">Match ID: {matchId}</p>
+              <h3 className="text-sm font-bold text-white">Force Link Highlight</h3>
+              <p className="text-xs font-mono text-white/60">Match ID: {matchId}</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition"
+            className="p-1 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="space-y-1">
-          <p className="text-xs text-slate-300 font-semibold">{matchTitle}</p>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-white/80 font-semibold">{matchTitle}</p>
+          <p className="text-xs text-white/60">
             Paste an official YouTube video URL or 11-char Video ID to manually associate this highlight.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-mono font-medium text-slate-300 mb-1">
+            <label className="block text-xs font-mono font-medium text-white/80 mb-1">
               YouTube Video ID or URL
             </label>
             <input
@@ -98,7 +98,7 @@ export function ManualOverrideModal({
               onChange={(e) => setVideoInput(e.target.value)}
               placeholder="e.g. dQw4w9WgXcQ or https://youtu.be/..."
               disabled={isSubmitting}
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+              className="w-full bg-[#0A0A0C] border border-white/10 rounded-lg px-3 py-2 text-xs font-mono text-white placeholder:text-white/40 focus:outline-none focus:border-[#DFFF00]/35 transition"
             />
           </div>
 
@@ -121,14 +121,14 @@ export function ManualOverrideModal({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-mono text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-mono text-white/60 hover:text-white hover:bg-white/10 transition"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !videoInput.trim()}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-mono font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-mono font-semibold bg-[#DFFF00] hover:bg-[#cbe600] text-[#0A0A0C] transition disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
             >
               <span>{isSubmitting ? 'Linking...' : 'Force Link Video'}</span>
             </button>

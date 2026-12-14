@@ -140,7 +140,7 @@ export function NotificationsPipelineView({
 
       <div className="space-y-2">
         {filteredNotifications.length === 0 ? (
-          <div className="p-12 text-center text-slate-500 font-mono text-sm bg-slate-900/40 rounded-xl border border-slate-800">
+          <div className="p-12 text-center text-white/45 font-mono text-sm bg-[#121316]/40 rounded-xl border border-white/10">
             No FCM notifications dispatched yet. Real notifications will appear here when subscribed club match events trigger for registered devices.
           </div>
         ) : (

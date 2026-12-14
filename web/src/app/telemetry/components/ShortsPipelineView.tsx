@@ -80,83 +80,83 @@ export function ShortsPipelineView({ dbShorts = [], events = [] }: ShortsPipelin
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl bg-[#0F172A] border border-slate-800">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
+        <div className="p-4 rounded-xl bg-[#0F172A] border border-white/10">
+          <div className="flex items-center justify-between text-white/60 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Discovered Shorts</span>
             <Film className="w-4 h-4 text-cyan-400" />
           </div>
           <div className="text-2xl font-bold text-white">{items.length}</div>
-          <div className="text-[11px] text-cyan-400 mt-1">0 YouTube API Quota Units Used</div>
+          <div className="text-xs text-cyan-400 mt-1">0 YouTube API Quota Units Used</div>
         </div>
 
-        <div className="p-4 rounded-xl bg-[#0F172A] border border-slate-800">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
+        <div className="p-4 rounded-xl bg-[#0F172A] border border-white/10">
+          <div className="flex items-center justify-between text-white/60 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">AI Accepted</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           </div>
           <div className="text-2xl font-bold text-emerald-400">{acceptedCount}</div>
-          <div className="text-[11px] text-slate-400 mt-1">Goals, Skills & Moments</div>
+          <div className="text-xs text-white/60 mt-1">Goals, Skills & Moments</div>
         </div>
 
-        <div className="p-4 rounded-xl bg-[#0F172A] border border-slate-800">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
+        <div className="p-4 rounded-xl bg-[#0F172A] border border-white/10">
+          <div className="flex items-center justify-between text-white/60 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">AI Filtered (Spam)</span>
             <XCircle className="w-4 h-4 text-rose-400" />
           </div>
           <div className="text-2xl font-bold text-rose-400">{rejectedCount}</div>
-          <div className="text-[11px] text-slate-400 mt-1">Kits, Sponsors & Promos</div>
+          <div className="text-xs text-white/60 mt-1">Kits, Sponsors & Promos</div>
         </div>
 
-        <div className="p-4 rounded-xl bg-[#0F172A] border border-slate-800">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
+        <div className="p-4 rounded-xl bg-[#0F172A] border border-white/10">
+          <div className="flex items-center justify-between text-white/60 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Retention Policy</span>
             <ShieldCheck className="w-4 h-4 text-blue-400" />
           </div>
           <div className="text-2xl font-bold text-white">45 Days</div>
-          <div className="text-[11px] text-emerald-400 mt-1">Auto-Prune Active (&lt; 3MB)</div>
+          <div className="text-xs text-emerald-400 mt-1">Auto-Prune Active (&lt; 3MB)</div>
         </div>
       </div>
 
-      <div className="rounded-xl bg-[#0F172A] border border-slate-800 overflow-hidden">
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+      <div className="rounded-xl bg-[#0F172A] border border-white/10 overflow-hidden">
+        <div className="p-4 border-b border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-amber-400" />
             <span className="text-sm font-bold text-white">AI Classification Waterfall Trace</span>
           </div>
-          <span className="text-xs text-slate-400">Oracle AI Gateway (ARM64) • Live Feed</span>
+          <span className="text-xs text-white/60">Oracle AI Gateway (ARM64) • Live Feed</span>
         </div>
 
-        <div className="divide-y divide-slate-800/60">
+        <div className="divide-y divide-white/10">
           {items.map((s) => (
-            <div key={s.id} className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-900/40 transition">
+            <div key={s.id} className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#1A1C22] transition">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                  <span className={`px-2 py-0.5 rounded text-xs font-bold ${
                     s.verdict === 'ACCEPTED'
                       ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                       : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
                   }`}>
                     {s.verdict === 'ACCEPTED' ? `[AI_ACCEPTED] ${s.confidence}%` : `[AI_REJECTED] ${s.confidence}%`}
                   </span>
-                  <span className="text-xs font-medium text-slate-400">{s.channel}</span>
-                  <span className="text-[11px] text-slate-500">• {s.publishedAt}</span>
+                  <span className="text-xs font-medium text-white/60">{s.channel}</span>
+                  <span className="text-xs text-white/45">• {s.publishedAt}</span>
                 </div>
                 <div className="text-sm font-semibold text-white">{s.title}</div>
-                <div className="text-xs text-slate-400 flex items-center gap-1.5">
-                  <span className="text-slate-500">Reason:</span>
+                <div className="text-xs text-white/60 flex items-center gap-1.5">
+                  <span className="text-white/45">Reason:</span>
                   <span>{s.reason}</span>
                 </div>
               </div>
 
               <div className="flex items-center gap-3 self-end md:self-center shrink-0">
-                <span className="text-[11px] px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 font-medium">
+                <span className="text-xs px-2.5 py-1 rounded-full bg-[#1A1C22] text-white/80 font-medium">
                   {s.category}
                 </span>
                 <a
                   href={`https://youtube.com/shorts/${s.videoId}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700 transition"
+                  className="p-1.5 rounded-lg bg-[#1A1C22] text-white/60 hover:text-white hover:bg-white/15 transition"
                   title="Open in YouTube"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />

@@ -100,15 +100,15 @@ export function AnalyticsPipelineView({
   return (
     <div className="space-y-5">
       {/* Industry Telemetry KPI Header */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+      <div className="bg-[#121316] border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
           <div className="flex items-center gap-1.5 overflow-x-auto">
             <button
               onClick={() => setPlatformTab('all')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition shrink-0 ${
                 platformTab === 'all'
                   ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent'
+                  : 'text-white/60 hover:text-white hover:bg-white/10 border border-transparent'
               }`}
             >
               <BarChart3 className="w-3.5 h-3.5" />
@@ -120,7 +120,7 @@ export function AnalyticsPipelineView({
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition shrink-0 ${
                 platformTab === 'android'
                   ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent'
+                  : 'text-white/60 hover:text-white hover:bg-white/10 border border-transparent'
               }`}
             >
               <Smartphone className="w-3.5 h-3.5" />
@@ -131,8 +131,8 @@ export function AnalyticsPipelineView({
               onClick={() => setPlatformTab('web')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition shrink-0 ${
                 platformTab === 'web'
-                  ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/40 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent'
+                  ? 'bg-[#DFFF00]/12 text-[#DFFF00] border border-[#DFFF00]/35 shadow-sm'
+                  : 'text-white/60 hover:text-white hover:bg-white/10 border border-transparent'
               }`}
             >
               <Globe className="w-3.5 h-3.5" />
@@ -145,52 +145,52 @@ export function AnalyticsPipelineView({
             className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition border shrink-0 ${
               excludeMyDevice
                 ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                : 'bg-slate-800/80 text-slate-300 hover:bg-slate-800 border-slate-700'
+                : 'bg-white/5 text-white/80 hover:bg-white/10 border-white/10'
             }`}
           >
-            {excludeMyDevice ? <EyeOff className="w-3.5 h-3.5 text-amber-400" /> : <Eye className="w-3.5 h-3.5 text-slate-400" />}
+            {excludeMyDevice ? <EyeOff className="w-3.5 h-3.5 text-amber-400" /> : <Eye className="w-3.5 h-3.5 text-white/60" />}
             <span>{excludeMyDevice ? 'Excluding You' : 'Exclude My Device'}</span>
           </button>
         </div>
 
         {/* 4 Industry Engagement & Active User Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 space-y-1">
-            <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Active Devices (DAU / WAU / MAU)</p>
+          <div className="bg-[#0A0A0C]/60 border border-white/10 rounded-xl p-3 space-y-1">
+            <p className="text-xs font-mono text-white/60 uppercase tracking-wider">Active Devices (DAU / WAU / MAU)</p>
             <div className="flex items-center gap-1.5">
               <Users className="w-4 h-4 text-purple-400 shrink-0" />
               <p className="text-sm sm:text-base font-bold font-mono text-purple-300">
-                {metrics.dau} <span className="text-slate-500">/</span> {metrics.wau} <span className="text-slate-500">/</span> {metrics.mau}
+                {metrics.dau} <span className="text-white/45">/</span> {metrics.wau} <span className="text-white/45">/</span> {metrics.mau}
               </p>
             </div>
-            <p className="text-[10px] font-mono text-slate-500">{metrics.totalDevices} total distinct devices</p>
+            <p className="text-xs font-mono text-white/45">{metrics.totalDevices} total distinct devices</p>
           </div>
 
-          <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 space-y-1">
-            <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Avg. Session Engagement</p>
+          <div className="bg-[#0A0A0C]/60 border border-white/10 rounded-xl p-3 space-y-1">
+            <p className="text-xs font-mono text-white/60 uppercase tracking-wider">Avg. Session Engagement</p>
             <div className="flex items-center gap-1.5">
               <Clock className="w-4 h-4 text-cyan-400 shrink-0" />
               <p className="text-sm sm:text-base font-bold font-mono text-cyan-300">{formatDuration(metrics.avgDurationSec)}</p>
             </div>
-            <p className="text-[10px] font-mono text-slate-500">{metrics.avgSteps} avg actions / session</p>
+            <p className="text-xs font-mono text-white/45">{metrics.avgSteps} avg actions / session</p>
           </div>
 
-          <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 space-y-1">
-            <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Highlight Play Conversion</p>
+          <div className="bg-[#0A0A0C]/60 border border-white/10 rounded-xl p-3 space-y-1">
+            <p className="text-xs font-mono text-white/60 uppercase tracking-wider">Highlight Play Conversion</p>
             <div className="flex items-center gap-1.5">
               <PlayCircle className="w-4 h-4 text-emerald-400 shrink-0" />
               <p className="text-sm sm:text-base font-bold font-mono text-emerald-300">{metrics.playConversionPct}%</p>
             </div>
-            <p className="text-[10px] font-mono text-slate-500">{metrics.matchClickPct}% match click rate</p>
+            <p className="text-xs font-mono text-white/45">{metrics.matchClickPct}% match click rate</p>
           </div>
 
-          <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 space-y-1">
-            <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Single-Step Bounce Rate</p>
+          <div className="bg-[#0A0A0C]/60 border border-white/10 rounded-xl p-3 space-y-1">
+            <p className="text-xs font-mono text-white/60 uppercase tracking-wider">Single-Step Bounce Rate</p>
             <div className="flex items-center gap-1.5">
               <TrendingDown className="w-4 h-4 text-amber-400 shrink-0" />
               <p className="text-sm sm:text-base font-bold font-mono text-amber-300">{metrics.bounceRatePct}%</p>
             </div>
-            <p className="text-[10px] font-mono text-slate-500">{enrichedSessions.length.toLocaleString()} sessions loaded</p>
+            <p className="text-xs font-mono text-white/45">{enrichedSessions.length.toLocaleString()} sessions loaded</p>
           </div>
         </div>
 
@@ -198,11 +198,11 @@ export function AnalyticsPipelineView({
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           {metrics.topCountries.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-mono text-slate-400 inline-flex items-center gap-1">
+              <span className="text-xs font-mono text-white/60 inline-flex items-center gap-1">
                 <MapPin className="w-3 h-3 text-emerald-400" /> Top Markets:
               </span>
               {metrics.topCountries.map(({ country, count }) => (
-                <span key={country} className="px-2 py-0.5 bg-emerald-950/40 text-emerald-300 border border-emerald-800/50 rounded text-[11px] font-mono">
+                <span key={country} className="px-2 py-0.5 bg-emerald-950/40 text-emerald-300 border border-emerald-800/50 rounded text-xs font-mono">
                   {country} ({count})
                 </span>
               ))}
@@ -211,9 +211,9 @@ export function AnalyticsPipelineView({
 
           {stats.topVersions.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-mono text-slate-400">Versions:</span>
+              <span className="text-xs font-mono text-white/60">Versions:</span>
               {stats.topVersions.slice(0, 4).map(({ version, count }) => (
-                <span key={version} className="px-2 py-0.5 bg-cyan-950/40 text-cyan-300 border border-cyan-800/60 rounded text-[11px] font-mono">
+                <span key={version} className="px-2 py-0.5 bg-cyan-950/40 text-cyan-300 border border-cyan-800/60 rounded text-xs font-mono">
                   v{version} ({count})
                 </span>
               ))}
@@ -224,7 +224,7 @@ export function AnalyticsPipelineView({
 
       {/* Primary Centerpiece: Revamped Session Journey Explorer */}
       {isLoading && enrichedSessions.length === 0 ? (
-        <div className="h-64 rounded-2xl bg-slate-900/60 border border-slate-800 animate-pulse" />
+        <div className="h-64 rounded-2xl bg-[#121316]/60 border border-white/10 animate-pulse" />
       ) : (
         <SessionJourneyExplorer
           sessions={enrichedSessions}

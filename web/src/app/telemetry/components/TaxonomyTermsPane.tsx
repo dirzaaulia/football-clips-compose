@@ -32,13 +32,13 @@ export function TaxonomyTermsPane({
     <div className="flex-1 flex flex-col min-h-0 p-4 space-y-3 overflow-hidden">
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-white/45" />
           <input
             type="text"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search terms in this category..."
-            className="w-full pl-8 pr-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-indigo-500 font-mono"
+            className="w-full pl-8 pr-3 py-1.5 bg-[#0A0A0C] border border-white/10 rounded-lg text-xs text-white focus:outline-none focus:border-[#DFFF00]/35 font-mono"
           />
         </div>
 
@@ -48,12 +48,12 @@ export function TaxonomyTermsPane({
             value={newTerm}
             onChange={(e) => onNewTermChange(e.target.value)}
             placeholder="Add phrase (e.g. commenta)"
-            className="w-48 px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-indigo-500 font-mono"
+            className="w-48 px-3 py-1.5 bg-[#0A0A0C] border border-white/10 rounded-lg text-xs text-white focus:outline-none focus:border-[#DFFF00]/35 font-mono"
           />
           <button
             type="submit"
             disabled={isSaving || !newTerm.trim()}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold disabled:opacity-50 transition"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#DFFF00] hover:bg-[#cbe600] text-[#0A0A0C] text-xs font-semibold disabled:opacity-50 transition"
           >
             <Plus className={`w-3.5 h-3.5 ${isSaving ? 'animate-pulse' : ''}`} />
             <span>{isSaving ? 'Saving...' : 'Add'}</span>
@@ -78,24 +78,24 @@ export function TaxonomyTermsPane({
         {isLoading ? (
           <div className="flex flex-wrap gap-1.5 animate-pulse">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <div key={i} className="h-6 w-20 bg-slate-900 border border-slate-800 rounded-lg" />
+              <div key={i} className="h-6 w-20 bg-[#121316] border border-white/10 rounded-lg" />
             ))}
           </div>
         ) : (
           <div className="flex flex-wrap gap-1.5">
             {filteredTerms.length === 0 ? (
-              <p className="text-xs text-slate-500 p-4 font-mono">No terms found matching search.</p>
+              <p className="text-xs text-white/45 p-4 font-mono">No terms found matching search.</p>
             ) : (
               filteredTerms.map((term) => (
                 <span
                   key={term}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono bg-slate-950 border border-slate-800 text-slate-200 hover:border-slate-700 transition"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono bg-[#0A0A0C] border border-white/10 text-white hover:border-white/25 transition"
                 >
                   <span>{term}</span>
                   <button
                     onClick={() => onRemoveTerm(term)}
                     title={`Remove "${term}"`}
-                    className="text-slate-500 hover:text-rose-400 transition"
+                    className="text-white/45 hover:text-rose-400 transition"
                   >
                     <X className="w-3 h-3" />
                   </button>

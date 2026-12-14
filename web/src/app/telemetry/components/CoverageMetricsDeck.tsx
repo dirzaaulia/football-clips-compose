@@ -50,10 +50,10 @@ export function CoverageMetricsDeck({
       label: 'Total Finished',
       count: metrics.totalFinished,
       sub: seasonFilter === '2026' ? '2026+ Season' : seasonFilter === '2025' ? '2025 Archive' : 'All Seasons',
-      icon: <Activity className="w-4 h-4 text-indigo-400" />,
-      accent: 'border-indigo-500/30 hover:border-indigo-400/60',
-      ring: 'ring-2 ring-indigo-500 border-indigo-400 bg-indigo-950/30',
-      badgeBg: 'bg-indigo-500/15 text-indigo-300',
+      icon: <Activity className="w-4 h-4 text-[#DFFF00]" />,
+      accent: 'border-[#DFFF00]/35 hover:border-[#DFFF00]/35',
+      ring: 'ring-2 ring-[#DFFF00]/35 border-[#DFFF00]/35 bg-[#DFFF00]/10',
+      badgeBg: 'bg-[#DFFF00]/12 text-[#DFFF00]',
     },
     {
       key: 'LINKED',
@@ -104,16 +104,16 @@ export function CoverageMetricsDeck({
   ];
 
   return (
-    <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 space-y-3">
+    <div className="bg-[#121316]/70 border border-white/10 rounded-2xl p-4 space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-mono text-slate-300">
-          <Calendar className="w-3.5 h-3.5 text-indigo-400" />
+        <div className="flex items-center gap-2 text-xs font-mono text-white/80">
+          <Calendar className="w-3.5 h-3.5 text-[#DFFF00]" />
           <span className="font-bold uppercase tracking-wider">Season Coverage & Reach</span>
           {activeFilter !== 'ALL' && (
             <button
               type="button"
               onClick={() => onSelectFilter('ALL')}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/30 transition text-[11px]"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#DFFF00]/12 text-[#DFFF00] border border-[#DFFF00]/35 hover:bg-[#cbe600]/30 transition text-xs"
             >
               <span>Filter: {activeFilter}</span>
               <X className="w-3 h-3" />
@@ -121,17 +121,17 @@ export function CoverageMetricsDeck({
           )}
         </div>
 
-        <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-0.5 self-start sm:self-auto">
+        <div className="flex items-center gap-1 bg-[#0A0A0C] border border-white/10 rounded-lg p-0.5 self-start sm:self-auto">
           {seasons.map((s) => (
             <button
               key={s.key}
               type="button"
               disabled={isLoadingSeason}
               onClick={() => onSeasonChange(s.key)}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold transition ${
+              className={`px-2.5 py-1 rounded-md text-xs font-mono font-semibold transition ${
                 seasonFilter === s.key
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#DFFF00] text-[#0A0A0C] shadow-sm'
+                  : 'text-white/60 hover:text-white'
               } disabled:opacity-50`}
             >
               {s.label}
@@ -143,15 +143,15 @@ export function CoverageMetricsDeck({
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         {isLoadingSeason ? (
           [1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="p-3 rounded-xl border border-slate-800 bg-slate-950/70 space-y-2.5 animate-pulse">
+            <div key={i} className="p-3 rounded-xl border border-white/10 bg-[#0A0A0C]/70 space-y-2.5 animate-pulse">
               <div className="flex items-center justify-between gap-1.5">
-                <div className="w-24 h-3 bg-slate-800 rounded" />
-                <div className="w-4 h-4 bg-slate-800 rounded-full" />
+                <div className="w-24 h-3 bg-[#1A1C22] rounded" />
+                <div className="w-4 h-4 bg-[#1A1C22] rounded-full" />
               </div>
-              <div className="w-16 h-7 bg-slate-800/90 rounded" />
+              <div className="w-16 h-7 bg-white/5 rounded" />
               <div className="flex items-center justify-between gap-1">
-                <div className="w-20 h-4 bg-slate-800/70 rounded" />
-                <div className="w-10 h-3 bg-slate-800/50 rounded" />
+                <div className="w-20 h-4 bg-white/5 rounded" />
+                <div className="w-10 h-3 bg-white/5 rounded" />
               </div>
             </div>
           ))
@@ -163,12 +163,12 @@ export function CoverageMetricsDeck({
               key={c.key}
               type="button"
               onClick={() => onSelectFilter(isActive && c.key !== 'ALL' ? 'ALL' : c.key)}
-              className={`text-left p-3 rounded-xl border transition-all duration-150 bg-slate-950/70 ${
+              className={`text-left p-3 rounded-xl border transition-all duration-150 bg-[#0A0A0C]/70 ${
                 isActive ? c.ring : c.accent
               }`}
             >
               <div className="flex items-center justify-between gap-1.5">
-                <span className="text-[11px] font-mono text-slate-400 font-semibold truncate">
+                <span className="text-xs font-mono text-white/60 font-semibold truncate">
                   {c.label}
                 </span>
                 {c.icon}
@@ -179,10 +179,10 @@ export function CoverageMetricsDeck({
                 </span>
               </div>
               <div className="mt-1.5 flex items-center justify-between gap-1">
-                <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold ${c.badgeBg}`}>
+                <span className={`px-1.5 py-0.5 rounded text-xs font-mono font-semibold ${c.badgeBg}`}>
                   {c.sub}
                 </span>
-                <span className="text-[10px] font-mono text-slate-500">
+                <span className="text-xs font-mono text-white/45">
                   {isActive ? 'Active' : 'Click →'}
                 </span>
               </div>

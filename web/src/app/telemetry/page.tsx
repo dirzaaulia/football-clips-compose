@@ -115,7 +115,7 @@ export default function TelemetryPage() {
                 />
 
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs text-slate-400 px-1 font-mono">
+                  <div className="flex items-center justify-between text-xs text-white/60 px-1 font-mono">
                     <span>
                       Diagnosed Match Waterfall Traces ({state.filteredWaterfalls.length} of {state.waterfalls.length})
                     </span>
@@ -139,7 +139,7 @@ export default function TelemetryPage() {
                       onOverrideSuccess={state.fetchTelemetry}
                     />
                   ) : state.filteredWaterfalls.length === 0 ? (
-                    <div className="p-12 text-center text-slate-500 font-mono text-sm bg-slate-900/40 rounded-xl border border-slate-800">
+                    <div className="p-12 text-center text-white/45 font-mono text-sm bg-[#121316]/40 rounded-xl border border-white/10">
                       No matching waterfalls found for current search/filter.
                     </div>
                   ) : (

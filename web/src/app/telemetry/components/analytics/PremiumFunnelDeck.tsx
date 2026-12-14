@@ -70,34 +70,34 @@ export function PremiumFunnelDeck({ events }: PremiumFunnelDeckProps) {
   }, [events]);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+    <div className="bg-[#121316] border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
+      <div className="flex items-center justify-between border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">
           <Crown className="w-4 h-4 text-amber-400" />
-          <h4 className="text-xs font-bold font-mono text-slate-100 uppercase tracking-wider">
+          <h4 className="text-xs font-bold font-mono text-white uppercase tracking-wider">
             RevenueCat Premium Conversion Funnel
           </h4>
         </div>
-        <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">
+        <span className="text-xs font-mono px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">
           CVR: {stats.paywallViews > 0 ? `${stats.conversionPct}%` : 'Awaiting Prod Data'}
         </span>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
         <FunnelTile label="Paywall Views" value={stats.paywallViews} icon={<Eye className="w-3.5 h-3.5 text-cyan-400" />} color="text-cyan-400" />
-        <FunnelTile label="Offerings OK" value={stats.offeringsLoaded} icon={<PackageCheck className="w-3.5 h-3.5 text-indigo-400" />} color="text-indigo-400" />
+        <FunnelTile label="Offerings OK" value={stats.offeringsLoaded} icon={<PackageCheck className="w-3.5 h-3.5 text-[#DFFF00]" />} color="text-[#DFFF00]" />
         <FunnelTile label="Offerings Err" value={stats.offeringsFailed} icon={<AlertOctagon className="w-3.5 h-3.5 text-orange-400" />} color="text-orange-400" />
         <FunnelTile label="Checkout Tap" value={stats.purchaseAttempted} icon={<ShoppingCart className="w-3.5 h-3.5 text-amber-400" />} color="text-amber-400" />
         <FunnelTile label="Purchased" value={stats.purchaseCompleted} icon={<CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />} color="text-emerald-400" />
-        <FunnelTile label="Cancelled" value={stats.purchaseCancelled} icon={<XCircle className="w-3.5 h-3.5 text-slate-400" />} color="text-slate-300" />
+        <FunnelTile label="Cancelled" value={stats.purchaseCancelled} icon={<XCircle className="w-3.5 h-3.5 text-white/60" />} color="text-white/80" />
         <FunnelTile label="Failed / Restore" value={stats.purchaseFailed + stats.restoreAttempted} icon={<RotateCcw className="w-3.5 h-3.5 text-rose-400" />} color="text-rose-400" />
       </div>
 
       {stats.sourceList.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="text-[10px] font-mono text-slate-400 uppercase">Paywall Sources:</span>
+          <span className="text-xs font-mono text-white/60 uppercase">Paywall Sources:</span>
           {stats.sourceList.map(([src, count]) => (
-            <span key={src} className="px-2.5 py-0.5 bg-slate-950 border border-slate-800 rounded-md text-[11px] font-mono text-slate-300">
+            <span key={src} className="px-2.5 py-0.5 bg-[#0A0A0C] border border-white/10 rounded-md text-xs font-mono text-white/80">
               {src}: <span className="text-cyan-400 font-bold">{count}</span>
             </span>
           ))}
@@ -109,8 +109,8 @@ export function PremiumFunnelDeck({ events }: PremiumFunnelDeckProps) {
 
 function FunnelTile({ label, value, icon, color }: { label: string; value: number; icon: React.ReactNode; color: string }) {
   return (
-    <div className="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3">
-      <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider truncate">{label}</p>
+    <div className="bg-[#0A0A0C]/70 border border-white/10 rounded-xl p-3">
+      <p className="text-xs font-mono text-white/60 uppercase tracking-wider truncate">{label}</p>
       <div className="flex items-center gap-1.5 mt-1">
         {icon}
         <p className={`text-base font-bold font-mono ${color}`}>{value}</p>

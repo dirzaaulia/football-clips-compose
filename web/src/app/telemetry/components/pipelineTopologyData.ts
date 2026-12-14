@@ -57,7 +57,7 @@ export function buildPipelineNodes(todayQuotaUsage: number): Node<PipelineNodeDa
       id: '8',
       type: 'pipelineNode',
       position: { x: 1270, y: 70 },
-      data: { title: 'Stage 6', subtitle: 'Firebase FCM Alerts', badge: 'TOPIC PUSH', badgeColor: 'bg-indigo-500/20 text-indigo-400', metric: 'club_{id} · $0 Cost', filterKey: 'FCM' },
+      data: { title: 'Stage 6', subtitle: 'Firebase FCM Alerts', badge: 'TOPIC PUSH', badgeColor: 'bg-[#DFFF00]/12 text-[#DFFF00]', metric: 'club_{id} · $0 Cost', filterKey: 'FCM' },
     },
   ];
 }

@@ -106,35 +106,35 @@ export function DeviceLocationTable({
   }, [rows, searchTerm]);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+    <div className="bg-[#121316] border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
             <MapPin className="w-4 h-4 text-cyan-400" />
-            <h4 className="text-xs font-bold font-mono text-slate-100 uppercase tracking-wider">
+            <h4 className="text-xs font-bold font-mono text-white uppercase tracking-wider">
               Connected Devices & Geographic Location
             </h4>
           </div>
-          <p className="text-[11px] text-slate-400 font-mono">
+          <p className="text-xs text-white/60 font-mono">
             {filteredRows.length} distinct devices tracked across Google Play Android & Web
           </p>
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-white/60 absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search device, country, ID..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs font-mono text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+            className="w-full bg-[#0A0A0C] border border-white/10 rounded-lg pl-8 pr-3 py-1.5 text-xs font-mono text-white placeholder:text-white/40 focus:outline-none focus:border-cyan-500"
           />
         </div>
       </div>
 
-      <div className="overflow-x-auto border border-slate-800/80 rounded-xl">
+      <div className="overflow-x-auto border border-white/10 rounded-xl">
         <table className="w-full text-left text-xs font-mono">
-          <thead className="bg-slate-950/60 text-slate-400 border-b border-slate-800 text-[11px] uppercase tracking-wider">
+          <thead className="bg-[#0A0A0C]/60 text-white/60 border-b border-white/10 text-xs uppercase tracking-wider">
             <tr>
               <th className="py-2.5 px-3">Device Model</th>
               <th className="py-2.5 px-3">Location</th>
@@ -143,10 +143,10 @@ export function DeviceLocationTable({
               <th className="py-2.5 px-3 text-right">Last Active (WIB)</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/60">
+          <tbody className="divide-y divide-white/10">
             {filteredRows.length === 0 ? (
               <tr>
-                <td colSpan={5} className="py-8 text-center text-slate-500">
+                <td colSpan={5} className="py-8 text-center text-white/45">
                   No matching devices found in buffer.
                 </td>
               </tr>
@@ -154,36 +154,36 @@ export function DeviceLocationTable({
               filteredRows.slice(0, 30).map((r) => {
                 const regionCode = getCountryCodeLabel(r.country);
                 return (
-                  <tr key={r.deviceId} className={`hover:bg-slate-800/30 transition ${r.isMe ? 'bg-cyan-950/20' : ''}`}>
+                  <tr key={r.deviceId} className={`hover:bg-white/10 transition ${r.isMe ? 'bg-cyan-950/20' : ''}`}>
                     <td className="py-2 px-3">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-semibold text-slate-100">{r.deviceName}</span>
+                        <span className="font-semibold text-white">{r.deviceName}</span>
                         {r.isMe && (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-xs bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
                             <ShieldCheck className="w-2.5 h-2.5" /> YOU
                           </span>
                         )}
                       </div>
-                      <span className="text-[10px] text-slate-500 block truncate max-w-[180px]">{r.deviceId}</span>
+                      <span className="text-xs text-white/45 block truncate max-w-[180px]">{r.deviceId}</span>
                     </td>
-                    <td className="py-2 px-3 text-slate-300">
+                    <td className="py-2 px-3 text-white/80">
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-200">
+                        <span className="px-1.5 py-0.5 rounded bg-[#1A1C22] border border-white/10 text-xs font-bold text-white">
                           {regionCode}
                         </span>
                         <span>{r.country || 'Global'}</span>
                       </span>
                     </td>
                     <td className="py-2 px-3">
-                      <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${r.platform === 'android' ? 'text-cyan-400' : 'text-indigo-400'}`}>
+                      <span className={`inline-flex items-center gap-1 text-xs font-bold ${r.platform === 'android' ? 'text-cyan-400' : 'text-[#DFFF00]'}`}>
                         {r.platform === 'android' ? <Smartphone className="w-3 h-3" /> : <Globe className="w-3 h-3" />}
                         {r.platform === 'android' ? 'Android' : 'Web'}
                       </span>
                     </td>
-                    <td className="py-2 px-3 text-slate-400 text-[11px]">
+                    <td className="py-2 px-3 text-white/60 text-xs">
                       {r.version}
                     </td>
-                    <td className="py-2 px-3 text-right text-slate-400 text-[11px]">
+                    <td className="py-2 px-3 text-right text-white/60 text-xs">
                       {formatWib(r.lastActive)}
                     </td>
                   </tr>

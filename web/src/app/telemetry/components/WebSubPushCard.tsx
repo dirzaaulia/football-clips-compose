@@ -61,7 +61,7 @@ export function WebSubPushCard({ push }: WebSubPushCardProps) {
   const isReject = push.verdict === 'REJECTED';
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-xl overflow-hidden hover:border-slate-700 transition">
+    <div className="bg-[#121316]/90 border border-white/10 rounded-xl overflow-hidden hover:border-white/25 transition">
       {/* Top Header */}
       <div className="p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -80,20 +80,20 @@ export function WebSubPushCard({ push }: WebSubPushCardProps) {
             </span>
 
             {/* Official Channel Handle Badge */}
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 text-slate-200 border border-slate-700 text-xs font-mono font-semibold">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#1A1C22] text-white border border-white/10 text-xs font-mono font-semibold">
               <Video className="w-3.5 h-3.5 text-red-500" />
               <span>{push.channel.startsWith('@') ? push.channel : `@${push.channel}`}</span>
             </span>
 
             {push.evaluator && (
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-950/60 text-indigo-300 border border-indigo-800/40">
+              <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#DFFF00]/10 text-[#DFFF00] border border-[#DFFF00]/35">
                 {push.evaluator}
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 text-slate-400 text-xs font-mono">
-            <Clock className="w-3.5 h-3.5 text-slate-500" />
+          <div className="flex items-center gap-1.5 text-white/60 text-xs font-mono">
+            <Clock className="w-3.5 h-3.5 text-white/45" />
             <span>{formatWibDate(push.timestamp)}</span>
           </div>
         </div>
@@ -102,14 +102,14 @@ export function WebSubPushCard({ push }: WebSubPushCardProps) {
         <div>
           <h4 className="text-sm font-bold text-white leading-snug">{push.title}</h4>
           {push.matchLabel && (
-            <div className="flex items-center gap-1.5 mt-1.5 text-xs text-indigo-300 font-mono">
-              <ShieldCheck className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+            <div className="flex items-center gap-1.5 mt-1.5 text-xs text-[#DFFF00] font-mono">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#DFFF00] shrink-0" />
               <span>Matched Fixture: {push.matchLabel}</span>
-              {push.competitionName && <span className="text-slate-500 font-normal">({push.competitionName})</span>}
+              {push.competitionName && <span className="text-white/45 font-normal">({push.competitionName})</span>}
             </div>
           )}
           {push.reason && (
-            <p className={`text-xs font-mono mt-1 ${isLink ? 'text-emerald-400/90' : isReject ? 'text-rose-400/90' : 'text-slate-400/90'}`}>
+            <p className={`text-xs font-mono mt-1 ${isLink ? 'text-emerald-400/90' : isReject ? 'text-rose-400/90' : 'text-white/60'}`}>
               {isLink ? 'Verification Rationale: ' : isReject ? 'Rejection Reason: ' : 'Evaluation: '}
               {push.reason}
             </p>
@@ -117,13 +117,13 @@ export function WebSubPushCard({ push }: WebSubPushCardProps) {
         </div>
 
         {/* Footer Actions */}
-        <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono">
+        <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs font-mono">
           <div className="flex items-center gap-2">
-            <span className="text-slate-500">Video ID: {push.videoId}</span>
+            <span className="text-white/45">Video ID: {push.videoId}</span>
             {push.steps.length > 0 && (
               <button
                 onClick={() => setIsExpanded((prev) => !prev)}
-                className="inline-flex items-center gap-1 text-slate-400 hover:text-slate-200 py-0.5 px-1.5 rounded bg-slate-800/40 hover:bg-slate-800 transition"
+                className="inline-flex items-center gap-1 text-white/60 hover:text-white py-0.5 px-1.5 rounded bg-white/5 hover:bg-white/10 transition"
               >
                 <span>{isExpanded ? 'Hide Trace' : `Trace (${push.steps.length})`}</span>
                 {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
@@ -147,26 +147,26 @@ export function WebSubPushCard({ push }: WebSubPushCardProps) {
 
       {/* Expandable Step Trace */}
       {isExpanded && push.steps.length > 0 && (
-        <div className="bg-slate-950/70 border-t border-slate-800/80 p-3 space-y-1.5 font-mono text-xs">
-          <div className="text-[10px] uppercase text-slate-500 font-bold tracking-wider mb-2 flex items-center gap-1.5">
+        <div className="bg-[#0A0A0C]/70 border-t border-white/10 p-3 space-y-1.5 font-mono text-xs">
+          <div className="text-xs uppercase text-white/45 font-bold tracking-wider mb-2 flex items-center gap-1.5">
             <Radio className="w-3 h-3 text-cyan-400" />
             <span>Diagnostic Execution Waterfall</span>
           </div>
           {push.steps.map((st, i) => (
-            <div key={i} className="flex items-start gap-2 text-[11px] py-1 border-b border-slate-900/60 last:border-0">
-              <span className={`px-1.5 py-0.2 rounded text-[10px] shrink-0 font-bold ${
+            <div key={i} className="flex items-start gap-2 text-xs py-1 border-b border-white/10 last:border-0">
+              <span className={`px-1.5 py-0.2 rounded text-xs shrink-0 font-bold ${
                 st.level === 'SUCCESS'
                   ? 'bg-emerald-500/15 text-emerald-400'
                   : st.level === 'WARN'
                   ? 'bg-amber-500/15 text-amber-400'
                   : st.level === 'ERROR'
                   ? 'bg-rose-500/15 text-rose-400'
-                  : 'bg-slate-800 text-slate-300'
+                  : 'bg-[#1A1C22] text-white/80'
               }`}>
                 {st.name}
               </span>
-              <span className="text-slate-300 flex-1">{st.text}</span>
-              {st.time && <span className="text-slate-500 text-[10px] shrink-0">{st.time}</span>}
+              <span className="text-white/80 flex-1">{st.text}</span>
+              {st.time && <span className="text-white/45 text-xs shrink-0">{st.time}</span>}
             </div>
           ))}
         </div>

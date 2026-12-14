@@ -22,7 +22,7 @@ export function formatEventNarrative(ev: UserAnalyticsEvent) {
         title: `Viewed ${p.screen_name || 'Screen'}`,
         subtitle: p.tab ? `Tab: ${p.tab}` : undefined,
         Icon: Eye,
-        color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
+        color: 'text-[#DFFF00] bg-[#DFFF00]/12 border-[#DFFF00]/35',
       };
     case 'tab_switch':
       return {
@@ -87,7 +87,7 @@ export function formatEventNarrative(ev: UserAnalyticsEvent) {
         title: `Native Ad Filled (${p.placement || 'feed'})`,
         subtitle: p.format ? `Format: ${p.format}` : undefined,
         Icon: Megaphone,
-        color: 'text-slate-400 bg-slate-800/70 border-slate-700',
+        color: 'text-white/60 bg-white/5 border-white/10',
       };
     case 'device_heartbeat':
       return {
@@ -101,7 +101,7 @@ export function formatEventNarrative(ev: UserAnalyticsEvent) {
         title: ev.event_name.replace(/_/g, ' '),
         subtitle: Object.keys(p).length > 0 ? JSON.stringify(p) : undefined,
         Icon: Activity,
-        color: 'text-slate-400 bg-slate-800 border-slate-700',
+        color: 'text-white/60 bg-[#1A1C22] border-white/10',
       };
   }
 }

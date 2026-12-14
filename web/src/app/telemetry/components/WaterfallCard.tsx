@@ -111,7 +111,7 @@ export function WaterfallCard({ waterfall, channelLookup, onOverrideSuccess }: W
   };
 
   return (
-    <div className="bg-slate-900/80 border border-slate-800 rounded-xl transition-all duration-200">
+    <div className="bg-[#121316]/80 border border-white/10 rounded-xl transition-all duration-200">
       <WaterfallHeader
         waterfall={waterfall}
         activeCycle={activeCycle}
@@ -131,7 +131,7 @@ export function WaterfallCard({ waterfall, channelLookup, onOverrideSuccess }: W
       />
 
       {isOpen && (
-        <div className="px-3.5 sm:px-4 pb-4 pt-2 border-t border-slate-800/80 bg-slate-950/40 rounded-b-xl">
+        <div className="px-3.5 sm:px-4 pb-4 pt-2 border-t border-white/10 bg-[#0A0A0C]/40 rounded-b-xl">
           <WaterfallSteps
             cycle={activeCycle}
             matchId={waterfall.matchId}

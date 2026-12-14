@@ -29,24 +29,24 @@ export function TelemetryFilterBar({
   onStatusFilterChange,
 }: TelemetryFilterBarProps) {
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+    <div className="bg-[#121316] border border-white/10 rounded-xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
       <div className="relative flex-1">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-white/60 absolute left-3 top-1/2 -translate-y-1/2" />
         <input
           type="text"
           placeholder="Search match or team (e.g. Arsenal, Real Madrid, 401912257)..."
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-xs font-mono text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+          className="w-full bg-[#0A0A0C] border border-white/10 rounded-lg pl-9 pr-3 py-2 text-xs font-mono text-white placeholder:text-white/40 focus:outline-none focus:border-[#DFFF00]/35 transition"
         />
       </div>
 
       <div className="flex items-center gap-2 overflow-x-auto">
-        <div className="flex items-center bg-slate-950 border border-slate-800 rounded-lg p-0.5 mr-1">
+        <div className="flex items-center bg-[#0A0A0C] border border-white/10 rounded-lg p-0.5 mr-1">
           <button
             onClick={() => onViewModeChange('grouped')}
             className={`p-1.5 rounded text-xs font-mono flex items-center gap-1 transition ${
-              viewMode === 'grouped' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
+              viewMode === 'grouped' ? 'bg-[#DFFF00] text-[#0A0A0C]' : 'text-white/60 hover:text-white'
             }`}
             title="Grouped by Week & Priority"
           >
@@ -56,7 +56,7 @@ export function TelemetryFilterBar({
           <button
             onClick={() => onViewModeChange('flat')}
             className={`p-1.5 rounded text-xs font-mono flex items-center gap-1 transition ${
-              viewMode === 'flat' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
+              viewMode === 'flat' ? 'bg-[#DFFF00] text-[#0A0A0C]' : 'text-white/60 hover:text-white'
             }`}
             title="Flat List View"
           >
@@ -65,15 +65,15 @@ export function TelemetryFilterBar({
           </button>
         </div>
 
-        <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0 ml-1" />
+        <Filter className="w-3.5 h-3.5 text-white/60 shrink-0 ml-1" />
         {FILTER_OPTIONS.map((opt) => (
           <button
             key={opt.key}
             onClick={() => onStatusFilterChange(opt.key)}
             className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition shrink-0 ${
               statusFilter === opt.key
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'bg-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-700'
+                ? 'bg-[#DFFF00] text-[#0A0A0C] shadow-sm'
+                : 'bg-[#1A1C22] text-white/60 hover:text-white hover:bg-white/15'
             }`}
           >
             {opt.label}

@@ -115,16 +115,16 @@ export function WebSubPipelineView({ pipelineInfo, events }: WebSubPipelineViewP
   return (
     <div className="space-y-5">
       {/* Gateway Status Banner */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div className="bg-[#121316] border border-white/10 rounded-2xl p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping" />
-              <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wide font-mono">
+              <h3 className="text-sm font-bold text-white uppercase tracking-wide font-mono">
                 YouTube WebSub Instant Push Gateway
               </h3>
             </div>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-white/60">
               Direct Google PubSubHubbub receiver delivering highlights within 100ms of upload.
             </p>
           </div>
@@ -145,22 +145,22 @@ export function WebSubPipelineView({ pipelineInfo, events }: WebSubPipelineViewP
           </div>
         )}
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 border-t border-slate-800">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 border-t border-white/10">
           <div>
-            <p className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">Gateway Status</p>
+            <p className="text-xs font-mono text-white/60 uppercase tracking-wider">Gateway Status</p>
             <p className="text-sm font-bold text-emerald-400 mt-1">{pipelineInfo?.status || 'Online'}</p>
           </div>
           <div>
-            <p className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">Lease Cadence</p>
-            <p className="text-sm font-bold text-slate-200 mt-1">72 Hours</p>
+            <p className="text-xs font-mono text-white/60 uppercase tracking-wider">Lease Cadence</p>
+            <p className="text-sm font-bold text-white mt-1">72 Hours</p>
           </div>
           <div>
-            <p className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">Tracked Channels</p>
+            <p className="text-xs font-mono text-white/60 uppercase tracking-wider">Tracked Channels</p>
             <p className="text-sm font-bold text-cyan-400 mt-1">168 Club & League Hubs</p>
           </div>
           <div>
-            <p className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">Unified Uploads</p>
-            <p className="text-sm font-bold text-indigo-400 mt-1">{unifiedPushes.length} Videos</p>
+            <p className="text-xs font-mono text-white/60 uppercase tracking-wider">Unified Uploads</p>
+            <p className="text-sm font-bold text-[#DFFF00] mt-1">{unifiedPushes.length} Videos</p>
           </div>
         </div>
       </div>
@@ -174,7 +174,7 @@ export function WebSubPipelineView({ pipelineInfo, events }: WebSubPipelineViewP
             className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition shrink-0 ${
               filterType === ft
                 ? 'bg-cyan-600 text-white shadow-sm'
-                : 'bg-slate-900 text-slate-400 hover:text-slate-200 hover:bg-slate-800 border border-slate-800'
+                : 'bg-[#121316] text-white/60 hover:text-white hover:bg-white/10 border border-white/10'
             }`}
           >
             {ft}
@@ -185,7 +185,7 @@ export function WebSubPipelineView({ pipelineInfo, events }: WebSubPipelineViewP
       {/* Unified Push Cards Stream */}
       <div className="space-y-3">
         {filteredPushes.length === 0 ? (
-          <div className="p-12 text-center text-slate-500 font-mono text-sm bg-slate-900/40 rounded-xl border border-slate-800">
+          <div className="p-12 text-center text-white/45 font-mono text-sm bg-[#121316]/40 rounded-xl border border-white/10">
             No incoming WebSub video webhook notifications in current cycle buffer.
           </div>
         ) : (

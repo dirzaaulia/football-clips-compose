@@ -31,8 +31,8 @@ export function AnalyticsFunnel({ events, appSessions = [] }: AnalyticsFunnelPro
         count: browseCount,
         pct: Math.min(100, Math.round((browseCount / totalSessions) * 100)),
         icon: Filter,
-        color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/30',
-        barColor: 'bg-indigo-500',
+        color: 'text-[#DFFF00] bg-[#DFFF00]/12 border-[#DFFF00]/35',
+        barColor: 'bg-[#DFFF00]/12',
       },
       {
         name: '3. Match Card Click',
@@ -64,13 +64,13 @@ export function AnalyticsFunnel({ events, appSessions = [] }: AnalyticsFunnelPro
   }, [events, appSessions]);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+    <div className="bg-[#121316] border border-white/10 rounded-2xl p-5 space-y-4">
       <div className="flex items-center justify-between">
         <div className="space-y-0.5">
-          <h4 className="text-xs font-bold font-mono text-slate-100 uppercase tracking-wider">
+          <h4 className="text-xs font-bold font-mono text-white uppercase tracking-wider">
             Behavioral Conversion Funnel
           </h4>
-          <p className="text-[11px] text-slate-400 font-mono">
+          <p className="text-xs text-white/60 font-mono">
             User journey drop-off across key football engagement milestones
           </p>
         </div>
@@ -86,14 +86,14 @@ export function AnalyticsFunnel({ events, appSessions = [] }: AnalyticsFunnelPro
                   <span className={`p-1 rounded-md border ${stage.color}`}>
                     <Icon className="w-3 h-3" />
                   </span>
-                  <span className="font-semibold text-slate-200">{stage.name}</span>
+                  <span className="font-semibold text-white">{stage.name}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-slate-400 font-bold">{stage.count} events</span>
-                  <span className="text-slate-500">({stage.pct}%)</span>
+                  <span className="text-white/60 font-bold">{stage.count} events</span>
+                  <span className="text-white/45">({stage.pct}%)</span>
                 </div>
               </div>
-              <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div className="w-full h-2 bg-[#1A1C22] rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full ${stage.barColor} transition-all duration-500`}
                   style={{ width: `${Math.max(4, stage.pct)}%` }}

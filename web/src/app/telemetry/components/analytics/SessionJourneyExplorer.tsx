@@ -15,8 +15,8 @@ function outcomeBadge(s: EnrichedSession) {
   if (s.hasVideoPlay) return { label: 'Video Played', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
   if (s.hasYouTubeTap) return { label: 'YouTube', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' };
   if (s.hasMatchClick) return { label: 'Match Click', cls: 'bg-purple-500/15 text-purple-300 border-purple-500/30' };
-  if (s.isHeartbeatOnly) return { label: 'Heartbeat', cls: 'bg-slate-800 text-slate-400 border-slate-700' };
-  return { label: s.isBounce ? '1-Step' : 'Browsed', cls: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30' };
+  if (s.isHeartbeatOnly) return { label: 'Heartbeat', cls: 'bg-[#1A1C22] text-white/60 border-white/10' };
+  return { label: s.isBounce ? '1-Step' : 'Browsed', cls: 'bg-[#DFFF00]/12 text-[#DFFF00] border-[#DFFF00]/35' };
 }
 
 export function SessionJourneyExplorer({
@@ -74,13 +74,13 @@ export function SessionJourneyExplorer({
   }, [filteredSessions, selectedSessionId]);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
+    <div className="bg-[#121316] border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/10">
         <div>
-          <h4 className="text-xs font-bold font-mono text-slate-100 uppercase tracking-wider">
+          <h4 className="text-xs font-bold font-mono text-white uppercase tracking-wider">
             Session Journey Explorer
           </h4>
-          <p className="text-[11px] text-slate-400 font-mono">
+          <p className="text-xs text-white/60 font-mono">
             Full chronological pathways enriched with device model, country &amp; app version
           </p>
         </div>
@@ -88,10 +88,10 @@ export function SessionJourneyExplorer({
           <button
             type="button"
             onClick={onToggleHeartbeats}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold border transition ${
+            className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold border transition ${
               includeHeartbeats
                 ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
-                : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200'
+                : 'bg-[#0A0A0C] text-white/60 border-white/10 hover:text-white'
             }`}
           >
             {includeHeartbeats ? 'Showing Heartbeats' : 'Events Only'}
@@ -104,7 +104,7 @@ export function SessionJourneyExplorer({
 
       <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
         <div className="relative flex-1">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-white/60 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
@@ -113,7 +113,7 @@ export function SessionJourneyExplorer({
               setVisibleLimit(30);
             }}
             placeholder="Search device ID, model, country, match, video ID..."
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs font-mono text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+            className="w-full bg-[#0A0A0C] border border-white/10 rounded-lg pl-8 pr-3 py-1.5 text-xs font-mono text-white placeholder:text-white/40 focus:outline-none focus:border-cyan-500"
           />
         </div>
         <div className="flex items-center gap-1.5 overflow-x-auto">
@@ -125,8 +125,8 @@ export function SessionJourneyExplorer({
                 setDateRange(r);
                 setVisibleLimit(30);
               }}
-              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-semibold transition shrink-0 ${
-                dateRange === r ? 'bg-cyan-600 text-white' : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-slate-200'
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold transition shrink-0 ${
+                dateRange === r ? 'bg-cyan-600 text-white' : 'bg-[#0A0A0C] text-white/60 border border-white/10 hover:text-white'
               }`}
             >
               {r === 'all' ? 'All Time' : r.toUpperCase()}
@@ -138,7 +138,7 @@ export function SessionJourneyExplorer({
               setCountryFilter(e.target.value);
               setVisibleLimit(30);
             }}
-            className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-cyan-500"
+            className="bg-[#0A0A0C] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-cyan-500"
           >
             <option value="ALL">All Countries</option>
             {countries.map((c) => (
@@ -151,7 +151,7 @@ export function SessionJourneyExplorer({
       </div>
 
       {filteredSessions.length === 0 ? (
-        <div className="p-8 text-center text-slate-500 font-mono text-xs bg-slate-950/40 rounded-xl border border-slate-800">
+        <div className="p-8 text-center text-white/45 font-mono text-xs bg-[#0A0A0C]/40 rounded-xl border border-white/10">
           No sessions match current filters.
         </div>
       ) : (
@@ -169,28 +169,28 @@ export function SessionJourneyExplorer({
                   className={`w-full text-left p-3 rounded-xl border transition space-y-1.5 ${
                     isSelected
                       ? 'bg-cyan-500/10 border-cyan-500/40 shadow-sm'
-                      : 'bg-slate-950/50 border-slate-800/80 hover:bg-slate-800/40'
+                      : 'bg-[#0A0A0C]/50 border-white/10 hover:bg-white/10'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <div className="flex items-center gap-1.5">
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold ${isAndroid ? 'bg-cyan-500/20 text-cyan-400' : 'bg-indigo-500/20 text-indigo-400'}`}>
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-mono font-bold ${isAndroid ? 'bg-cyan-500/20 text-cyan-400' : 'bg-[#DFFF00]/12 text-[#DFFF00]'}`}>
                         {isAndroid ? <Smartphone className="w-3 h-3" /> : <Globe className="w-3 h-3" />}
                         {s.platform}
                       </span>
-                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono border ${badge.cls}`}>{badge.label}</span>
+                      <span className={`px-1.5 py-0.5 rounded text-xs font-mono border ${badge.cls}`}>{badge.label}</span>
                     </div>
-                    <span className="text-[10px] font-mono text-slate-400">{formatRelativeAge(s.startTime)}</span>
+                    <span className="text-xs font-mono text-white/60">{formatRelativeAge(s.startTime)}</span>
                   </div>
 
-                  <div className="text-[11px] font-mono text-slate-300 flex items-center justify-between gap-2">
+                  <div className="text-xs font-mono text-white/80 flex items-center justify-between gap-2">
                     <span className="truncate font-semibold">{s.deviceName || `${s.deviceId.slice(0, 14)}...`}</span>
-                    <span className="text-slate-400 shrink-0">{s.events.length} steps · {formatDuration(s.durationSec)}</span>
+                    <span className="text-white/60 shrink-0">{s.events.length} steps · {formatDuration(s.durationSec)}</span>
                   </div>
 
-                  <div className="flex items-center justify-between text-[10px] font-mono text-slate-500">
+                  <div className="flex items-center justify-between text-xs font-mono text-white/45">
                     <span>{formatWibDateTime(s.startTime)}</span>
-                    <span className="text-slate-400">{s.country ? `${s.country}${s.city ? ` · ${s.city}` : ''}` : 'Global'}</span>
+                    <span className="text-white/60">{s.country ? `${s.country}${s.city ? ` · ${s.city}` : ''}` : 'Global'}</span>
                   </div>
                 </button>
               );
@@ -200,7 +200,7 @@ export function SessionJourneyExplorer({
               <button
                 type="button"
                 onClick={() => setVisibleLimit((prev) => prev + 30)}
-                className="w-full py-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs font-mono text-cyan-400 font-semibold flex items-center justify-center gap-1.5 transition"
+                className="w-full py-2 rounded-lg bg-[#0A0A0C] hover:bg-white/10 border border-white/10 text-xs font-mono text-cyan-400 font-semibold flex items-center justify-center gap-1.5 transition"
               >
                 <ChevronDown className="w-3.5 h-3.5" />
                 <span>Load More ({filteredSessions.length - visibleLimit} remaining)</span>

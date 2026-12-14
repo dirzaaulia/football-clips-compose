@@ -66,7 +66,7 @@ export function TelemetryAuthGate({
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0A0C] text-slate-100 flex items-center justify-center p-4 sm:p-6">
+    <div className="min-h-screen bg-[#0A0A0C] text-white flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-lg rounded-3xl bg-[#121316] border border-white/10 shadow-2xl p-6 sm:p-8 space-y-6">
         <div className="flex items-start gap-4">
           <div className="w-12 h-12 rounded-2xl bg-[#DFFF00]/10 border border-[#DFFF00]/30 flex items-center justify-center shrink-0">

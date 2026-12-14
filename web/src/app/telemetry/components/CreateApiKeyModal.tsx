@@ -46,13 +46,13 @@ export function CreateApiKeyModal({ isOpen, onClose, onCreated }: CreateApiKeyMo
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4">
+      <div className="w-full max-w-md bg-[#121316] border border-white/10 rounded-2xl p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-slate-100 font-semibold">
+          <div className="flex items-center gap-2 text-white font-semibold">
             <KeyRound className="w-4 h-4 text-emerald-400" />
             <span>Issue Commercial API Key</span>
           </div>
-          <button onClick={handleClose} className="text-slate-400 hover:text-white"><X className="w-4 h-4" /></button>
+          <button onClick={handleClose} className="text-white/60 hover:text-white"><X className="w-4 h-4" /></button>
         </div>
 
         {rawKey ? (
@@ -60,11 +60,11 @@ export function CreateApiKeyModal({ isOpen, onClose, onCreated }: CreateApiKeyMo
             <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5">
               Copy this key now. For security, only the SHA-256 hash is stored and it cannot be shown again.
             </p>
-            <div className="flex items-center gap-2 bg-slate-950 border border-slate-700 rounded-lg p-2.5">
+            <div className="flex items-center gap-2 bg-[#0A0A0C] border border-white/10 rounded-lg p-2.5">
               <code className="text-xs text-emerald-400 font-mono flex-1 break-all">{rawKey}</code>
               <button
                 onClick={() => { navigator.clipboard.writeText(rawKey); setCopied(true); }}
-                className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 flex items-center gap-1"
+                className="px-2.5 py-1 rounded bg-[#1A1C22] hover:bg-white/15 text-xs text-white flex items-center gap-1"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                 {copied ? 'Copied' : 'Copy'}
@@ -78,26 +78,26 @@ export function CreateApiKeyModal({ isOpen, onClose, onCreated }: CreateApiKeyMo
           <form onSubmit={handleSubmit} className="space-y-3">
             {err && <p className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg p-2">{err}</p>}
             <div>
-              <label className="text-xs text-slate-400">Buyer / Organization Name</label>
+              <label className="text-xs text-white/60">Buyer / Organization Name</label>
               <input
                 required value={ownerName} onChange={(e) => setOwnerName(e.target.value)}
                 placeholder="e.g. Acme Sports App"
-                className="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100"
+                className="mt-1 w-full bg-[#0A0A0C] border border-white/10 rounded-lg px-3 py-2 text-sm text-white"
               />
             </div>
             <div>
-              <label className="text-xs text-slate-400">Contact Email</label>
+              <label className="text-xs text-white/60">Contact Email</label>
               <input
                 type="email" value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)}
                 placeholder="dev@acme.io"
-                className="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100"
+                className="mt-1 w-full bg-[#0A0A0C] border border-white/10 rounded-lg px-3 py-2 text-sm text-white"
               />
             </div>
             <div>
-              <label className="text-xs text-slate-400">Plan Tier</label>
+              <label className="text-xs text-white/60">Plan Tier</label>
               <select
                 value={planTier} onChange={(e) => setPlanTier(e.target.value as 'FREE' | 'PRO' | 'ENTERPRISE')}
-                className="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100"
+                className="mt-1 w-full bg-[#0A0A0C] border border-white/10 rounded-lg px-3 py-2 text-sm text-white"
               >
                 <option value="FREE">FREE — 10 RPM / 100 req/day</option>
                 <option value="PRO">PRO — 60 RPM / 10,000 req/day</option>
