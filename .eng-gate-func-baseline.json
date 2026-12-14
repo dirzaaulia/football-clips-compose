@@ -1,7 +1,7 @@
 {
   "max_function_lines": 40,
   "functions": {
-    "androidApp/src/main/kotlin/com/dirzaaulia/footballclips/Application.kt::onCreate": 121,
+    "androidApp/src/main/kotlin/com/dirzaaulia/footballclips/FootballClipsApplication.kt::onCreate": 121,
     "androidApp/src/main/kotlin/com/dirzaaulia/footballclips/MainActivity.kt::onCreate": 61,
     "androidApp/src/main/kotlin/com/dirzaaulia/footballclips/notification/FootballClipsFirebaseMessagingService.kt::onMessageReceived": 71,
     "androidApp/src/main/kotlin/com/dirzaaulia/footballclips/notification/NotificationHelper.kt::showNotification": 58,
