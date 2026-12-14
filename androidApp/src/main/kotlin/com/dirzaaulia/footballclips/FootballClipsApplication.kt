@@ -1,7 +1,7 @@
 package com.dirzaaulia.footballclips
 
-import android.app.Application
 import android.app.Activity
+import android.app.Application
 import android.os.Bundle
 import android.util.Log
 import androidx.work.Configuration
@@ -9,17 +9,16 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.svg.SvgDecoder
-import com.dirzaaulia.footballclips.di.appModules
 import com.dirzaaulia.footballclips.data.admob.AdMobInitializer
 import com.dirzaaulia.footballclips.data.admob.ConsentController
 import com.dirzaaulia.footballclips.data.telemetry.AppCrashReporter
+import com.dirzaaulia.footballclips.di.appModules
 import com.dirzaaulia.footballclips.util.AppBuildConfig
 import com.dirzaaulia.footballclips.util.AppBuildConfigHolder
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.revenuecat.purchases.LogLevel
 import com.revenuecat.purchases.Purchases
 import com.revenuecat.purchases.PurchasesConfiguration
-import java.lang.ref.WeakReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,8 +26,12 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
+import java.lang.ref.WeakReference
 
-class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Configuration.Provider {
+class FootballClipsApplication :
+    Application(),
+    SingletonImageLoader.Factory,
+    Configuration.Provider {
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -40,18 +43,14 @@ class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Co
     companion object {
         private var currentActivity: WeakReference<Activity>? = null
 
-        fun getCurrentActivity(): Activity? {
-            return currentActivity?.get()
-        }
+        fun getCurrentActivity(): Activity? = currentActivity?.get()
     }
 
-    override fun newImageLoader(context: PlatformContext): ImageLoader {
-        return ImageLoader.Builder(context)
-            .components {
-                add(SvgDecoder.Factory())
-            }
-            .build()
-    }
+    override fun newImageLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context)
+        .components {
+            add(SvgDecoder.Factory())
+        }
+        .build()
 
     override fun onCreate() {
         super.onCreate()
@@ -101,7 +100,7 @@ class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Co
             try {
                 Purchases.logLevel = if (BuildConfig.DEBUG) LogLevel.DEBUG else LogLevel.WARN
                 Purchases.configure(
-                    PurchasesConfiguration.Builder(this, BuildConfig.REVENUECAT_API_KEY).build()
+                    PurchasesConfiguration.Builder(this, BuildConfig.REVENUECAT_API_KEY).build(),
                 )
                 Log.d("FootballClipsApp", "RevenueCat initialized successfully")
             } catch (t: Throwable) {
@@ -133,7 +132,6 @@ class FootballClipsApplication : Application(), SingletonImageLoader.Factory, Co
         } catch (t: Throwable) {
             Log.e("FootballClipsApp", "Failed to create notification channels: ${t.message}")
         }
-
 
         var startedActivities = 0
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
