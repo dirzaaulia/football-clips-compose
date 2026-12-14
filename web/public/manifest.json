@@ -1,6 +1,6 @@
 {
   "name": "Football Highlights & Clips",
-  "short_name": "FC",
+  "short_name": "Football Clips",
   "description": "Official verified football match highlights, live scores, tactical 2D Pitch Studio, and standings.",
   "start_url": "/",
   "display": "standalone",
