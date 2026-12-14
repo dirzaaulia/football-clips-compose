@@ -57,7 +57,7 @@ func LoadPolicy(rootDir, policyPath string) (Policy, error) {
 	if !filepath.IsAbs(policyPath) {
 		policyPath = filepath.Join(rootDir, policyPath)
 	}
-	raw, err := os.ReadFile(policyPath)
+	raw, err := os.ReadFile(filepath.Clean(policyPath))
 	if err != nil {
 		return Policy{}, fmt.Errorf("read policy %s: %w", policyPath, err)
 	}

@@ -118,9 +118,10 @@ func balanceDelimiter(src string, pos int, open, close byte) (int, bool) {
 	depth := 1
 	i := pos + 1
 	for i < len(src) && depth > 0 {
-		if src[i] == open {
+		switch src[i] {
+		case open:
 			depth++
-		} else if src[i] == close {
+		case close:
 			depth--
 		}
 		i++

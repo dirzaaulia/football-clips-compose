@@ -129,7 +129,7 @@ func (c *Client) postTopic(ctx context.Context, topic, title, body string, data 
 	if err != nil {
 		return 0, fmt.Errorf("dispatch fcm: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode >= 300 {
 		respBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
@@ -185,7 +185,7 @@ func (c *Client) SubscribeTokenToTopic(ctx context.Context, fcmToken, topic stri
 	if err != nil {
 		return fmt.Errorf("iid batchAdd: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode >= 300 {
 		return fmt.Errorf("iid batchAdd status %d", resp.StatusCode)
 	}

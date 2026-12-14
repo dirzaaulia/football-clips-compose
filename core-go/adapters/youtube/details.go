@@ -109,7 +109,7 @@ func (c *Client) enrichBatch(ctx context.Context, batch []domain.VideoCandidate)
 	if err != nil {
 		return redactAPIKeyError("execute videos.list", err, c.apiKey)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	c.recordQuota(1)
 	if resp.StatusCode != http.StatusOK {
@@ -165,13 +165,4 @@ func normalizeText(s string) string {
 		"ř", "r", "đ", "d",
 	)
 	return replacer.Replace(s)
-}
-
-func matchTeamTokens(title, team string) bool {
-	for _, w := range strings.Fields(team) {
-		if len(w) >= 4 && strings.Contains(title, w) {
-			return true
-		}
-	}
-	return false
 }

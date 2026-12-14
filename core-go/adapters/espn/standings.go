@@ -83,7 +83,7 @@ func (c *Client) fetchStandingsPayload(ctx context.Context, compCode, slug strin
 		}
 		if resp.StatusCode != http.StatusOK {
 			status := resp.StatusCode
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			c.breaker.recordFailure(base, status)
 			lastErr = fmt.Errorf("standings http status %d for %s", status, compCode)
 			if !shouldFailoverStatus(status) {
@@ -93,7 +93,7 @@ func (c *Client) fetchStandingsPayload(ctx context.Context, compCode, slug strin
 		}
 		var payload standingsPayload
 		decErr := json.NewDecoder(resp.Body).Decode(&payload)
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if decErr != nil {
 			return standingsPayload{}, fmt.Errorf("decode standings %s: %w", compCode, decErr)
 		}

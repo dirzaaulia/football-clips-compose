@@ -110,7 +110,7 @@ func (c *InvolveAsiaClient) ensureToken(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("involve asia auth http %d", resp.StatusCode)
 	}
@@ -144,7 +144,7 @@ func (c *InvolveAsiaClient) requestDeeplink(ctx context.Context, token, originUR
 	if err != nil {
 		return "", 0, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return "", resp.StatusCode, fmt.Errorf("involve asia deeplink http %d", resp.StatusCode)
 	}

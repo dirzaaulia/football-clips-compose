@@ -70,7 +70,7 @@ func (c *Client) searchAPI(ctx context.Context, query string) ([]domain.VideoCan
 	if err != nil {
 		return nil, redactAPIKeyError("execute youtube search", err, c.apiKey)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	c.recordQuota(100)
 
 	if resp.StatusCode != http.StatusOK {
@@ -192,7 +192,7 @@ func (c *Client) fetchUploadsPlaylistAPI(ctx context.Context, channelID string) 
 	if err != nil {
 		return nil, redactAPIKeyError("execute playlistItems", err, c.apiKey)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	c.recordQuota(1)
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("playlistItems status %d for %s", resp.StatusCode, playlistID)

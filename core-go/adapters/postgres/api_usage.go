@@ -67,7 +67,7 @@ func (r *Repository) FlushAPIUsage(ctx context.Context, events []domain.APIUsage
 // execBatch sends a batch and fails on the first statement error.
 func (r *Repository) execBatch(ctx context.Context, batch *pgx.Batch, label string) error {
 	br := r.pool.SendBatch(ctx, batch)
-	defer br.Close()
+	defer func() { _ = br.Close() }()
 	for i := 0; i < batch.Len(); i++ {
 		if _, err := br.Exec(); err != nil {
 			return fmt.Errorf("%s: %w", label, err)

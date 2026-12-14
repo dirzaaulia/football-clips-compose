@@ -92,7 +92,7 @@ func (p *ShortsProbe) FetchOEmbedTitleAndAuthor(ctx context.Context, videoID str
 	if err != nil {
 		return "", "", false
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return "", "", false
 	}
@@ -127,7 +127,7 @@ func (p *ShortsProbe) IsEmbedPagePlayable(ctx context.Context, videoID string) b
 	if err != nil {
 		return false
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	p.checkStatusBackoff(resp.StatusCode)
 	if resp.StatusCode != http.StatusOK {
 		return resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusForbidden

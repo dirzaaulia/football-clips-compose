@@ -95,7 +95,7 @@ func (c *Client) fetchCoreFallbackMatches(
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("core events status %d for %s", resp.StatusCode, info.Slug)
 	}
@@ -130,7 +130,7 @@ func (c *Client) fetchCoreFallbackMatches(
 				results = append(results, *m)
 			}
 		}
-		evResp.Body.Close()
+		_ = evResp.Body.Close()
 	}
 	return results, nil
 }
@@ -157,7 +157,7 @@ func (c *Client) FetchMatchSummary(ctx context.Context, eventID int64, competiti
 		}
 		if resp.StatusCode != http.StatusOK {
 			status := resp.StatusCode
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			c.breaker.recordFailure(base, status)
 			lastErr = fmt.Errorf("summary status %d for event %d", status, eventID)
 			if !shouldFailoverStatus(status) {
@@ -192,7 +192,7 @@ type rawSummaryEnvelope struct {
 }
 
 func decodeMatchSummary(resp *http.Response, eventID int64, competitionCode string) (*domain.MatchSummary, error) {
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	var raw rawSummaryEnvelope
 	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
 		return nil, fmt.Errorf("decode summary: %w", err)

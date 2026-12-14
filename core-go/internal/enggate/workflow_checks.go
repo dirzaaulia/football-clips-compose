@@ -50,7 +50,7 @@ func VerifyWorkflowActionPins(rootDir string) []Violation {
 }
 
 func inspectWorkflowFile(rootDir, abs string) []Violation {
-	raw, err := os.ReadFile(abs)
+	raw, err := os.ReadFile(filepath.Clean(abs))
 	if err != nil {
 		return nil
 	}
@@ -130,7 +130,7 @@ func inspectSecurityRules(rel string, lines []string) []Violation {
 // VerifyRuntimeConfigs ensures local runtime configs do not contain mock or placeholder Firebase IDs.
 func VerifyRuntimeConfigs(rootDir string) []Violation {
 	rel := "androidApp/google-services.json"
-	raw, err := os.ReadFile(filepath.Join(rootDir, "androidApp", "google-services.json"))
+	raw, err := os.ReadFile(filepath.Clean(filepath.Join(rootDir, "androidApp", "google-services.json")))
 	if err != nil {
 		return nil
 	}

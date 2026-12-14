@@ -82,12 +82,6 @@ func extractAPIKey(r *http.Request) string {
 	return ""
 }
 
-func (m *apiKeyManager) invalidateHash(keyHash string) {
-	m.cacheMu.Lock()
-	delete(m.cache, keyHash)
-	m.cacheMu.Unlock()
-}
-
 func (m *apiKeyManager) invalidateAll() {
 	m.cacheMu.Lock()
 	m.cache = make(map[string]cachedKeyEntry)

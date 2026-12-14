@@ -170,7 +170,7 @@ func (c *Client) fetchLeagueMatches(ctx context.Context, code string, info Compe
 		}
 
 		status := resp.StatusCode
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		c.breaker.recordFailure(base, status)
 		if status == http.StatusTooManyRequests || status == http.StatusServiceUnavailable {
 			rateLimited = true
@@ -194,7 +194,7 @@ func (c *Client) fetchLeagueMatches(ctx context.Context, code string, info Compe
 
 // decodeScoreboardEvents decodes a 200 scoreboard response and parses its events.
 func decodeScoreboardEvents(resp *http.Response, code string, info CompetitionInfo) ([]domain.Match, error) {
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	var payload struct {
 		Events []RawEvent `json:"events"`
 	}

@@ -126,16 +126,16 @@ func verifySingleMatchZeroQuota(
 	status, oe := fetchYouTubeOEmbed(ctx, client, *m.HighlightVideoID)
 	mu.Lock()
 	defer mu.Unlock()
-	switch {
-	case status == http.StatusOK:
+	switch status {
+	case http.StatusOK:
 		counts.oembedOK++
 		if !titleScoreMatchesMatch(oe.Title, m) {
 			counts.scoreMismatches++
 			logger.Warn("[ZERO_QUOTA_SCORE_MISMATCH]", slog.Int64("match_id", m.ID), slog.String("title", oe.Title))
 		}
-	case status == http.StatusUnauthorized || status == http.StatusForbidden:
+	case http.StatusUnauthorized, http.StatusForbidden:
 		counts.oembedEmbedDenied++
-	case status == http.StatusNotFound:
+	case http.StatusNotFound:
 		counts.oembedDead++
 	}
 }
@@ -150,7 +150,7 @@ func fetchYouTubeOEmbed(ctx context.Context, client *http.Client, videoID string
 	if err != nil {
 		return 0, oembedPayload{}
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return resp.StatusCode, oembedPayload{}
 	}

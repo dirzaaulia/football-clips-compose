@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
@@ -64,7 +65,7 @@ func (r *Repository) GetPendingHighlightReports(ctx context.Context, limit int) 
 func (r *Repository) GetHighlightReportByID(ctx context.Context, reportID int64) (*domain.HighlightReport, error) {
 	query := selectHighlightReportColumns + ` WHERE hr.id = $1`
 	rep, err := scanHighlightReport(r.pool.QueryRow(ctx, query, reportID))
-	if err == pgx.ErrNoRows {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
@@ -209,7 +210,7 @@ func (r *Repository) GetMatchByID(ctx context.Context, matchID int64) (*domain.M
 		&m.LastYouTubeCheck, &regStr, &m.HighlightVideoID,
 		&backupRegStr, &m.BackupHighlightVideoID, &videosStr,
 	)
-	if err == pgx.ErrNoRows {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {

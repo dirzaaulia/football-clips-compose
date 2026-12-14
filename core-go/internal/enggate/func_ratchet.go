@@ -23,7 +23,7 @@ func LoadFuncBaseline(rootDir, relPath string) (map[string]int, error) {
 	if !filepath.IsAbs(abs) {
 		abs = filepath.Join(rootDir, filepath.FromSlash(relPath))
 	}
-	raw, err := os.ReadFile(abs)
+	raw, err := os.ReadFile(filepath.Clean(abs))
 	if os.IsNotExist(err) {
 		return map[string]int{}, nil
 	}
@@ -54,7 +54,7 @@ func SaveFuncBaseline(rootDir, relPath string, maxLines int, entries map[string]
 	if err != nil {
 		return fmt.Errorf("marshal baseline: %w", err)
 	}
-	return os.WriteFile(abs, append(raw, '\n'), 0o644)
+	return os.WriteFile(abs, append(raw, '\n'), 0o600)
 }
 
 // CheckFuncRatchet enforces ENG008 against new or growing >maxLines functions.
@@ -105,7 +105,7 @@ func CollectOverLimitFunctions(rootDir string, p Policy) (map[string]int, error)
 		if isTestSource(rel) {
 			continue
 		}
-		raw, readErr := os.ReadFile(filepath.Join(rootDir, filepath.FromSlash(rel)))
+		raw, readErr := os.ReadFile(filepath.Clean(filepath.Join(rootDir, filepath.FromSlash(rel))))
 		if readErr != nil {
 			return nil, fmt.Errorf("read %s: %w", rel, readErr)
 		}

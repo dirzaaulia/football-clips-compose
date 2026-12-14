@@ -86,7 +86,7 @@ func runStep(name string, dir string, command string, args ...string) suiteResul
 
 func writeReport(rootDir string, results []suiteResult) bool {
 	reportPath := filepath.Join(rootDir, "tests", "reports", "e2e_report.md")
-	_ = os.MkdirAll(filepath.Dir(reportPath), 0755)
+	_ = os.MkdirAll(filepath.Dir(reportPath), 0o750)
 
 	allPassed := true
 	for _, r := range results {
@@ -103,8 +103,8 @@ func writeReport(rootDir string, results []suiteResult) bool {
 
 	var b strings.Builder
 	b.WriteString("# FootballClips Hermetic E2E & Responsive Matrix Verification Report\n\n")
-	b.WriteString(fmt.Sprintf("- **Timestamp**: `%s UTC`\n", time.Now().UTC().Format("2006-01-02 15:04:05")))
-	b.WriteString(fmt.Sprintf("- **Overall Status**: `%s`\n\n", overall))
+	fmt.Fprintf(&b, "- **Timestamp**: `%s UTC`\n", time.Now().UTC().Format("2006-01-02 15:04:05"))
+	fmt.Fprintf(&b, "- **Overall Status**: `%s`\n\n", overall)
 	b.WriteString("## Suite Execution Waterfall\n\n")
 	b.WriteString("| Layer / Suite | Status | Duration (s) | Summary |\n")
 	b.WriteString("| :--- | :--- | :---: | :--- |\n")
@@ -115,10 +115,10 @@ func writeReport(rootDir string, results []suiteResult) bool {
 			status = "FAIL"
 		}
 		cleanSummary := strings.ReplaceAll(r.summary, "|", "/")
-		b.WriteString(fmt.Sprintf("| **%s** | `%s` | `%.2fs` | %s |\n", r.name, status, r.durationSec, cleanSummary))
+		fmt.Fprintf(&b, "| **%s** | `%s` | `%.2fs` | %s |\n", r.name, status, r.durationSec, cleanSummary)
 	}
 
-	_ = os.WriteFile(reportPath, []byte(b.String()), 0644)
+	_ = os.WriteFile(reportPath, []byte(b.String()), 0o600)
 	fmt.Printf("\n[REPORT] Written to %s (%s)\n", reportPath, overall)
 	return allPassed
 }

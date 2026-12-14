@@ -67,8 +67,10 @@ func (s *Server) handleUpsertFollow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if in.FCMToken != "" && s.cfg.FCMSubscriber != nil {
+		// Topic subscription must outlive the request, so drop its cancellation (not its values).
+		baseCtx := context.WithoutCancel(r.Context())
 		go func(tok string, cid int) {
-			subCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			subCtx, cancel := context.WithTimeout(baseCtx, 5*time.Second)
 			defer cancel()
 			_ = s.cfg.FCMSubscriber.SubscribeTokenToTopic(subCtx, tok, fmt.Sprintf("club_%d", cid))
 		}(in.FCMToken, in.ClubID)

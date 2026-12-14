@@ -33,7 +33,7 @@ func RunChecks(rootDir, policyPath string) (Report, error) {
 
 	for _, rel := range files {
 		abs := filepath.Join(rootDir, filepath.FromSlash(rel))
-		raw, readErr := os.ReadFile(abs)
+		raw, readErr := os.ReadFile(filepath.Clean(abs))
 		if readErr != nil {
 			return Report{}, fmt.Errorf("read %s: %w", rel, readErr)
 		}

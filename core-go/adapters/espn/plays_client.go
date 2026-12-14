@@ -184,7 +184,7 @@ func (c *Client) fetchSummaryDocFromHost(ctx context.Context, host, slug string,
 		c.breaker.recordFailure(host, 0)
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone {
 		return nil, fmt.Errorf("summary http %d: %w", resp.StatusCode, ErrNotFound)
 	}
@@ -228,7 +228,7 @@ func (c *Client) doCorePlaysReq(ctx context.Context, url string) (*rawCorePlaysP
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, nil
 	}

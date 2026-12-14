@@ -153,7 +153,7 @@ func (c *RSSClient) fetchFeedHTTP(ctx context.Context, channelID string) ([]doma
 	if err != nil {
 		return nil, fmt.Errorf("fetch rss %s: %w", channelID, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone {
 		c.markChannelDead(channelID)

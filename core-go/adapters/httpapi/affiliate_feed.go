@@ -10,8 +10,6 @@ import (
 	"github.com/dirzaaulia/footballclips/core-go/ports"
 )
 
-const affiliateCacheTTL = 7 * 24 * time.Hour
-
 func (s *Server) handleGetAffiliateFeed(w http.ResponseWriter, r *http.Request) {
 	country := normalizeCountryCode(r.URL.Query().Get("country"))
 	if r.URL.Query().Get("opt_out") == "true" {

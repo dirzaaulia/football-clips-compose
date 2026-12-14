@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -106,39 +107,50 @@ func fetchAliveVideoIDs(ctx context.Context, apiKey string, ids []string) (map[s
 	client := &http.Client{Timeout: 15 * time.Second}
 	alive := make(map[string]bool, len(ids))
 	calls := 0
-
 	for start := 0; start < len(ids); start += 50 {
-		end := start + 50
-		if end > len(ids) {
-			end = len(ids)
+		end := min(start+50, len(ids))
+		found, called, err := fetchAliveBatch(ctx, client, apiKey, ids[start:end])
+		if called {
+			calls++
 		}
-		u := fmt.Sprintf("https://www.googleapis.com/youtube/v3/videos?part=id&id=%s&key=%s", strings.Join(ids[start:end], ","), apiKey)
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 		if err != nil {
 			return alive, calls, err
 		}
-		resp, err := client.Do(req)
-		if err != nil {
-			return alive, calls, err
-		}
-		calls++
-		if resp.StatusCode != http.StatusOK {
-			resp.Body.Close()
-			return alive, calls, fmt.Errorf("videos.list status %d", resp.StatusCode)
-		}
-		var payload struct {
-			Items []struct {
-				ID string `json:"id"`
-			} `json:"items"`
-		}
-		err = json.NewDecoder(resp.Body).Decode(&payload)
-		resp.Body.Close()
-		if err != nil {
-			return alive, calls, err
-		}
-		for _, it := range payload.Items {
-			alive[it.ID] = true
+		for _, id := range found {
+			alive[id] = true
 		}
 	}
 	return alive, calls, nil
+}
+
+// fetchAliveBatch calls videos.list (1 quota unit) for up to 50 IDs and returns
+// those still available. called reports whether a request reached the API.
+func fetchAliveBatch(ctx context.Context, client *http.Client, apiKey string, batch []string) (found []string, called bool, err error) {
+	q := url.Values{"part": {"id"}, "id": {strings.Join(batch, ",")}, "key": {apiKey}}
+	u := "https://www.googleapis.com/youtube/v3/videos?" + q.Encode()
+	// Fixed Google host; only escaped query values vary, so this cannot be redirected.
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil) //nolint:gosec // G704: fixed host
+	if err != nil {
+		return nil, false, err
+	}
+	resp, err := client.Do(req) //nolint:gosec // G704: fixed host (see above)
+	if err != nil {
+		return nil, false, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return nil, true, fmt.Errorf("videos.list status %d", resp.StatusCode)
+	}
+	var payload struct {
+		Items []struct {
+			ID string `json:"id"`
+		} `json:"items"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
+		return nil, true, err
+	}
+	for _, it := range payload.Items {
+		found = append(found, it.ID)
+	}
+	return found, true, nil
 }

@@ -47,6 +47,6 @@ func sendNotify(sock, payload string, logger *slog.Logger) {
 		}
 		return
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	_, _ = conn.Write([]byte(payload))
 }

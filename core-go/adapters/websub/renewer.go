@@ -71,7 +71,7 @@ func (r *Renewer) subscribeOne(ctx context.Context, channelID string) error {
 	if err != nil {
 		return fmt.Errorf("execute websub renew %s: %w", channelID, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 	if resp.StatusCode != http.StatusAccepted && resp.StatusCode != http.StatusNoContent && resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("websub hub status %d for %s", resp.StatusCode, channelID)
