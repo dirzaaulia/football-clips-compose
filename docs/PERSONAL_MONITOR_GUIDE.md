@@ -33,7 +33,7 @@ Every operational date is displayed in Asia/Jakarta (WIB, GMT+7). YouTube allowa
 - Operations preserves the existing owner controls, queue inspection/retries, source approvals and Highlightly switch.
 - The requested initial 10% search rollout is queued for 24 October 2026 at 23:26:17 WIB. It remains a zero-allocation dry run until the full-day, quota reconciliation, executor and canary gates pass. Further increases require the owner.
 - Existing failed RSS/feed jobs are preserved and visible. This monitoring release does not establish that all upstream sources are healthy.
-- The owned APIs and compatibility adapter apply per-match owner exclusions. Old clients that read immutable historical rows directly from Supabase do not yet consume the additive override sidecar. That separate legacy-client limitation remains; archived football rows are not rewritten.
+- The owned APIs and compatibility adapter apply per-match owner exclusions. Old clients that read immutable historical rows directly from the legacy (now decommissioned) cloud datastore do not yet consume the additive override sidecar. That separate legacy-client limitation remains; archived football rows are not rewritten.
 - Exports contain the records loaded in the view and say so explicitly. They are not an unbounded whole-database export.
 - Android compilation is fully clean and verified (Target SDK 37, AGP 9.4.0, Kotlin 2.4.21, zero build errors) on both internal and production tracks.
 
