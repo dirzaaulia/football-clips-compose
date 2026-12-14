@@ -23,7 +23,7 @@ object NotificationHelper {
             val scoreChannel = NotificationChannel(
                 CHANNEL_LIVE_SCORES,
                 "Live Scores & Match Events",
-                NotificationManager.IMPORTANCE_HIGH
+                NotificationManager.IMPORTANCE_HIGH,
             ).apply {
                 description = "Real-time kickoff, live score, and full-time alerts for your saved clubs."
                 enableVibration(true)
@@ -32,7 +32,7 @@ object NotificationHelper {
             val highlightChannel = NotificationChannel(
                 CHANNEL_HIGHLIGHTS,
                 "Match Video Highlights",
-                NotificationManager.IMPORTANCE_HIGH
+                NotificationManager.IMPORTANCE_HIGH,
             ).apply {
                 description = "Immediate notifications when YouTube match highlights are ready to watch."
                 enableVibration(true)
@@ -41,7 +41,7 @@ object NotificationHelper {
             val reminderChannel = NotificationChannel(
                 CHANNEL_REMINDERS,
                 "Upcoming Match Reminders",
-                NotificationManager.IMPORTANCE_DEFAULT
+                NotificationManager.IMPORTANCE_DEFAULT,
             ).apply {
                 description = "Countdown alerts 30 minutes before your club kicks off."
             }
@@ -95,12 +95,11 @@ object NotificationHelper {
         }
     }
 
-    private fun computeStableNotificationId(matchId: String, eventType: String): Int =
-        if (matchId.isNotBlank()) {
-            ((matchId.hashCode() * 31) + eventType.hashCode()) and 0x7FFFFFFF
-        } else {
-            (System.currentTimeMillis() % 100000).toInt()
-        }
+    private fun computeStableNotificationId(matchId: String, eventType: String): Int = if (matchId.isNotBlank()) {
+        ((matchId.hashCode() * 31) + eventType.hashCode()) and 0x7FFFFFFF
+    } else {
+        (System.currentTimeMillis() % 100000).toInt()
+    }
 
     private fun buildNotification(
         context: Context,
@@ -127,5 +126,3 @@ object NotificationHelper {
             .build()
     }
 }
-
-

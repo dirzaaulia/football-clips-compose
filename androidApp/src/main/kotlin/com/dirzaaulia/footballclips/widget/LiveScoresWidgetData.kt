@@ -74,9 +74,7 @@ private fun JsonObject.strOrEmpty(key: String): String {
     return if (prim.isString) prim.content else ""
 }
 
-internal fun buildSortedWidgetRows(rawJson: String, limit: Int = 5): List<WidgetRowModel> {
-    return parseWidgetMatchRecords(rawJson)
-        .map(::formatWidgetMatchRow)
-        .sortedByDescending { it.isLive }
-        .take(limit)
-}
+internal fun buildSortedWidgetRows(rawJson: String, limit: Int = 5): List<WidgetRowModel> = parseWidgetMatchRecords(rawJson)
+    .map(::formatWidgetMatchRow)
+    .sortedByDescending { it.isLive }
+    .take(limit)

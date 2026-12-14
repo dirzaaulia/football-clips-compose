@@ -18,13 +18,11 @@ class LiveScoresWidgetRefreshWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
 
-    override suspend fun doWork(): Result {
-        return runCatching {
-            LiveScoresGlanceWidget().updateAll(applicationContext)
-            Result.success()
-        }.getOrElse {
-            Result.retry()
-        }
+    override suspend fun doWork(): Result = runCatching {
+        LiveScoresGlanceWidget().updateAll(applicationContext)
+        Result.success()
+    }.getOrElse {
+        Result.retry()
     }
 
     companion object {

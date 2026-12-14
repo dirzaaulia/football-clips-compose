@@ -28,7 +28,7 @@ class DebugNotificationReceiver : BroadcastReceiver() {
             channelId = channelId,
             matchId = matchId,
             videoId = videoId,
-            eventType = eventType
+            eventType = eventType,
         )
     }
 }
