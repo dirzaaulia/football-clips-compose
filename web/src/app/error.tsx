@@ -9,9 +9,8 @@ interface ErrorProps {
   reset: () => void;
 }
 
-export default function ErrorBoundary({ error, reset }: ErrorProps) {
+function useNoIndexWhileMounted(error: Error) {
   useEffect(() => {
-    // Log unexpected client-side runtime error
     console.error('Next.js Client Runtime Exception:', error);
 
     const existing = document.querySelector('meta[name="robots"]');
@@ -37,6 +36,10 @@ export default function ErrorBoundary({ error, reset }: ErrorProps) {
       window.dispatchEvent(new Event('fc-noindex-changed'));
     };
   }, [error]);
+}
+
+export default function ErrorBoundary({ error, reset }: ErrorProps) {
+  useNoIndexWhileMounted(error);
 
   return (
     <div
@@ -49,32 +52,38 @@ export default function ErrorBoundary({ error, reset }: ErrorProps) {
 
       <div className="space-y-2">
         <span className="text-xs font-tech font-bold uppercase tracking-widest text-amber-400">
-          Telemetry Pipeline Interruption
+          Something Went Wrong
         </span>
         <h1 className="font-scoreboard text-2xl sm:text-4xl uppercase tracking-wider text-white">
-          Tactical Telemetry Error
+          We Hit a Snag
         </h1>
         <p className="text-xs sm:text-sm text-[#A1A1AA] font-tech leading-relaxed max-w-md mx-auto">
-          An operational exception occurred while calculating live fixture metrics. You can attempt to refresh the match state or return to the pitch homepage.
+          This page could not load right now. Try again, or head back to the latest highlights.
         </p>
       </div>
 
-      <div className="flex items-center justify-center gap-3 font-tech pt-2">
-        <button
-          onClick={reset}
-          className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#DFFF00] hover:bg-[#cbe800] text-[#0A0A0C] font-bold text-xs uppercase tracking-wider transition-all shadow-[0_0_15px_rgba(223,255,0,0.25)] cursor-pointer min-h-[48px]"
-        >
-          <RotateCcw className="w-4 h-4" />
-          <span>Retry Operation</span>
-        </button>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer min-h-[48px]"
-        >
-          <Home className="w-4 h-4" />
-          <span>Home Highlights</span>
-        </Link>
-      </div>
+      <ErrorActions reset={reset} />
+    </div>
+  );
+}
+
+function ErrorActions({ reset }: { reset: () => void }) {
+  return (
+    <div className="flex items-center justify-center gap-3 font-tech pt-2">
+      <button
+        onClick={reset}
+        className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#DFFF00] hover:bg-[#cbe800] text-[#0A0A0C] font-bold text-xs uppercase tracking-wider transition-all shadow-[0_0_15px_rgba(223,255,0,0.25)] cursor-pointer min-h-[48px]"
+      >
+        <RotateCcw className="w-4 h-4" />
+        <span>Try Again</span>
+      </button>
+      <Link
+        href="/"
+        className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer min-h-[48px]"
+      >
+        <Home className="w-4 h-4" />
+        <span>Home Highlights</span>
+      </Link>
     </div>
   );
 }

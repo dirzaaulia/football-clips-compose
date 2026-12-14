@@ -25,6 +25,18 @@ import TelemetrySkeleton, {
   WaterfallCardSkeleton,
 } from './components/TelemetrySkeleton';
 
+type DashboardState = ReturnType<typeof useTelemetryDashboard>;
+
+function formatWibTime(iso: string | undefined): string | undefined {
+  if (!iso) return undefined;
+  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  return `${fmt.format(new Date(iso))} WIB`;
+}
+
+function exportDashboardJson(state: DashboardState): string {
+  return JSON.stringify({ telemetry: state.data, notifications: state.notifications, audience: state.audience }, null, 2);
+}
+
 export default function TelemetryPage() {
   const [activeTab, setActiveTab] = useState<TelemetryTab>('highlights');
   const [isTaxonomyOpen, setIsTaxonomyOpen] = useState(false);
@@ -53,25 +65,8 @@ export default function TelemetryPage() {
           isRefreshing={state.isRefreshing}
           autoRefreshInterval={state.autoRefreshInterval}
           setAutoRefreshInterval={state.setAutoRefreshInterval}
-          lastUpdated={
-            state.data?.updated_at
-              ? new Intl.DateTimeFormat('en-GB', {
-                  timeZone: 'Asia/Jakarta',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  second: '2-digit',
-                }).format(new Date(state.data.updated_at)) + ' WIB'
-              : undefined
-          }
-          onExportJson={() =>
-            navigator.clipboard.writeText(
-              JSON.stringify(
-                { telemetry: state.data, notifications: state.notifications, audience: state.audience },
-                null,
-                2,
-              ),
-            )
-          }
+          lastUpdated={formatWibTime(state.data?.updated_at)}
+          onExportJson={() => void navigator.clipboard.writeText(exportDashboardJson(state))}
           onClearLogs={state.handleClearLogs}
           isClearingLogs={state.isClearingLogs}
           onOpenTaxonomy={() => setIsTaxonomyOpen(true)}
@@ -114,45 +109,7 @@ export default function TelemetryPage() {
                   onStatusFilterChange={state.setStatusFilter}
                 />
 
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs text-white/60 px-1 font-mono">
-                    <span>
-                      Diagnosed Match Waterfall Traces ({state.filteredWaterfalls.length} of {state.waterfalls.length})
-                    </span>
-                    <span>Click any match card to inspect diagnostic steps</span>
-                  </div>
-
-                  {state.isLoading || state.isSeasonLoading ? (
-                    viewMode === 'grouped' ? (
-                      <WaterfallGroupedSkeleton />
-                    ) : (
-                      <div className="space-y-2.5 animate-pulse">
-                        {[1, 2, 3].map((i) => (
-                          <WaterfallCardSkeleton key={i} />
-                        ))}
-                      </div>
-                    )
-                  ) : viewMode === 'grouped' ? (
-                    <GroupedWaterfallsView
-                      groups={state.groupedWaterfalls}
-                      channelLookup={state.channelLookup}
-                      onOverrideSuccess={state.fetchTelemetry}
-                    />
-                  ) : state.filteredWaterfalls.length === 0 ? (
-                    <div className="p-12 text-center text-white/45 font-mono text-sm bg-[#121316]/40 rounded-xl border border-white/10">
-                      No matching waterfalls found for current search/filter.
-                    </div>
-                  ) : (
-                    state.filteredWaterfalls.map((wf) => (
-                      <WaterfallCard
-                        key={wf.matchId}
-                        waterfall={wf}
-                        channelLookup={state.channelLookup}
-                        onOverrideSuccess={state.fetchTelemetry}
-                      />
-                    ))
-                  )}
-                </div>
+                <WaterfallTraceList state={state} viewMode={viewMode} loading={state.isLoading || state.isSeasonLoading} />
               </>
             )}
 
@@ -197,6 +154,59 @@ export default function TelemetryPage() {
 
         <TaxonomyManagementModal isOpen={isTaxonomyOpen} onClose={() => setIsTaxonomyOpen(false)} />
       </div>
+    </div>
+  );
+}
+
+interface WaterfallTraceListProps {
+  state: DashboardState;
+  viewMode: 'grouped' | 'flat';
+  loading: boolean;
+}
+
+function WaterfallTraceList({ state, viewMode, loading }: WaterfallTraceListProps) {
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between text-xs text-white/60 px-1 font-mono">
+        <span>
+          Diagnosed Match Waterfall Traces ({state.filteredWaterfalls.length} of {state.waterfalls.length})
+        </span>
+        <span>Click any match card to inspect diagnostic steps</span>
+      </div>
+
+      {loading ? (
+        <WaterfallListSkeleton viewMode={viewMode} />
+      ) : viewMode === 'grouped' ? (
+        <GroupedWaterfallsView
+          groups={state.groupedWaterfalls}
+          channelLookup={state.channelLookup}
+          onOverrideSuccess={state.fetchTelemetry}
+        />
+      ) : state.filteredWaterfalls.length === 0 ? (
+        <div className="p-12 text-center text-white/45 font-mono text-sm bg-[#121316]/40 rounded-xl border border-white/10">
+          No matching waterfalls found for current search/filter.
+        </div>
+      ) : (
+        state.filteredWaterfalls.map((wf) => (
+          <WaterfallCard
+            key={wf.matchId}
+            waterfall={wf}
+            channelLookup={state.channelLookup}
+            onOverrideSuccess={state.fetchTelemetry}
+          />
+        ))
+      )}
+    </div>
+  );
+}
+
+function WaterfallListSkeleton({ viewMode }: { viewMode: 'grouped' | 'flat' }) {
+  if (viewMode === 'grouped') return <WaterfallGroupedSkeleton />;
+  return (
+    <div className="space-y-2.5 animate-pulse">
+      {[1, 2, 3].map((i) => (
+        <WaterfallCardSkeleton key={i} />
+      ))}
     </div>
   );
 }

@@ -18,26 +18,18 @@ export default function NotFound() {
       data-fc-noindex="true"
       className="min-h-[75vh] max-w-4xl mx-auto px-4 sm:px-6 flex flex-col items-center justify-center text-center select-none py-16 space-y-8"
     >
-      {/* Visual Indicator Glyph */}
-      <div className="relative">
-        <div className="w-20 h-20 rounded-3xl bg-[#121316] border border-[#DFFF00]/30 shadow-2xl shadow-[#DFFF00]/10 flex items-center justify-center text-[#DFFF00]">
-          <Flag className="w-10 h-10" />
-        </div>
-        <span className="absolute -top-2 -right-2 px-2 py-0.5 rounded-full text-xs font-tech font-black bg-[#DFFF00] text-[#0A0A0C] uppercase tracking-wider">
-          Offside
-        </span>
-      </div>
+      <OffsideGlyph />
 
       {/* Copy */}
       <div className="space-y-3 max-w-lg">
         <span className="text-xs font-tech font-bold uppercase tracking-widest text-[#DFFF00]">
-          HTTP 404 • Resource Not Located
+          404 • Page Not Found
         </span>
         <h1 className="font-scoreboard text-3xl sm:text-5xl uppercase tracking-wider text-white">
           Pitch Out of Bounds
         </h1>
         <p className="text-xs sm:text-sm text-[#A1A1AA] font-tech leading-relaxed">
-          The tactical dossier, fixture telemetry, or highlight reel you were looking for does not exist or has been relocated to another pitch zone.
+          The match, article, or highlight you were looking for does not exist or has moved.
         </p>
       </div>
 
@@ -65,6 +57,19 @@ export default function NotFound() {
           <span>Live Fixtures</span>
         </Link>
       </div>
+    </div>
+  );
+}
+
+function OffsideGlyph() {
+  return (
+    <div className="relative">
+      <div className="w-20 h-20 rounded-3xl bg-[#121316] border border-[#DFFF00]/30 shadow-2xl shadow-[#DFFF00]/10 flex items-center justify-center text-[#DFFF00]">
+        <Flag className="w-10 h-10" />
+      </div>
+      <span className="absolute -top-2 -right-2 px-2 py-0.5 rounded-full text-xs font-tech font-black bg-[#DFFF00] text-[#0A0A0C] uppercase tracking-wider">
+        Offside
+      </span>
     </div>
   );
 }

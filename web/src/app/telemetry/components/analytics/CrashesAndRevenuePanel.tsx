@@ -36,19 +36,22 @@ function summarizeEvents(events: UserAnalyticsEvent[]) {
   return { adFills, adFails, paywallViews, purchases, purchaseFails };
 }
 
+function crashClipboardText(crash: CrashRow): string {
+  return [
+    `[${crash.platform.toUpperCase()}] ${crash.error_type}${crash.app_version ? ` v${crash.app_version}` : ''}`,
+    `Time: ${formatWibDateTime(crash.created_at)}`,
+    crash.device_id ? `Device: ${crash.device_id}` : '',
+    `Message:\n${crash.error_message}`,
+  ].filter(Boolean).join('\n');
+}
+
 function CrashReportItem({ crash }: { crash: CrashRow }) {
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const handleCopy = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const payload = [
-      `[${crash.platform.toUpperCase()}] ${crash.error_type}${crash.app_version ? ` v${crash.app_version}` : ''}`,
-      `Time: ${formatWibDateTime(crash.created_at)}`,
-      crash.device_id ? `Device: ${crash.device_id}` : '',
-      `Message:\n${crash.error_message}`,
-    ].filter(Boolean).join('\n');
-    navigator.clipboard.writeText(payload);
+    void navigator.clipboard.writeText(crashClipboardText(crash));
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };
@@ -61,18 +64,7 @@ function CrashReportItem({ crash }: { crash: CrashRow }) {
           onClick={() => setExpanded((prev) => !prev)}
           className="flex-1 min-w-0 text-left flex items-start gap-2 cursor-pointer"
         >
-          <AlertOctagon className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-bold text-rose-300">{crash.error_type}</span>
-              <span className="px-2 py-0.5 rounded bg-white/10 text-white/80 text-xs">{crash.platform}</span>
-              {crash.app_version && <span className="text-white/50">v{crash.app_version}</span>}
-              <span className="text-white/45">{formatWibDateTime(crash.created_at)}</span>
-            </div>
-            {!expanded && (
-              <p className="text-white/75 line-clamp-2 break-words">{crash.error_message}</p>
-            )}
-          </div>
+          <CrashSummary crash={crash} expanded={expanded} />
           <ChevronDown className={`w-4 h-4 text-white/50 shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`} />
         </button>
         <button
@@ -142,5 +134,24 @@ function MetricTile({ icon, title, value, sub, tone }: { icon: React.ReactNode; 
       <p className={`text-base font-bold font-tech ${tone}`}>{value}</p>
       <p className="text-xs font-tech text-white/50">{sub}</p>
     </div>
+  );
+}
+
+function CrashSummary({ crash, expanded }: { crash: CrashRow; expanded: boolean }) {
+  return (
+    <>
+      <AlertOctagon className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-bold text-rose-300">{crash.error_type}</span>
+          <span className="px-2 py-0.5 rounded bg-white/10 text-white/80 text-xs">{crash.platform}</span>
+          {crash.app_version && <span className="text-white/50">v{crash.app_version}</span>}
+          <span className="text-white/45">{formatWibDateTime(crash.created_at)}</span>
+        </div>
+        {!expanded && (
+          <p className="text-white/75 line-clamp-2 break-words">{crash.error_message}</p>
+        )}
+      </div>
+    </>
   );
 }

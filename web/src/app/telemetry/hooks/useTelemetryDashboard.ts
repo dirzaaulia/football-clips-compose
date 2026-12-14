@@ -1,30 +1,23 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { adminClearTelemetry, adminReadTable } from '@/lib/api-gateway';
-import { probeTailscaleAdminGateway } from '@/lib/tailscale-gateway';
-import type { TelemetryPayload, MatchWaterfall, NotificationsPayload, AudiencePayload, AppSessionItem, UserAnalyticsEvent, DbFinishedMatch, CoverageFilterType, SeasonFilterType } from '../types';
-import { fetchFinishedMatchesBySeason, fetchTelemetryChannels, computeCoverageMetrics, matchesCoverageFilter } from '../coverageMetricsHelper';
+import type { TelemetryPayload, NotificationsPayload, AudiencePayload, AppSessionItem, UserAnalyticsEvent, DbFinishedMatch, CoverageFilterType, SeasonFilterType } from '../types';
+import { fetchFinishedMatchesBySeason, fetchTelemetryChannels } from '../coverageMetricsHelper';
 import { fetchAllAnalyticsData } from '../components/analytics/analyticsHelper';
-import { buildMatchWaterfalls } from '../mapper';
 import { fetchFcmLiveData, FcmDeliveryDay, ProfileRow } from '../fcmLiveData';
 import type { WaterfallTraceRow } from '../waterfallTraceHelper';
-import { groupWaterfallsByWeekAndCompetition } from '../grouping';
 import type { ChannelLookupMap } from '../mapperHelper';
 import type { DbFootballShort } from '../components/ShortsPipelineView';
-
-interface TelemetryStateRow {
-  key: string;
-  payload: TelemetryPayload;
-}
-
-interface WorkerEventTraceRow extends WaterfallTraceRow {
-  id?: number;
-  action?: string;
-  level?: string;
-  subsystem?: string;
-  message?: string;
-}
+import {
+  collectEventMatchIds,
+  isRateLimitMessage,
+  mergeLogEvents,
+  readTelemetryStateRows,
+  toLogEvents,
+  type WorkerEventTraceRow,
+} from './telemetryDashboardHelpers';
+import { useWaterfallViews } from './useWaterfallViews';
 
 export function useTelemetryDashboard() {
   const [data, setData] = useState<TelemetryPayload | null>(null);
@@ -64,24 +57,14 @@ export function useTelemetryDashboard() {
     try {
       let telemetryPayload: TelemetryPayload | null = null;
       try {
-        let rows: TelemetryStateRow[];
-        try {
-          rows = await adminReadTable<TelemetryStateRow>('telemetry_state', 5);
-        } catch (primaryErr: unknown) {
-          if (await probeTailscaleAdminGateway()) {
-            rows = await adminReadTable<TelemetryStateRow>('telemetry_state', 5);
-          } else {
-            throw primaryErr;
-          }
-        }
+        const rows = await readTelemetryStateRows();
         setAuthStatus('authorized');
         setAuthError(null);
         const match = rows.find((r) => r.key === 'telemetry');
         if (match) { telemetryPayload = match.payload; setData(telemetryPayload); }
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Admin authentication required.';
-        const lower = msg.toLowerCase();
-        if (lower.includes('429') || lower.includes('too many') || lower.includes('rate')) {
+        if (isRateLimitMessage(msg)) {
           setRateLimitNotice('Telemetry refresh rate limit reached — retrying automatically on next cycle.');
           return;
         }
@@ -90,13 +73,7 @@ export function useTelemetryDashboard() {
         return;
       }
 
-      const extraIds = Array.from(
-        new Set<string>(
-          (telemetryPayload?.events || [])
-            .map((ev) => (ev.match_id ? String(ev.match_id) : ''))
-            .filter(Boolean),
-        ),
-      );
+      const extraIds = collectEventMatchIds(telemetryPayload);
 
       const [seasonMatches, channelsRes, analyticsData, rawWorkerEvents, fcmLive] = await Promise.all([
         fetchFinishedMatchesBySeason(seasonFilter, extraIds),
@@ -117,31 +94,9 @@ export function useTelemetryDashboard() {
       setTotalAnalyticsCount(analyticsData.totalAnalyticsCount);
       setAppSessions(analyticsData.appSessions);
       setTotalSessionsCount(analyticsData.totalSessionsCount);
-      setWaterfallTraces(
-        rawWorkerEvents.filter((row) => row.action === 'WATERFALL_TRACE').slice(0, 250),
-      );
-      const nonWaterfallEvents = rawWorkerEvents
-        .filter((row) => row.action !== 'WATERFALL_TRACE' && row.message)
-        .map((row) => ({
-          id: typeof row.id === 'number' ? row.id : undefined,
-          pipeline: row.subsystem,
-          subsystem: row.subsystem,
-          event_text: row.message || '',
-          level: row.level || 'INFO',
-          timestamp: row.timestamp,
-        }));
-      if (nonWaterfallEvents.length > 0) {
-        setData((prev) => {
-          const base = prev || telemetryPayload;
-          if (!base) return prev;
-          const existingTexts = new Set((base.events || []).map((e) => e.event_text));
-          const merged = [
-            ...(base.events || []),
-            ...nonWaterfallEvents.filter((e) => !existingTexts.has(e.event_text)),
-          ];
-          return { ...base, events: merged };
-        });
-      }
+      setWaterfallTraces(rawWorkerEvents.filter((row) => row.action === 'WATERFALL_TRACE').slice(0, 250));
+      const logEvents = toLogEvents(rawWorkerEvents);
+      if (logEvents.length > 0) setData((prev) => mergeLogEvents(prev || telemetryPayload, logEvents) ?? prev);
     } catch (err) {
       console.error('Failed to load telemetry state:', err);
     } finally {
@@ -179,34 +134,7 @@ export function useTelemetryDashboard() {
     }
   };
 
-  const waterfalls: MatchWaterfall[] = useMemo(
-    () => buildMatchWaterfalls(data?.events || [], dbFinishedMatches, channelLookup, waterfallTraces),
-    [data, dbFinishedMatches, channelLookup, waterfallTraces],
-  );
-  const coverageMetrics = useMemo(() => computeCoverageMetrics(waterfalls), [waterfalls]);
-  const filteredWaterfalls = useMemo(() => {
-    return waterfalls.filter((wf) => {
-      const q = searchQuery.toLowerCase();
-      const matchesSearch = !searchQuery || wf.title.toLowerCase().includes(q) || wf.matchId.includes(searchQuery);
-      return matchesSearch && matchesCoverageFilter(wf, statusFilter);
-    });
-  }, [waterfalls, searchQuery, statusFilter]);
-  const groupedWaterfalls = useMemo(
-    () => groupWaterfallsByWeekAndCompetition(filteredWaterfalls),
-    [filteredWaterfalls],
-  );
-
-  const liveMatchesCount = useMemo(() => {
-    if (!data?.events) return 0;
-    const liveSet = new Set<string>();
-    for (const ev of data.events) {
-      if (ev.attributes?.status && ['IN_PLAY', 'PAUSED', 'LIVE'].includes(String(ev.attributes.status))) {
-        const id = String(ev.match_id || ev.attributes.id || '');
-        if (id) liveSet.add(id);
-      }
-    }
-    return liveSet.size;
-  }, [data]);
+  const views = useWaterfallViews({ data, dbFinishedMatches, channelLookup, waterfallTraces, searchQuery, statusFilter });
 
   return {
     data,
@@ -237,11 +165,6 @@ export function useTelemetryDashboard() {
     isSeasonLoading,
     fetchTelemetry,
     handleClearLogs,
-    waterfalls,
-    coverageMetrics,
-    filteredWaterfalls,
-    groupedWaterfalls,
-    unlinkedCount: coverageMetrics.unlinkedCount,
-    liveMatchesCount,
+    ...views,
   };
 }

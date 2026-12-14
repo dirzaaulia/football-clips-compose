@@ -210,27 +210,33 @@ export default function PrivacyPage() {
         </p>
       </section>
 
-      <section className="space-y-3 border-t border-zinc-800 pt-6">
-        <h2 className="text-lg font-bold text-white">7. Contact Us</h2>
-        <p className="text-sm leading-relaxed">
-          If you have questions or suggestions regarding this Privacy Policy, feel free to contact us:
-        </p>
-        <ul className="list-none space-y-1 text-sm text-zinc-300">
-          <li><span className="font-semibold text-white">Developer:</span> Dirza Aulia</li>
-          <li>
-            <span className="font-semibold text-white">Email:</span>{' '}
-            <a href="mailto:dirzaaulia11@gmail.com" className="text-sky-400 hover:underline">
-              dirzaaulia11@gmail.com
-            </a>
-          </li>
-          <li>
-            <span className="font-semibold text-white">Website:</span>{' '}
-            <Link href="/" className="text-sky-400 hover:underline">
-              dirzaaulia.com
-            </Link>
-          </li>
-        </ul>
-      </section>
+      <PrivacyContactSection />
     </div>
+  );
+}
+
+function PrivacyContactSection() {
+  return (
+    <section className="space-y-3 border-t border-zinc-800 pt-6">
+      <h2 className="text-lg font-bold text-white">7. Contact Us</h2>
+      <p className="text-sm leading-relaxed">
+        If you have questions or suggestions regarding this Privacy Policy, feel free to contact us:
+      </p>
+      <ul className="list-none space-y-1 text-sm text-zinc-300">
+        <li><span className="font-semibold text-white">Developer:</span> Dirza Aulia</li>
+        <li>
+          <span className="font-semibold text-white">Email:</span>{' '}
+          <a href="mailto:dirzaaulia11@gmail.com" className="text-sky-400 hover:underline">
+            dirzaaulia11@gmail.com
+          </a>
+        </li>
+        <li>
+          <span className="font-semibold text-white">Website:</span>{' '}
+          <Link href="/" className="text-sky-400 hover:underline">
+            dirzaaulia.com
+          </Link>
+        </li>
+      </ul>
+    </section>
   );
 }
