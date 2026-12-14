@@ -61,9 +61,10 @@ export function NotificationsPipelineView({
   }, [notificationsPayload, audienceStats.followersByClubId]);
 
   const metrics = useMemo(() => {
-    const goals = realNotifications.filter((n) => n.event_type === 'GOAL' || n.event_type === 'score').length;
-    const kickoffs = realNotifications.filter((n) => n.event_type === 'KICKOFF' || n.event_type === 'kickoff').length;
-    const highlights = realNotifications.filter((n) => n.event_type === 'HIGHLIGHT_READY' || n.event_type === 'highlight').length;
+    const typeOf = (n: NotificationItem) => (n.event_type || '').toUpperCase();
+    const goals = realNotifications.filter((n) => typeOf(n) === 'GOAL' || typeOf(n) === 'SCORE').length;
+    const kickoffs = realNotifications.filter((n) => typeOf(n) === 'KICKOFF').length;
+    const highlights = realNotifications.filter((n) => typeOf(n) === 'HIGHLIGHT_READY' || typeOf(n) === 'HIGHLIGHT').length;
     return { total: realNotifications.length, goals, kickoffs, highlights };
   }, [realNotifications]);
 
@@ -75,6 +76,7 @@ export function NotificationsPipelineView({
       if (filterType === 'KICKOFF') return et === 'KICKOFF';
       if (filterType === 'HIGHLIGHT') return et === 'HIGHLIGHT_READY' || et === 'HIGHLIGHT';
       if (filterType === 'FULLTIME') return et === 'FULL_TIME' || et === 'FULLTIME';
+      if (filterType === 'UPCOMING') return et === 'UPCOMING';
       return true;
     });
   }, [realNotifications, filterType]);
@@ -88,42 +90,47 @@ export function NotificationsPipelineView({
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <p className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">Registered Devices</p>
+        <div className="bg-[#121316] border border-white/10 rounded-2xl p-4">
+          <p className="text-xs font-tech text-white/60 uppercase tracking-wider">Registered Devices</p>
           <div className="flex items-baseline gap-2 mt-1">
-            <p className="text-xl font-bold font-mono text-cyan-400">{audienceStats.totalDevices}</p>
-            <span className="text-[11px] font-mono text-slate-400">({audienceStats.androidDevices} Android)</span>
+            <p className="text-xl font-bold font-tech text-[#38BDF8]">{audienceStats.totalDevices}</p>
+            <span className="text-xs font-tech text-white/55">({audienceStats.androidDevices} Android · {audienceStats.webDevices} Web)</span>
           </div>
         </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <p className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">Favorited Clubs</p>
-          <p className="text-xl font-bold font-mono text-indigo-400 mt-1">{audienceStats.topClubs.length} Active</p>
+        <div className="bg-[#121316] border border-white/10 rounded-2xl p-4">
+          <p className="text-xs font-tech text-white/60 uppercase tracking-wider">Favorited Clubs</p>
+          <p className="text-xl font-bold font-tech text-[#DFFF00] mt-1">{audienceStats.topClubs.length} Active</p>
         </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <p className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">Goal Alerts</p>
-          <p className="text-xl font-bold font-mono text-emerald-400 mt-1">{metrics.goals}</p>
+        <div className="bg-[#121316] border border-white/10 rounded-2xl p-4">
+          <p className="text-xs font-tech text-white/60 uppercase tracking-wider">Goal Alerts</p>
+          <p className="text-xl font-bold font-tech text-emerald-400 mt-1">{metrics.goals}</p>
         </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <p className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">Dispatched FCM</p>
-          <p className="text-xl font-bold font-mono text-white mt-1">{metrics.total}</p>
+        <div className="bg-[#121316] border border-white/10 rounded-2xl p-4">
+          <p className="text-xs font-tech text-white/60 uppercase tracking-wider">Match Events</p>
+          <p className="text-xl font-bold font-tech text-white mt-1">{metrics.total}</p>
         </div>
       </div>
 
-      <FcmDeliveryHealth days={deliveryDays} />
+      <FcmDeliveryHealth
+        days={deliveryDays}
+        rawTotal={notificationsPayload?.raw_total ?? 0}
+        rawOk={notificationsPayload?.raw_ok ?? 0}
+        rawFailed={notificationsPayload?.raw_failed ?? 0}
+      />
 
       {audienceStats.topClubs.length > 0 && (
         <ClubAudienceGrid clubs={audienceStats.topClubs} onSelectClub={(club) => setSelectedClubKey(club.key)} />
       )}
 
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {['ALL', 'GOAL', 'KICKOFF', 'HIGHLIGHT', 'FULLTIME'].map((ft) => (
+        {['ALL', 'GOAL', 'KICKOFF', 'HIGHLIGHT', 'FULLTIME', 'UPCOMING'].map((ft) => (
           <button
             key={ft}
             onClick={() => setFilterType(ft)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition shrink-0 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-tech font-semibold transition shrink-0 cursor-pointer ${
               filterType === ft
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'bg-slate-900 text-slate-400 hover:text-slate-200 hover:bg-slate-800 border border-slate-800'
+                ? 'bg-[#DFFF00] text-[#0A0A0C]'
+                : 'bg-[#121316] text-white/70 hover:text-white hover:bg-white/10 border border-white/10'
             }`}
           >
             {ft}

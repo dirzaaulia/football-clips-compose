@@ -188,8 +188,8 @@ export default function HighlightCard({ match, onPlay }: HighlightCardProps) {
                 <span className="shrink-0">•</span>
               </>
             )}
-            <span className="shrink-0">
-              {new Date(match.utc_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+            <span suppressHydrationWarning className="shrink-0">
+              {new Date(match.utc_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}
             </span>
           </div>
 

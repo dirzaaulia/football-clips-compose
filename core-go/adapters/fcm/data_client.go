@@ -77,12 +77,19 @@ func parseDeliveryData(body []byte, appID string) ([]domain.FCMDeliveryDay, erro
 			Day:          time.Date(e.Date.Year, time.Month(e.Date.Month), e.Date.Day, 0, 0, 0, 0, time.UTC),
 			AppID:        appID,
 			Accepted:     accepted,
-			DeliveredPct: e.Data.Outcome["delivered"],
-			DelayedPct:   sumPrefix(e.Data.Perf, "delayed"),
-			DroppedPct:   sumPrefix(e.Data.Outcome, "dropped"),
+			DeliveredPct: normalizePercent(e.Data.Outcome["delivered"]),
+			DelayedPct:   normalizePercent(sumPrefix(e.Data.Perf, "delayed")),
+			DroppedPct:   normalizePercent(sumPrefix(e.Data.Outcome, "dropped")),
 		})
 	}
 	return days, nil
+}
+
+func normalizePercent(v float64) float64 {
+	if v > 0 && v <= 1.0 {
+		return v * 100.0
+	}
+	return v
 }
 
 func sumPrefix(m map[string]float64, prefix string) float64 {

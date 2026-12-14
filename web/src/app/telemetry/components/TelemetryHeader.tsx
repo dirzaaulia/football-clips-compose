@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { RefreshCw, Play, Pause, Radio, Server, Trash2, BookOpen } from 'lucide-react';
+import { RefreshCw, Play, Pause, Trash2, BookOpen, Download } from 'lucide-react';
 
 interface TelemetryHeaderProps {
   onRefresh: () => void;
@@ -15,6 +15,26 @@ interface TelemetryHeaderProps {
   onOpenTaxonomy?: () => void;
 }
 
+function useLiveWibClock() {
+  const [timeWib, setTimeWib] = useState('');
+  useEffect(() => {
+    const fmt = () =>
+      new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Jakarta',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      }).format(new Date()) + ' WIB';
+    const init = setTimeout(() => setTimeWib(fmt()), 0);
+    const id = setInterval(() => setTimeWib(fmt()), 1000);
+    return () => {
+      clearTimeout(init);
+      clearInterval(id);
+    };
+  }, []);
+  return timeWib;
+}
+
 export function TelemetryHeader({
   onRefresh,
   isRefreshing,
@@ -26,37 +46,9 @@ export function TelemetryHeader({
   isClearingLogs,
   onOpenTaxonomy,
 }: TelemetryHeaderProps) {
-  const [timeWib, setTimeWib] = useState('');
+  const timeWib = useLiveWibClock();
   const [countdown, setCountdown] = useState(autoRefreshInterval);
   const [copied, setCopied] = useState(false);
-
-  const handleExport = () => {
-    if (onExportJson) {
-      onExportJson();
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      setTimeWib(
-        new Intl.DateTimeFormat('en-GB', {
-          timeZone: 'Asia/Jakarta',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          day: '2-digit',
-          month: 'short',
-        }).format(now) + ' WIB'
-      );
-    };
-
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
-  }, []);
 
   useEffect(() => {
     if (autoRefreshInterval === 0) return;
@@ -72,84 +64,84 @@ export function TelemetryHeader({
     return () => clearInterval(timer);
   }, [autoRefreshInterval, onRefresh]);
 
+  const handleExport = () => {
+    if (!onExportJson) return;
+    onExportJson();
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
   return (
-    <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-800">
-      <div>
-        <div className="flex items-center gap-2.5">
-          <span className="relative flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-          </span>
-          <h1 className="text-2xl font-black tracking-tight text-white font-mono">
-            OPERATIONS DASHBOARD
-          </h1>
-          <span className="px-2 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono">
-            Go Micro-Daemon (Oracle VM)
-          </span>
+    <header className="bg-[#121316] border border-white/10 rounded-2xl px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="flex items-center gap-3.5 min-w-0">
+        <div className="w-10 h-10 rounded-xl bg-[#DFFF00] text-[#0A0A0C] flex items-center justify-center font-scoreboard text-xl tracking-wider shrink-0">
+          FC
         </div>
-        <p className="text-xs text-slate-400 mt-1 flex items-center gap-2">
-          <Server className="w-3.5 h-3.5 text-slate-500" />
-          <span>Oracle VM ARM64 · fc-daemon (7.5 MB RAM) · $0 Cost</span>
-          {lastUpdated && <span className="text-slate-500 font-mono">· Synced: {lastUpdated}</span>}
-        </p>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5">
+            <h1 className="font-scoreboard text-2xl sm:text-3xl tracking-wider text-white uppercase leading-none">
+              Operations Console
+            </h1>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-tech font-bold bg-[#DFFF00]/10 text-[#DFFF00] border border-[#DFFF00]/30">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#DFFF00]" />
+              LIVE
+            </span>
+          </div>
+          <p className="text-xs font-tech text-white/55 mt-1">
+            {timeWib || '--:--:-- WIB'}{lastUpdated ? ` · Synced ${lastUpdated}` : ''}
+          </p>
+        </div>
       </div>
 
-      <div className="flex items-center gap-3 flex-wrap">
-        <div className="bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg text-xs font-mono text-slate-300 flex items-center gap-2">
-          <Radio className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-          <span>{timeWib || 'Loading...'}</span>
-        </div>
+      <div className="flex items-center gap-2 flex-wrap">
+        <button
+          type="button"
+          onClick={() => setAutoRefreshInterval(autoRefreshInterval === 0 ? 15 : 0)}
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-tech font-semibold bg-[#0A0A0C] hover:bg-white/10 text-white/80 border border-white/10 transition cursor-pointer"
+        >
+          {autoRefreshInterval === 0 ? <Play className="w-3.5 h-3.5 text-[#DFFF00]" /> : <Pause className="w-3.5 h-3.5 text-amber-400" />}
+          <span>{autoRefreshInterval === 0 ? 'Auto Paused' : `Auto ${countdown}s`}</span>
+        </button>
 
-        <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 p-1 rounded-lg text-xs font-mono">
+        {onOpenTaxonomy && (
           <button
-            onClick={() => setAutoRefreshInterval(autoRefreshInterval === 0 ? 15 : 0)}
-            className="p-1.5 rounded hover:bg-slate-800 text-slate-300 transition"
-            title={autoRefreshInterval === 0 ? 'Resume Auto-refresh' : 'Pause Auto-refresh'}
+            type="button"
+            onClick={onOpenTaxonomy}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-tech font-semibold bg-[#0A0A0C] hover:bg-white/10 text-white/80 border border-white/10 transition cursor-pointer"
           >
-            {autoRefreshInterval === 0 ? <Play className="w-3.5 h-3.5 text-emerald-400" /> : <Pause className="w-3.5 h-3.5 text-amber-400" />}
+            <BookOpen className="w-3.5 h-3.5 text-[#38BDF8]" />
+            <span>Taxonomy</span>
           </button>
-          <span className="text-slate-400 px-1">
-            {autoRefreshInterval === 0 ? 'Paused' : `${countdown}s`}
-          </span>
-        </div>
+        )}
 
         {onExportJson && (
           <button
+            type="button"
             onClick={handleExport}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono bg-slate-900 hover:bg-slate-800 text-slate-300 transition border border-slate-800"
-            title="Export full telemetry state JSON"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-tech font-semibold bg-[#0A0A0C] hover:bg-white/10 text-white/80 border border-white/10 transition cursor-pointer"
           >
-            <span>{copied ? 'Copied Full JSON' : 'Export JSON'}</span>
+            <Download className="w-3.5 h-3.5" />
+            <span>{copied ? 'Copied' : 'Export'}</span>
           </button>
         )}
 
         {onClearLogs && (
           <button
+            type="button"
             onClick={onClearLogs}
             disabled={isClearingLogs}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono bg-rose-950/40 hover:bg-rose-900/50 text-rose-300 transition border border-rose-800/60 disabled:opacity-50"
-            title="Clear all telemetry cycle traces from memory/storage"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-tech font-semibold bg-[#0A0A0C] hover:bg-rose-500/15 text-rose-300 border border-rose-500/30 transition disabled:opacity-50 cursor-pointer"
           >
-            <Trash2 className="w-3.5 h-3.5 text-rose-400" />
-            <span>{isClearingLogs ? 'Clearing...' : 'Clear Logs'}</span>
-          </button>
-        )}
-
-        {onOpenTaxonomy && (
-          <button
-            onClick={onOpenTaxonomy}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono bg-slate-900 hover:bg-slate-800 text-indigo-300 transition border border-indigo-500/30"
-            title="Manage Classification Taxonomy in PostgreSQL"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
-            <span>Taxonomy</span>
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>{isClearingLogs ? 'Clearing...' : 'Clear'}</span>
           </button>
         )}
 
         <button
+          type="button"
           onClick={onRefresh}
           disabled={isRefreshing}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-tech font-black uppercase tracking-wider bg-[#DFFF00] hover:bg-[#cbe600] text-[#0A0A0C] transition disabled:opacity-50 cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-pulse' : ''}`} />
           <span>Refresh</span>

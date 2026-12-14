@@ -93,9 +93,10 @@ function groupDispatches(rows: DispatchRow[], follows: FollowRow[]): Notificatio
 }
 
 function newItem(r: DispatchRow): NotificationItem {
-  const [home, away] = r.title.replace(/^Official Highlights: /, '').split(' vs ');
+  const cleanTitle = r.title.replace(/^(Highlights Ready|Official Highlights):\s*/i, '');
+  const [home, away] = cleanTitle.split(' vs ');
   return {
-    id: `fcm_${r.id}`, timestamp: r.created_at, event_type: r.event_type || 'ALERT', title: r.title, body: r.body,
+    id: `fcm_${r.id}`, timestamp: r.created_at, event_type: (r.event_type || 'ALERT').toUpperCase(), title: r.title, body: r.body,
     match_id: r.match_id ? String(r.match_id) : '', home_team: home || '', away_team: away || '', club_ids: [],
     channel_id: 'fc_channel_live_scores', ok: true,
   };
@@ -110,8 +111,17 @@ export async function fetchFcmLiveData(): Promise<FcmLiveData> {
       adminReadTable<ProfileRow>('profiles', 500).catch(() => []),
     ]);
     const items = groupDispatches(dispatchRows, followRows);
+    const rawTotal = dispatchRows.length;
+    const rawOk = dispatchRows.filter((r) => r.ok).length;
     return {
-      notifications: { updated_at: new Date().toISOString(), count: items.length, notifications: items },
+      notifications: {
+        updated_at: new Date().toISOString(),
+        count: items.length,
+        raw_total: rawTotal,
+        raw_ok: rawOk,
+        raw_failed: rawTotal - rawOk,
+        notifications: items,
+      },
       audience: buildAudience(followRows),
       delivery: deliveryRows,
       profiles: profileRows,

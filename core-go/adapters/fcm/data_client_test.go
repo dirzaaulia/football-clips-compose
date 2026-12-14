@@ -22,3 +22,18 @@ func TestParseDeliveryData(t *testing.T) {
 		t.Fatalf("bad key: %+v", d)
 	}
 }
+
+func TestParseDeliveryDataScalesFractions(t *testing.T) {
+	body := []byte(`{"androidDeliveryData":[{"date":{"year":2026,"month":12,"day":12},
+		"data":{"countMessagesAccepted":"500",
+		"messageOutcomePercents":{"delivered":0.94,"droppedDeviceInactive":0.01},
+		"deliveryPerformancePercents":{"delayedDeviceDoze":0.03}}}]}`)
+	days, err := parseDeliveryData(body, "app")
+	if err != nil || len(days) != 1 {
+		t.Fatalf("unexpected result: %v %v", days, err)
+	}
+	d := days[0]
+	if d.DeliveredPct != 94 || d.DroppedPct != 1 || d.DelayedPct != 3 {
+		t.Fatalf("expected scaled percents 94/1/3, got %+v", d)
+	}
+}

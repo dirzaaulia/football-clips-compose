@@ -86,8 +86,9 @@ export function buildClubAudienceSummary(
 
   const deviceClubs = new Map<string, Set<string>>();
   const deviceMeta = new Map<string, { userId?: string; platform?: string; lastSeen?: string }>();
+  const followedDevices = Object.entries(audiencePayload?.devices || {});
 
-  for (const [devId, dev] of Object.entries(audiencePayload?.devices || {})) {
+  for (const [devId, dev] of followedDevices) {
     const set = new Set<string>();
     for (const cid of dev.favorite_clubs || []) set.add(String(cid));
     if (set.size > 0) deviceClubs.set(devId, set);
@@ -95,28 +96,30 @@ export function buildClubAudienceSummary(
   }
 
   const eventNames = new Map<string, string>();
-  const chronological = [...analyticsEvents]
-    .filter((e) => e.event_name === 'club_favorite' || e.event_name === 'favorite_club_toggle')
-    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+  if (followedDevices.length === 0) {
+    const chronological = [...analyticsEvents]
+      .filter((e) => e.event_name === 'club_favorite' || e.event_name === 'favorite_club_toggle')
+      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
 
-  for (const ev of chronological) {
-    const devId = ev.device_id || ev.user_id || `ev_${ev.id}`;
-    const rawKey = String(ev.payload?.club_id || ev.payload?.club || ev.payload?.club_name || '').trim();
-    if (!rawKey) continue;
-    const rawClub = slugToId.get(slugifyClub(rawKey)) || rawKey;
-    if (ev.payload?.club_name) eventNames.set(rawClub, String(ev.payload.club_name));
-    const action = String(ev.payload?.action || '').toLowerCase();
-    const set = deviceClubs.get(devId) || new Set<string>();
-    if (action === 'unfollow' || action === 'remove') set.delete(rawClub);
-    else set.add(rawClub);
-    deviceClubs.set(devId, set);
+    for (const ev of chronological) {
+      const devId = ev.device_id || ev.user_id || `ev_${ev.id}`;
+      const rawKey = String(ev.payload?.club_id || ev.payload?.club || ev.payload?.club_name || '').trim();
+      if (!rawKey) continue;
+      const rawClub = slugToId.get(slugifyClub(rawKey)) || rawKey;
+      if (ev.payload?.club_name) eventNames.set(rawClub, String(ev.payload.club_name));
+      const action = String(ev.payload?.action || '').toLowerCase();
+      const set = deviceClubs.get(devId) || new Set<string>();
+      if (action === 'unfollow' || action === 'remove') set.delete(rawClub);
+      else set.add(rawClub);
+      deviceClubs.set(devId, set);
 
-    const prev = deviceMeta.get(devId);
-    deviceMeta.set(devId, {
-      userId: ev.user_id || prev?.userId,
-      platform: ev.platform || prev?.platform,
-      lastSeen: ev.created_at > (prev?.lastSeen || '') ? ev.created_at : prev?.lastSeen,
-    });
+      const prev = deviceMeta.get(devId);
+      deviceMeta.set(devId, {
+        userId: ev.user_id || prev?.userId,
+        platform: ev.platform || prev?.platform,
+        lastSeen: ev.created_at > (prev?.lastSeen || '') ? ev.created_at : prev?.lastSeen,
+      });
+    }
   }
 
   const followersMap = new Map<string, ClubSubscriberDevice[]>();
@@ -178,15 +181,15 @@ export function buildClubAudienceSummary(
         name: club?.name || eventNames.get(key) || (isNumeric ? `Club #${numericId}` : key),
         crestUrl: club?.crestUrl,
         count: sortedFollowers.length,
-        android: stats?.platform_breakdown?.android ?? androidCount,
-        web: stats?.platform_breakdown?.web ?? webCount,
+        android: androidCount,
+        web: webCount,
         lastFollowed: latestFollow,
         followers: sortedFollowers,
       };
     })
     .sort((a, b) => b.count - a.count);
 
-  const totalDevices = Math.max(audiencePayload?.total_registered_devices || 0, activeDeviceIds.size);
-  const totalUsers = Math.max(audiencePayload?.total_registered_users || 0, activeUserIds.size);
+  const totalDevices = activeDeviceIds.size;
+  const totalUsers = activeUserIds.size;
   return { totalDevices, androidDevices, webDevices, totalUsers, topClubs, followersByClubId };
 }

@@ -46,14 +46,23 @@ export default function TelemetryPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-[#0A0A0C] text-[#E3E2E6] font-sans p-4 sm:p-6 lg:p-8">
       <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto space-y-6">
         <TelemetryHeader
           onRefresh={state.fetchTelemetry}
           isRefreshing={state.isRefreshing}
           autoRefreshInterval={state.autoRefreshInterval}
           setAutoRefreshInterval={state.setAutoRefreshInterval}
-          lastUpdated={state.data?.updated_at ? new Date(state.data.updated_at).toLocaleTimeString() : undefined}
+          lastUpdated={
+            state.data?.updated_at
+              ? new Intl.DateTimeFormat('en-GB', {
+                  timeZone: 'Asia/Jakarta',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  second: '2-digit',
+                }).format(new Date(state.data.updated_at)) + ' WIB'
+              : undefined
+          }
           onExportJson={() =>
             navigator.clipboard.writeText(
               JSON.stringify(
@@ -77,19 +86,7 @@ export default function TelemetryPage() {
         {state.data?.quota && <QuotaGaugeCard quota={state.data.quota} />}
 
         <div className="flex flex-col lg:flex-row items-start gap-6">
-          <TelemetryNavigationRail
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-            unlinkedCount={state.unlinkedCount}
-            liveMatchesCount={state.liveMatchesCount}
-            notificationsCount={state.notifications?.notifications?.length ?? 0}
-            analyticsCount={
-              (state.totalSessionsCount || state.appSessions.length) +
-              (state.totalAnalyticsCount || state.analyticsEvents.length)
-            }
-            websubStatus={state.data?.pipelines?.websub?.status}
-            isLiveActive={state.liveMatchesCount > 0}
-          />
+          <TelemetryNavigationRail activeTab={activeTab} onTabChange={setActiveTab} />
 
           <div className="flex-1 min-w-0 w-full space-y-5">
             {activeTab === 'highlights' && (

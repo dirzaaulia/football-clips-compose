@@ -116,11 +116,12 @@ export default function HeroCinematicBanner({
               )}
             </div>
           )}
-          <span className="text-xs text-white/60 font-tech">
+          <span suppressHydrationWarning className="text-xs text-white/60 font-tech">
             {new Date(activeMatch.utc_date).toLocaleDateString('en-GB', {
               weekday: 'short',
               day: 'numeric',
               month: 'short',
+              timeZone: 'UTC',
             })}
           </span>
         </div>

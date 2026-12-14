@@ -1,4 +1,5 @@
-• Introducing Vertical Football Shorts: swipe through bite-sized match clips with instant autoplay and easy sharing.
-• Added 7 new competitions: AFC Champions League Elite, AFC Champions League Two, EFL Championship, J1 League, Turkish Süper Lig, Liga MX, and Belgian Pro League.
-• Refreshed club crests and competition badges.
-• Refined UI/UX across portrait and landscape layouts, improved competition filters, and stability fixes.
+• Redesigned Fixtures cards with cleaner scores, dates, and club crests.
+• Upgraded Highlights filter sheet and active competition logo strip.
+• Improved My Clubs experience with personalized club recommendations.
+• Enhanced readability across all screen sizes and smoother in-app updates.
+• Stability improvements and bug fixes.

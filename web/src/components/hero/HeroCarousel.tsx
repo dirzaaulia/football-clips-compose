@@ -83,8 +83,8 @@ function TrendingItemCard({
               <span>&bull;</span>
             </>
           )}
-          <span className="text-[10px]">
-            {new Date(match.utc_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+          <span suppressHydrationWarning className="text-xs">
+            {new Date(match.utc_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}
           </span>
         </div>
       </div>

@@ -34,6 +34,7 @@ export default function FixtureItemCard({ match }: FixtureItemCardProps) {
   const matchTime = new Date(match.utc_date).toLocaleTimeString('en-GB', {
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'UTC',
   });
 
   const homeScorers = useMemo(() => getScorers(match.events, 'home'), [match.events]);

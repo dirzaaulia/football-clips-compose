@@ -85,6 +85,9 @@ export interface NotificationItem {
 export interface NotificationsPayload {
   updated_at: string;
   count: number;
+  raw_total?: number;
+  raw_ok?: number;
+  raw_failed?: number;
   notifications: NotificationItem[];
 }
 

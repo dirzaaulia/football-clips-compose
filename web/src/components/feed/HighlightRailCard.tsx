@@ -124,10 +124,11 @@ export default function HighlightRailCard({
         </div>
 
         <div className="flex items-center justify-between text-white/40 font-tech text-[11px] pt-2 border-t border-white/5">
-          <span>
+          <span suppressHydrationWarning>
             {new Date(match.utc_date).toLocaleDateString('en-GB', {
               day: 'numeric',
               month: 'short',
+              timeZone: 'UTC',
             })}
           </span>
 

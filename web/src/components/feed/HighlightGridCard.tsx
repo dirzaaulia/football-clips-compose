@@ -18,11 +18,8 @@ function formatMatchKickoff(utcDate?: string): string {
   if (!utcDate) return 'FT';
   try {
     const dt = new Date(utcDate);
-    const now = new Date();
-    const isToday = dt.toDateString() === now.toDateString();
-    const timeStr = dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    if (isToday) return timeStr;
-    const dateStr = dt.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    const timeStr = dt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+    const dateStr = dt.toLocaleDateString('en-GB', { month: 'short', day: 'numeric', timeZone: 'UTC' });
     return `${dateStr} • ${timeStr}`;
   } catch {
     return 'FT';
@@ -166,7 +163,7 @@ export default function HighlightGridCard({
               </span>
             </div>
 
-            <span className="text-xs font-mono font-bold text-white/75 whitespace-nowrap">
+            <span suppressHydrationWarning className="text-xs font-mono font-bold text-white/75 whitespace-nowrap">
               {match.status === 'IN_PLAY' ? 'LIVE NOW' : kickoffFormatted}
             </span>
           </div>

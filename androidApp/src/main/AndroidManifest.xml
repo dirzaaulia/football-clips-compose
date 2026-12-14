@@ -31,13 +31,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Match Sharing HTTPS App Link (https://fc.dirzaaulia.com/match/{id}) -->
+            <!-- Match Sharing HTTPS App Link (https://dirzaaulia.com/match/{id} & fc.dirzaaulia.com/match/{id}) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
+                <data
+                    android:scheme="https"
+                    android:host="dirzaaulia.com"
+                    android:pathPrefix="/match" />
                 <data
                     android:scheme="https"
                     android:host="fc.dirzaaulia.com"

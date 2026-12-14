@@ -28,8 +28,8 @@ export default function FixturesDateCarousel({
       const isToday = iso === todayIso;
       const dayName = isToday
         ? 'Today'
-        : d.toLocaleDateString('en-GB', { weekday: 'short' });
-      const dateLabel = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+        : d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
+      const dateLabel = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
       list.push({ iso, isToday, dayName, dateLabel });
     }
     return list;
@@ -41,6 +41,7 @@ export default function FixturesDateCarousel({
       day: 'numeric',
       month: 'long',
       year: 'numeric',
+      timeZone: 'UTC',
     });
   }, [selectedDate]);
 
