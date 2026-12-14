@@ -5,6 +5,7 @@ import Script from 'next/script';
 import { usePathname } from 'next/navigation';
 import { hasAnalyticsConsent } from '@/lib/analytics';
 import { useProStatus } from '@/hooks/useProStatus';
+import { ADSENSE_CLIENT_ID } from '@/lib/adsense';
 
 interface WindowWithAds extends Window {
   dataLayer?: unknown[];
@@ -88,14 +89,8 @@ function syncAdsConsentState(granted: boolean): void {
   }
 }
 
-export default function AdSenseScript() {
-  const pathname = usePathname();
-  const isPro = useProStatus();
-  const hasConsent = useSyncExternalStore(
-    subscribeConsent,
-    getConsentSnapshot,
-    getServerConsentSnapshot,
-  );
+/** Tracks whether the current DOM marks the page noindex (robots meta or data-fc-noindex). */
+function useDomNoIndex(pathname: string | null): boolean {
   const [isNoIndex, setIsNoIndex] = useState(false);
 
   useEffect(() => {
@@ -122,6 +117,18 @@ export default function AdSenseScript() {
       window.removeEventListener('fc-noindex-changed', updateNoIndex);
     };
   }, [pathname]);
+  return isNoIndex;
+}
+
+export default function AdSenseScript() {
+  const pathname = usePathname();
+  const isPro = useProStatus();
+  const hasConsent = useSyncExternalStore(
+    subscribeConsent,
+    getConsentSnapshot,
+    getServerConsentSnapshot,
+  );
+  const isNoIndex = useDomNoIndex(pathname);
 
   useEffect(() => {
     syncAdsConsentState(hasConsent);
@@ -131,13 +138,11 @@ export default function AdSenseScript() {
     return null;
   }
 
-  const adsenseClientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-6717632447198427';
-
   return (
     <Script
       id="google-adsense"
       strategy="afterInteractive"
-      src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClientId}`}
+      src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}`}
       crossOrigin="anonymous"
     />
   );

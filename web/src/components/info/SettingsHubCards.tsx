@@ -16,7 +16,7 @@ import SettingsNotificationCard from './SettingsNotificationCard';
 import MerchandisePreferenceCard from './MerchandisePreferenceCard';
 import { trackCheckUpdates } from '@/lib/analytics';
 import { openCookieSettings } from '@/lib/consent';
-import { SITE_NAME } from '@/lib/site-config';
+import { API_GATEWAY_URL, SITE_NAME } from '@/lib/site-config';
 
 interface SettingsHubCardsProps {
   onOpenMyClubs: () => void;
@@ -68,21 +68,6 @@ export default function SettingsHubCards({
   onOpenPaywall,
 }: SettingsHubCardsProps) {
   const { favoriteCount } = useMyClubs();
-  const [gatewayStatus, setGatewayStatus] = useState<'idle' | 'checking' | 'ok' | 'error'>('idle');
-
-  const handleCheckUpdates = async () => {
-    trackCheckUpdates();
-    setGatewayStatus('checking');
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_GATEWAY_URL || 'https://api.fc.dirzaaulia.com'}/v1/geo`, {
-        signal: AbortSignal.timeout(3_000),
-      });
-      setGatewayStatus(res.ok ? 'ok' : 'error');
-    } catch {
-      setGatewayStatus('error');
-    }
-  };
-
   return (
     <div className="space-y-4">
       <SettingsAccountCard onOpenPaywall={onOpenPaywall} />
@@ -90,111 +75,151 @@ export default function SettingsHubCards({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <SpoilerFreePreferenceCard />
 
-        <button
-          type="button"
-          onClick={onOpenMyClubs}
-          className="w-full text-left p-4 rounded-2xl bg-[#1A1C22] border border-white/10 hover:border-[#DFFF00]/40 shadow-md flex items-center justify-between gap-3 cursor-pointer group transition-all"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <Shield className="w-5 h-5 text-[#DFFF00]" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-sm font-bold text-white font-tech">My Clubs</div>
-              <div
-                className="text-xs text-white/50 truncate font-tech"
-                suppressHydrationWarning
-              >
-                {favoriteCount > 0
-                  ? `${favoriteCount} favorite club${favoriteCount > 1 ? 's' : ''} selected`
-                  : 'Personalize tailored highlights'}
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-1 text-xs text-[#DFFF00] font-tech font-semibold shrink-0 group-hover:translate-x-0.5 transition-transform">
-            <span>Manage</span>
-            <ChevronRight className="w-4 h-4" />
-          </div>
-        </button>
+        <MyClubsLinkCard favoriteCount={favoriteCount} onOpen={onOpenMyClubs} />
 
-        <a
-          href="https://play.google.com/store/apps/details?id=com.dirzaaulia.footballclips"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="p-4 rounded-2xl bg-[#1A1C22] border border-white/10 hover:border-[#DFFF00]/40 shadow-md flex items-center justify-between gap-3 cursor-pointer group transition-all"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <Download className="w-5 h-5 text-[#DFFF00]" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-sm font-bold text-white flex items-center gap-1.5 font-tech">
-                <span>Android App</span>
-                <span className="text-[9px] font-tech font-bold uppercase px-1.5 py-0.5 rounded bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30">
-                  Official
-                </span>
-              </div>
-              <div className="text-xs text-white/50 truncate font-tech">
-                Get it on Google Play
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-1 text-xs text-[#DFFF00] font-tech font-semibold shrink-0 group-hover:translate-x-0.5 transition-transform">
-            <span>Install</span>
-            <ChevronRight className="w-4 h-4" />
-          </div>
-        </a>
+        <AndroidAppCard />
 
-        <div className="p-4 rounded-2xl bg-[#1A1C22] border border-white/10 shadow-md flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-              <Download className="w-5 h-5 text-[#DFFF00]" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-sm font-bold text-white font-tech">
-                App Version &amp; Sync Status
-              </div>
-              <p className="text-xs text-white/50 truncate font-tech">
-                {SITE_NAME} Web • Live Gateway
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleCheckUpdates}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/10 hover:border-[#DFFF00]/40 text-xs font-tech font-bold text-white transition-all cursor-pointer shrink-0"
-          >
-            {gatewayStatus === 'ok' ? (
-              <>
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="text-emerald-400">Online</span>
-              </>
-            ) : gatewayStatus === 'checking' ? (
-              <span className="text-white/70">Checking...</span>
-            ) : gatewayStatus === 'error' ? (
-              <span className="text-amber-400">Offline</span>
-            ) : (
-              <span>Check Sync</span>
-            )}
-          </button>
-        </div>
+        <SyncStatusCard />
       </div>
 
       <MerchandisePreferenceCard onOpenPaywall={onOpenPaywall} />
-      <div className="p-4 rounded-2xl bg-[#1A1C22] border border-white/10 shadow-md flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="text-sm font-bold text-white font-tech">Privacy &amp; Cookie Settings</div>
-          <p className="text-xs text-white/50 truncate font-tech">Review or revoke analytics &amp; ad personalization consent</p>
-        </div>
-        <button
-          type="button"
-          onClick={openCookieSettings}
-          className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#DFFF00]/40 text-xs font-tech font-bold text-[#DFFF00] transition-colors cursor-pointer shrink-0"
-        >
-          Cookie Settings
-        </button>
-      </div>
+      <PrivacySettingsCard />
       {favoriteCount > 0 && <SettingsNotificationCard />}
     </div>
+  );
+}
+
+function PrivacySettingsCard() {
+  return (
+    <div className="p-4 rounded-2xl bg-[#1A1C22] border border-white/10 shadow-md flex items-center justify-between gap-3">
+      <div className="min-w-0">
+        <div className="text-sm font-bold text-white font-tech">Privacy &amp; Cookie Settings</div>
+        <p className="text-xs text-white/50 truncate font-tech">Review or revoke analytics &amp; ad personalization consent</p>
+      </div>
+      <button
+        type="button"
+        onClick={openCookieSettings}
+        className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#DFFF00]/40 text-xs font-tech font-bold text-[#DFFF00] transition-colors cursor-pointer shrink-0"
+      >
+        Cookie Settings
+      </button>
+    </div>
+  );
+}
+
+type GatewayStatus = 'idle' | 'checking' | 'ok' | 'error';
+
+function GatewayStatusLabel({ status }: { status: GatewayStatus }) {
+  if (status === 'ok') {
+    return (
+      <>
+        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+        <span className="text-emerald-400">Online</span>
+      </>
+    );
+  }
+  if (status === 'checking') return <span className="text-white/70">Checking...</span>;
+  if (status === 'error') return <span className="text-amber-400">Offline</span>;
+  return <span>Check Sync</span>;
+}
+
+function SyncStatusCard() {
+  const [gatewayStatus, setGatewayStatus] = useState<GatewayStatus>('idle');
+
+  const handleCheckUpdates = async () => {
+    trackCheckUpdates();
+    setGatewayStatus('checking');
+    try {
+      const res = await fetch(`${API_GATEWAY_URL}/v1/geo`, { signal: AbortSignal.timeout(3_000) });
+      setGatewayStatus(res.ok ? 'ok' : 'error');
+    } catch {
+      setGatewayStatus('error');
+    }
+  };
+
+  return (
+    <div className="p-4 rounded-2xl bg-[#1A1C22] border border-white/10 shadow-md flex items-center justify-between gap-3">
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+          <Download className="w-5 h-5 text-[#DFFF00]" />
+        </div>
+        <div className="min-w-0">
+          <div className="text-sm font-bold text-white font-tech">App Version &amp; Sync Status</div>
+          <p className="text-xs text-white/50 truncate font-tech">
+            {SITE_NAME} Web • Live Gateway
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={handleCheckUpdates}
+        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/10 hover:border-[#DFFF00]/40 text-xs font-tech font-bold text-white transition-all cursor-pointer shrink-0"
+      >
+        <GatewayStatusLabel status={gatewayStatus} />
+      </button>
+    </div>
+  );
+}
+
+function AndroidAppCard() {
+  return (
+    <a
+      href="https://play.google.com/store/apps/details?id=com.dirzaaulia.footballclips"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="p-4 rounded-2xl bg-[#1A1C22] border border-white/10 hover:border-[#DFFF00]/40 shadow-md flex items-center justify-between gap-3 cursor-pointer group transition-all"
+    >
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+          <Download className="w-5 h-5 text-[#DFFF00]" />
+        </div>
+        <div className="min-w-0">
+          <div className="text-sm font-bold text-white flex items-center gap-1.5 font-tech">
+            <span>Android App</span>
+            <span className="text-xs font-tech font-bold uppercase px-1.5 py-0.5 rounded bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30">
+              Official
+            </span>
+          </div>
+          <div className="text-xs text-white/50 truncate font-tech">
+            Get it on Google Play
+          </div>
+        </div>
+      </div>
+      <div className="flex items-center gap-1 text-xs text-[#DFFF00] font-tech font-semibold shrink-0 group-hover:translate-x-0.5 transition-transform">
+        <span>Install</span>
+        <ChevronRight className="w-4 h-4" />
+      </div>
+    </a>
+  );
+}
+
+function MyClubsLinkCard({ favoriteCount, onOpen }: { favoriteCount: number; onOpen?: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="w-full text-left p-4 rounded-2xl bg-[#1A1C22] border border-white/10 hover:border-[#DFFF00]/40 shadow-md flex items-center justify-between gap-3 cursor-pointer group transition-all"
+    >
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+          <Shield className="w-5 h-5 text-[#DFFF00]" />
+        </div>
+        <div className="min-w-0">
+          <div className="text-sm font-bold text-white font-tech">My Clubs</div>
+          <div
+            className="text-xs text-white/50 truncate font-tech"
+            suppressHydrationWarning
+          >
+            {favoriteCount > 0
+              ? `${favoriteCount} favorite club${favoriteCount > 1 ? 's' : ''} selected`
+              : 'Personalize tailored highlights'}
+          </div>
+        </div>
+      </div>
+      <div className="flex items-center gap-1 text-xs text-[#DFFF00] font-tech font-semibold shrink-0 group-hover:translate-x-0.5 transition-transform">
+        <span>Manage</span>
+        <ChevronRight className="w-4 h-4" />
+      </div>
+    </button>
   );
 }

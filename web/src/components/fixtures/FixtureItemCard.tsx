@@ -26,7 +26,6 @@ export default function FixtureItemCard({ match }: FixtureItemCardProps) {
   const isFinished = match.status === 'FINISHED';
   const isLive = match.status === 'IN_PLAY' || match.status === 'PAUSED' || match.status === 'LIVE';
   const isPaused = match.status === 'PAUSED';
-  const hasHighlight = Boolean(match.highlight_video_id);
   const shouldHideScore = isSpoilerFree && isFinished;
 
   const homeName = match.home_team_name || match.home_team;
@@ -79,47 +78,7 @@ export default function FixtureItemCard({ match }: FixtureItemCardProps) {
           isFinished={isFinished}
         />
 
-        <div className="flex items-center gap-2 shrink-0 justify-end pt-2 xl:pt-0 border-t xl:border-t-0 border-white/5">
-          {hasHighlight ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                playVideo(match);
-              }}
-              className="px-3.5 py-2 rounded-lg bg-[#DFFF00] hover:bg-[#cbe800] text-[#0A0A0C] font-tech text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all shadow-[0_0_12px_rgba(223,255,0,0.25)] cursor-pointer"
-            >
-              <Play className="w-3.5 h-3.5 fill-[#0A0A0C]" />
-              <span>Watch Highlights</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                router.push(`/match/${match.id}`);
-              }}
-              className="px-3.5 py-2 rounded-lg bg-[#292A2E] hover:bg-[#32343A] text-white font-tech text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 border border-white/10 transition-colors cursor-pointer"
-            >
-              <BarChart3 className="w-3.5 h-3.5 text-[#DFFF00]" />
-              <span>Match Centre</span>
-            </button>
-          )}
-
-          {match.highlight_video_id && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                router.push(`/match/${match.id}`);
-              }}
-              className="p-2 rounded-lg bg-[#292A2E] hover:bg-[#32343A] text-white/70 hover:text-white border border-white/10 transition-colors cursor-pointer"
-              title="Match Centre"
-            >
-              <BarChart3 className="w-4 h-4 text-[#DFFF00]" />
-            </button>
-          )}
-        </div>
+        <FixtureActions match={match} onWatch={() => playVideo(match)} onOpen={() => router.push(`/match/${match.id}`)} />
       </div>
 
       <FixtureSubBar
@@ -131,5 +90,53 @@ export default function FixtureItemCard({ match }: FixtureItemCardProps) {
         isFinished={isFinished}
       />
     </article>
+  );
+}
+
+const stopThen = (fn: () => void) => (e: React.MouseEvent) => {
+  e.stopPropagation();
+  fn();
+};
+
+interface FixtureActionsProps {
+  match: MatchRecord;
+  onWatch: () => void;
+  onOpen: () => void;
+}
+
+function FixtureActions({ match, onWatch, onOpen }: FixtureActionsProps) {
+  return (
+    <div className="flex items-center gap-2 shrink-0 justify-end pt-2 xl:pt-0 border-t xl:border-t-0 border-white/5">
+      {match.highlight_video_id ? (
+        <button
+          type="button"
+          onClick={stopThen(onWatch)}
+          className="px-3.5 py-2 rounded-lg bg-[#DFFF00] hover:bg-[#cbe800] text-[#0A0A0C] font-tech text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all shadow-[0_0_12px_rgba(223,255,0,0.25)] cursor-pointer"
+        >
+          <Play className="w-3.5 h-3.5 fill-[#0A0A0C]" />
+          <span>Watch Highlights</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={stopThen(onOpen)}
+          className="px-3.5 py-2 rounded-lg bg-[#292A2E] hover:bg-[#32343A] text-white font-tech text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 border border-white/10 transition-colors cursor-pointer"
+        >
+          <BarChart3 className="w-3.5 h-3.5 text-[#DFFF00]" />
+          <span>Match Centre</span>
+        </button>
+      )}
+
+      {match.highlight_video_id && (
+        <button
+          type="button"
+          onClick={stopThen(onOpen)}
+          className="p-2 rounded-lg bg-[#292A2E] hover:bg-[#32343A] text-white/70 hover:text-white border border-white/10 transition-colors cursor-pointer"
+          title="Match Centre"
+        >
+          <BarChart3 className="w-4 h-4 text-[#DFFF00]" />
+        </button>
+      )}
+    </div>
   );
 }
