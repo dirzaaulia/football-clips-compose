@@ -98,24 +98,7 @@ export default function QuickCommandPalette() {
         className="w-full max-w-xl bg-[#161B22] border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Search Input Bar */}
-        <div className="flex items-center px-4 py-3 border-b border-white/10 gap-3">
-          <svg className="w-5 h-5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input
-            ref={inputRef}
-            type="text"
-            placeholder="Search club, competition, or match (e.g. Arsenal, Real Madrid, UCL)..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={handleInputKeyDown}
-            className="w-full bg-transparent text-white placeholder-gray-500 text-sm focus:outline-none"
-          />
-          <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono text-gray-400 bg-white/5 border border-white/10 rounded">
-            ESC
-          </kbd>
-        </div>
+        <PaletteSearchBar inputRef={inputRef} query={query} onQueryChange={setQuery} onKeyDown={handleInputKeyDown} />
 
         {/* Results List */}
         <div className="max-h-80 overflow-y-auto p-2 divide-y divide-white/5">
@@ -164,6 +147,35 @@ export default function QuickCommandPalette() {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+interface PaletteSearchBarProps {
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  query: string;
+  onQueryChange: (value: string) => void;
+  onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+}
+
+function PaletteSearchBar({ inputRef, query, onQueryChange, onKeyDown }: PaletteSearchBarProps) {
+  return (
+    <div className="flex items-center px-4 py-3 border-b border-white/10 gap-3">
+      <svg className="w-5 h-5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+      </svg>
+      <input
+        ref={inputRef}
+        type="text"
+        placeholder="Search club, competition, or match (e.g. Arsenal, Real Madrid, UCL)..."
+        value={query}
+        onChange={(e) => onQueryChange(e.target.value)}
+        onKeyDown={onKeyDown}
+        className="w-full bg-transparent text-white placeholder-gray-500 text-sm focus:outline-none"
+      />
+      <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-xs font-mono text-gray-400 bg-white/5 border border-white/10 rounded">
+        ESC
+      </kbd>
     </div>
   );
 }

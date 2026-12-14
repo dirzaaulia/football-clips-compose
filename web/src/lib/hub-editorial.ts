@@ -28,80 +28,76 @@ function isMatchFinished(m: MatchRecord): boolean {
   return m.status === 'FINISHED' || m.status === 'AWARDED';
 }
 
-export function buildClubEditorialSummary(
-  club: SeoClubEntry,
-  matches: MatchRecord[],
-): ClubEditorialSummary {
-  const target = club.name.toLowerCase();
-  const finished = matches.filter(
-    (m) => isMatchFinished(m) && m.home_score != null && m.away_score != null,
-  );
+type ClubFormStats = Omit<ClubEditorialSummary['stats'], 'sampleSize' | 'finishedCount' | 'formSequence'> & {
+  formChars: string[];
+};
 
-  let wins = 0;
-  let draws = 0;
-  let losses = 0;
-  let goalsFor = 0;
-  let goalsAgainst = 0;
-  let cleanSheets = 0;
-  const formChars: string[] = [];
-
+function tallyClubForm(target: string, finished: MatchRecord[]): ClubFormStats {
+  const stats: ClubFormStats = { wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, cleanSheets: 0, formChars: [] };
   for (const m of finished) {
     const isHome = (m.home_team_name || m.home_team || '').toLowerCase().includes(target);
     const gf = isHome ? (m.home_score ?? 0) : (m.away_score ?? 0);
     const ga = isHome ? (m.away_score ?? 0) : (m.home_score ?? 0);
-    goalsFor += gf;
-    goalsAgainst += ga;
-    if (ga === 0) cleanSheets += 1;
+    stats.goalsFor += gf;
+    stats.goalsAgainst += ga;
+    if (ga === 0) stats.cleanSheets += 1;
     if (gf > ga) {
-      wins += 1;
-      formChars.push('W');
+      stats.wins += 1;
+      stats.formChars.push('W');
     } else if (gf === ga) {
-      draws += 1;
-      formChars.push('D');
+      stats.draws += 1;
+      stats.formChars.push('D');
     } else {
-      losses += 1;
-      formChars.push('L');
+      stats.losses += 1;
+      stats.formChars.push('L');
     }
   }
+  return stats;
+}
 
-  const formSequence = formChars.slice(0, 5).join('-') || 'Pending';
+function clubFixtureClauses(club: SeoClubEntry, matches: MatchRecord[], finished: MatchRecord[]) {
   const upcoming = matches.filter((m) => !isMatchFinished(m));
   const nextFixture = upcoming[upcoming.length - 1];
   const latestFinished = finished[0];
-
-  const avgScored = finished.length > 0 ? (goalsFor / finished.length).toFixed(2) : '0.00';
-  const avgConceded = finished.length > 0 ? (goalsAgainst / finished.length).toFixed(2) : '0.00';
-
   const latestClause = latestFinished
     ? `Their most recent completed fixture ended ${latestFinished.home_team_name} ${latestFinished.home_score}-${latestFinished.away_score} ${latestFinished.away_team_name} in the ${latestFinished.competition_name || club.leagueName}.`
     : `Completed match results from the current campaign are indexed as soon as official full-time whistles are confirmed.`;
-
   const nextClause = nextFixture
     ? `Looking ahead on the schedule, ${club.name} faces ${nextFixture.home_team_name} vs ${nextFixture.away_team_name} on ${new Date(nextFixture.utc_date).toUTCString()}.`
     : `Upcoming ${club.leagueName} fixtures and knockout commitments will appear in the match feed below once confirmed by competition organizers.`;
+  return { latestClause, nextClause };
+}
+
+function clubFormParagraph(club: SeoClubEntry, finishedCount: number, form: ClubFormStats, formSequence: string, latestClause: string): string {
+  if (finishedCount === 0) {
+    return `${club.name}'s current fixture tracker monitors kickoff times, competition rounds, and verified broadcaster highlight availability across league and cup appearances. ${latestClause}`;
+  }
+  const avgScored = (form.goalsFor / finishedCount).toFixed(2);
+  const avgConceded = (form.goalsAgainst / finishedCount).toFixed(2);
+  return `Across the last ${finishedCount} completed matches tracked in our match archive, ${club.name} has recorded ${form.wins} wins, ${form.draws} draws, and ${form.losses} defeats (recent sequence: ${formSequence}). Over that span, the squad has scored ${form.goalsFor} goals (${avgScored} per match) while conceding ${form.goalsAgainst} (${avgConceded} per match), keeping ${form.cleanSheets} clean sheet${form.cleanSheets === 1 ? '' : 's'}. ${latestClause}`;
+}
+
+export function buildClubEditorialSummary(
+  club: SeoClubEntry,
+  matches: MatchRecord[],
+): ClubEditorialSummary {
+  const finished = matches.filter(
+    (m) => isMatchFinished(m) && m.home_score != null && m.away_score != null,
+  );
+  const { formChars, ...form } = tallyClubForm(club.name.toLowerCase(), finished);
+  const formSequence = formChars.slice(0, 5).join('-') || 'Pending';
+  const { latestClause, nextClause } = clubFixtureClauses(club, matches, finished);
 
   const paragraphs = [
     `${club.name} competes in ${club.leagueName} (${club.leagueCode}), one of football's most demanding domestic and continental calendars. On Football Highlights & Clips, supporters can follow verified full-time match highlights, live score timelines, confirmed starting formations, and upcoming fixture dates without spoiler risk or misleading external links.`,
-    finished.length > 0
-      ? `Across the last ${finished.length} completed matches tracked in our match archive, ${club.name} has recorded ${wins} wins, ${draws} draws, and ${losses} defeats (recent sequence: ${formSequence}). Over that span, the squad has scored ${goalsFor} goals (${avgScored} per match) while conceding ${goalsAgainst} (${avgConceded} per match), keeping ${cleanSheets} clean sheet${cleanSheets === 1 ? '' : 's'}. ${latestClause}`
-      : `${club.name}'s current fixture tracker monitors kickoff times, competition rounds, and verified broadcaster highlight availability across league and cup appearances. ${latestClause}`,
+    clubFormParagraph(club, finished.length, { ...form, formChars }, formSequence, latestClause),
     `Supporters who prefer watching full match recaps before checking final scorelines can enable Spoiler-Free Mode from the navigation bar, hiding scores and thumbnails until revealed. ${nextClause}`,
     `Every video linked on ${club.name}'s club hub originates exclusively from official league rights holders, club media channels, and verified broadcast partners so fans get reliable playback and accurate tactical context across every matchday.`,
   ];
 
   return {
     paragraphs,
-    stats: {
-      sampleSize: matches.length,
-      finishedCount: finished.length,
-      wins,
-      draws,
-      losses,
-      goalsFor,
-      goalsAgainst,
-      cleanSheets,
-      formSequence,
-    },
+    stats: { sampleSize: matches.length, finishedCount: finished.length, ...form, formSequence },
   };
 }
 

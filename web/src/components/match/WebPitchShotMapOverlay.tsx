@@ -24,7 +24,7 @@ export function resolveShotOutcome(play: WebPitchPlay): {
   const text = (play.text || '').toLowerCase();
 
   if (t.includes('goal') || text.includes('goal')) return { label: 'Goal', color: '#DFFF00', priority: 4 };
-  if (text.includes('saved') || text.includes('save') || text.includes('parried')) return { label: 'Saved', color: '#38BDF8', priority: 3 };
+  if (t.includes('save') || text.includes('saved') || text.includes('save') || text.includes('parried')) return { label: 'Saved', color: '#38BDF8', priority: 3 };
   if (text.includes('blocked') || text.includes('deflected')) return { label: 'Blocked', color: '#F59E0B', priority: 2 };
   if (text.includes('post') || text.includes('crossbar') || text.includes('woodwork')) return { label: 'Woodwork', color: '#A855F7', priority: 2 };
   return { label: 'Off-Target', color: '#FF2E4D', priority: 1 };

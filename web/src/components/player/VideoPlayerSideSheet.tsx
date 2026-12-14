@@ -63,27 +63,7 @@ export default function VideoPlayerSideSheet({
       onClose={onClose}
       title={`${homeName} vs ${awayName}`}
       widthClass="w-full sm:max-w-[620px]"
-      headerAction={
-        <div className="flex items-center gap-1">
-          <Link
-            href={`/match/${currentMatch.id}`}
-            onClick={onClose}
-            className="p-2 text-[#94A3B8] hover:text-white hover:bg-[#1E2227] rounded-xl transition-colors cursor-pointer"
-            title="Open Dedicated Match Centre"
-          >
-            <ExternalLink className="w-4 h-4 text-[#7098F8]" />
-          </Link>
-          {hasVideo && (
-            <button
-              onClick={minimize}
-              className="p-2 text-[#94A3B8] hover:text-white hover:bg-[#1E2227] rounded-xl transition-colors cursor-pointer"
-              title="Minimize to Picture-in-Picture"
-            >
-              <Minimize2 className="w-4 h-4 text-[#7098F8]" />
-            </button>
-          )}
-        </div>
-      }
+      headerAction={<SheetHeaderActions matchId={currentMatch.id} hasVideo={hasVideo} onClose={onClose} onMinimize={minimize} />}
     >
       <div className="space-y-5 pb-8">
         {hasVideo ? (
@@ -175,5 +155,36 @@ export default function VideoPlayerSideSheet({
         />
       </div>
     </ModalSideSheet>
+  );
+}
+
+interface SheetHeaderActionsProps {
+  matchId: string | number;
+  hasVideo: boolean;
+  onClose: () => void;
+  onMinimize: () => void;
+}
+
+function SheetHeaderActions({ matchId, hasVideo, onClose, onMinimize }: SheetHeaderActionsProps) {
+  return (
+    <div className="flex items-center gap-1">
+      <Link
+        href={`/match/${matchId}`}
+        onClick={onClose}
+        className="p-2 text-[#94A3B8] hover:text-white hover:bg-[#1E2227] rounded-xl transition-colors cursor-pointer"
+        title="Open Dedicated Match Centre"
+      >
+        <ExternalLink className="w-4 h-4 text-[#7098F8]" />
+      </Link>
+      {hasVideo && (
+        <button
+          onClick={onMinimize}
+          className="p-2 text-[#94A3B8] hover:text-white hover:bg-[#1E2227] rounded-xl transition-colors cursor-pointer"
+          title="Minimize to Picture-in-Picture"
+        >
+          <Minimize2 className="w-4 h-4 text-[#7098F8]" />
+        </button>
+      )}
+    </div>
   );
 }

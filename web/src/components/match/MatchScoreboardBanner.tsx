@@ -58,7 +58,9 @@ function dedupeAndSortGoals(events: MatchEvent[]): MatchEvent[] {
   });
 }
 
-function groupGoalsByPlayer(events: MatchEvent[]): Array<{ name: string; minutes: string[] }> {
+type ScorerGroup = { name: string; minutes: string[] };
+
+function groupGoalsByPlayer(events: MatchEvent[]): ScorerGroup[] {
   const map = new Map<string, string[]>();
   for (const e of events) {
     const name = extractScorerDisplayName(e);
@@ -195,35 +197,8 @@ export default function MatchScoreboardBanner({
         </div>
       </div>
 
-      {/* Dedicated Goal Scorers Strip */}
       {hasScorers && (
-        <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-3 pt-3 border-t border-white/10 font-tech text-xs">
-          <div className="flex flex-col items-end gap-1 text-right min-w-0">
-            {homeScorers.map((g, i) => (
-              <div key={i} className="flex items-center justify-end gap-2 text-white/90 max-w-full min-w-0">
-                <span className="font-bold text-xs sm:text-sm text-white truncate">{g.name}</span>
-                <span className="font-mono text-xs font-black text-[#DFFF00] shrink-0">
-                  {g.minutes.join(', ')}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex items-center justify-center pt-0.5 px-1">
-            <GoalBallIcon className="w-4 h-4 text-[#DFFF00]" />
-          </div>
-
-          <div className="flex flex-col items-start gap-1 text-left min-w-0">
-            {awayScorers.map((g, i) => (
-              <div key={i} className="flex items-center gap-2 text-white/90 max-w-full min-w-0">
-                <span className="font-mono text-xs font-black text-[#DFFF00] shrink-0">
-                  {g.minutes.join(', ')}
-                </span>
-                <span className="font-bold text-xs sm:text-sm text-white truncate">{g.name}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <GoalScorersStrip homeScorers={homeScorers} awayScorers={awayScorers} />
       )}
 
       {/* Dual-Lane Key Moments Timeline Scrubber */}
@@ -236,6 +211,38 @@ export default function MatchScoreboardBanner({
           awayColor={awayColor}
         />
       )}
+    </div>
+  );
+}
+
+function GoalScorersStrip({ homeScorers, awayScorers }: { homeScorers: ScorerGroup[]; awayScorers: ScorerGroup[] }) {
+  return (
+    <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-3 pt-3 border-t border-white/10 font-tech text-xs">
+      <div className="flex flex-col items-end gap-1 text-right min-w-0">
+        {homeScorers.map((g, i) => (
+          <div key={i} className="flex items-center justify-end gap-2 text-white/90 max-w-full min-w-0">
+            <span className="font-bold text-xs sm:text-sm text-white truncate">{g.name}</span>
+            <span className="font-mono text-xs font-black text-[#DFFF00] shrink-0">
+              {g.minutes.join(', ')}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex items-center justify-center pt-0.5 px-1">
+        <GoalBallIcon className="w-4 h-4 text-[#DFFF00]" />
+      </div>
+
+      <div className="flex flex-col items-start gap-1 text-left min-w-0">
+        {awayScorers.map((g, i) => (
+          <div key={i} className="flex items-center gap-2 text-white/90 max-w-full min-w-0">
+            <span className="font-mono text-xs font-black text-[#DFFF00] shrink-0">
+              {g.minutes.join(', ')}
+            </span>
+            <span className="font-bold text-xs sm:text-sm text-white truncate">{g.name}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

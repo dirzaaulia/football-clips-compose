@@ -110,6 +110,38 @@ function parseOptionalScore(raw: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function parseGameInfo(data: any): EspnGameInfo {
+  return {
+    venueName: data.gameInfo?.venue?.fullName,
+    city: data.gameInfo?.venue?.address?.city,
+    country: data.gameInfo?.venue?.address?.country,
+    attendance: data.gameInfo?.attendance,
+    referee: data.gameInfo?.officials?.[0]?.displayName || data.gameInfo?.officials?.[0]?.fullName,
+  };
+}
+
+function parseH2HMatches(series: any): EspnH2HMatch[] {
+  return (series?.events || []).map((ev: any, idx: number): EspnH2HMatch => {
+    const evComps: any[] = ev.competitors || [];
+    const evHome = evComps.find((c) => c.homeAway === 'home') || evComps[0];
+    const evAway = evComps.find((c) => c.homeAway === 'away') || evComps[1];
+    return {
+      id: String(ev.id || idx),
+      date: ev.date || ev.gameDate || '',
+      homeTeamId: String(ev.homeTeamId || evHome?.id || ''),
+      awayTeamId: String(ev.awayTeamId || evAway?.id || ''),
+      homeTeamName: evHome?.team?.displayName || ev.homeTeam?.displayName || 'Home',
+      awayTeamName: evAway?.team?.displayName || ev.awayTeam?.displayName || 'Away',
+      homeScore: String(ev.homeTeamScore ?? evHome?.score ?? '0'),
+      awayScore: String(ev.awayTeamScore ?? evAway?.score ?? '0'),
+      scoreText: ev.score || `${ev.homeTeamScore ?? evHome?.score ?? 0}-${ev.awayTeamScore ?? evAway?.score ?? 0}`,
+      competitionName:
+        ev.leagueName ||
+        (series?.title && !series.title.toLowerCase().includes(' vs ') ? series.title : 'H2H Archive'),
+    };
+  });
+}
+
 export function parseEspnSummaryPayload(data: any): EspnSummaryResult {
   const comp = data.header?.competitions?.[0];
   const competitors: any[] = comp?.competitors || [];
@@ -138,34 +170,10 @@ export function parseEspnSummaryPayload(data: any): EspnSummaryResult {
   const awayLeaders = findBySide(rawLeaders, 'away', awayId, 1);
 
   const statusObj = comp?.status;
-  const gameInfo: EspnGameInfo = {
-    venueName: data.gameInfo?.venue?.fullName,
-    city: data.gameInfo?.venue?.address?.city,
-    country: data.gameInfo?.venue?.address?.country,
-    attendance: data.gameInfo?.attendance,
-    referee: data.gameInfo?.officials?.[0]?.displayName || data.gameInfo?.officials?.[0]?.fullName,
-  };
+  const gameInfo = parseGameInfo(data);
 
   const series = data.seasonseries?.[0];
-  const h2hMatches: EspnH2HMatch[] = (series?.events || []).map((ev: any, idx: number) => {
-    const evComps: any[] = ev.competitors || [];
-    const evHome = evComps.find((c) => c.homeAway === 'home') || evComps[0];
-    const evAway = evComps.find((c) => c.homeAway === 'away') || evComps[1];
-    return {
-      id: String(ev.id || idx),
-      date: ev.date || ev.gameDate || '',
-      homeTeamId: String(ev.homeTeamId || evHome?.id || ''),
-      awayTeamId: String(ev.awayTeamId || evAway?.id || ''),
-      homeTeamName: evHome?.team?.displayName || ev.homeTeam?.displayName || 'Home',
-      awayTeamName: evAway?.team?.displayName || ev.awayTeam?.displayName || 'Away',
-      homeScore: String(ev.homeTeamScore ?? evHome?.score ?? '0'),
-      awayScore: String(ev.awayTeamScore ?? evAway?.score ?? '0'),
-      scoreText: ev.score || `${ev.homeTeamScore ?? evHome?.score ?? 0}-${ev.awayTeamScore ?? evAway?.score ?? 0}`,
-      competitionName:
-        ev.leagueName ||
-        (series?.title && !series.title.toLowerCase().includes(' vs ') ? series.title : 'H2H Archive'),
-    };
-  });
+  const h2hMatches = parseH2HMatches(series);
 
   const rawEvents =
     data.commentary && data.commentary.length > 0

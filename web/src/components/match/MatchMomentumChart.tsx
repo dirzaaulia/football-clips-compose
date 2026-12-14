@@ -96,7 +96,7 @@ export default function MatchMomentumChart({
   if (!hasTelemetry) {
     return (
       <div className="rounded-xl bg-[#0A0A0C] border border-white/10 p-4 text-center space-y-1 font-tech select-none">
-        <span className="text-xs font-extrabold uppercase tracking-wider text-white/75 block">Attack Momentum Telemetry</span>
+        <span className="text-xs font-extrabold uppercase tracking-wider text-white/75 block">Attack Momentum</span>
         <span className="text-xs text-white/45 block">Play-by-play timeline momentum unavailable for this match feed.</span>
       </div>
     );

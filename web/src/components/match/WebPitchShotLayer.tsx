@@ -54,8 +54,9 @@ export default function WebPitchShotLayer({
   const nodes = useMemo(() => buildShotPointNodes(plays, homeTeam), [plays, homeTeam]);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const selectedId = selectedPlay?.id ?? null;
-  const selected = nodes.find((n) => n.play.id === selectedId) ?? null;
-  const hovered = nodes.find((n) => n.play.id === hoveredId) ?? null;
+  const byId = (id: string | null) => nodes.find((n) => n.play.id === id) ?? null;
+  const selected = byId(selectedId);
+  const hovered = byId(hoveredId);
   const toggle = useCallback(
     (node: ShotPointNode) => onSelectPlay(selectedId === node.play.id ? null : node.play),
     [onSelectPlay, selectedId],
@@ -65,22 +66,54 @@ export default function WebPitchShotLayer({
     <div ref={containerRef} className="absolute inset-0 z-10">
       <svg viewBox="0 0 105 68" className="absolute inset-0 h-full w-full" role="group" aria-label={`Shot map, ${nodes.length} shots`}>
         <rect width={105} height={68} fill="transparent" onClick={() => onSelectPlay(null)} />
-        {selected && <ShotTrajectory node={selected} />}
-        {selected && <SelectedShotPulse node={selected} upp={upp} />}
-        {paintOrder(nodes, selectedId).map((node) => (
-          <ShotMarker
-            key={node.play.id}
-            node={node}
-            upp={upp}
-            selected={node.play.id === selectedId}
-            dimmed={selected !== null && node.play.id !== selectedId}
-            teamColor={node.isHome ? homeColor : awayColor}
-            onToggle={toggle}
-            onHover={setHoveredId}
-          />
-        ))}
+        {selected && <SelectedShotEffects node={selected} upp={upp} />}
+        <ShotMarkerList
+          nodes={nodes}
+          selectedId={selected ? selectedId : null}
+          upp={upp}
+          colors={{ home: homeColor, away: awayColor }}
+          onToggle={toggle}
+          onHover={setHoveredId}
+        />
       </svg>
       {hovered && <ShotTooltip node={hovered} />}
     </div>
+  );
+}
+
+function SelectedShotEffects({ node, upp }: { node: ShotPointNode; upp: number }) {
+  return (
+    <>
+      <ShotTrajectory node={node} />
+      <SelectedShotPulse node={node} upp={upp} />
+    </>
+  );
+}
+
+interface ShotMarkerListProps {
+  nodes: ShotPointNode[];
+  selectedId: string | null;
+  upp: number;
+  colors: { home: string; away: string };
+  onToggle: (node: ShotPointNode) => void;
+  onHover: (id: string | null) => void;
+}
+
+function ShotMarkerList({ nodes, selectedId, upp, colors, onToggle, onHover }: ShotMarkerListProps) {
+  return (
+    <>
+      {paintOrder(nodes, selectedId).map((node) => (
+        <ShotMarker
+          key={node.play.id}
+          node={node}
+          upp={upp}
+          selected={node.play.id === selectedId}
+          dimmed={selectedId !== null && node.play.id !== selectedId}
+          teamColor={node.isHome ? colors.home : colors.away}
+          onToggle={onToggle}
+          onHover={onHover}
+        />
+      ))}
+    </>
   );
 }

@@ -189,20 +189,7 @@ export default function ClubStoreCard({
             </span>
           </div>
 
-          {/* Size Pills */}
-          <div className="flex items-center justify-between pt-3 text-xs font-tech text-white/55">
-            <span>Sizes:</span>
-            <div className="flex items-center gap-1">
-              {AVAILABLE_SIZES.map((s) => (
-                <span
-                  key={s}
-                  className="px-1.5 py-0.5 rounded bg-[#0D0E11] border border-white/10 text-white/70"
-                >
-                  {s}
-                </span>
-              ))}
-            </div>
-          </div>
+          <SizePills />
         </div>
 
         {/* Price Estimate & Shop Button */}
@@ -225,5 +212,23 @@ export default function ClubStoreCard({
         </div>
       </div>
     </a>
+  );
+}
+
+function SizePills() {
+  return (
+    <div className="flex items-center justify-between pt-3 text-xs font-tech text-white/55">
+      <span>Sizes:</span>
+      <div className="flex items-center gap-1">
+        {AVAILABLE_SIZES.map((s) => (
+          <span
+            key={s}
+            className="px-1.5 py-0.5 rounded bg-[#0D0E11] border border-white/10 text-white/70"
+          >
+            {s}
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }

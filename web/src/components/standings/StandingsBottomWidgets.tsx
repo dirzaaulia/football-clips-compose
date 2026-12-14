@@ -93,7 +93,7 @@ export default function StandingsBottomWidgets({
                 </div>
               ))
             ) : (
-              <p className="text-xs text-white/50 font-tech">Loading scorer telemetry...</p>
+              <p className="text-xs text-white/50 font-tech">Loading top scorers...</p>
             )}
           </div>
         </div>

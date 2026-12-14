@@ -74,18 +74,7 @@ export default function H2HTacticalRadar({ teamA, teamB }: H2HTacticalRadarProps
         {/* SVG Spider Radar */}
         <div className="relative aspect-square max-w-[220px] mx-auto w-full">
           <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible">
-            {/* Concentric Grid Circles */}
-            {[0.25, 0.5, 0.75, 1.0].map((ring, idx) => (
-              <circle
-                key={idx}
-                cx="50"
-                cy="50"
-                r={38 * ring}
-                fill="none"
-                stroke="rgba(255,255,255,0.08)"
-                strokeWidth="0.5"
-              />
-            ))}
+            <RadarGridRings />
 
             {/* 5 Axis Spoke Lines & Labels */}
             {radarData.labels.map((label, i) => {
@@ -136,5 +125,23 @@ export default function H2HTacticalRadar({ teamA, teamB }: H2HTacticalRadarProps
         </div>
       </div>
     </div>
+  );
+}
+
+function RadarGridRings() {
+  return (
+    <>
+      {[0.25, 0.5, 0.75, 1.0].map((ring, idx) => (
+        <circle
+          key={idx}
+          cx="50"
+          cy="50"
+          r={38 * ring}
+          fill="none"
+          stroke="rgba(255,255,255,0.08)"
+          strokeWidth="0.5"
+        />
+      ))}
+    </>
   );
 }

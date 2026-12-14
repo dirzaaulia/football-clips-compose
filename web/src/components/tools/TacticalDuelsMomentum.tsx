@@ -159,13 +159,13 @@ export default function TacticalDuelsMomentum() {
         {isLoading ? (
           <div className="py-16 flex flex-col items-center justify-center gap-2 font-tech text-xs text-white/50 animate-pulse">
             <Activity className="w-5 h-5 text-[#DFFF00] animate-pulse" />
-            <span>Calibrating player telemetry...</span>
+            <span>Loading player data...</span>
           </div>
         ) : playerA && playerB ? (
           <DuelShowcaseCard playerA={playerA} playerB={playerB} statsA={statsA} statsB={statsB} />
         ) : (
           <div className="py-12 text-center font-tech text-xs text-white/50">
-            No player telemetry available for this competition.
+            No player data available for this competition yet.
           </div>
         )}
       </div>
