@@ -1,10 +1,16 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef } from 'react';
-import { init, type ECharts, type EChartsOption } from 'echarts';
+import { init, use as registerEChartsModules, type ECharts, type EChartsCoreOption as EChartsOption } from 'echarts/core';
+import { EffectScatterChart, LinesChart, ScatterChart } from 'echarts/charts';
+import { GridComponent, TooltipComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
 import type { WebPitchPlay } from './WebPitchRadar';
 import { mapPitchCoordinates, resolveShotOutcome } from './WebPitchShotMapOverlay';
 import { calculateShotXg } from './WebPitchXgHelper';
+
+// Tree-shaken ECharts: register only what the shot map renders (keeps the chunk under budget).
+registerEChartsModules([EffectScatterChart, LinesChart, ScatterChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
 interface WebPitchEChartsShotLayerProps {
   plays: WebPitchPlay[];

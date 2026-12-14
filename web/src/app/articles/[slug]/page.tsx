@@ -16,9 +16,12 @@ interface ArticlePageProps {
 
 export async function generateStaticParams() {
   const articles = await getPublishedArticles();
-  return articles.map((article) => ({
-    slug: article.slug,
-  }));
+  if (articles.length > 0) {
+    return articles.map((article) => ({ slug: article.slug }));
+  }
+  // `output: export` requires at least one param; keep the build green when the
+  // editorial feed is unreachable. The page resolves this slug to notFound().
+  return [{ slug: 'unavailable' }];
 }
 
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
