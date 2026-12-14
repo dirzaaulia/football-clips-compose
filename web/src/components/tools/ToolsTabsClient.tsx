@@ -68,7 +68,7 @@ export default function ToolsTabsClient() {
           </div>
           <Link
             href={`/match/${deepLink.matchId}`}
-            className="inline-flex items-center gap-1.5 text-[#DFFF00] hover:underline font-bold"
+            className="inline-flex items-center gap-1.5 text-[#DFFF00] underline underline-offset-2 hover:text-white font-bold"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Return to Match Centre</span>

@@ -18,7 +18,7 @@ export default function RelatedArticlesGrid({ articles }: RelatedArticlesGridPro
         </h2>
         <Link
           href="/articles"
-          className="text-xs font-tech font-bold text-[#DFFF00] hover:underline inline-flex items-center gap-1"
+          className="text-xs font-tech font-bold text-[#DFFF00] underline underline-offset-2 hover:text-white inline-flex items-center gap-1"
         >
           <span>All Dossiers</span>
           <ChevronRight className="w-3.5 h-3.5" />

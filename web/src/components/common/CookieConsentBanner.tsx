@@ -77,7 +77,7 @@ export default function CookieConsentBanner() {
 
       <p className="text-xs text-[#A1A1AA] leading-relaxed font-tech">
         We use necessary cookies, anonymous analytics, and advertising cookies to ensure site functionality, deliver live match stats, and support free sports coverage. Read our{' '}
-        <Link href="/privacy" className="text-[#DFFF00] hover:underline font-bold">
+        <Link href="/privacy" className="text-[#DFFF00] underline underline-offset-2 hover:text-white font-bold">
           Privacy Policy
         </Link>
         .

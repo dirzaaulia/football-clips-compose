@@ -65,7 +65,7 @@ export default function MatchTitleRaceCard({
 
       {/* Micro Standings Table */}
       <div className="w-full flex flex-col gap-1 text-xs pt-1">
-        <div className="grid grid-cols-12 text-white/40 font-tech text-[10px] uppercase font-bold px-2 py-1">
+        <div className="grid grid-cols-12 text-white/60 font-tech text-xs uppercase font-bold px-2 py-1">
           <span className="col-span-1">#</span>
           <span className="col-span-6">CLUB</span>
           <span className="col-span-2 text-center">PL</span>

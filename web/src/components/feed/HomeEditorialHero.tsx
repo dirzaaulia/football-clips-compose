@@ -76,7 +76,7 @@ export default function HomeEditorialHero({ articles, totalCount }: HomeEditoria
             <div className="pt-2">
               <Link
                 href={`/articles/${lead.slug}`}
-                className="text-xs font-tech font-bold text-[#DFFF00] hover:underline inline-flex items-center gap-1"
+                className="text-xs font-tech font-bold text-[#DFFF00] underline underline-offset-2 hover:text-white inline-flex items-center gap-1"
               >
                 <span>Read complete tactical breakdown</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -112,7 +112,7 @@ export default function HomeEditorialHero({ articles, totalCount }: HomeEditoria
                 </span>
                 <Link
                   href={`/articles/${art.slug}`}
-                  className="font-bold text-[#DFFF00] hover:underline inline-flex items-center gap-0.5"
+                  className="font-bold text-[#DFFF00] underline underline-offset-2 hover:text-white inline-flex items-center gap-0.5"
                 >
                   <span>Read dossier</span>
                   <ChevronRight className="w-3 h-3" />

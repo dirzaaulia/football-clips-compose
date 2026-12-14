@@ -91,7 +91,7 @@ export default function HomeEditorialFeedTab({ articles }: HomeEditorialFeedTabP
 
               <Link
                 href={`/articles/${article.slug}`}
-                className="font-bold text-[#DFFF00] hover:underline inline-flex items-center gap-0.5"
+                className="font-bold text-[#DFFF00] underline underline-offset-2 hover:text-white inline-flex items-center gap-0.5"
               >
                 <span>Read dossier</span>
                 <ChevronRight className="w-3.5 h-3.5" />

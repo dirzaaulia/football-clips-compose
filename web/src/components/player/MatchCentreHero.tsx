@@ -108,7 +108,7 @@ export default function MatchCentreHero({
               <span className="px-4 py-1.5 bg-[#1A1C22] border border-white/10 rounded-xl text-xs font-tech font-black text-white/70 tracking-widest">
                 VS
               </span>
-              <span className="text-[10px] text-white/40 font-tech font-semibold mt-1">Scheduled</span>
+              <span className="text-xs text-white/60 font-tech font-semibold mt-1">Scheduled</span>
             </div>
           ) : isLive ? (
             <div className="flex flex-col items-center px-4 sm:px-5 py-2 bg-[#0A0A0C] border border-red-500/50 rounded-2xl shadow-[0_0_15px_rgba(239,68,68,0.3)]">

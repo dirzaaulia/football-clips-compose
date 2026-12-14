@@ -84,7 +84,7 @@ function EditorialSpotlightRail({ articles }: { articles: EditorialArticle[] }) 
               <span>By {article.author.name}</span>
               <Link
                 href={`/articles/${article.slug}`}
-                className="font-bold text-[#DFFF00] hover:underline inline-flex items-center gap-0.5"
+                className="font-bold text-[#DFFF00] underline underline-offset-2 hover:text-white inline-flex items-center gap-0.5"
               >
                 Read breakdown &rarr;
               </Link>
@@ -157,7 +157,7 @@ export default async function HomePage() {
             <span className="text-white font-bold">Matchday Coverage</span>
             <span className="hidden md:inline text-white/65">• Official Match Highlights &amp; Reports</span>
           </div>
-          <Link href="/articles" className="text-[#DFFF00] hover:underline font-bold flex items-center gap-1">
+          <Link href="/articles" className="text-[#DFFF00] underline underline-offset-2 hover:text-white font-bold flex items-center gap-1">
             <span>Articles ({totalArticles})</span>
             <ChevronRight className="w-3 h-3" />
           </Link>

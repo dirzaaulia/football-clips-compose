@@ -59,7 +59,7 @@ function StandingsSnapshotCard({
           </div>
           <Link
             href="/standings"
-            className="font-tech text-xs font-bold uppercase text-[#DFFF00] hover:underline inline-flex items-center gap-1"
+            className="font-tech text-xs font-bold uppercase text-[#DFFF00] underline underline-offset-2 hover:text-white inline-flex items-center gap-1"
           >
             <span>Full Table</span>
             <ChevronRight className="w-3.5 h-3.5" />

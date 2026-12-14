@@ -59,7 +59,7 @@ export default function DmcaPage() {
             href="https://www.youtube.com/t/terms"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#DFFF00] hover:underline inline-flex items-center gap-1 font-bold"
+            className="text-[#DFFF00] underline underline-offset-2 hover:text-white inline-flex items-center gap-1 font-bold"
           >
             YouTube Terms of Service <ExternalLink className="w-3 h-3" />
           </a>
@@ -101,7 +101,7 @@ export default function DmcaPage() {
           <p><strong className="text-white">Organization:</strong> Football Highlights &amp; Clips</p>
           <p>
             <strong className="text-white">Email:</strong>{' '}
-            <a href="mailto:dirzaaulia11@gmail.com?subject=DMCA%20Takedown%20Notice" className="text-[#DFFF00] hover:underline font-bold">
+            <a href="mailto:dirzaaulia11@gmail.com?subject=DMCA%20Takedown%20Notice" className="text-[#DFFF00] underline underline-offset-2 hover:text-white font-bold">
               dirzaaulia11@gmail.com
             </a>
           </p>

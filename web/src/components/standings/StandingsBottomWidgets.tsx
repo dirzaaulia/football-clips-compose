@@ -64,7 +64,7 @@ export default function StandingsBottomWidgets({
             <button
               type="button"
               onClick={onOpenPlayerStats}
-              className="text-[11px] font-tech text-[#DFFF00] hover:underline cursor-pointer"
+              className="text-[11px] font-tech text-[#DFFF00] underline underline-offset-2 hover:text-white cursor-pointer"
             >
               Full Leaderboard →
             </button>

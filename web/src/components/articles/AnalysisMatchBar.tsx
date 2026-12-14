@@ -56,7 +56,7 @@ export default function AnalysisMatchBar({
 
       {/* Quick Switch Pills */}
       <div className="flex flex-wrap items-center gap-2 shrink-0">
-        <span className="text-[10px] font-tech text-white/40 uppercase font-bold mr-1 hidden sm:inline">
+        <span className="text-xs font-tech text-white/60 uppercase font-bold mr-1 hidden sm:inline">
           Match Switch:
         </span>
         {matches.map((m) => {

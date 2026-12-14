@@ -184,7 +184,7 @@ export default function AnalysisZone14Card({ match }: AnalysisZone14CardProps) {
           </div>
         </div>
 
-        <div className="relative z-10 self-end text-[10px] font-tech text-white/40">
+        <div className="relative z-10 self-end text-xs font-tech text-white/60">
           Direction of Play →
         </div>
       </div>
