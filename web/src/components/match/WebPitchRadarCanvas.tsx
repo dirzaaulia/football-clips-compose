@@ -7,7 +7,7 @@ import { resolveDistinctTeamColors } from '@/lib/colors';
 import { MatchFormations } from '@/lib/database';
 import { calculateStarterPositions } from './WebPitchFormationHelper';
 import WebPitchPlayersOverlay from './WebPitchPlayersOverlay';
-import WebPitchEChartsShotLayer from './WebPitchEChartsShotLayer';
+import WebPitchShotLayer from './WebPitchShotLayer';
 import WebPitchHeatmapOverlay from './WebPitchHeatmapOverlay';
 import WebPitchPlayerCardHUD from './WebPitchPlayerCardHUD';
 import WebPitchGoalmouthHUD from './WebPitchGoalmouthHUD';
@@ -142,7 +142,7 @@ export default function WebPitchRadarCanvas({
       </svg>
 
       {viewMode === 'SHOTS' && (
-        <WebPitchEChartsShotLayer
+        <WebPitchShotLayer
           plays={plays}
           selectedPlay={selectedPlay}
           onSelectPlay={onSelectPlay}
