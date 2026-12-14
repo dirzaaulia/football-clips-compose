@@ -65,3 +65,8 @@ androidApp/google-services.json
 
 # Oracle Alertmanager secret mount (runtime only)
 oracle/monitoring/secrets/discord_webhook_url
+
+# Dependencies, IDE & test output (never commit)
+node_modules/
+test-results/
+playwright-report/
