@@ -24,15 +24,15 @@ type TacticsTeamMeta struct {
 
 // XGSummary captures match-level Expected Goals totals and shot danger breakdown.
 type XGSummary struct {
-	Home            float64 `json:"home"`
-	Away            float64 `json:"away"`
-	HomeShots       int     `json:"home_shots"`
-	AwayShots       int     `json:"away_shots"`
-	HomeOnTarget    int     `json:"home_on_target"`
-	AwayOnTarget    int     `json:"away_on_target"`
-	HomeBigChances  int     `json:"home_big_chances"`
-	AwayBigChances  int     `json:"away_big_chances"`
-	IsEstimated     bool    `json:"is_estimated"`
+	Home           float64 `json:"home"`
+	Away           float64 `json:"away"`
+	HomeShots      int     `json:"home_shots"`
+	AwayShots      int     `json:"away_shots"`
+	HomeOnTarget   int     `json:"home_on_target"`
+	AwayOnTarget   int     `json:"away_on_target"`
+	HomeBigChances int     `json:"home_big_chances"`
+	AwayBigChances int     `json:"away_big_chances"`
+	IsEstimated    bool    `json:"is_estimated"`
 }
 
 // MomentumBin aggregates attacking pressure in a 5-minute match interval.
@@ -114,13 +114,13 @@ type ZoneCell struct {
 
 // ZoneControl holds spatial pitch control, Zone 14 tilt, and final-third entries.
 type ZoneControl struct {
-	Available               bool       `json:"available"`
-	Zone14HomePct           float64    `json:"zone14_home_pct"`
-	Zone14AwayPct           float64    `json:"zone14_away_pct"`
-	FieldTiltHomePct        float64    `json:"field_tilt_home_pct"`
-	FinalThirdEntriesHome   int        `json:"final_third_entries_home"`
-	FinalThirdEntriesAway   int        `json:"final_third_entries_away"`
-	Cells                   []ZoneCell `json:"cells"`
+	Available             bool       `json:"available"`
+	Zone14HomePct         float64    `json:"zone14_home_pct"`
+	Zone14AwayPct         float64    `json:"zone14_away_pct"`
+	FieldTiltHomePct      float64    `json:"field_tilt_home_pct"`
+	FinalThirdEntriesHome int        `json:"final_third_entries_home"`
+	FinalThirdEntriesAway int        `json:"final_third_entries_away"`
+	Cells                 []ZoneCell `json:"cells"`
 }
 
 // HeatmapPoint is an intensity-weighted spatial event on the 0..100 pitch.

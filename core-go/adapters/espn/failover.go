@@ -165,36 +165,46 @@ func (c *Client) FetchMatchSummary(ctx context.Context, eventID int64, competiti
 			}
 			continue
 		}
-		var raw struct {
-			Header struct {
-				Competitions []struct {
-					Competitors []RawCompetitor `json:"competitors"`
-					Status      struct {
-						DisplayClock string `json:"displayClock"`
-						Type         struct {
-							State  string `json:"state"`
-							Detail string `json:"detail"`
-						} `json:"type"`
-					} `json:"status"`
-				} `json:"competitions"`
-			} `json:"header"`
-		}
-		decErr := json.NewDecoder(resp.Body).Decode(&raw)
-		resp.Body.Close()
+		summary, decErr := decodeMatchSummary(resp, eventID, competitionCode)
 		if decErr != nil {
-			return nil, fmt.Errorf("decode summary: %w", decErr)
+			return nil, decErr
 		}
 		c.breaker.recordSuccess(base)
-		summary := &domain.MatchSummary{EventID: eventID, CompetitionCode: competitionCode}
-		if len(raw.Header.Competitions) > 0 {
-			comp := raw.Header.Competitions[0]
-			summary.DisplayClock = comp.Status.DisplayClock
-			summary.Status = NormalizeStatus(comp.Status.Type.State, comp.Status.Type.Detail)
-			populateSummaryScores(summary, comp.Competitors)
-		}
 		return summary, nil
 	}
 	return nil, lastErr
+}
+
+// rawSummaryEnvelope is the subset of the ESPN summary payload used for live status.
+type rawSummaryEnvelope struct {
+	Header struct {
+		Competitions []struct {
+			Competitors []RawCompetitor `json:"competitors"`
+			Status      struct {
+				DisplayClock string `json:"displayClock"`
+				Type         struct {
+					State  string `json:"state"`
+					Detail string `json:"detail"`
+				} `json:"type"`
+			} `json:"status"`
+		} `json:"competitions"`
+	} `json:"header"`
+}
+
+func decodeMatchSummary(resp *http.Response, eventID int64, competitionCode string) (*domain.MatchSummary, error) {
+	defer resp.Body.Close()
+	var raw rawSummaryEnvelope
+	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
+		return nil, fmt.Errorf("decode summary: %w", err)
+	}
+	summary := &domain.MatchSummary{EventID: eventID, CompetitionCode: competitionCode}
+	if len(raw.Header.Competitions) > 0 {
+		comp := raw.Header.Competitions[0]
+		summary.DisplayClock = comp.Status.DisplayClock
+		summary.Status = NormalizeStatus(comp.Status.Type.State, comp.Status.Type.Detail)
+		populateSummaryScores(summary, comp.Competitors)
+	}
+	return summary, nil
 }
 
 func populateSummaryScores(summary *domain.MatchSummary, competitors []RawCompetitor) {

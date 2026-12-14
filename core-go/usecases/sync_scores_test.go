@@ -23,7 +23,7 @@ func (m *mockScoreProvider) FetchMatchSummary(ctx context.Context, eventID int64
 }
 
 type mockMatchRepo struct {
-	upsertCalled   bool
+	upsertCalled    bool
 	upsertedMatches []domain.Match
 	dbMatches       []domain.Match
 }

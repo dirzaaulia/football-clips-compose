@@ -18,14 +18,7 @@ func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	slog.SetDefault(logger)
 
-	phase := flag.String("phase", "all", "Execution phase: audit | backfill | all")
-	season := flag.String("season", "all", "Season scope: all | 2026 | archive")
-	quotaBudget := flag.Int("quota-budget", 30000, "Maximum YouTube API quota units for this run")
-	limit := flag.Int("limit", 0, "Optional cap on matches processed in backfill phase (0 = unlimited)")
-	dryRun := flag.Bool("dry-run", false, "Log actions without writing to PostgreSQL")
-	force := flag.Bool("force", false, "Re-check matches already stamped with backup_audited_at")
-	backupsOnly := flag.Bool("backups-only", false, "Skip missing-primary rows and focus exclusively on complementary backups/upgrades")
-	flag.Parse()
+	cfg := parseAuditFlags()
 
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
@@ -65,16 +58,6 @@ func main() {
 	}
 	aiClient := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))
 
-	cfg := auditConfig{
-		phase:       *phase,
-		season:      *season,
-		quotaBudget: *quotaBudget,
-		limit:       *limit,
-		dryRun:      *dryRun,
-		force:       *force,
-		backupsOnly: *backupsOnly,
-	}
-
 	runner := &auditRunner{
 		pool:     pool,
 		repo:     repo,
@@ -88,5 +71,25 @@ func main() {
 	if err := runner.Run(ctx); err != nil {
 		logger.Error("[AUDIT_FAILED]", slog.String("err", err.Error()))
 		os.Exit(1)
+	}
+}
+
+func parseAuditFlags() auditConfig {
+	phase := flag.String("phase", "all", "Execution phase: audit | backfill | all")
+	season := flag.String("season", "all", "Season scope: all | 2026 | archive")
+	quotaBudget := flag.Int("quota-budget", 30000, "Maximum YouTube API quota units for this run")
+	limit := flag.Int("limit", 0, "Optional cap on matches processed in backfill phase (0 = unlimited)")
+	dryRun := flag.Bool("dry-run", false, "Log actions without writing to PostgreSQL")
+	force := flag.Bool("force", false, "Re-check matches already stamped with backup_audited_at")
+	backupsOnly := flag.Bool("backups-only", false, "Skip missing-primary rows and focus exclusively on complementary backups/upgrades")
+	flag.Parse()
+	return auditConfig{
+		phase:       *phase,
+		season:      *season,
+		quotaBudget: *quotaBudget,
+		limit:       *limit,
+		dryRun:      *dryRun,
+		force:       *force,
+		backupsOnly: *backupsOnly,
 	}
 }

@@ -78,7 +78,7 @@ func TestHasQualityRSSHighlightRejectsGeoBlockedAndNonEmbeddable(t *testing.T) {
 func TestOfficialChannelWhitelistRejectsPirateChannels(t *testing.T) {
 	client := NewClient("", nil)
 	client.SetOfficialChannels(map[string]int{
-		"UC_OFFICIAL_CLUB": 1,
+		"UC_OFFICIAL_CLUB":  1,
 		"UC_OFFICIAL_BCAST": 2,
 	})
 

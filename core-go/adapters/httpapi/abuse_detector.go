@@ -107,59 +107,67 @@ func (d *abuseDetector) runLoop() {
 }
 
 func (d *abuseDetector) evaluateEvent(ev domain.APIUsageEvent) {
-	now := ev.CreatedAt
 	d.mu.Lock()
-	w, ok := d.windows[ev.KeyID]
+	w := d.windowFor(ev.KeyID)
+	trigger := w.observe(ev)
+	d.mu.Unlock()
+	if trigger != nil {
+		d.handleTrigger(*trigger)
+	}
+}
+
+// windowFor returns (creating if needed) the sliding window for a key. Caller holds d.mu.
+func (d *abuseDetector) windowFor(keyID string) *abuseWindow {
+	w, ok := d.windows[keyID]
 	if !ok {
 		w = &abuseWindow{ipHits: make(map[string]time.Time), lastAlertAt: make(map[string]time.Time)}
-		d.windows[ev.KeyID] = w
+		d.windows[keyID] = w
 	}
+	return w
+}
+
+// observe records ev in the window and returns the first abuse rule it trips, if any.
+func (w *abuseWindow) observe(ev domain.APIUsageEvent) *domain.APIAbuseEvent {
+	now := ev.CreatedAt
+	ipCut := now.Add(-10 * time.Minute)
 	if ev.IPPrefix != "" {
 		w.ipHits[ev.IPPrefix] = now
 	}
-	ipCut := now.Add(-10 * time.Minute)
 	for pfx, ts := range w.ipHits {
 		if ts.Before(ipCut) {
 			delete(w.ipHits, pfx)
 		}
 	}
-	ipCount := len(w.ipHits)
-
 	if isDeepPageQuery(ev.Query) {
 		w.deepPages = append(w.deepPages, now)
 	}
 	w.deepPages = filterTimesAfter(w.deepPages, now.Add(-2*time.Minute))
-	deepCount := len(w.deepPages)
-
 	w.recentCodes = filterSamplesAfter(append(w.recentCodes, statusSample{at: now, code: ev.StatusCode}), ipCut)
-	errRatio, totalSamples := computeErrorRatio(w.recentCodes)
+	return w.matchRule(ev, now)
+}
 
-	var trigger *domain.APIAbuseEvent
-	if ipCount > 5 && canAlert(w.lastAlertAt, "KEY_SHARING_MULTI_IP", now) {
-		w.lastAlertAt["KEY_SHARING_MULTI_IP"] = now
-		trigger = &domain.APIAbuseEvent{
-			KeyID: ev.KeyID, RuleCode: "KEY_SHARING_MULTI_IP", Severity: "CRITICAL",
-			Details: map[string]any{"distinct_subnets_10m": ipCount, "latest_ip": ev.ClientIP},
-			ActionTaken: "AUTO_SUSPENDED", CreatedAt: now,
-		}
-	} else if deepCount > 30 && canAlert(w.lastAlertAt, "SCRAPING_DEEP_PAGINATION", now) {
-		w.lastAlertAt["SCRAPING_DEEP_PAGINATION"] = now
-		trigger = &domain.APIAbuseEvent{
-			KeyID: ev.KeyID, RuleCode: "SCRAPING_DEEP_PAGINATION", Severity: "CRITICAL",
-			Details: map[string]any{"deep_page_hits_2m": deepCount, "path": ev.Path},
-			ActionTaken: "AUTO_SUSPENDED", CreatedAt: now,
-		}
-	} else if totalSamples >= 50 && errRatio > 0.30 && canAlert(w.lastAlertAt, "HIGH_ERROR_RATIO", now) {
-		w.lastAlertAt["HIGH_ERROR_RATIO"] = now
-		trigger = &domain.APIAbuseEvent{
-			KeyID: ev.KeyID, RuleCode: "HIGH_ERROR_RATIO", Severity: "WARN",
-			Details: map[string]any{"error_ratio": errRatio, "samples_10m": totalSamples},
-			ActionTaken: "LOGGED", CreatedAt: now,
-		}
+func (w *abuseWindow) matchRule(ev domain.APIUsageEvent, now time.Time) *domain.APIAbuseEvent {
+	ipCount, deepCount := len(w.ipHits), len(w.deepPages)
+	errRatio, totalSamples := computeErrorRatio(w.recentCodes)
+	var rule, severity, action string
+	var details map[string]any
+	switch {
+	case ipCount > 5 && canAlert(w.lastAlertAt, "KEY_SHARING_MULTI_IP", now):
+		rule, severity, action = "KEY_SHARING_MULTI_IP", "CRITICAL", "AUTO_SUSPENDED"
+		details = map[string]any{"distinct_subnets_10m": ipCount, "latest_ip": ev.ClientIP}
+	case deepCount > 30 && canAlert(w.lastAlertAt, "SCRAPING_DEEP_PAGINATION", now):
+		rule, severity, action = "SCRAPING_DEEP_PAGINATION", "CRITICAL", "AUTO_SUSPENDED"
+		details = map[string]any{"deep_page_hits_2m": deepCount, "path": ev.Path}
+	case totalSamples >= 50 && errRatio > 0.30 && canAlert(w.lastAlertAt, "HIGH_ERROR_RATIO", now):
+		rule, severity, action = "HIGH_ERROR_RATIO", "WARN", "LOGGED"
+		details = map[string]any{"error_ratio": errRatio, "samples_10m": totalSamples}
+	default:
+		return nil
 	}
-	d.mu.Unlock()
-	if trigger != nil {
-		d.handleTrigger(*trigger)
+	w.lastAlertAt[rule] = now
+	return &domain.APIAbuseEvent{
+		KeyID: ev.KeyID, RuleCode: rule, Severity: severity,
+		Details: details, ActionTaken: action, CreatedAt: now,
 	}
 }
 

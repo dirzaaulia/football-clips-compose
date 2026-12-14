@@ -45,17 +45,7 @@ func (s *Server) handleAdminCreateAPIKey(w http.ResponseWriter, r *http.Request)
 		writeError(w, r, http.StatusBadRequest, "OWNER_REQUIRED", "owner_name is required")
 		return
 	}
-	tier := domain.APIPlanTier(strings.ToUpper(strings.TrimSpace(req.PlanTier)))
-	if tier != domain.PlanTierPro && tier != domain.PlanTierEnterprise {
-		tier = domain.PlanTierFree
-	}
-	defRPM, defQuota := domain.TierDefaults(tier)
-	if req.RPMLimit <= 0 {
-		req.RPMLimit = defRPM
-	}
-	if req.DailyQuota <= 0 {
-		req.DailyQuota = defQuota
-	}
+	tier := req.normalizeLimits()
 	raw, prefix, hash, err := generateRawAPIKey()
 	if err != nil {
 		writeError(w, r, http.StatusInternalServerError, "KEY_GEN_FAILED", "failed to generate key")
@@ -79,6 +69,23 @@ func (s *Server) handleAdminCreateAPIKey(w http.ResponseWriter, r *http.Request)
 		"key":     created,
 		"raw_key": raw,
 	})
+}
+
+// normalizeLimits resolves the plan tier (defaulting to FREE) and fills
+// non-positive RPM/quota limits with the tier defaults.
+func (req *createAPIKeyRequest) normalizeLimits() domain.APIPlanTier {
+	tier := domain.APIPlanTier(strings.ToUpper(strings.TrimSpace(req.PlanTier)))
+	if tier != domain.PlanTierPro && tier != domain.PlanTierEnterprise {
+		tier = domain.PlanTierFree
+	}
+	defRPM, defQuota := domain.TierDefaults(tier)
+	if req.RPMLimit <= 0 {
+		req.RPMLimit = defRPM
+	}
+	if req.DailyQuota <= 0 {
+		req.DailyQuota = defQuota
+	}
+	return tier
 }
 
 func (s *Server) handleAdminSetAPIKeyStatus(status string) http.HandlerFunc {

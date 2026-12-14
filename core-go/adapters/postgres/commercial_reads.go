@@ -52,30 +52,28 @@ func (r *Repository) ListCompetitionsPublic(ctx context.Context) ([]map[string]a
 	return out, rows.Err()
 }
 
-// ListMatchesPublic returns paginated fixtures and results filtered by query params.
-func (r *Repository) ListMatchesPublic(ctx context.Context, q ports.CommercialMatchesQuery) ([]map[string]any, int, error) {
-	_, perPage, offset := clampPagination(q.Page, q.PerPage)
+// buildPublicMatchesWhere converts query filters into a parameterised WHERE clause.
+func buildPublicMatchesWhere(q ports.CommercialMatchesQuery) (string, []any) {
 	clauses := []string{"1=1"}
 	args := []any{}
 	add := func(cond string, v any) {
 		args = append(args, v)
-		clauses = append(clauses, fmt.Sprintf(cond, len(args)))
+		clauses = append(clauses, strings.ReplaceAll(cond, "$N", fmt.Sprintf("$%d", len(args))))
 	}
 	if q.Competition != "" {
-		add("competition_id = $%d", strings.ToUpper(strings.TrimSpace(q.Competition)))
+		add("competition_id = $N", strings.ToUpper(strings.TrimSpace(q.Competition)))
 	}
 	if q.Status != "" {
-		add("status = $%d", strings.ToUpper(strings.TrimSpace(q.Status)))
+		add("status = $N", strings.ToUpper(strings.TrimSpace(q.Status)))
 	}
 	if q.DateFrom != nil {
-		add("utc_date >= $%d", *q.DateFrom)
+		add("utc_date >= $N", *q.DateFrom)
 	}
 	if q.DateTo != nil {
-		add("utc_date <= $%d", *q.DateTo)
+		add("utc_date <= $N", *q.DateTo)
 	}
 	if q.TeamID > 0 {
-		args = append(args, q.TeamID)
-		clauses = append(clauses, fmt.Sprintf("(home_team_id = $%d OR away_team_id = $%d)", len(args), len(args)))
+		add("(home_team_id = $N OR away_team_id = $N)", q.TeamID)
 	}
 	if q.HasHighlight != nil {
 		if *q.HasHighlight {
@@ -87,7 +85,13 @@ func (r *Repository) ListMatchesPublic(ctx context.Context, q ports.CommercialMa
 	if q.EmbeddableOnly {
 		clauses = append(clauses, "COALESCE((youtube_region_info->>'embeddable')::boolean, false) IS TRUE")
 	}
-	where := strings.Join(clauses, " AND ")
+	return strings.Join(clauses, " AND "), args
+}
+
+// ListMatchesPublic returns paginated fixtures and results filtered by query params.
+func (r *Repository) ListMatchesPublic(ctx context.Context, q ports.CommercialMatchesQuery) ([]map[string]any, int, error) {
+	_, perPage, offset := clampPagination(q.Page, q.PerPage)
+	where, args := buildPublicMatchesWhere(q)
 	var total int
 	if err := r.pool.QueryRow(ctx, "SELECT COUNT(*) FROM public.matches WHERE "+where, args...).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count public matches: %w", err)

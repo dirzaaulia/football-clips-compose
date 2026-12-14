@@ -66,17 +66,15 @@ func Run(ctx context.Context, build BuildInfo, logger *slog.Logger) int {
 	return 0
 }
 
-func wireDependencies(
+// newYouTubeClient builds the quota-tracked YouTube client with the channel
+// taxonomy (auto-refreshed) and the official-channel whitelist preloaded.
+func newYouTubeClient(
 	ctx context.Context,
 	wg *sync.WaitGroup,
 	repo *postgres.Repository,
-	isShadow bool,
+	rssClient *youtube.RSSClient,
 	logger *slog.Logger,
-	hlLock, hlDirty *atomic.Bool,
-) (*cycleDeps, *websub.Handler, *discord.InteractionsHandler) {
-	fcmClient, fcmData := initFCMClients(repo, logger)
-	espnClient := espn.NewClient()
-	rssClient := youtube.NewRSSClient()
+) *youtube.Client {
 	taxonomy := youtube.NewTaxonomyRegistry(logger)
 	if err := taxonomy.LoadFromDB(ctx, repo); err != nil {
 		logger.Warn("[TAXONOMY] DB load failed, running on fallback seed", slog.String("err", err.Error()))
@@ -90,6 +88,21 @@ func wireDependencies(
 		ytClient.SetOfficialChannels(wl)
 		logger.Info("[OFFICIAL_WHITELIST_LOADED]", slog.Int("official_channels", len(wl)))
 	}
+	return ytClient
+}
+
+func wireDependencies(
+	ctx context.Context,
+	wg *sync.WaitGroup,
+	repo *postgres.Repository,
+	isShadow bool,
+	logger *slog.Logger,
+	hlLock, hlDirty *atomic.Bool,
+) (*cycleDeps, *websub.Handler, *discord.InteractionsHandler) {
+	fcmClient, fcmData := initFCMClients(repo, logger)
+	espnClient := espn.NewClient()
+	rssClient := youtube.NewRSSClient()
+	ytClient := newYouTubeClient(ctx, wg, repo, rssClient, logger)
 	shortsProbe := youtube.NewShortsProbe()
 	aiClient := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))
 	tacticsAI := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))

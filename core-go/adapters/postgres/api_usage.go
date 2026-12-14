@@ -9,28 +9,21 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// FlushAPIUsage persists batched request logs and increments daily counters atomically.
-func (r *Repository) FlushAPIUsage(ctx context.Context, events []domain.APIUsageEvent) error {
-	if len(events) == 0 {
-		return nil
-	}
-	batch := &pgx.Batch{}
-	type aggKey struct {
-		keyID string
-		date  string
-	}
-	type aggVal struct{ total, err4xx, rl int }
-	aggs := make(map[aggKey]*aggVal)
+type usageAggKey struct {
+	keyID string
+	date  string
+}
+
+type usageAggVal struct{ total, err4xx, rl int }
+
+// aggregateUsage rolls request events up into per-key, per-UTC-day counters.
+func aggregateUsage(events []domain.APIUsageEvent) map[usageAggKey]*usageAggVal {
+	aggs := make(map[usageAggKey]*usageAggVal)
 	for _, ev := range events {
-		batch.Queue(`
-			INSERT INTO public.api_usage_logs (key_id, client_ip, ip_prefix, user_agent, method, path, status_code, latency_ms, created_at)
-			VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9)`,
-			ev.KeyID, ev.ClientIP, ev.IPPrefix, ev.UserAgent, ev.Method, ev.Path, ev.StatusCode, ev.LatencyMs, ev.CreatedAt,
-		)
-		ak := aggKey{keyID: ev.KeyID, date: ev.CreatedAt.UTC().Format("2006-01-02")}
+		ak := usageAggKey{keyID: ev.KeyID, date: ev.CreatedAt.UTC().Format("2006-01-02")}
 		a := aggs[ak]
 		if a == nil {
-			a = &aggVal{}
+			a = &usageAggVal{}
 			aggs[ak] = a
 		}
 		a.total++
@@ -40,7 +33,23 @@ func (r *Repository) FlushAPIUsage(ctx context.Context, events []domain.APIUsage
 			a.err4xx++
 		}
 	}
-	for ak, a := range aggs {
+	return aggs
+}
+
+// FlushAPIUsage persists batched request logs and increments daily counters atomically.
+func (r *Repository) FlushAPIUsage(ctx context.Context, events []domain.APIUsageEvent) error {
+	if len(events) == 0 {
+		return nil
+	}
+	batch := &pgx.Batch{}
+	for _, ev := range events {
+		batch.Queue(`
+			INSERT INTO public.api_usage_logs (key_id, client_ip, ip_prefix, user_agent, method, path, status_code, latency_ms, created_at)
+			VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9)`,
+			ev.KeyID, ev.ClientIP, ev.IPPrefix, ev.UserAgent, ev.Method, ev.Path, ev.StatusCode, ev.LatencyMs, ev.CreatedAt,
+		)
+	}
+	for ak, a := range aggregateUsage(events) {
 		batch.Queue(`
 			INSERT INTO public.api_usage_daily (key_id, usage_date, request_count, error_4xx_count, rate_limited_count)
 			VALUES ($1::uuid, $2::date, $3, $4, $5)
@@ -52,11 +61,16 @@ func (r *Repository) FlushAPIUsage(ctx context.Context, events []domain.APIUsage
 		)
 		batch.Queue(`UPDATE public.api_keys SET last_used_at = NOW() WHERE id = $1::uuid`, ak.keyID)
 	}
+	return r.execBatch(ctx, batch, "flush api usage batch")
+}
+
+// execBatch sends a batch and fails on the first statement error.
+func (r *Repository) execBatch(ctx context.Context, batch *pgx.Batch, label string) error {
 	br := r.pool.SendBatch(ctx, batch)
 	defer br.Close()
 	for i := 0; i < batch.Len(); i++ {
 		if _, err := br.Exec(); err != nil {
-			return fmt.Errorf("flush api usage batch: %w", err)
+			return fmt.Errorf("%s: %w", label, err)
 		}
 	}
 	return nil

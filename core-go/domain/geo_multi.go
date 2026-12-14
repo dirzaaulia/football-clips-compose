@@ -67,7 +67,7 @@ func CountNewlyCoveredAcrossSet(existing []*RegionInfo, candidate *RegionInfo) i
 	if delta <= 0 {
 		return 0
 	}
-	gain := int(delta / 100.0 * 249.0 + 0.5)
+	gain := int(delta/100.0*249.0 + 0.5)
 	if gain < 1 {
 		return 1
 	}

@@ -36,10 +36,10 @@ type RawStatus struct {
 
 // RawCompetition models the competition block inside an ESPN event.
 type RawCompetition struct {
-	Date         string          `json:"date"`
-	Competitors  []RawCompetitor `json:"competitors"`
-	Status       RawStatus       `json:"status"`
-	Type         struct {
+	Date        string          `json:"date"`
+	Competitors []RawCompetitor `json:"competitors"`
+	Status      RawStatus       `json:"status"`
+	Type        struct {
 		Text string `json:"text"`
 	} `json:"type"`
 }
@@ -136,6 +136,7 @@ func ParseEvent(ev RawEvent, leagueCode, leagueName string) (*domain.Match, erro
 }
 
 func populateTeamsAndScores(m *domain.Match, competitors []RawCompetitor, status string) {
+	withScores := m.IsLive() || m.IsFinished()
 	for _, c := range competitors {
 		teamID, _ := strconv.ParseInt(c.Team.ID, 10, 64)
 		name := c.Team.DisplayName
@@ -143,40 +144,32 @@ func populateTeamsAndScores(m *domain.Match, competitors []RawCompetitor, status
 			name = c.Team.Name
 		}
 		crest := c.Team.Logo
+		score, pens := parseCompetitorScores(c, withScores)
 
 		if c.HomeAway == "home" {
-			m.HomeTeamID = &teamID
-			m.HomeTeamName = name
-			m.HomeTeamCrest = &crest
-			if m.IsLive() || m.IsFinished() {
-				if c.Score != nil {
-					if score, err := strconv.Atoi(*c.Score); err == nil {
-						m.HomeScore = &score
-					}
-				}
-				if c.ShootoutScore != nil {
-					if pen, err := strconv.Atoi(*c.ShootoutScore); err == nil {
-						m.HomePenalties = &pen
-					}
-				}
-			}
+			m.HomeTeamID, m.HomeTeamName, m.HomeTeamCrest = &teamID, name, &crest
+			assignIfSet(&m.HomeScore, score)
+			assignIfSet(&m.HomePenalties, pens)
 		} else {
-			m.AwayTeamID = &teamID
-			m.AwayTeamName = name
-			m.AwayTeamCrest = &crest
-			if m.IsLive() || m.IsFinished() {
-				if c.Score != nil {
-					if score, err := strconv.Atoi(*c.Score); err == nil {
-						m.AwayScore = &score
-					}
-				}
-				if c.ShootoutScore != nil {
-					if pen, err := strconv.Atoi(*c.ShootoutScore); err == nil {
-						m.AwayPenalties = &pen
-					}
-				}
-			}
+			m.AwayTeamID, m.AwayTeamName, m.AwayTeamCrest = &teamID, name, &crest
+			assignIfSet(&m.AwayScore, score)
+			assignIfSet(&m.AwayPenalties, pens)
 		}
+	}
+}
+
+// parseCompetitorScores returns the parsed score and shootout score, or nil when
+// scores are not applicable (pre-match) or not parseable.
+func parseCompetitorScores(c RawCompetitor, withScores bool) (score, pens *int) {
+	if !withScores {
+		return nil, nil
+	}
+	return parseOptionalInt(c.Score), parseOptionalInt(c.ShootoutScore)
+}
+
+func assignIfSet(dst **int, v *int) {
+	if v != nil {
+		*dst = v
 	}
 }
 

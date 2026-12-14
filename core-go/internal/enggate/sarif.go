@@ -32,8 +32,8 @@ type sarifRule struct {
 }
 
 type sarifResult struct {
-	RuleID    string          `json:"ruleId"`
-	Level     string          `json:"level"`
+	RuleID    string           `json:"ruleId"`
+	Level     string           `json:"level"`
 	Message   sarifTextMessage `json:"message"`
 	Locations []sarifLocation  `json:"locations"`
 }

@@ -22,10 +22,10 @@ type APIKeyRepository interface {
 
 // CommercialMatchesQuery filters paginated commercial /v1/matches queries.
 type CommercialMatchesQuery struct {
-	Competition  string
-	Status       string
-	DateFrom     *time.Time
-	DateTo       *time.Time
+	Competition    string
+	Status         string
+	DateFrom       *time.Time
+	DateTo         *time.Time
 	TeamID         int64
 	HasHighlight   *bool
 	EmbeddableOnly bool

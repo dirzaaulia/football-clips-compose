@@ -10,10 +10,10 @@ import (
 )
 
 type auditMatchRow struct {
-	Match           domain.Match
-	HasAuditStamp   bool
-	PrimaryDead     bool
-	BackupDead      bool
+	Match         domain.Match
+	HasAuditStamp bool
+	PrimaryDead   bool
+	BackupDead    bool
 }
 
 func loadAuditMatches(ctx context.Context, pool *pgxpool.Pool, seasonFilter string) ([]auditMatchRow, error) {

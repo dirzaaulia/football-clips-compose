@@ -27,14 +27,14 @@ func TestAdminEndpointsAuthOverrideAndAllowlist(t *testing.T) {
 	purger := &stubPurger{}
 	tax := &stubTaxRepo{}
 	srv := NewServer(Config{
-		Version:            "3.0.1",
-		AdminToken:         "super-secret-admin",
-		SessionJWTSecret:   "session-hmac-secret",
-		RevenueCatSecret:   "rc-webhook-secret",
-		Repo:               repo,
-		TaxonomyRepo:       tax,
-		Purger:             purger,
-		GoogleVerifier:     stubGoogleVerifier{claims: &GoogleClaims{Sub: "g-1", Email: "fan@example.com"}},
+		Version:          "3.0.1",
+		AdminToken:       "super-secret-admin",
+		SessionJWTSecret: "session-hmac-secret",
+		RevenueCatSecret: "rc-webhook-secret",
+		Repo:             repo,
+		TaxonomyRepo:     tax,
+		Purger:           purger,
+		GoogleVerifier:   stubGoogleVerifier{claims: &GoogleClaims{Sub: "g-1", Email: "fan@example.com"}},
 	})
 	h := srv.Handler()
 

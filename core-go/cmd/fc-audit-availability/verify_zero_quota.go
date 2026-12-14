@@ -36,16 +36,7 @@ type zeroQuotaCounters struct {
 }
 
 func (r *auditRunner) runPhaseVerifyZeroQuota(ctx context.Context, rows []auditMatchRow) error {
-	var linkedRows []auditMatchRow
-	for _, row := range rows {
-		if row.Match.HighlightVideoID != nil && *row.Match.HighlightVideoID != "" {
-			linkedRows = append(linkedRows, row)
-		}
-	}
-	if r.cfg.limit > 0 && len(linkedRows) > r.cfg.limit {
-		linkedRows = linkedRows[:r.cfg.limit]
-	}
-
+	linkedRows := linkedAuditRows(rows, r.cfg.limit)
 	counts := zeroQuotaCounters{totalLinked: len(linkedRows)}
 	auditZeroQuotaStructuralInvariants(linkedRows, &counts)
 
@@ -68,19 +59,37 @@ func (r *auditRunner) runPhaseVerifyZeroQuota(ctx context.Context, rows []auditM
 	}
 	wg.Wait()
 
-	r.logger.Info("[VERIFY_ZERO_QUOTA_SUMMARY]",
-		slog.Int("quota_units_used", 0),
-		slog.Int("total_linked", counts.totalLinked),
-		slog.Int("oembed_ok", counts.oembedOK),
-		slog.Int("oembed_embed_denied", counts.oembedEmbedDenied),
-		slog.Int("oembed_dead_or_private", counts.oembedDead),
-		slog.Int("score_mismatches", counts.scoreMismatches),
-		slog.Int("duration_anomalies", counts.durationAnomalies),
-		slog.Int("same_backup_dupes", counts.sameBackupDupes),
-		slog.Int("redundant_backups_on_100p", counts.redundantBackups),
-		slog.Int("null_embed_fields", counts.nullEmbedFields),
-	)
+	counts.log(r.logger)
 	return nil
+}
+
+// linkedAuditRows keeps rows with a primary highlight, capped at limit (0 = no cap).
+func linkedAuditRows(rows []auditMatchRow, limit int) []auditMatchRow {
+	var linked []auditMatchRow
+	for _, row := range rows {
+		if row.Match.HighlightVideoID != nil && *row.Match.HighlightVideoID != "" {
+			linked = append(linked, row)
+		}
+	}
+	if limit > 0 && len(linked) > limit {
+		linked = linked[:limit]
+	}
+	return linked
+}
+
+func (c *zeroQuotaCounters) log(logger *slog.Logger) {
+	logger.Info("[VERIFY_ZERO_QUOTA_SUMMARY]",
+		slog.Int("quota_units_used", 0),
+		slog.Int("total_linked", c.totalLinked),
+		slog.Int("oembed_ok", c.oembedOK),
+		slog.Int("oembed_embed_denied", c.oembedEmbedDenied),
+		slog.Int("oembed_dead_or_private", c.oembedDead),
+		slog.Int("score_mismatches", c.scoreMismatches),
+		slog.Int("duration_anomalies", c.durationAnomalies),
+		slog.Int("same_backup_dupes", c.sameBackupDupes),
+		slog.Int("redundant_backups_on_100p", c.redundantBackups),
+		slog.Int("null_embed_fields", c.nullEmbedFields),
+	)
 }
 
 func auditZeroQuotaStructuralInvariants(rows []auditMatchRow, counts *zeroQuotaCounters) {

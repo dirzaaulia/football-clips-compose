@@ -15,17 +15,17 @@ import (
 )
 
 type stubGatewayRepo struct {
-	pingErr         error
-	claimedIDs      map[string]bool
-	follows         []domain.ClubFollowInput
-	deletedClubID   int
-	analytics       []domain.AnalyticsEventInput
-	crashes         []domain.AppCrashInput
-	overrides       map[int64]string
-	cleared         bool
-	profile         *domain.ProfileRecord
-	adminRows       []json.RawMessage
-	adminRowsErr    error
+	pingErr       error
+	claimedIDs    map[string]bool
+	follows       []domain.ClubFollowInput
+	deletedClubID int
+	analytics     []domain.AnalyticsEventInput
+	crashes       []domain.AppCrashInput
+	overrides     map[int64]string
+	cleared       bool
+	profile       *domain.ProfileRecord
+	adminRows     []json.RawMessage
+	adminRowsErr  error
 }
 
 func (s *stubGatewayRepo) Ping(context.Context) error { return s.pingErr }

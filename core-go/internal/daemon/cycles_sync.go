@@ -7,6 +7,7 @@ import (
 
 	"github.com/dirzaaulia/footballclips/core-go/adapters/websub"
 	"github.com/dirzaaulia/footballclips/core-go/domain"
+	"github.com/dirzaaulia/footballclips/core-go/usecases"
 )
 
 func runSyncCycle(ctx context.Context, d *cycleDeps, fallbackComps []string) time.Duration {
@@ -22,21 +23,12 @@ func runSyncCycle(ctx context.Context, d *cycleDeps, fallbackComps []string) tim
 		if reconciled > 0 && d.purge != nil {
 			d.purge.PurgeMatchesCache(cycleCtx)
 		}
-		nextWait := computeNextSyncInterval(cycleCtx, d, now, 0)
-		d.nextSyncDeadline.Store(now.Add(nextWait).Unix())
-		return nextWait
+		return scheduleNextSync(cycleCtx, d, now, 0)
 	}
 	yesterday := now.AddDate(0, 0, -1).Format("2006-01-02")
-	today := now.Format("2006-01-02")
-
-	report, err := d.syncUC.Execute(cycleCtx, comps, yesterday, today)
+	report, err := d.syncUC.Execute(cycleCtx, comps, yesterday, now.Format("2006-01-02"))
 	if err != nil {
-		d.cycleErrs.Add(1)
-		d.logger.Error("[SYNC_CYCLE_ERROR] Cycle execution failed", slog.String("err", err.Error()))
-		_ = d.repo.RecordEvent(cycleCtx, domain.EventRecord{
-			CreatedAt: now, Pipeline: "SYNC", Service: "fc-daemon",
-			Level: "ERROR", Message: err.Error(),
-		})
+		recordSyncFailure(cycleCtx, d, now, err)
 		return 60 * time.Second
 	}
 
@@ -53,15 +45,32 @@ func runSyncCycle(ctx context.Context, d *cycleDeps, fallbackComps []string) tim
 		d.purge.PurgeMatchesCache(cycleCtx)
 	}
 	persistTelemetrySnapshot(cycleCtx, d, "SYNC", report.TotalIngested, 0)
+	logSyncSuccess(d, len(comps), report)
+	return scheduleNextSync(cycleCtx, d, now, report.LiveMatches)
+}
+
+func scheduleNextSync(ctx context.Context, d *cycleDeps, now time.Time, liveMatches int) time.Duration {
+	nextWait := computeNextSyncInterval(ctx, d, now, liveMatches)
+	d.nextSyncDeadline.Store(now.Add(nextWait).Unix())
+	return nextWait
+}
+
+func recordSyncFailure(ctx context.Context, d *cycleDeps, now time.Time, err error) {
+	d.cycleErrs.Add(1)
+	d.logger.Error("[SYNC_CYCLE_ERROR] Cycle execution failed", slog.String("err", err.Error()))
+	_ = d.repo.RecordEvent(ctx, domain.EventRecord{
+		CreatedAt: now, Pipeline: "SYNC", Service: "fc-daemon",
+		Level: "ERROR", Message: err.Error(),
+	})
+}
+
+func logSyncSuccess(d *cycleDeps, comps int, report *usecases.SyncReport) {
 	d.logger.Info("[SYNC_CYCLE_OK]",
-		slog.Int("comps", len(comps)),
+		slog.Int("comps", comps),
 		slog.Int("total", report.TotalIngested),
 		slog.Int("live", report.LiveMatches),
 		slog.Int64("duration_ms", report.DurationMs),
 	)
-	nextWait := computeNextSyncInterval(cycleCtx, d, now, report.LiveMatches)
-	d.nextSyncDeadline.Store(now.Add(nextWait).Unix())
-	return nextWait
 }
 
 func resolveLiveWindowComps(ctx context.Context, d *cycleDeps, now time.Time, allComps []string) ([]string, bool) {

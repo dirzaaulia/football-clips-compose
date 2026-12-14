@@ -7,6 +7,47 @@ import (
 )
 
 func main() {
+	cfg := parseDeployFlags()
+	rootDir := findRepoRoot()
+
+	props, propPath := readVersionProperties(rootDir)
+	if cfg.hotfix {
+		patchNum, _ := strconv.Atoi(props["VERSION_PATCH"])
+		props["VERSION_PATCH"] = strconv.Itoa(patchNum + 1)
+	}
+	// Dry runs preview the current build; real deploys always increment (monotonic versionCode).
+	targetBuild := resolveMaxBuildNumber(rootDir, props["VERSION_BUILD"])
+	if !cfg.dryRun {
+		targetBuild++
+	}
+
+	versionName := formatVersionName(props, cfg.track, targetBuild)
+
+	printBanner(cfg, versionName, targetBuild)
+	if !cfg.skipBuild {
+		runPreflight(rootDir)
+	}
+	if cfg.dryRun {
+		fmt.Println("\n[OK] Dry run completed successfully. No changes dispatched.")
+		return
+	}
+
+	writeVersionProperties(propPath, props, targetBuild)
+	commitAndTag(rootDir, targetBuild, versionName, cfg)
+	publishGPP(rootDir, cfg)
+}
+
+// formatVersionName renders "M.m.p (build)" for production and
+// "M.m.p-<track>.build" for pre-release tracks.
+func formatVersionName(props map[string]string, track string, build int) string {
+	base := fmt.Sprintf("%s.%s.%s", props["VERSION_MAJOR"], props["VERSION_MINOR"], props["VERSION_PATCH"])
+	if track == "production" {
+		return fmt.Sprintf("%s (%d)", base, build)
+	}
+	return fmt.Sprintf("%s-%s.%d", base, track, build)
+}
+
+func parseDeployFlags() deployConfig {
 	var isProd, isInternal, isForce, isPrompt, isSilent, isHotfix, dryRun, skipBuild bool
 	var explicitTrack string
 	var explicitPriority int
@@ -23,35 +64,5 @@ func main() {
 	flag.BoolVar(&skipBuild, "skip-build", false, "Skip local pre-flight compile check")
 	flag.Parse()
 
-	cfg := resolveConfig(isProd, isInternal, explicitTrack, isForce, isPrompt, isSilent, isHotfix, explicitPriority, dryRun, skipBuild)
-	rootDir := findRepoRoot()
-
-	props, propPath := readVersionProperties(rootDir)
-	if cfg.hotfix {
-		patchNum, _ := strconv.Atoi(props["VERSION_PATCH"])
-		props["VERSION_PATCH"] = strconv.Itoa(patchNum + 1)
-	}
-	currBuild := resolveMaxBuildNumber(rootDir, props["VERSION_BUILD"])
-	targetBuild := currBuild
-	if !cfg.dryRun {
-		targetBuild = currBuild + 1
-	}
-
-	versionName := fmt.Sprintf("%s.%s.%s (%d)", props["VERSION_MAJOR"], props["VERSION_MINOR"], props["VERSION_PATCH"], targetBuild)
-	if cfg.track != "production" {
-		versionName = fmt.Sprintf("%s.%s.%s-%s.%d", props["VERSION_MAJOR"], props["VERSION_MINOR"], props["VERSION_PATCH"], cfg.track, targetBuild)
-	}
-
-	printBanner(cfg, versionName, targetBuild)
-	if !cfg.skipBuild {
-		runPreflight(rootDir)
-	}
-	if cfg.dryRun {
-		fmt.Println("\n[OK] Dry run completed successfully. No changes dispatched.")
-		return
-	}
-
-	writeVersionProperties(propPath, props, targetBuild)
-	commitAndTag(rootDir, targetBuild, versionName, cfg)
-	publishGPP(rootDir, cfg)
+	return resolveConfig(isProd, isInternal, explicitTrack, isForce, isPrompt, isSilent, isHotfix, explicitPriority, dryRun, skipBuild)
 }

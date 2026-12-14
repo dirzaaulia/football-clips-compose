@@ -48,13 +48,7 @@ func (r *auditRunner) runPhase2Backfill(ctx context.Context, rows []auditMatchRo
 			continue
 		}
 		cands, _ = r.ytClient.EnrichCandidateDetails(ctx, cands)
-		for i := range cands {
-			if cands[i].ChannelID != nil {
-				if t, ok := tiers[*cands[i].ChannelID]; ok {
-					cands[i].Tier = t
-				}
-			}
-		}
+		applyChannelTiers(cands, tiers)
 
 		if needsReplace {
 			if r.tryReplacePrimary(ctx, m, cands) {
@@ -79,6 +73,18 @@ func (r *auditRunner) runPhase2Backfill(ctx context.Context, rows []auditMatchRo
 		slog.Int("total_quota_used", r.ytClient.GetQuotaUsed()),
 	)
 	return nil
+}
+
+// applyChannelTiers stamps each candidate with its channel's configured tier.
+func applyChannelTiers(cands []domain.VideoCandidate, tiers map[string]int) {
+	for i := range cands {
+		if cands[i].ChannelID == nil {
+			continue
+		}
+		if t, ok := tiers[*cands[i].ChannelID]; ok {
+			cands[i].Tier = t
+		}
+	}
 }
 
 func (r *auditRunner) tryReplacePrimary(ctx context.Context, m domain.Match, cands []domain.VideoCandidate) bool {

@@ -2,16 +2,14 @@ package postgres
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
 
-// GetArchiveBackfillHighlights returns older/archive finished matches needing highlight backfill or upgrades
-// when surplus daily YouTube quota is available.
-func (r *Repository) GetArchiveBackfillHighlights(ctx context.Context, limit int) ([]domain.Match, error) {
-	query := `
+// archiveBackfillSQL selects archive/older finished matches eligible for backfill.
+// Read-only: archive rows (season < 2026) are never deleted here.
+const archiveBackfillSQL = `
 		SELECT id, competition_id, competition_name, utc_date, status,
 		       home_team_name, away_team_name, home_score, away_score,
 		       season, updated_at, home_team_id, away_team_id,
@@ -38,39 +36,17 @@ func (r *Repository) GetArchiveBackfillHighlights(ctx context.Context, limit int
 		    utc_date DESC
 		LIMIT $1`
 
-	rows, err := r.pool.Query(ctx, query, limit)
+// GetArchiveBackfillHighlights returns older/archive finished matches needing highlight backfill or upgrades
+// when surplus daily YouTube quota is available.
+func (r *Repository) GetArchiveBackfillHighlights(ctx context.Context, limit int) ([]domain.Match, error) {
+	rows, err := r.pool.Query(ctx, archiveBackfillSQL, limit)
 	if err != nil {
 		return nil, fmt.Errorf("query archive backfill highlights: %w", err)
 	}
 	defer rows.Close()
-
-	var matches []domain.Match
-	for rows.Next() {
-		var m domain.Match
-		var regStr, backupRegStr *string
-		err := rows.Scan(
-			&m.ID, &m.CompetitionID, &m.CompetitionName, &m.UTCDate, &m.Status,
-			&m.HomeTeamName, &m.AwayTeamName, &m.HomeScore, &m.AwayScore,
-			&m.Season, &m.UpdatedAt, &m.HomeTeamID, &m.AwayTeamID,
-			&m.LastYouTubeCheck, &regStr, &m.HighlightVideoID,
-			&m.BackupHighlightVideoID, &backupRegStr,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("scan archive backfill match: %w", err)
-		}
-		if regStr != nil && *regStr != "" {
-			var reg domain.RegionInfo
-			if json.Unmarshal([]byte(*regStr), &reg) == nil {
-				m.RegionInfo = &reg
-			}
-		}
-		if backupRegStr != nil && *backupRegStr != "" {
-			var bReg domain.RegionInfo
-			if json.Unmarshal([]byte(*backupRegStr), &bReg) == nil {
-				m.BackupRegionInfo = &bReg
-			}
-		}
-		matches = append(matches, m)
+	matches, err := scanHighlightCandidates(rows)
+	if err != nil {
+		return nil, fmt.Errorf("archive backfill highlights: %w", err)
 	}
-	return matches, rows.Err()
+	return matches, nil
 }

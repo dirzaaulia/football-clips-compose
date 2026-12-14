@@ -80,12 +80,29 @@ func buildDateList(dateFrom, dateTo string) []string {
 	return []string{t1.Format("20060102") + "-" + t2.Format("20060102")}
 }
 
+// scoreboardCollector aggregates concurrent per-league scoreboard results.
+type scoreboardCollector struct {
+	mu                sync.Mutex
+	matches           []domain.Match
+	succeeded, failed int
+	lastErr           error
+}
+
+func (a *scoreboardCollector) add(matches []domain.Match, err error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if err != nil {
+		a.failed++
+		a.lastErr = err
+		return
+	}
+	a.succeeded++
+	a.matches = append(a.matches, matches...)
+}
+
 // FetchScoreboard fetches matches across targeted competitions within the date range.
 func (c *Client) FetchScoreboard(ctx context.Context, compCodes []string, dateFrom, dateTo string) ([]domain.Match, error) {
-	var allMatches []domain.Match
-	var mu sync.Mutex
-	var succeeded, failed int
-	var lastErr error
+	agg := &scoreboardCollector{}
 	dates := buildDateList(dateFrom, dateTo)
 	sem := make(chan struct{}, 6)
 	var wg sync.WaitGroup
@@ -95,7 +112,6 @@ func (c *Client) FetchScoreboard(ctx context.Context, compCodes []string, dateFr
 		if !ok || c.isBackedOff(info.Slug) {
 			continue
 		}
-
 		for _, dt := range dates {
 			wg.Add(1)
 			go func(leagueCode string, leagueInfo CompetitionInfo, targetDate string) {
@@ -106,28 +122,16 @@ func (c *Client) FetchScoreboard(ctx context.Context, compCodes []string, dateFr
 				case <-ctx.Done():
 					return
 				}
-
-				matches, err := c.fetchLeagueMatches(ctx, leagueCode, leagueInfo, targetDate)
-				mu.Lock()
-				if err != nil {
-					failed++
-					lastErr = err
-				} else {
-					succeeded++
-					if len(matches) > 0 {
-						allMatches = append(allMatches, matches...)
-					}
-				}
-				mu.Unlock()
+				agg.add(c.fetchLeagueMatches(ctx, leagueCode, leagueInfo, targetDate))
 			}(code, info, dt)
 		}
 	}
 
 	wg.Wait()
-	if succeeded == 0 && failed > 0 {
-		return nil, fmt.Errorf("all %d espn scoreboard requests failed (last: %w)", failed, lastErr)
+	if agg.succeeded == 0 && agg.failed > 0 {
+		return nil, fmt.Errorf("all %d espn scoreboard requests failed (last: %w)", agg.failed, agg.lastErr)
 	}
-	return allMatches, nil
+	return agg.matches, nil
 }
 
 func (c *Client) fetchLeagueMatches(ctx context.Context, code string, info CompetitionInfo, dateStr string) ([]domain.Match, error) {
@@ -157,22 +161,11 @@ func (c *Client) fetchLeagueMatches(ctx context.Context, code string, info Compe
 		}
 
 		if resp.StatusCode == http.StatusOK {
-			var payload struct {
-				Events []RawEvent `json:"events"`
-			}
-			decErr := json.NewDecoder(resp.Body).Decode(&payload)
-			resp.Body.Close()
+			results, decErr := decodeScoreboardEvents(resp, code, info)
 			if decErr != nil {
-				return nil, fmt.Errorf("decode scoreboard for %s: %w", info.Slug, decErr)
+				return nil, decErr
 			}
 			c.breaker.recordSuccess(base)
-			var results []domain.Match
-			for _, ev := range payload.Events {
-				m, err := ParseEvent(ev, code, info.Name)
-				if err == nil && m != nil {
-					results = append(results, *m)
-				}
-			}
 			return results, nil
 		}
 
@@ -197,4 +190,22 @@ func (c *Client) fetchLeagueMatches(ctx context.Context, code string, info Compe
 		}
 	}
 	return nil, lastErr
+}
+
+// decodeScoreboardEvents decodes a 200 scoreboard response and parses its events.
+func decodeScoreboardEvents(resp *http.Response, code string, info CompetitionInfo) ([]domain.Match, error) {
+	defer resp.Body.Close()
+	var payload struct {
+		Events []RawEvent `json:"events"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
+		return nil, fmt.Errorf("decode scoreboard for %s: %w", info.Slug, err)
+	}
+	var results []domain.Match
+	for _, ev := range payload.Events {
+		if m, err := ParseEvent(ev, code, info.Name); err == nil && m != nil {
+			results = append(results, *m)
+		}
+	}
+	return results, nil
 }

@@ -22,18 +22,20 @@ type rawSummaryHeader struct {
 				Name  string `json:"name"`
 			} `json:"type"`
 		} `json:"status"`
-		Competitors []struct {
-			HomeAway string `json:"homeAway"`
-			Score    string `json:"score"`
-			Team     struct {
-				ID           string `json:"id"`
-				DisplayName  string `json:"displayName"`
-				Abbreviation string `json:"abbreviation"`
-				Color        string `json:"color"`
-				Logo         string `json:"logo"`
-			} `json:"team"`
-		} `json:"competitors"`
+		Competitors []rawSummaryCompetitor `json:"competitors"`
 	} `json:"competitions"`
+}
+
+type rawSummaryCompetitor struct {
+	HomeAway string `json:"homeAway"`
+	Score    string `json:"score"`
+	Team     struct {
+		ID           string `json:"id"`
+		DisplayName  string `json:"displayName"`
+		Abbreviation string `json:"abbreviation"`
+		Color        string `json:"color"`
+		Logo         string `json:"logo"`
+	} `json:"team"`
 }
 
 type rawSummaryRoster struct {
@@ -151,47 +153,13 @@ func parseSummaryAndPlays(
 }
 
 func extractTeamMetas(meta *domain.Match, summary *rawEspnSummaryDoc) (domain.TacticsTeamMeta, domain.TacticsTeamMeta) {
-	home := domain.TacticsTeamMeta{Color: "#DFFF00"}
-	away := domain.TacticsTeamMeta{Color: "#38BDF8"}
-	if meta != nil {
-		home.Name = meta.HomeTeamName
-		away.Name = meta.AwayTeamName
-		if meta.HomeTeamCrest != nil {
-			home.Crest = *meta.HomeTeamCrest
-		}
-		if meta.AwayTeamCrest != nil {
-			away.Crest = *meta.AwayTeamCrest
-		}
-		if meta.HomeScore != nil {
-			home.Score = *meta.HomeScore
-		}
-		if meta.AwayScore != nil {
-			away.Score = *meta.AwayScore
-		}
-	}
+	home, away := baseTeamMetas(meta)
 	if len(summary.Header.Competitions) > 0 {
 		for _, comp := range summary.Header.Competitions[0].Competitors {
-			c := normalizeHexColor(comp.Team.Color, "#DFFF00")
 			if strings.EqualFold(comp.HomeAway, "away") {
-				score := away.Score
-				if parsed, err := strconv.Atoi(comp.Score); err == nil {
-					score = parsed
-				}
-				away = domain.TacticsTeamMeta{
-					ID: comp.Team.ID, Name: nonEmptyStr(comp.Team.DisplayName, away.Name),
-					ShortName: comp.Team.Abbreviation, Crest: nonEmptyStr(comp.Team.Logo, away.Crest),
-					Color: normalizeHexColor(comp.Team.Color, "#38BDF8"), Score: score,
-				}
+				away = mergeCompetitorMeta(away, comp, "#38BDF8")
 			} else {
-				score := home.Score
-				if parsed, err := strconv.Atoi(comp.Score); err == nil {
-					score = parsed
-				}
-				home = domain.TacticsTeamMeta{
-					ID: comp.Team.ID, Name: nonEmptyStr(comp.Team.DisplayName, home.Name),
-					ShortName: comp.Team.Abbreviation, Crest: nonEmptyStr(comp.Team.Logo, home.Crest),
-					Color: c, Score: score,
-				}
+				home = mergeCompetitorMeta(home, comp, "#DFFF00")
 			}
 		}
 	}
@@ -203,4 +171,41 @@ func extractTeamMetas(meta *domain.Match, summary *rawEspnSummaryDoc) (domain.Ta
 		}
 	}
 	return home, away
+}
+
+// baseTeamMetas seeds team metadata from the stored match row (if any).
+func baseTeamMetas(meta *domain.Match) (domain.TacticsTeamMeta, domain.TacticsTeamMeta) {
+	home := domain.TacticsTeamMeta{Color: "#DFFF00"}
+	away := domain.TacticsTeamMeta{Color: "#38BDF8"}
+	if meta == nil {
+		return home, away
+	}
+	home.Name, away.Name = meta.HomeTeamName, meta.AwayTeamName
+	if meta.HomeTeamCrest != nil {
+		home.Crest = *meta.HomeTeamCrest
+	}
+	if meta.AwayTeamCrest != nil {
+		away.Crest = *meta.AwayTeamCrest
+	}
+	if meta.HomeScore != nil {
+		home.Score = *meta.HomeScore
+	}
+	if meta.AwayScore != nil {
+		away.Score = *meta.AwayScore
+	}
+	return home, away
+}
+
+// mergeCompetitorMeta overlays ESPN competitor data on prev, keeping prev values
+// where ESPN omits them. Formation is reset; it is filled from rosters later.
+func mergeCompetitorMeta(prev domain.TacticsTeamMeta, comp rawSummaryCompetitor, defaultColor string) domain.TacticsTeamMeta {
+	score := prev.Score
+	if parsed, err := strconv.Atoi(comp.Score); err == nil {
+		score = parsed
+	}
+	return domain.TacticsTeamMeta{
+		ID: comp.Team.ID, Name: nonEmptyStr(comp.Team.DisplayName, prev.Name),
+		ShortName: comp.Team.Abbreviation, Crest: nonEmptyStr(comp.Team.Logo, prev.Crest),
+		Color: normalizeHexColor(comp.Team.Color, defaultColor), Score: score,
+	}
 }

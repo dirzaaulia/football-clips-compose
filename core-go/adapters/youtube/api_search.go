@@ -172,7 +172,7 @@ func redactAPIKeyError(op string, err error, apiKey string) error {
 	return fmt.Errorf("%s: %w", op, errors.New(msg))
 }
 
-// fetchUploadsPlaylistAPI fetches a channel's latest 10 uploads via official playlistItems.list (1 quota unit)
+// fetchUploadsPlaylistAPI fetches a channel's latest 50 uploads via official playlistItems.list (1 quota unit)
 // as an automatic failover when youtube.com/feeds/videos.xml RSS returns 429/403.
 func (c *Client) fetchUploadsPlaylistAPI(ctx context.Context, channelID string) ([]domain.VideoCandidate, error) {
 	if !strings.HasPrefix(channelID, "UC") || len(channelID) < 4 || c.apiKey == "" || c.GetRemainingQuota() < 1 {
@@ -197,48 +197,9 @@ func (c *Client) fetchUploadsPlaylistAPI(ctx context.Context, channelID string) 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("playlistItems status %d for %s", resp.StatusCode, playlistID)
 	}
-	var payload struct {
-		Items []struct {
-			Snippet struct {
-				Title        string `json:"title"`
-				ChannelTitle string `json:"channelTitle"`
-				ChannelID    string `json:"channelId"`
-				PublishedAt  string `json:"publishedAt"`
-				ResourceID   struct {
-					VideoID string `json:"videoId"`
-				} `json:"resourceId"`
-			} `json:"snippet"`
-		} `json:"items"`
-	}
+	var payload playlistItemsPayload
 	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
 		return nil, fmt.Errorf("decode playlistItems: %w", err)
 	}
-	var candidates []domain.VideoCandidate
-	for _, it := range payload.Items {
-		vid := it.Snippet.ResourceID.VideoID
-		if vid == "" {
-			continue
-		}
-		chTitle := it.Snippet.ChannelTitle
-		chID := it.Snippet.ChannelID
-		if chID == "" {
-			chID = channelID
-		}
-		var pubPtr *time.Time
-		if t, err := time.Parse(time.RFC3339, it.Snippet.PublishedAt); err == nil {
-			pubPtr = &t
-		}
-		candidates = append(candidates, domain.VideoCandidate{
-			VideoID:         vid,
-			Title:           strings.TrimSpace(it.Snippet.Title),
-			ChannelTitle:    &chTitle,
-			ChannelHandle:   chTitle,
-			ChannelID:       &chID,
-			PublishedAt:     pubPtr,
-			IsEmbeddable:    true,
-			WatchabilityPct: 100.0,
-			Source:          "API",
-		})
-	}
-	return candidates, nil
+	return payload.toCandidates(channelID), nil
 }
