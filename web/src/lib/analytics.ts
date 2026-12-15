@@ -40,7 +40,7 @@ function getOrCreateSessionId(): string {
   if (typeof window === 'undefined') return 'session-ssr';
   let sessionId = sessionStorage.getItem('fc_session_id');
   if (!sessionId) {
-    sessionId = `sess-${Math.random().toString(36).substring(2, 9)}-${Date.now().toString(36)}`;
+    sessionId = `sess-${crypto.randomUUID()}`;
     sessionStorage.setItem('fc_session_id', sessionId);
   }
   return sessionId;

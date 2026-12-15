@@ -27,7 +27,7 @@ function getOrCreateAnonymousUserId(): string {
   if (typeof window === 'undefined') return 'web_anonymous';
   let uid = localStorage.getItem('fc-revenuecat-uid');
   if (!uid) {
-    uid = 'fc_web_' + Math.random().toString(36).substring(2, 12) + Date.now().toString(36);
+    uid = `fc_web_${crypto.randomUUID()}`;
     localStorage.setItem('fc-revenuecat-uid', uid);
   }
   return uid;

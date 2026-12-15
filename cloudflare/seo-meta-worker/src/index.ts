@@ -26,10 +26,17 @@ function escapeHtml(raw: string): string {
     .replace(/"/g, '&quot;');
 }
 
+// Linear-time trim: avoids the quadratic backtracking of /\/+$/ on long slash runs.
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end -= 1;
+  return value.slice(0, end);
+}
+
 async function fetchMatchRow(baseUrl: string, id: string): Promise<MatchMetaRow | null> {
   if (!/^\d+$/.test(id)) return null;
   const cols = 'id,home_team_name,away_team_name,competition_name,home_score,away_score,status,highlight_video_id,utc_date';
-  const url = `${baseUrl.replace(/\/+$/, '')}/matches?id=eq.${id}&select=${cols}&limit=1`;
+  const url = `${trimTrailingSlashes(baseUrl)}/matches?id=eq.${id}&select=${cols}&limit=1`;
   try {
     const res = await fetch(url, {
       headers: { Accept: 'application/json' },
@@ -49,7 +56,7 @@ function resolveOgImage(siteUrl: string, match: MatchMetaRow): string {
   if (YOUTUBE_ID_RE.test(vid)) {
     return `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
   }
-  return `${siteUrl.replace(/\/+$/, '')}/app_icon.png`;
+  return `${trimTrailingSlashes(siteUrl)}/app_icon.png`;
 }
 
 function buildMetaInjection(siteUrl: string, match: MatchMetaRow): { title: string; tags: string } {
@@ -59,7 +66,7 @@ function buildMetaInjection(siteUrl: string, match: MatchMetaRow): { title: stri
   const title = `${home} vs ${away}${score} - Match Centre | FootballClips`;
   const comp = escapeHtml(match.competition_name || 'Football');
   const desc = `Official highlights, spatial xG shot map, and tactical breakdown for ${home} vs ${away} (${comp}).`;
-  const canonical = `${siteUrl.replace(/\/+$/, '')}/match/${match.id}`;
+  const canonical = `${trimTrailingSlashes(siteUrl)}/match/${match.id}`;
   const ogImg = resolveOgImage(siteUrl, match);
   const tags = [
     `<link rel="canonical" href="${canonical}"/>`,
@@ -120,7 +127,7 @@ async function handleTelemetryAdminProxy(request: Request, url: URL, env: Env): 
       headers: { 'Content-Type': 'application/json' },
     });
   }
-  const upstreamUrl = `${env.API_GATEWAY_BASE_URL.replace(/\/+$/, '')}${targetPath}${url.search}`;
+  const upstreamUrl = `${trimTrailingSlashes(env.API_GATEWAY_BASE_URL)}${targetPath}${url.search}`;
   const headers = new Headers();
   for (const name of FORWARD_ADMIN_HEADERS) {
     const val = request.headers.get(name);

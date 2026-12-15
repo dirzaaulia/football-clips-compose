@@ -1,3 +1,5 @@
+import { stripHtml } from './strip-html';
+
 export interface FeedArticle {
   id: string;
   title: string;
@@ -57,7 +59,7 @@ export async function getVerifiedFootballNews(limit = 16): Promise<FeedArticle[]
           feedArticles.push({
             id: `news-${feed.source.replace(/\s+/g, '-').toLowerCase()}-${Buffer.from(link).toString('base64').slice(0, 10)}`,
             title,
-            description: description.replace(/<[^>]*>?/gm, '').replace(/&nbsp;/g, ' ').trim(),
+            description: stripHtml(description),
             link,
             source: feed.source,
             pubDate: pubDateRaw ? new Date(pubDateRaw).toLocaleDateString('en-GB', { dateStyle: 'medium' }) : '',

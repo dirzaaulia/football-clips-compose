@@ -1,18 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { EspnSummaryResult, EspnH2HMatch, EspnTeamFormMatch, EspnLeaderEntry, EspnGameInfo } from './espn';
 import { parseEspnEvents } from './espn-event-parser';
-
-function stripHtml(html: string): string {
-  return html
-    .replace(/<\/p>/gi, '\n\n')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .trim();
-}
+import { stripHtml } from './strip-html';
 
 function mapRoster(r: any) {
   if (!r) return undefined;

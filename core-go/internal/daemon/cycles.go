@@ -48,7 +48,7 @@ func runHighlightCycle(ctx context.Context, d *cycleDeps) {
 		return
 	}
 	d.pendingHl.Store(int64(len(pending)))
-	if len(pending) >= 20 {
+	if len(pending) >= 20 && shouldWarnCoverage(d, time.Now()) {
 		d.logger.Warn("[COVERAGE_ALERT] High unlinked/non-perfect backlog detected",
 			slog.Int("pending_matches", len(pending)),
 		)

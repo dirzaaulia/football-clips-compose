@@ -1,152 +1,62 @@
-x-logging: &default-logging
-  driver: json-file
-  options:
-    max-size: "20m"
-    max-file: "5"
-
+# Live Oracle stack (/home/ubuntu/jarvis/docker-compose.yml). This file is the source of truth for it.
+# Images are pinned by digest: update a digest on purpose, test, then redeploy. The optional `tunnel`
+# service is profile-only and not running; pin it before enabling.
 services:
-  # 1. Zero-Trust Ingress (Cloudflare Tunnel routes :8080 admin hosts internally)
+  # 1. Zero-Trust Ingress (Cloudflare Tunnel - 0 Open Ports)
   tunnel:
-    image: cloudflare/cloudflared:2025.2.1
+    image: cloudflare/cloudflared:latest
     container_name: jarvis-tunnel
     restart: unless-stopped
-    logging: *default-logging
     command: tunnel --no-autoupdate run
     environment:
-      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:?CLOUDFLARE_TUNNEL_TOKEN required}
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
     profiles:
       - tunnel
-    deploy:
-      resources:
-        limits:
-          cpus: "0.25"
-          memory: 128M
     networks:
       - jarvis_net
 
-  # 2. Local AI Reasoning Engine (Ollama ARM64)
-  ollama:
-    image: ollama/ollama:0.5.12
-    container_name: jarvis-ollama
-    restart: unless-stopped
-    logging: *default-logging
-    environment:
-      - OLLAMA_KEEP_ALIVE=24h
-      - OLLAMA_NUM_PARALLEL=2
-    volumes:
-      - ./storage/ollama:/root/.ollama
-    healthcheck:
-      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-    deploy:
-      resources:
-        limits:
-          cpus: "2.5"
-          memory: 6G
-    networks:
-      - jarvis_net
-
-  # 3. Audio Perception (Faster-Whisper Large-v3-Turbo ARM64)
-  whisper:
-    image: ghcr.io/speaches-ai/speaches:0.6.1-cpu
-    container_name: jarvis-whisper
-    restart: unless-stopped
-    logging: *default-logging
-    environment:
-      - WHISPER_MODEL=deepdml/faster-whisper-large-v3-turbo-ct2
-      - WHISPER_DEVICE=cpu
-      - WHISPER_COMPUTE_TYPE=int8
-    volumes:
-      - ./storage/whisper:/root/.cache/huggingface
-    deploy:
-      resources:
-        limits:
-          cpus: "1.0"
-          memory: 2G
-    networks:
-      - jarvis_net
-
-  # 4. Hybrid Intelligent AI Gateway (FastAPI Proxy Router)
+  # 2. Hybrid Intelligent AI Gateway (FastAPI Proxy Router — Cloud Free Tiers)
   gateway:
     build:
       context: ./gateway
       dockerfile: Dockerfile
     container_name: jarvis-gateway
+    volumes:
+      - ./gateway:/app
     restart: unless-stopped
-    logging: *default-logging
     environment:
-      - OLLAMA_BASE_URL=http://ollama:11434
-      - WHISPER_BASE_URL=http://whisper:8000
-      - QDRANT_BASE_URL=http://qdrant:6333
-      - GROQ_API_KEY=${GROQ_API_KEY:-}
-      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
-      - API_AUTH_TOKEN=${API_AUTH_TOKEN:?API_AUTH_TOKEN required}
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - CLOUDFLARE_ACCOUNT_ID=${CLOUDFLARE_ACCOUNT_ID:-}
+      - CLOUDFLARE_API_TOKEN=${CLOUDFLARE_API_TOKEN:-}
+      - GEMINI_AUTO_ENABLED=${GEMINI_AUTO_ENABLED:-false}
+      - API_AUTH_TOKEN=${API_AUTH_TOKEN}
+      - GATEWAY_TOKENS=${GATEWAY_TOKENS:-}
+      - NVIDIA_API_KEY=${NVIDIA_API_KEY:-}
+      - ZAI_API_KEY=${ZAI_API_KEY:-}
+      - OPENCODE_API_KEY=${OPENCODE_API_KEY:-}
+      - KILO_API_KEY=${KILO_API_KEY:-}
     ports:
       - "127.0.0.1:8080:8080"
-    depends_on:
-      ollama:
-        condition: service_healthy
     deploy:
       resources:
         limits:
-          cpus: "0.75"
+          cpus: '0.75'
           memory: 1G
     networks:
       - jarvis_net
 
-  # 5. Semantic Long-Term Memory (Qdrant Vector Database)
-  qdrant:
-    image: qdrant/qdrant:v1.13.4
-    container_name: jarvis-qdrant
-    restart: unless-stopped
-    logging: *default-logging
-    volumes:
-      - ./storage/qdrant:/qdrant/storage
-    deploy:
-      resources:
-        limits:
-          cpus: "0.75"
-          memory: 2.5G
-    networks:
-      - jarvis_net
-
-  # 6. Autonomous Action Hub (n8n Workflow Engine)
-  n8n:
-    image: n8nio/n8n:1.80.3
-    container_name: jarvis-n8n
-    restart: unless-stopped
-    logging: *default-logging
-    ports:
-      - "127.0.0.1:5678:5678"
-    environment:
-      - N8N_SECURE_COOKIE=true
-      - EXECUTIONS_DATA_PRUNE=true
-      - EXECUTIONS_DATA_MAX_AGE=168
-      - N8N_DEFAULT_BINARY_DATA_MODE=filesystem
-    volumes:
-      - ./storage/n8n:/home/node/.n8n
-    deploy:
-      resources:
-        limits:
-          cpus: "0.75"
-          memory: 2G
-    networks:
-      - jarvis_net
-
-  # 7. Private Cloud & Cross-Device Hub (FileBrowser Quantum — tunnel-only)
+  # 3. Private Cloud & Cross-Device Hub (Filebrowser Quantum)
   filebrowser:
-    image: gtstef/filebrowser:v0.7.25
+    image: gtstef/filebrowser@sha256:2e3936caf7b12908f7d3ebb68ddfcea075cda5f732e4bd95beae6cfa529cbec7
     container_name: jarvis-filebrowser
     restart: unless-stopped
-    logging: *default-logging
-    expose:
-      - "80"
+    ports:
+      - "127.0.0.1:8090:80"
     environment:
       - FILEBROWSER_CONFIG=/home/filebrowser/data/config.yaml
-      - FILEBROWSER_ADMIN_PASSWORD=${FILEBROWSER_ADMIN_PASSWORD:?FILEBROWSER_ADMIN_PASSWORD required}
+      - FILEBROWSER_ADMIN_PASSWORD=${FILEBROWSER_ADMIN_PASSWORD:?required}
     volumes:
       - ./storage/cloud:/srv
       - ./storage/filebrowser/data:/home/filebrowser/data
@@ -154,17 +64,16 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.4"
-          memory: 512M
+          cpus: '0.5'
+          memory: 1G
     networks:
       - jarvis_net
 
-  # 8. Oracle Cloud Anti-Idle Shield
+  # 4. Oracle Cloud Anti-Idle Shield (Protects instance from 7-day deletion)
   oracle-shield:
-    image: alpine:3.21
+    image: alpine@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6
     container_name: jarvis-oracle-shield
     restart: unless-stopped
-    logging: *default-logging
     command: >
       sh -c "while true; do
         nice -n 19 dd if=/dev/urandom of=/dev/null bs=1M count=150 status=none 2>/dev/null;
@@ -173,215 +82,85 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.2"
-          memory: 128M
+          cpus: '0.2'
+          memory: 256M
     networks:
       - jarvis_net
 
-  # 9. Enterprise PostgreSQL 16 Datastore (Tuned config)
+  # 5. Enterprise PostgreSQL 16 Datastore (Universal Core Database)
   postgres:
-    image: postgres:16.8-alpine
+    image: postgres@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea # PostgreSQL 16.15
     container_name: jarvis-postgres
     restart: unless-stopped
-    logging: *default-logging
-    shm_size: 512m
-    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
     environment:
       POSTGRES_DB: footballclips
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
     volumes:
       - ./storage/postgres:/var/lib/postgresql/data
-      - ./postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./init_footballclips.sql:/docker-entrypoint-initdb.d/init_footballclips.sql:ro
     ports:
       - "127.0.0.1:5432:5432"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d footballclips"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
     deploy:
       resources:
         limits:
-          cpus: "1.5"
-          memory: 3.5G
+          cpus: '1.5'
+          memory: 4G
     networks:
       - jarvis_net
 
-  # 10. PgBouncer Connection Pooler (Transaction Pooling)
-  pgbouncer:
-    image: edoburu/pgbouncer:v1.23.1-p0
-    container_name: jarvis-pgbouncer
-    restart: unless-stopped
-    logging: *default-logging
-    environment:
-      DB_USER: postgres
-      DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_NAME: footballclips
-      POOL_MODE: transaction
-      MAX_CLIENT_CONN: 200
-      DEFAULT_POOL_SIZE: 25
-      MAX_PREPARED_STATEMENTS: 200
-      AUTH_TYPE: scram-sha-256
-      AUTH_USER: postgres
-      AUTH_QUERY: SELECT usename, passwd FROM pg_shadow WHERE usename=$1
-    expose:
-      - "5432"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1 || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-    depends_on:
-      postgres:
-        condition: service_healthy
-    deploy:
-      resources:
-        limits:
-          cpus: "0.25"
-          memory: 128M
-    networks:
-      - jarvis_net
-
-  # 11. PostgREST (Least-privilege authenticator -> web_anon READ-ONLY)
+  # 6. PostgREST (Universal REST API - 1:1 Supabase Replacement)
   postgrest:
-    image: postgrest/postgrest:v12.2.8
+    image: postgrest/postgrest@sha256:d155c6718ed9a9f990d159a2ab7c0a3f16944dbb6d0a0344557421042acfe0df # PostgREST 16.4
     container_name: jarvis-postgrest
     restart: unless-stopped
-    logging: *default-logging
     environment:
-      PGRST_DB_URI: postgres://authenticator:${POSTGREST_AUTHENTICATOR_PASSWORD:?POSTGREST_AUTHENTICATOR_PASSWORD required}@pgbouncer:5432/footballclips
+      PGRST_DB_URI: postgres://authenticator:${POSTGREST_AUTHENTICATOR_PASSWORD:?required}@postgres:5432/footballclips
       PGRST_DB_SCHEMA: public
       PGRST_DB_ANON_ROLE: web_anon
       PGRST_SERVER_PORT: 3000
     expose:
       - "3000"
     depends_on:
-      pgbouncer:
-        condition: service_started
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
+      - postgres
     deploy:
       resources:
         limits:
-          cpus: "0.5"
-          memory: 512M
+          cpus: '0.75'
+          memory: 1G
     networks:
       - jarvis_net
 
-  # 12. Caddy Reverse Proxy & Automatic Let's Encrypt TLS
+  # 7. Caddy Reverse Proxy & Automatic Let's Encrypt TLS (Strict HTTPS)
   caddy:
-    image: caddy:2.9.1-alpine
+    image: caddy@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f # Caddy 2.11.7
     container_name: jarvis-caddy
     restart: unless-stopped
-    logging: *default-logging
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
       - "80:80"
       - "443:443"
-    expose:
-      - "2020"
-      - "8080"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./dashboard:/var/www/dashboard:ro
-      - ./storage/cloud:/var/www/cloud:ro
       - ./storage/caddy_data:/data
       - ./storage/caddy_config:/config
+      - ./dashboard:/var/www/dashboard:ro
+      - ./storage/cloud:/var/www/cloud:ro
     depends_on:
-      postgrest:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:2020/metrics >/dev/null || exit 1"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
+      - postgrest
     deploy:
       resources:
         limits:
-          cpus: "0.5"
+          cpus: '0.5'
           memory: 256M
     networks:
       - jarvis_net
-
-  # 14. Prometheus Metrics Scraper ($0 Self-Hosted Observability)
-  prometheus:
-    image: prom/prometheus:v3.2.1
-    container_name: jarvis-prometheus
-    restart: unless-stopped
-    logging: *default-logging
-    profiles:
-      - observability
-    command:
-      - "--config.file=/etc/prometheus/prometheus.yml"
-      - "--storage.tsdb.path=/prometheus"
-      - "--storage.tsdb.retention.size=1GB"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    ports:
-      - "127.0.0.1:9090:9090"
-    volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ./monitoring/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
-      - ./storage/prometheus:/prometheus
-    deploy:
-      resources:
-        limits:
-          cpus: "0.25"
-          memory: 512M
-    networks:
-      - jarvis_net
-
-  # 15. Alertmanager ($0 Webhook Routing for Prometheus SLO Alerts)
-  alertmanager:
-    image: prom/alertmanager:v0.28.1
-    container_name: jarvis-alertmanager
-    restart: unless-stopped
-    logging: *default-logging
-    profiles:
-      - observability
-    ports:
-      - "127.0.0.1:9093:9093"
-    volumes:
-      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
-      - ./monitoring/secrets/discord_webhook_url:/etc/alertmanager/discord_webhook_url:ro
-    deploy:
-      resources:
-        limits:
-          cpus: "0.15"
-          memory: 128M
-    networks:
-      - jarvis_net
-
-  # 16. PostgreSQL Exporter ($0 Database Health & Pool Metrics)
-  postgres-exporter:
-    image: prometheuscommunity/postgres-exporter:v0.16.0
-    container_name: jarvis-postgres-exporter
-    restart: unless-stopped
-    logging: *default-logging
-    profiles:
-      - observability
-    environment:
-      DATA_SOURCE_NAME: ${POSTGRES_EXPORTER_DSN:-postgresql://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}@postgres:5432/footballclips?sslmode=disable}
-    expose:
-      - "9187"
-    depends_on:
-      postgres:
-        condition: service_healthy
-    deploy:
-      resources:
-        limits:
-          cpus: "0.1"
-          memory: 64M
-    networks:
-      - jarvis_net
+      - warunggame_net
 
 networks:
   jarvis_net:
     driver: bridge
+  warunggame_net:
+    external: true
+    name: warunggame_net

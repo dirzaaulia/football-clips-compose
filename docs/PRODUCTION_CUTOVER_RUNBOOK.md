@@ -25,13 +25,13 @@ All stateful Oracle components are defined in [oracle/docker-compose.yml](file:/
 1. **Apply Schema Migrations (`goose`)**:
    - Baseline and hardening migrations reside in `oracle/migrations/00001_baseline_schema.sql` through `00004_official_only_broadcasters_and_fk_hardening.sql`.
    - `protect_archive_matches` enforces immutability on seasons `< 2026`.
-2. **Start Core Stack + Observability + Zero-Trust Tunnel**:
+2. **Start the core stack**:
    ```bash
    cd /home/ubuntu/jarvis
-   docker compose --profile observability --profile tunnel up -d
+   docker compose up -d
    ```
-   - Verifies `jarvis-postgres` (`127.0.0.1:5432`), `jarvis-pgbouncer` (transaction pool, `MAX_CLIENT_CONN=200`, `DEFAULT_POOL_SIZE=25`, `scram-sha-256`), `jarvis-postgrest` (`:3000`, `web_anon` read-only via `authenticator`), `jarvis-caddy` (`:80`, `:443`, internal `:8080`, metrics `:2020`), `jarvis-prometheus` (`127.0.0.1:9090`), `jarvis-alertmanager` (`127.0.0.1:9093`), `jarvis-postgres-exporter` (`:9187`), and `jarvis-tunnel` (`cloudflared`).
-   - Confirm Caddy admin routes (`control.fc.dirzaaulia.com`, `files.fc.dirzaaulia.com`) remain bound exclusively to internal tunnel `:8080` and public `edge.fc.dirzaaulia.com` / `api.fc.dirzaaulia.com` strips `Authorization` & `apikey` on PostgREST reads.
+   - Runs `jarvis-postgres` (`127.0.0.1:5432`), `jarvis-postgrest` (`web_anon` read-only via the `authenticator` role), `jarvis-caddy` (`:80`, `:443`), `jarvis-gateway` and `jarvis-filebrowser` (both on localhost). Images are pinned by digest in `oracle/docker-compose.yml`, which mirrors the live file.
+   - There is no PgBouncer, Prometheus or tunnel in the live stack. `fc-healthcheck.timer` plus Discord alerts replace the monitoring profile.
 3. **Install Daily Backup & Verify Timer (`03:00 UTC`)**:
    - Install `oracle/systemd/fc-backup.service` and `oracle/systemd/fc-backup.timer`, then `sudo systemctl enable --now fc-backup.timer`.
    - Trigger first backup & restore check manually (`oracle/backup_postgres.sh` -> `oracle/verify_backup_restore.sh`).
