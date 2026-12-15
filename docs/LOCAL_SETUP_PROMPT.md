@@ -41,22 +41,14 @@ hijau. Semua yang dibutuhkan ada di `docs/SECURITY_AUTOMATION.md` dan
    - Verifikasi dengan `gcloud services api-keys describe <key> --format=json` bahwa `restrictions`
      memuat package `com.dirzaaulia.footballclips` dan SHA-1 tadi. Cek lagi login dan FCM setelahnya.
 
-3. **Pengaturan GitHub** untuk `dirzaaulia/football-clips-compose`:
-   - `gh api -X PUT repos/dirzaaulia/football-clips-compose/automated-security-fixes`
-   - `gh api -X PUT repos/dirzaaulia/football-clips-compose/private-vulnerability-reporting`
-   - Aktifkan juga Dependabot alerts (`vulnerability-alerts`) dan secret scanning push protection.
-   - Branch `main`: tanya user dulu. Usulan: wajib check CI, larang force-push, admin boleh bypass.
+3. **Sudah selesai (jangan diulang):** pengaturan GitHub (Dependabot alerts dan security updates,
+   secret scanning dengan push protection, private vulnerability reporting, proteksi branch `main`)
+   dan pembersihan server (`FC_INTERNAL_TOKEN` dan `SUPABASE_*` sudah dihapus dari env, kata sandi
+   database dirotasi, port 8080/5432/8090 hanya di localhost). Cukup verifikasi dengan
+   `gh api repos/dirzaaulia/football-clips-compose/branches/main/protection` dan laporkan hasilnya.
 
-4. **Server Oracle** (lewat `ssh oracle`). Layanan `fc-daemon` memakai `/opt/fc/.env`.
-   - Cari `FC_INTERNAL_TOKEN` di `/opt/fc/.env` dan file lama `service.env` di direktori
-     `footballclips-operations` (hanya nama baris dan nomornya, jangan nilai).
-   - Minta konfirmasi user, lalu hapus barisnya. Kode tidak lagi membacanya.
-   - Pastikan izin `/opt/fc/.env` dan `service.env` adalah 600.
-   - `sudo systemctl restart fc-daemon`, lalu cek `curl -s http://127.0.0.1:8094/readyz` bernilai
-     `ready` dan `journalctl -u fc-daemon -n 50` tanpa `SYNC_CYCLE_ERROR`.
-
-5. **Cek drift infrastruktur** (setelah kode ada di `main`):
+4. **Cek drift infrastruktur** (kode sudah di `main`):
    `gh workflow run infra-drift.yml` lalu `gh run watch`. Jika ada drift, tampilkan ke user dan
    jalankan ulang dengan `-f apply=true` hanya atas izin user.
 
-6. **Laporan.** Tulis: apa yang berhasil, apa yang gagal, dan keputusan yang masih dibutuhkan dari user.
+5. **Laporan.** Tulis: apa yang berhasil, apa yang gagal, dan keputusan yang masih dibutuhkan dari user.

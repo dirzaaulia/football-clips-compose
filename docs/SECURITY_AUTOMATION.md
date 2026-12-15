@@ -44,9 +44,10 @@ The infrastructure code lives in `infra/gcp/` (OpenTofu). The optional list of a
 
 ## Manual follow-ups (cannot be automated from the repo)
 
-- Delete the old `FC_INTERNAL_TOKEN` value from the Oracle server environment once. No code reads it any more.
-- Enable Dependabot security updates, secret scanning push protection and branch protection for `main`
-  in the repository settings if they are not on yet.
+- Done on 2026-12-15: `FC_INTERNAL_TOKEN` and legacy `SUPABASE_*` removed from the server env, Dependabot
+  alerts and security updates, secret scanning with push protection, and branch protection for `main`
+  (required checks, no force push, admins may bypass) are on.
+- Still manual: the Firebase key lock above, and keeping the `age`-free B2 backup bucket quota in view.
 
 ## Re-recording Android screenshot baselines
 
