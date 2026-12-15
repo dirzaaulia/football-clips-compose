@@ -7,11 +7,11 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.printToString
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -38,6 +38,12 @@ class FootballClipsSmokeE2ETest {
         verifyOrientationAndRecreation(device)
     }
 
+    private fun describeAllRoots(): String {
+        val roots = composeRule.onAllNodes(isRoot())
+        return (0 until roots.fetchSemanticsNodes().size)
+            .joinToString("\n---\n") { roots[it].printToString(maxDepth = 12) }
+    }
+
     private fun dismissOnboardingIfPresent() {
         if (composeRule.onAllNodesWithText("Skip").fetchSemanticsNodes().isNotEmpty()) {
             composeRule.onNodeWithText("Skip").performClick()
@@ -61,7 +67,7 @@ class FootballClipsSmokeE2ETest {
         return (0 until count)
             .map { matches[it] }
             .firstOrNull { runCatching { it.assertIsDisplayed() }.isSuccess }
-            ?: error("No visible '$label' tab. UI tree:\n${composeRule.onRoot().printToString(maxDepth = 12)}")
+            ?: error("No visible '$label' tab. UI trees:\n${describeAllRoots()}")
     }
 
     private fun assertUiHygieneInvariants() {
