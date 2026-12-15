@@ -70,3 +70,4 @@ oracle/monitoring/secrets/discord_webhook_url
 node_modules/
 test-results/
 playwright-report/
+tests/reports/
