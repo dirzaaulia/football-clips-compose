@@ -28,7 +28,8 @@ func runDailyHighlightAudit(ctx context.Context, d *cycleDeps) {
 	}
 	audit := domain.BuildHighlightAudit(domain.AuditInput{Matches: matches, Facts: facts, IsOfficial: d.ytClient.IsOfficialChannel})
 	audit.NeverSwept = neverSwept(matches)
-	reportAudit(auditCtx, d, audit)
+	repaired := repairAudit(auditCtx, d, audit, matches, facts)
+	reportAudit(auditCtx, d, audit, repaired)
 }
 
 func linkedIDs(matches []domain.Match) []string {
@@ -59,15 +60,15 @@ func neverSwept(matches []domain.Match) int {
 	return n
 }
 
-func reportAudit(ctx context.Context, d *cycleDeps, a domain.HighlightAudit) {
+func reportAudit(ctx context.Context, d *cycleDeps, a domain.HighlightAudit, repaired int) {
 	alert := a.ShouldAlert(minLinkedPct) || a.NeverSwept > 0
-	level, msg := "INFO", fmt.Sprintf("[DAILY_AUDIT] linked=%d missing=%d violations=%d never_swept=%d reach99=%.1f%%",
-		a.Checked, a.Missing, len(a.Violations), a.NeverSwept, a.LinkedReachPct())
+	level, msg := "INFO", fmt.Sprintf("[DAILY_AUDIT] linked=%d missing=%d violations=%d repaired=%d never_swept=%d reach99=%.1f%%",
+		a.Checked, a.Missing, len(a.Violations), repaired, a.NeverSwept, a.LinkedReachPct())
 	if alert {
 		level = "WARN"
 	}
 	d.logger.Info("[DAILY_AUDIT]", slog.Int("linked", a.Checked), slog.Int("missing", a.Missing),
-		slog.Int("violations", len(a.Violations)), slog.Int("never_swept", a.NeverSwept),
+		slog.Int("violations", len(a.Violations)), slog.Int("repaired", repaired), slog.Int("never_swept", a.NeverSwept),
 		slog.Float64("reach99_pct", a.LinkedReachPct()), slog.String("rules", strings.Join(a.SortedRules(), ",")))
 	meta := map[string]any{"linked": a.Checked, "missing": a.Missing, "never_swept": a.NeverSwept,
 		"reach99_pct": a.LinkedReachPct(), "by_rule": a.ByRule, "by_competition": a.ByComp, "violations": firstViolations(a, 300)}

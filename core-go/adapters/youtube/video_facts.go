@@ -16,9 +16,10 @@ type videoFactsPayload struct {
 	Items []struct {
 		ID      string `json:"id"`
 		Snippet struct {
-			ChannelID   string `json:"channelId"`
-			Title       string `json:"title"`
-			PublishedAt string `json:"publishedAt"`
+			ChannelID    string `json:"channelId"`
+			ChannelTitle string `json:"channelTitle"`
+			Title        string `json:"title"`
+			PublishedAt  string `json:"publishedAt"`
 		} `json:"snippet"`
 		ContentDetails struct {
 			Duration string `json:"duration"`
@@ -37,7 +38,7 @@ func (c *Client) FetchVideoFacts(ctx context.Context, ids []string) (map[string]
 			return out, err
 		}
 		for _, it := range payload.Items {
-			f := domain.VideoFact{ID: it.ID, ChannelID: it.Snippet.ChannelID, Title: it.Snippet.Title,
+			f := domain.VideoFact{ID: it.ID, ChannelID: it.Snippet.ChannelID, ChannelTitle: it.Snippet.ChannelTitle, Title: it.Snippet.Title,
 				DurationSeconds: ParseISODuration(it.ContentDetails.Duration)}
 			if t, err := time.Parse(time.RFC3339, it.Snippet.PublishedAt); err == nil {
 				f.PublishedAt = &t

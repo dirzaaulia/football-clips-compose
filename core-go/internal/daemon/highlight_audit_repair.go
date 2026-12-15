@@ -1,0 +1,69 @@
+package daemon
+
+import (
+	"context"
+	"log/slog"
+	"os"
+
+	"github.com/dirzaaulia/footballclips/core-go/domain"
+)
+
+const maxAuditRepairs = 300
+
+// repairAudit fixes what the audit proved wrong on the active season only: videos that break the criteria are
+// unlinked (the pipeline re-searches them), duplicates are dropped and highlight_videos is re-synced.
+// Disabled with AUDIT_AUTOREPAIR=false. Archive seasons are never touched (SQL guard + active-only audit scope).
+func repairAudit(ctx context.Context, d *cycleDeps, a domain.HighlightAudit, matches []domain.Match, facts map[string]domain.VideoFact) int {
+	if os.Getenv("AUDIT_AUTOREPAIR") == "false" {
+		return 0
+	}
+	byID := make(map[int64]domain.Match, len(matches))
+	for _, m := range matches {
+		byID[m.ID] = m
+	}
+	repaired := 0
+	for _, av := range a.Violations {
+		if repaired >= maxAuditRepairs {
+			break
+		}
+		if repairOne(ctx, d, byID[av.MatchID], av.Violation, facts) {
+			repaired++
+		}
+	}
+	if repaired > 0 && d.purge != nil {
+		d.purge.PurgeMatchesCache(ctx)
+	}
+	return repaired
+}
+
+func repairOne(ctx context.Context, d *cycleDeps, m domain.Match, v domain.Violation, facts map[string]domain.VideoFact) bool {
+	isPrimary := m.HighlightVideoID != nil && *m.HighlightVideoID == v.VideoID
+	var err error
+	switch v.Rule {
+	case domain.RuleJSONMissing:
+		f, ok := facts[v.VideoID]
+		if !ok {
+			return false
+		}
+		role := "BACKUP"
+		if isPrimary {
+			role = "PRIMARY"
+		}
+		err = d.repo.EnsureHighlightVideoEntry(ctx, m.ID, domain.VideoMetadata{
+			VideoID: v.VideoID, Title: f.Title, Channel: f.ChannelTitle, ChannelHandle: f.ChannelTitle,
+			Source: "AUDIT", Role: role,
+		})
+	case domain.RulePrimaryIsBackup:
+		err = d.repo.ClearDeadMatchVideos(ctx, m.ID, false, true)
+	case domain.RuleNotOfficial, domain.RulePublishedTooEarly, domain.RuleBadDuration, domain.RuleNonFootball, domain.RuleTeamMismatch:
+		err = d.repo.ClearDeadMatchVideos(ctx, m.ID, isPrimary, !isPrimary)
+	default:
+		return false
+	}
+	if err != nil {
+		d.logger.Warn("[AUDIT_REPAIR_FAILED]", slog.Int64("match_id", m.ID), slog.String("rule", v.Rule), slog.String("err", err.Error()))
+		return false
+	}
+	d.logger.Info("[AUDIT_REPAIRED]", slog.Int64("match_id", m.ID), slog.String("rule", v.Rule), slog.String("video_id", v.VideoID))
+	return true
+}

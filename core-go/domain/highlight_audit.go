@@ -9,6 +9,7 @@ import (
 type VideoFact struct {
 	ID              string
 	ChannelID       string
+	ChannelTitle    string
 	Title           string
 	PublishedAt     *time.Time
 	DurationSeconds int

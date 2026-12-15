@@ -68,6 +68,9 @@ func buildCandidateRegion(cand domain.VideoCandidate) *domain.RegionInfo {
 	}
 }
 
+// tryLinkComplementaryBackup keeps the PAIR (primary + backup column) as strong as possible: it swaps in a better
+// backup when the pair improves and fills an empty backup column with the best complementary official candidate.
+// Coverage is computed over the pair only, because only those two columns reach the player.
 func (uc *FindHighlightUseCase) tryLinkComplementaryBackup(
 	ctx context.Context,
 	match domain.Match,
@@ -75,37 +78,45 @@ func (uc *FindHighlightUseCase) tryLinkComplementaryBackup(
 	primaryReg *domain.RegionInfo,
 	candidates []domain.VideoCandidate,
 ) ([]*domain.RegionInfo, *domain.RegionInfo) {
-	existing := collectExistingRegions(primaryReg, match.BackupRegionInfo, match.HighlightVideos)
-	firstBackup := match.BackupRegionInfo
+	backupReg := match.BackupRegionInfo
 	if primaryReg == nil || uc.isShadowMode {
-		return existing, firstBackup
+		return collectExistingRegions(primaryReg, backupReg, nil), backupReg
 	}
-	updater, ok := uc.matchRepo.(backupHighlightUpdater)
-	if !ok {
-		return existing, firstBackup
+	if upgraded, ok := uc.tryUpgradeBackupPair(ctx, match, primaryID, primaryReg, candidates); ok {
+		backupReg = upgraded
+		match.BackupRegionInfo = upgraded
 	}
+	existing := collectExistingRegions(primaryReg, backupReg, nil)
+	if backupReg == nil {
+		if linked := uc.linkFirstBackup(ctx, match, primaryID, primaryReg, existing, candidates); linked != nil {
+			backupReg = linked
+			existing = append(existing, linked)
+		}
+	}
+	return existing, backupReg
+}
 
-	for step := 0; step < 3; step++ {
-		needGeo := domain.CombinedVideosWatchabilityPct(existing) < 99.9
-		needEmbed := !hasAnyEmbeddableRegion(existing)
-		if !needGeo && !needEmbed {
-			break
-		}
-		complementary := collectComplementaryForSet(match, primaryID, existing, candidates, needEmbed)
-		if len(complementary) == 0 {
-			break
-		}
-		bestBackup := uc.selectBestBackup(ctx, match, complementary)
-		if bestBackup == nil {
-			break
-		}
-		linkedReg := uc.persistBackupHighlight(ctx, updater, match, primaryID, primaryReg, *bestBackup)
-		if firstBackup == nil {
-			firstBackup = linkedReg
-		}
-		existing = append(existing, linkedReg)
+// linkFirstBackup links the best AI-accepted complementary candidate into the empty backup column.
+func (uc *FindHighlightUseCase) linkFirstBackup(
+	ctx context.Context,
+	match domain.Match,
+	primaryID string,
+	primaryReg *domain.RegionInfo,
+	existing []*domain.RegionInfo,
+	candidates []domain.VideoCandidate,
+) *domain.RegionInfo {
+	updater, ok := uc.matchRepo.(backupHighlightUpdater)
+	needGeo := domain.CombinedVideosWatchabilityPct(existing) < 99.9
+	needEmbed := !hasAnyEmbeddableRegion(existing)
+	if !ok || (!needGeo && !needEmbed) {
+		return nil
 	}
-	return existing, firstBackup
+	complementary := collectComplementaryForSet(match, primaryID, existing, candidates, needEmbed)
+	best := uc.selectBestBackup(ctx, match, complementary)
+	if best == nil {
+		return nil
+	}
+	return uc.persistBackupHighlight(ctx, updater, match, primaryID, primaryReg, *best)
 }
 
 func hasAnyEmbeddableRegion(regions []*domain.RegionInfo) bool {

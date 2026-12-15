@@ -65,3 +65,25 @@ func (r *Repository) SaveAuditEvent(ctx context.Context, level, action, message 
 	}
 	return nil
 }
+
+// EnsureHighlightVideoEntry makes highlight_videos carry exactly one entry for the given role (PRIMARY/BACKUP),
+// so the jsonb rail stays consistent with the linked columns. Active season only.
+func (r *Repository) EnsureHighlightVideoEntry(ctx context.Context, matchID int64, meta domain.VideoMetadata) error {
+	metaJSON, err := json.Marshal(meta)
+	if err != nil {
+		return fmt.Errorf("marshal video metadata: %w", err)
+	}
+	_, err = r.pool.Exec(ctx, `
+		UPDATE matches
+		SET highlight_videos = COALESCE((
+		        SELECT jsonb_agg(e) FROM jsonb_array_elements(
+		            CASE WHEN jsonb_typeof(highlight_videos) = 'array' THEN highlight_videos ELSE '[]'::jsonb END) e
+		        WHERE e->>'role' IS DISTINCT FROM $2 AND e->>'video_id' IS DISTINCT FROM $3
+		    ), '[]'::jsonb) || jsonb_build_array($1::jsonb),
+		    updated_at = NOW()
+		WHERE id = $4 AND season >= public.active_season()`, metaJSON, meta.Role, meta.VideoID, matchID)
+	if err != nil {
+		return fmt.Errorf("ensure highlight entry for match %d: %w", matchID, err)
+	}
+	return nil
+}
