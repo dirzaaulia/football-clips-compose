@@ -7,6 +7,9 @@ BACKUP_DIR="$(dirname "${BACKUP_FILE}")"
 GLOBALS_DEFAULT="${BACKUP_DIR}/footballclips_globals_latest.sql.gz"
 GLOBALS_FILE="$(readlink -f "${2:-${GLOBALS_DEFAULT}}" 2>/dev/null || echo "${GLOBALS_DEFAULT}")"
 CONTAINER_NAME="fc-backup-verify-$$"
+# Restore with the same Postgres image the dump was taken from. A newer pg_dump emits
+# psql commands (\restrict) that an older, pinned psql rejects.
+VERIFY_IMAGE="${VERIFY_IMAGE:-$(docker inspect jarvis-postgres --format '{{.Config.Image}}' 2>/dev/null || echo postgres:16-alpine)}"
 
 cleanup() {
     docker rm -f "${CONTAINER_NAME}" >/dev/null 2>&1 || true
@@ -29,7 +32,7 @@ fi
 docker run -d --name "${CONTAINER_NAME}" \
     -e POSTGRES_PASSWORD=verify_ephemeral_pw \
     -e POSTGRES_DB=footballclips_verify \
-    postgres:16.8-alpine >/dev/null
+    "${VERIFY_IMAGE}" >/dev/null
 
 READY=0
 for _ in $(seq 1 45); do
@@ -62,7 +65,7 @@ zcat "${BACKUP_FILE}" | docker exec -i "${CONTAINER_NAME}" psql -v ON_ERROR_STOP
 
 MATCH_COUNT="$(docker exec "${CONTAINER_NAME}" psql -tAc "SELECT COUNT(*) FROM public.matches" -U postgres -d footballclips_verify)"
 RLS_COUNT="$(docker exec "${CONTAINER_NAME}" psql -tAc "SELECT COUNT(*) FROM pg_policies WHERE schemaname = 'public'" -U postgres -d footballclips_verify)"
-ANON_OK="$(docker exec "${CONTAINER_NAME}" psql -tAc "SET ROLE web_anon; SELECT COUNT(*) FROM public.matches;" -U postgres -d footballclips_verify 2>/dev/null || echo "-1")"
+ANON_OK="$(docker exec "${CONTAINER_NAME}" psql -tAc "SET ROLE web_anon; SELECT COUNT(*) FROM public.matches;" -U postgres -d footballclips_verify 2>/dev/null | tail -n 1)"; ANON_OK="${ANON_OK:--1}"
 echo "Verified restore OK: matches=${MATCH_COUNT}, rls_policies=${RLS_COUNT}, web_anon_matches=${ANON_OK}"
 
 if [ "${MATCH_COUNT}" -lt 1 ] || [ "${RLS_COUNT}" -lt 1 ] || [ "${ANON_OK}" -lt 0 ]; then
