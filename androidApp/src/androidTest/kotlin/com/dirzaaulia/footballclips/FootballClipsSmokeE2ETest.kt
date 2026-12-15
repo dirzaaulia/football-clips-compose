@@ -103,9 +103,11 @@ class FootballClipsSmokeE2ETest {
         // Settings is reached from the Quick Hub sheet in the top bar.
         composeRule.onNodeWithContentDescription("Quick Hub", useUnmergedTree = true).performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("App Settings").performScrollTo().performClick()
+        composeRule.onNodeWithText("App Settings").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Privacy Policy & Terms").performScrollTo().assertIsDisplayed()
+        val legal = composeRule.onNodeWithText("Privacy Policy & Terms")
+        runCatching { legal.performScrollTo() }
+        legal.assertIsDisplayed()
     }
 
     private fun verifyOrientationAndRecreation(device: UiDevice) {
