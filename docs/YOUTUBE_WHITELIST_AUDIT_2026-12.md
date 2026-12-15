@@ -72,3 +72,18 @@ Not added (no rights evidence found): UOL Esporte, Metropoles, Esporte na Band, 
 Re-search (`--phase backfill --season 2026 --force`): 66 matches processed, 21 official primaries linked; matches without
 any video fell from about 300 to 207 of 1500. About 600 more are deferred by the quota budget and continue after the daily quota reset.
 Most remaining gaps are SPL 38, FRI 34, ECL 32, BRA 23, UNL 20, DED 18.
+
+## Deep research round (2026-12-16)
+- beIN SPORTS Indonesia (@beinsportsid, 2.76M subscribers) uploads match highlights for LaLiga, Europa League, Conference League and more.
+  Rights confirmed for UEFA club competitions (Indonesia, non-exclusive) and LaLiga until 2026/27 (Sportcal, OTTVerse, AVIA, Soccerscene).
+  Added by migration `00019` for CL, EL, ECL, PD.
+- Scanned 32,544 recent uploads of 201 whitelisted channels against the 233 finished matches without a video: only 56 have a plausible
+  official highlight by title (BRA 11, DED 9, SPL 6, DFB 4, BL1 4). Part of those are Fanatiz uploads of Brasileirao, which stay rejected.
+  For the rest no official highlight exists in any whitelisted channel (SPL 28, ECL 27, FRI 26, UNL 15, DED 8, EL 6), or the title lacks both team names
+  (for example Saudi Pro League posts name players only), so title matching cannot link them.
+- Re-search runs linked 36 more primaries in total; matches without a video went from about 300 to 192 of 1500.
+- Combined country coverage (primary + backup, any allowed country, per match): 69.3% of matches reach >= 99% of the countries seen
+  in region data, mean 71.6%. Weakest: SUD, FRI 5%, ACL2 12%, UNL 16%, CNL 31%, DFB 38%, ECL 38%, BL1 49%, PPL 51%, EL 57%.
+- The 99% worldwide target is not reachable today without unofficial channels: many rights holders geo-lock their YouTube uploads
+  (for example national-team and regional rights). Remaining gaps need either a worldwide official source (league or federation channel)
+  or regional rights holders to be added country by country.
