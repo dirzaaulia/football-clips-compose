@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Football Clips</string>
+    <string name="widget_live_scores_description">Live scores and recent results from your favorite competitions at a glance.</string>
     <string name="ad">Ad</string>
 </resources>

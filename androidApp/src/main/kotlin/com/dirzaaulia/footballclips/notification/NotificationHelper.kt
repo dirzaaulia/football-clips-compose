@@ -11,6 +11,9 @@ import androidx.core.app.NotificationCompat
 import com.dirzaaulia.footballclips.MainActivity
 import com.dirzaaulia.footballclips.R
 
+private const val ID_HASH_MULTIPLIER = 31
+private const val FALLBACK_ID_MODULUS = 100_000L
+
 object NotificationHelper {
     const val CHANNEL_LIVE_SCORES = "fc_channel_live_scores"
     const val CHANNEL_HIGHLIGHTS = "fc_channel_highlights"
@@ -75,9 +78,17 @@ object NotificationHelper {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.notify(stableId, notification)
             android.util.Log.d("NotificationHelper", "Notification posted successfully! id=$stableId, channel=$channelId")
-        } catch (t: Throwable) {
-            android.util.Log.e("NotificationHelper", "Failed to post notification: ${t.message}", t)
+        } catch (e: SecurityException) {
+            logPostFailure(e)
+        } catch (e: IllegalArgumentException) {
+            logPostFailure(e)
+        } catch (e: IllegalStateException) {
+            logPostFailure(e)
         }
+    }
+
+    private fun logPostFailure(error: Exception) {
+        android.util.Log.e("NotificationHelper", "Failed to post notification: ${error.message}", error)
     }
 
     private fun buildNotificationIntent(
@@ -96,9 +107,9 @@ object NotificationHelper {
     }
 
     private fun computeStableNotificationId(matchId: String, eventType: String): Int = if (matchId.isNotBlank()) {
-        ((matchId.hashCode() * 31) + eventType.hashCode()) and 0x7FFFFFFF
+        ((matchId.hashCode() * ID_HASH_MULTIPLIER) + eventType.hashCode()) and Int.MAX_VALUE
     } else {
-        (System.currentTimeMillis() % 100000).toInt()
+        (System.currentTimeMillis() % FALLBACK_ID_MODULUS).toInt()
     }
 
     private fun buildNotification(

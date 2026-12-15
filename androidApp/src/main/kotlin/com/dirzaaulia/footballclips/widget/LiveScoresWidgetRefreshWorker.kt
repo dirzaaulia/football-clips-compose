@@ -26,12 +26,14 @@ class LiveScoresWidgetRefreshWorker(
     }
 
     companion object {
+        private const val REFRESH_INTERVAL_MINUTES = 15L
+
         fun enqueuePeriodic(context: Context) {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
             val request = PeriodicWorkRequestBuilder<LiveScoresWidgetRefreshWorker>(
-                15L,
+                REFRESH_INTERVAL_MINUTES,
                 TimeUnit.MINUTES,
             )
                 .setConstraints(constraints)
