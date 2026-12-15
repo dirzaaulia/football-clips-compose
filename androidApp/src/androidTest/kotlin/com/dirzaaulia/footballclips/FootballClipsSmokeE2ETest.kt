@@ -24,6 +24,10 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class FootballClipsSmokeE2ETest {
 
+    private companion object {
+        const val MAX_LINE_CHARS = 90
+    }
+
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
@@ -41,7 +45,11 @@ class FootballClipsSmokeE2ETest {
     private fun describeAllRoots(): String {
         val roots = composeRule.onAllNodes(isRoot())
         return (0 until roots.fetchSemanticsNodes().size)
-            .joinToString("\n---\n") { roots[it].printToString(maxDepth = 12) }
+            .joinToString("\n---\n") { index ->
+                roots[index].printToString(maxDepth = 40).lines()
+                    .filter { it.contains("Text =") || it.contains("ContentDescription =") }
+                    .joinToString("\n") { it.trim().takeLast(MAX_LINE_CHARS) }
+            }
     }
 
     private fun dismissOnboardingIfPresent() {
