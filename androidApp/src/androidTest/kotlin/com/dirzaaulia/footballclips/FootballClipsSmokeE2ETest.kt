@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.printToString
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -94,9 +95,12 @@ class FootballClipsSmokeE2ETest {
     }
 
     private fun openSettingsAndVerifyLegalLinks() {
+        // The Settings shortcut lives in the Fixtures top bar.
+        navTab("Fixtures").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Settings").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Privacy Policy & Terms").assertIsDisplayed()
+        composeRule.onNodeWithText("Privacy Policy & Terms").performScrollTo().assertIsDisplayed()
     }
 
     private fun verifyOrientationAndRecreation(device: UiDevice) {
