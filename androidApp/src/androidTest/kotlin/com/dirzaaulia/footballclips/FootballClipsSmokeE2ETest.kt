@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -99,10 +100,10 @@ class FootballClipsSmokeE2ETest {
     }
 
     private fun openSettingsAndVerifyLegalLinks() {
-        // The Settings shortcut lives in the Fixtures top bar.
-        navTab("Fixtures").performClick()
+        // Settings is reached from the Quick Hub sheet in the top bar.
+        composeRule.onNodeWithContentDescription("Quick Hub", useUnmergedTree = true).performClick()
         composeRule.waitForIdle()
-        visibleClickable(hasContentDescription("Settings") and hasClickAction(), "Settings").performClick()
+        composeRule.onNodeWithText("App Settings").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Privacy Policy & Terms").performScrollTo().assertIsDisplayed()
     }
