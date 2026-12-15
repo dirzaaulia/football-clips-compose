@@ -45,3 +45,21 @@ groups:
         annotations:
           summary: "Highlight pipeline stalled (>4h)"
           description: "Pending highlights exist but no successful highlight link has been recorded in >4 hours."
+
+      - alert: ScoreSyncStalled
+        expr: (time() - fc_sync_last_success_timestamp_seconds > 600) or (fc_sync_last_success_timestamp_seconds == 0)
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Score sync has not succeeded for >10 minutes"
+          description: "No successful ESPN scoreboard sync cycle recorded. Check journalctl -u fc-daemon for [SYNC_CYCLE_ERROR]."
+
+      - alert: SyncCycleErrorsRising
+        expr: increase(fc_cycle_errors_total[15m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Daemon cycle errors rising"
+          description: "More than 10 cycle errors in 15 minutes."

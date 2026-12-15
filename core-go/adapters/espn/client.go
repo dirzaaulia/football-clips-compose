@@ -65,6 +65,12 @@ func (c *Client) setBackoff(slug string, d time.Duration) {
 	c.leagueBackoff[slug] = time.Now().Add(d)
 }
 
+// maxScoreboardDays caps how many single-day requests one range expands into.
+const maxScoreboardDays = 7
+
+// buildDateList expands an inclusive date range into one YYYYMMDD value per day.
+// ESPN rejects "dates=YYYYMMDD-YYYYMMDD" ranges with HTTP 400, so every day is
+// requested on its own. An empty or invalid range yields the provider default.
 func buildDateList(dateFrom, dateTo string) []string {
 	if dateFrom == "" || dateTo == "" {
 		return []string{""}
@@ -74,10 +80,11 @@ func buildDateList(dateFrom, dateTo string) []string {
 	if err1 != nil || err2 != nil || t1.After(t2) {
 		return []string{""}
 	}
-	if t1.Equal(t2) {
-		return []string{t1.Format("20060102")}
+	var days []string
+	for d := t1; !d.After(t2) && len(days) < maxScoreboardDays; d = d.AddDate(0, 0, 1) {
+		days = append(days, d.Format("20060102"))
 	}
-	return []string{t1.Format("20060102") + "-" + t2.Format("20060102")}
+	return days
 }
 
 // scoreboardCollector aggregates concurrent per-league scoreboard results.

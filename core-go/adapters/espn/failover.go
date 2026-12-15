@@ -72,8 +72,13 @@ func (b *hostBreaker) orderedHosts(primary, secondary string) []string {
 	return []string{primary, secondary}
 }
 
+// shouldFailoverStatus reports whether the next host (and finally the core API)
+// should be tried. HTTP 400 is included so a request shape the site API rejects
+// still falls through to the core API instead of failing the whole cycle. It does
+// not open the host circuit breaker (see recordFailure).
 func shouldFailoverStatus(code int) bool {
-	return code == http.StatusForbidden || code == http.StatusTooManyRequests || code >= 500
+	return code == http.StatusBadRequest || code == http.StatusForbidden ||
+		code == http.StatusTooManyRequests || code >= 500
 }
 
 func (c *Client) fetchCoreFallbackMatches(
