@@ -64,4 +64,32 @@ class LiveScoresWidgetFormatterTest {
         assertTrue(buildSortedWidgetRows("not-json").isEmpty())
         assertTrue(buildSortedWidgetRows("").isEmpty())
     }
+
+    @Test
+    fun formatWidgetMatchRow_truncatesLongTeamNamesAndFallsBackToFcCode() {
+        val row = formatWidgetMatchRow(
+            WidgetMatchRecord(
+                homeTeamName = "Wolverhampton Wanderers",
+                awayTeamName = "Brighton and Hove Albion",
+                status = "FINISHED",
+                homeScore = 3,
+                awayScore = 1,
+            ),
+        )
+        assertEquals("FC", row.leagueCode)
+        assertEquals("Wolverhampto v Brighton and", row.matchupText)
+        assertEquals("FT", row.badgeText)
+        assertEquals("3 - 1", row.scoreText)
+    }
+
+    @Test
+    fun buildSortedWidgetRows_defaultsToFiveRowsAndKeepsOrderWithinGroups() {
+        val raw = (1..8).joinToString(prefix = "[", postfix = "]") { id ->
+            val status = if (id == 7) "IN_PLAY" else "FINISHED"
+            """{"id":$id,"competition_id":"PL","home_team_name":"A$id","away_team_name":"B$id","status":"$status"}"""
+        }
+        val rows = buildSortedWidgetRows(raw)
+        assertEquals(DEFAULT_WIDGET_ROW_LIMIT, rows.size)
+        assertEquals(listOf(7L, 1L, 2L, 3L, 4L), rows.map { it.matchId })
+    }
 }
