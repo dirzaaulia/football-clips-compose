@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"os"
 	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
@@ -89,7 +90,8 @@ func processPendingHighlights(ctx context.Context, d *cycleDeps, pending []domai
 
 // runArchiveSurplusIfBudget spends surplus YouTube quota on archive backfill.
 func runArchiveSurplusIfBudget(ctx context.Context, d *cycleDeps) int {
-	if d.ytClient == nil {
+	// Archive seasons are immutable: surplus-quota archive backfill runs only when the owner enables it.
+	if d.ytClient == nil || os.Getenv("ARCHIVE_BACKFILL_ENABLED") != "true" {
 		return 0
 	}
 	budgets := domain.AllocateQuotaBudgets(d.ytClient.GetRemainingQuota())

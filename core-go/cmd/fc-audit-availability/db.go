@@ -19,7 +19,7 @@ type auditMatchRow struct {
 func loadAuditMatches(ctx context.Context, pool *pgxpool.Pool, seasonFilter string) ([]auditMatchRow, error) {
 	whereSeason := ""
 	switch seasonFilter {
-	case "2026":
+	case "active":
 		whereSeason = "AND season >= public.active_season()"
 	case "archive":
 		whereSeason = "AND season < public.active_season()"

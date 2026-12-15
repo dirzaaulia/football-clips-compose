@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 	"time"
@@ -82,26 +83,34 @@ func formatReasons(m map[string]int) string {
 	return strings.Join(parts, ", ")
 }
 
-// countViolations counts linked matches that break the shared highlight criteria (structure + per-video rules).
+// matchViolations lists every broken criterion of a linked match (structure + per-video rules).
+func matchViolations(m domain.Match) []domain.Violation {
+	out := domain.CheckMatchLinks(m)
+	for _, v := range m.HighlightVideos {
+		tier := 0
+		if v.YouTubeRegionInfo != nil {
+			tier = v.YouTubeRegionInfo.Tier
+		}
+		lv := domain.LinkedVideo{VideoID: v.VideoID, Role: v.Role, Title: v.Title, Official: true, Tier: tier} // channel ownership is verified by the daemon DAILY_AUDIT (videos.list)
+		out = append(out, domain.CheckLinkedVideo(m, lv)...)
+	}
+	return out
+}
+
+// countViolations counts linked matches that break the shared criteria and prints each violation to stderr.
 func countViolations(rows []coverageRow) int {
 	n := 0
 	for _, r := range rows {
 		if !hasVideo(r.Match) {
 			continue
 		}
-		bad := len(domain.CheckMatchLinks(r.Match)) > 0
-		for _, v := range r.Match.HighlightVideos {
-			tier := 0
-			if v.YouTubeRegionInfo != nil {
-				tier = v.YouTubeRegionInfo.Tier
-			}
-			lv := domain.LinkedVideo{VideoID: v.VideoID, Role: v.Role, Title: v.Title, Official: tier > 0, Tier: tier}
-			if len(domain.CheckLinkedVideo(r.Match, lv)) > 0 {
-				bad = true
-			}
+		vs := matchViolations(r.Match)
+		if len(vs) == 0 {
+			continue
 		}
-		if bad {
-			n++
+		n++
+		for _, v := range vs {
+			fmt.Fprintf(os.Stderr, "VIOLATION match=%d comp=%s %s\n", r.Match.ID, r.Match.CompetitionID, v)
 		}
 	}
 	return n
