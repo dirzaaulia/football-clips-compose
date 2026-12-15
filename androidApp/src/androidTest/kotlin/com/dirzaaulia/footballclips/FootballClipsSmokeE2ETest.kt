@@ -9,10 +9,10 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.printToString
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
@@ -60,7 +60,7 @@ class FootballClipsSmokeE2ETest {
         return (0 until count)
             .map { matches[it] }
             .firstOrNull { runCatching { it.assertIsDisplayed() }.isSuccess }
-            ?: matches.onFirst()
+            ?: error("No visible '$label' tab. UI tree:\n${composeRule.onRoot().printToString(maxDepth = 12)}")
     }
 
     private fun assertUiHygieneInvariants() {

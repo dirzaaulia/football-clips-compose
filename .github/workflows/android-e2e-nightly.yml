@@ -48,7 +48,7 @@ jobs:
         if: failure()
         run: |
           for f in androidApp/build/outputs/androidTest-results/connected/*/*.xml; do
-            [ -f "$f" ] && grep -E -A12 "<failure|<error" "$f" | head -60
+            [ -f "$f" ] && grep -E -A60 "<failure|<error" "$f" | head -120
           done || true
       - name: Clean temporary Firebase config
         if: always()
