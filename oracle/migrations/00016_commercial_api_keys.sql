@@ -1,5 +1,5 @@
 -- +goose Up
--- 010_commercial_api_keys.sql
+-- 00016_commercial_api_keys.sql
 -- Commercial Football Data API Gateway: API Keys, Tiered Quotas, Usage Metering & Abuse Detection
 
 CREATE TABLE IF NOT EXISTS public.api_keys (
