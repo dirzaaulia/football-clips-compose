@@ -2,6 +2,7 @@
 
 import React from 'react';
 import ShimmerImage from './ShimmerImage';
+import { toDarkThemeLogo } from '@/lib/theme-logo';
 
 interface GlassLogoBadgeProps {
   src?: string | null;
@@ -31,7 +32,7 @@ export default function GlassLogoBadge({
         children
       ) : src ? (
         <ShimmerImage
-          src={src}
+          src={toDarkThemeLogo(src)}
           alt={alt}
           fill
           className={imageClassName}

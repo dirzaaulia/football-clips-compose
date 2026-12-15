@@ -7,7 +7,7 @@ import { calculateShotXg, calculateShotXgot } from './WebPitchXgHelper';
 interface WebPitchShotMapOverlayProps {
   plays: WebPitchPlay[];
   selectedPlay: WebPitchPlay | null;
-  onSelectPlay: (play: WebPitchPlay) => void;
+  onSelectPlay: (play: WebPitchPlay | null) => void;
   homeColor: string;
   awayColor: string;
   homeTeam?: string;
@@ -63,7 +63,7 @@ export default function WebPitchShotMapOverlay({
   const shotNodes = useMemo(() => {
     const rawShots = plays.filter((p): p is WebPitchPlay & { x_percent: number; y_percent: number } => {
       const t = (p.type_text || p.type || '').toLowerCase();
-      return (t.includes('shot') || t.includes('goal') || t.includes('attempt')) && p.x_percent != null && p.y_percent != null;
+      return (t.includes('shot') || t.includes('goal') || t.includes('attempt') || t.includes('save')) && p.x_percent != null && p.y_percent != null;
     });
 
     const initial = rawShots.map((p) => {
@@ -120,7 +120,7 @@ export default function WebPitchShotMapOverlay({
         const r = n.radius;
 
         return (
-          <g key={n.p.id} onClick={(e) => { e.stopPropagation(); onSelectPlay(n.p); }} className="cursor-pointer group">
+          <g key={n.p.id} onClick={(e) => { e.stopPropagation(); onSelectPlay(isSelected ? null : n.p); }} className="cursor-pointer group">
             <line
               x1={n.dx} y1={n.dy} x2={n.tx} y2={n.ty}
               stroke={n.outcome.color} strokeWidth={isSelected ? '0.9' : '0.4'}

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { Trophy } from 'lucide-react';
+import { toDarkThemeLogo } from '@/lib/theme-logo';
 
 export default function CompetitionLogo({
   src,
@@ -21,7 +22,7 @@ export default function CompetitionLogo({
     <Trophy className="h-3.5 w-3.5 text-[#7098F8]" aria-label={`${name} logo unavailable`} role="img" />
   ) : (
     <Image
-      src={src}
+      src={toDarkThemeLogo(src)}
       alt={name}
       fill
       className="object-contain p-0.5"
