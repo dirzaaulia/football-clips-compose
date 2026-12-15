@@ -117,7 +117,7 @@ func (c *Client) deepUploads(ctx context.Context, channelID string, needBack tim
 // fetchDeepCandidates scans every relevant official channel back past kickoff. allCovered is true when no
 // channel left an unscanned window, so a paid search.list can not surface any additional official video.
 func (c *Client) fetchDeepCandidates(ctx context.Context, match domain.Match, channelIDs []string) ([]domain.VideoCandidate, bool) {
-	needBack := match.UTCDate.Add(-24 * time.Hour)
+	needBack := match.UTCDate // highlights are uploaded after the final whistle, never before kickoff
 	var out []domain.VideoCandidate
 	var mu sync.Mutex
 	var wg sync.WaitGroup
