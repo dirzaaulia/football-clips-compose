@@ -46,3 +46,17 @@ func TestUploadsCacheRespectsWindow(t *testing.T) {
 		t.Fatal("cache should serve a covered window")
 	}
 }
+
+func TestWindowFallbackKeepsOnlyPostMatchWindow(t *testing.T) {
+	c := &Client{officialChannels: map[string]int{"UCliga": 1}}
+	ko := time.Now().UTC().Add(-30 * time.Hour)
+	ch := "UCliga"
+	mk := func(id string, off time.Duration) domain.VideoCandidate {
+		p := ko.Add(off)
+		return domain.VideoCandidate{VideoID: id, Title: "Late winner", PublishedAt: &p, ChannelID: &ch}
+	}
+	got := c.windowFallback([]domain.VideoCandidate{mk("pre", -time.Hour), mk("ok", 3*time.Hour), mk("late", 60*time.Hour)}, domain.Match{UTCDate: ko})
+	if len(got) != 1 || got[0].VideoID != "ok" {
+		t.Fatalf("want only the post-match upload, got %+v", got)
+	}
+}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -131,6 +132,9 @@ func (c *Client) fetchDeepCandidates(ctx context.Context, match domain.Match, ch
 			defer func() { <-sem }()
 			vids, covered := c.deepUploads(ctx, channelID, needBack)
 			matched := c.filterCandidates(vids, match)
+			if len(matched) == 0 {
+				matched = c.windowFallback(vids, match)
+			}
 			mu.Lock()
 			out = append(out, matched...)
 			allCovered = allCovered && covered
@@ -153,4 +157,40 @@ func mergeUniqueCandidates(base, extra []domain.VideoCandidate) []domain.VideoCa
 		}
 	}
 	return base
+}
+
+const (
+	windowFallbackMax   = 6
+	windowFallbackAfter = 90 * time.Minute
+	windowFallbackSpan  = 48 * time.Hour
+)
+
+// windowFallback keeps official uploads published shortly after the final whistle even when the title omits
+// both team names (player-only or localized titles). The AI gateway still verifies each one, so this only
+// widens what reaches it. Closest to kickoff+90m first, capped to protect gateway load.
+func (c *Client) windowFallback(videos []domain.VideoCandidate, match domain.Match) []domain.VideoCandidate {
+	if match.UTCDate.IsZero() {
+		return nil
+	}
+	from, to := match.UTCDate.Add(windowFallbackAfter), match.UTCDate.Add(windowFallbackSpan)
+	var out []domain.VideoCandidate
+	for _, v := range videos {
+		if v.PublishedAt == nil || v.PublishedAt.Before(from) || v.PublishedAt.After(to) {
+			continue
+		}
+		if c.taxonomy != nil && c.taxonomy.Evaluate(v.Title).IsNegative {
+			continue
+		}
+		if !c.acceptCandidateChannel(&v) {
+			continue
+		}
+		out = append(out, v)
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		return out[i].PublishedAt.Sub(from).Abs() < out[j].PublishedAt.Sub(from).Abs()
+	})
+	if len(out) > windowFallbackMax {
+		out = out[:windowFallbackMax]
+	}
+	return out
 }
