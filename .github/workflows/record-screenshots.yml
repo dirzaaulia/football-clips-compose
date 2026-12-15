@@ -1,0 +1,58 @@
+name: Record Android Screenshot Baselines
+
+# Manual one-shot: re-records the Roborazzi golden images on a CI runner and commits them
+# to the branch it was started from. Never runs on main.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: record-screenshots-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  record:
+    name: Record Roborazzi baselines
+    if: ${{ github.ref != 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4.8.0
+        with:
+          distribution: "temurin"
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4 # zizmor: ignore[cache-poisoning]
+        with:
+          cache-read-only: true
+      - name: Decode Firebase google-services.json from secret
+        if: ${{ env.GOOGLE_SERVICES_B64 != '' }}
+        run: printf '%s' "$GOOGLE_SERVICES_B64" | base64 --decode > androidApp/google-services.json
+      - name: Record golden images
+        run: ./gradlew :composeApp:recordRoborazziAndroidHostTest --no-daemon
+      - name: Clean temporary Firebase config
+        if: always()
+        run: rm -f androidApp/google-services.json
+      - name: Commit updated baselines
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add composeApp/src/androidHostTest/snapshots
+          if git diff --cached --quiet; then
+            echo "Baselines already up to date."
+            exit 0
+          fi
+          git commit -m "test(android): re-record Roborazzi baselines on CI"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${BRANCH}"
