@@ -20,7 +20,35 @@ variable "android_sha1_fingerprints" {
 }
 
 variable "firebase_api_services" {
-  description = "Optional extra layer: Google APIs the key may call. Empty means no API limit (the app restriction alone already blocks other apps). Fill it only after checking which APIs the app uses, or the app can break."
+  description = "Google APIs the key may call. Mirrors the 27 services Firebase set on the key; removing one can break the app."
   type        = list(string)
-  default     = []
+  default = [
+    "firebasedatabase.googleapis.com",
+    "firebasehosting.googleapis.com",
+    "firebaserules.googleapis.com",
+    "sqladmin.googleapis.com",
+    "cloudconfig.googleapis.com",
+    "datastore.googleapis.com",
+    "fcmregistrations.googleapis.com",
+    "firebase.googleapis.com",
+    "firebaseappcheck.googleapis.com",
+    "firebaseappdistribution.googleapis.com",
+    "firebaseapphosting.googleapis.com",
+    "firebaseapptesters.googleapis.com",
+    "firebasedataconnect.googleapis.com",
+    "firebaseinappmessaging.googleapis.com",
+    "firebaseinstallations.googleapis.com",
+    "firebaseml.googleapis.com",
+    "firebaseremoteconfig.googleapis.com",
+    "firebaseremoteconfigrealtime.googleapis.com",
+    "firebasestorage.googleapis.com",
+    "firebasevertexai.googleapis.com",
+    "firestore.googleapis.com",
+    "identitytoolkit.googleapis.com",
+    "logging.googleapis.com",
+    "mlkit.googleapis.com",
+    "play.googleapis.com",
+    "securetoken.googleapis.com",
+    "fpnv.googleapis.com",
+  ]
 }
