@@ -24,3 +24,11 @@ Defines Kotlin Multiplatform (KMP) architecture, MVI state contracts, dynamic ba
 - **Billing & Ads Hygiene**: Paywall MUST display dynamic subscription recurrence, billing disclosures, and clickable `/terms` & `/privacy` URLs, and immediately update ad-removal state upon entitlement activation. Release builds MUST contain zero test ad ID fallbacks (`.ifBlank` + `AdConfiguration.TEST_*` forbidden by `ENG010`).
 - **Smart AdBlocker Fallback**: When Private DNS / adblock blocks AdMob (`AdBlockerDetector`), UI MUST render first-party `FirstPartyFallbackAdCard` / `BannerFallbackAdView` fed by `AffiliateOfferRepository` (`affiliate-offer.schema.json`).
 - **Widget, Tactics, Geo & Verification Gates**: Glance Live Scores Widget (`LiveScoresGlanceWidget`, home-screen name `FC LIVE`) shows up to 5 rows (live matches first, then recent results), fetches a 15-row window so live rows are never pushed out, refreshes via FCM/WorkManager (15-minute floor) and is discoverable through the system widget picker description (`widget_live_scores_description`); Match Center filters 2D pitch tabs honestly by real data availability; `GeoCountryResolver` (`GET /v1/geo`) + `TelephonyManager` resolve real country without hardcoded `"US"` fallbacks; Kover enforces `minBound(30)` coverage and Roborazzi guards UI visual snapshots.
+
+### Requirement: Card Thumbnail Matches the Played Video
+Highlight card thumbnails SHALL show the video the player will start with: the primary highlight unless it is blocked in the user's country or not embeddable and the backup can play. Android uses `Match.playableVideoId()` (`MatchPlayback.kt`), the same `resolvePlayableVideoId` rule as `resolveInitialPlaybackConfig`.
+
+#### Scenario: Primary not embeddable, backup playable
+- **WHEN** the primary video is not embeddable and a playable backup exists
+- **THEN** the card thumbnail uses the backup video id
+

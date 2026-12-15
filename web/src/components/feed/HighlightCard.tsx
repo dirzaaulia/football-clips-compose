@@ -10,6 +10,7 @@ import { useSpoilerFree } from '@/hooks/useSpoilerFree';
 import GlassLogoBadge from '@/components/common/GlassLogoBadge';
 import { toDarkThemeLogo } from '@/lib/theme-logo';
 
+import { cardThumbUrl, useCardVideoId } from '@/lib/playback-video';
 interface HighlightCardProps {
   match: MatchRecord;
   onPlay: (match: MatchRecord) => void;
@@ -20,9 +21,7 @@ export default function HighlightCard({ match, onPlay }: HighlightCardProps) {
   const { isSpoilerFree } = useSpoilerFree();
   const [isRevealed] = useState(false);
 
-  const thumbnailUrl = match.highlight_video_id
-    ? `https://i.ytimg.com/vi/${match.highlight_video_id}/hqdefault.jpg`
-    : '/favicon.png';
+  const thumbnailUrl = cardThumbUrl(useCardVideoId(match)) ?? '/favicon.png';
 
   const shouldHideScore = isSpoilerFree && !isRevealed;
   const isFinished = match.status === 'FINISHED' || (!match.status && match.home_score !== null);

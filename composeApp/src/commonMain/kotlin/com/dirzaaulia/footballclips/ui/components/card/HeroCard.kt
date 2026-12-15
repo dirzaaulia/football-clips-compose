@@ -26,6 +26,7 @@ import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import com.dirzaaulia.footballclips.ui.components.common.ExpressiveLoadingIndicator
 import com.dirzaaulia.footballclips.ui.components.player.SpoilerThumbnailBox
 import com.dirzaaulia.footballclips.util.toProxyUrl
+import com.dirzaaulia.footballclips.domain.model.playableVideoId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -170,7 +171,7 @@ private fun extractHeroMetadata(item: HighlightUiItem): HeroItemMeta? {
     return when (item) {
         is HighlightUiItem.OracleMatch -> HeroItemMeta(
             title = "${item.match.homeTeamName} vs ${item.match.awayTeamName}",
-            thumbnail = "https://img.youtube.com/vi/${item.match.highlightVideoId}/maxresdefault.jpg",
+            thumbnail = "https://img.youtube.com/vi/${item.match.playableVideoId()}/maxresdefault.jpg",
             leagueName = item.match.competitionName,
             leagueLogo = item.match.leagueEmblemUrl,
             date = item.match.dateOnly,

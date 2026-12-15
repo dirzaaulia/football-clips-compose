@@ -10,6 +10,7 @@ import { useSpoilerFree } from '@/hooks/useSpoilerFree';
 import { getCompetitionMeta } from '@/lib/competitions';
 import ThumbnailHoverOverlays from './ThumbnailHoverOverlays';
 
+import { useCardVideoId } from '@/lib/playback-video';
 interface HighlightGridCardProps {
   match: MatchRecord;
   onPlay?: (match: MatchRecord) => void;
@@ -41,7 +42,7 @@ export default function HighlightGridCard({
 
   const homeName = match.home_team_name || match.home_team || 'Home';
   const awayName = match.away_team_name || match.away_team || 'Away';
-  const videoId = match.highlight_video_id || match.external_video_id;
+  const videoId = useCardVideoId(match);
   const thumbUrl = videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null;
 
   const isHidden = isSpoilerFree && !isRevealed;

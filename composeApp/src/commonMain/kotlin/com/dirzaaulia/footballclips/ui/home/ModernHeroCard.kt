@@ -39,6 +39,7 @@ import com.dirzaaulia.footballclips.ui.theme.ObsidianSurfaceTier1
 import com.dirzaaulia.footballclips.ui.theme.VoltLime
 import com.dirzaaulia.footballclips.ui.theme.VoltLimeDarkText
 import com.dirzaaulia.footballclips.util.toProxyUrl
+import com.dirzaaulia.footballclips.domain.model.playableVideoId
 
 @Composable
 fun ModernHeroCard(
@@ -49,7 +50,7 @@ fun ModernHeroCard(
     isRevealed: Boolean = false,
     onRevealClick: (() -> Unit)? = null,
 ) {
-    val thumbUrl = "https://img.youtube.com/vi/${match.highlightVideoId}/hqdefault.jpg".toProxyUrl()
+    val thumbUrl = "https://img.youtube.com/vi/${match.playableVideoId()}/hqdefault.jpg".toProxyUrl()
 
     Surface(
         onClick = onClick,

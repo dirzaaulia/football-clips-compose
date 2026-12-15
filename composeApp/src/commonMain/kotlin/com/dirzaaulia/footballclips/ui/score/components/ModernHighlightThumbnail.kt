@@ -32,6 +32,7 @@ import com.dirzaaulia.footballclips.domain.model.Match
 import com.dirzaaulia.footballclips.ui.components.common.GlassLogoBadge
 import com.dirzaaulia.footballclips.ui.components.player.SpoilerThumbnailBox
 import com.dirzaaulia.footballclips.util.toProxyUrl
+import com.dirzaaulia.footballclips.domain.model.playableVideoId
 
 @Composable
 internal fun HighlightThumbnailBox(
@@ -50,7 +51,7 @@ internal fun HighlightThumbnailBox(
             modifier = Modifier.fillMaxSize(),
         ) {
             AsyncImage(
-                model = "https://img.youtube.com/vi/${match.highlightVideoId}/maxresdefault.jpg".toProxyUrl(),
+                model = "https://img.youtube.com/vi/${match.playableVideoId()}/maxresdefault.jpg".toProxyUrl(),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,

@@ -7,6 +7,8 @@ import { MatchRecord } from '@/lib/database';
 import { useSpoilerFree } from '@/hooks/useSpoilerFree';
 import GlassLogoBadge from '@/components/common/GlassLogoBadge';
 
+import { resolveCardVideoId } from '@/lib/playback-video';
+import { useUserRegion } from '@/hooks/useUserRegion';
 interface HeroCinematicBannerProps {
   matches: MatchRecord[];
   onPlay: (match: MatchRecord) => void;
@@ -19,19 +21,18 @@ export default function HeroCinematicBanner({
   isLoading = false,
 }: HeroCinematicBannerProps) {
   const { isSpoilerFree } = useSpoilerFree();
+  const { country } = useUserRegion();
   const [activeIndex, setActiveIndex] = useState(0);
   const [revealedMatchIds, setRevealedMatchIds] = useState<Set<string>>(new Set());
 
   const topMatches = matches.slice(0, 5);
   const activeMatch = topMatches[activeIndex] || matches[0];
 
-  if (isLoading || !activeMatch) {
-    return <HeroSkeleton />;
-  }
+  if (isLoading || !activeMatch) return <HeroSkeleton />;
 
   const homeName = activeMatch.home_team_name || activeMatch.home_team;
   const awayName = activeMatch.away_team_name || activeMatch.away_team;
-  const videoId = activeMatch.highlight_video_id;
+  const videoId = resolveCardVideoId(activeMatch, country);
   const thumbUrl = videoId
     ? `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`
     : '/favicon.png';

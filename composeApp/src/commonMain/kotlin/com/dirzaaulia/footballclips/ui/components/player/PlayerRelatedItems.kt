@@ -30,12 +30,13 @@ import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import com.dirzaaulia.footballclips.ui.components.common.GlassLogoBadge
 import com.dirzaaulia.footballclips.ui.components.common.shimmerEffect
 import com.dirzaaulia.footballclips.util.toProxyUrl
+import com.dirzaaulia.footballclips.domain.model.playableVideoId
 
 @Composable
 internal fun RelatedHighlightItem(item: HighlightUiItem, onClick: () -> Unit) {
     val oracleItem = item as? HighlightUiItem.OracleMatch ?: return
     val title = "${oracleItem.match.homeTeamName} vs ${oracleItem.match.awayTeamName}"
-    val thumbnail = "https://img.youtube.com/vi/${oracleItem.match.highlightVideoId}/mqdefault.jpg"
+    val thumbnail = "https://img.youtube.com/vi/${oracleItem.match.playableVideoId()}/mqdefault.jpg"
     val date = oracleItem.match.dateOnly
 
     Surface(

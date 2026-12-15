@@ -37,6 +37,7 @@ import com.dirzaaulia.footballclips.ui.components.ad.NativeAdStyle
 import com.dirzaaulia.footballclips.ui.components.player.SpoilerThumbnailBox
 import com.dirzaaulia.footballclips.ui.theme.VoltLime
 import com.dirzaaulia.footballclips.util.toProxyUrl
+import com.dirzaaulia.footballclips.domain.model.playableVideoId
 
 @Composable
 fun CompetitionHighlightReel(
@@ -102,7 +103,7 @@ private fun ReelHighlightCard(
     modifier: Modifier = Modifier,
     onRevealClick: (() -> Unit)? = null,
 ) {
-    val thumbUrl = "https://img.youtube.com/vi/${match.highlightVideoId}/hqdefault.jpg".toProxyUrl()
+    val thumbUrl = "https://img.youtube.com/vi/${match.playableVideoId()}/hqdefault.jpg".toProxyUrl()
     val showScores = !isSpoilerFree || isRevealed
 
     Surface(

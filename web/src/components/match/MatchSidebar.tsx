@@ -7,6 +7,8 @@ import { Play, Calendar, Trophy, Zap } from 'lucide-react';
 import { MatchRecord } from '@/lib/database';
 import { useSpoilerFree } from '@/hooks/useSpoilerFree';
 
+import { cardThumbUrl, resolveCardVideoId } from '@/lib/playback-video';
+import { useUserRegion } from '@/hooks/useUserRegion';
 interface MatchSidebarProps {
   competitionName: string;
   highlights: MatchRecord[];
@@ -19,6 +21,7 @@ export default function MatchSidebar({
   fixtures,
 }: MatchSidebarProps) {
   const { isSpoilerFree } = useSpoilerFree();
+  const { country } = useUserRegion();
   const [activeTab, setActiveTab] = useState<'highlights' | 'fixtures'>('highlights');
 
   return (
@@ -64,9 +67,7 @@ export default function MatchSidebar({
             highlights.map((m) => {
               const home = m.home_team_name || m.home_team;
               const away = m.away_team_name || m.away_team;
-              const thumb = m.highlight_video_id
-                ? `https://i.ytimg.com/vi/${m.highlight_video_id}/mqdefault.jpg`
-                : null;
+              const thumb = cardThumbUrl(resolveCardVideoId(m, country), 'mqdefault');
 
               return (
                 <Link

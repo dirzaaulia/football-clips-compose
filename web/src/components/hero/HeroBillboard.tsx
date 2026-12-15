@@ -11,6 +11,8 @@ import { arrangeExcitementSlides, ExcitementSlide } from '@/lib/excitementRankin
 import HeroSponsoredSlide from './HeroSponsoredSlide';
 import { HeroNavArrows, HeroSlideDots } from './HeroBillboardNav';
 
+import { resolveCardVideoId } from '@/lib/playback-video';
+import { useUserRegion } from '@/hooks/useUserRegion';
 interface HeroBillboardProps {
   matches?: MatchRecord[];
   match?: MatchRecord | null;
@@ -26,6 +28,7 @@ export default function HeroBillboard({
 }: HeroBillboardProps) {
   void onPlay;
   const { isSpoilerFree } = useSpoilerFree();
+  const { country } = useUserRegion();
   const hasPro = useProStatus();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isRevealed, setIsRevealed] = useState(false);
@@ -103,7 +106,7 @@ export default function HeroBillboard({
   const currentMatch = activeSlide.match;
   const homeName = currentMatch.home_team_name || currentMatch.home_team;
   const awayName = currentMatch.away_team_name || currentMatch.away_team;
-  const videoId = currentMatch.highlight_video_id || currentMatch.external_video_id;
+  const videoId = resolveCardVideoId(currentMatch, country);
   const thumbUrl = videoId
     ? `https://i.ytimg.com/vi/${videoId}/${thumbFallback ? 'hqdefault' : 'maxresdefault'}.jpg`
     : null;

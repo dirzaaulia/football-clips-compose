@@ -34,6 +34,7 @@ import com.dirzaaulia.footballclips.domain.model.Match
 import com.dirzaaulia.footballclips.ui.components.ad.BannerAdItem
 import com.dirzaaulia.footballclips.ui.components.common.GlassLogoBadge
 import com.dirzaaulia.footballclips.util.toProxyUrl
+import com.dirzaaulia.footballclips.domain.model.playableVideoId
 
 @Composable
 internal fun SidebarHighlightCard(
@@ -43,7 +44,7 @@ internal fun SidebarHighlightCard(
 ) {
     val oracleItem = item as? HighlightUiItem.OracleMatch ?: return
     val title = "${oracleItem.match.homeTeamName} vs ${oracleItem.match.awayTeamName}"
-    val thumbnail = "https://img.youtube.com/vi/${oracleItem.match.highlightVideoId}/maxresdefault.jpg"
+    val thumbnail = "https://img.youtube.com/vi/${oracleItem.match.playableVideoId()}/maxresdefault.jpg"
     val league = oracleItem.match.competitionName
 
     Surface(

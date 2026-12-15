@@ -5,6 +5,8 @@ import Image from 'next/image';
 import { Play } from 'lucide-react';
 import { MatchRecord } from '@/lib/database';
 
+import { cardThumbUrl, resolveCardVideoId } from '@/lib/playback-video';
+import { useUserRegion } from '@/hooks/useUserRegion';
 interface PlayerRelatedHighlightsProps {
   relatedMatches: MatchRecord[];
   onSelectMatch?: (match: MatchRecord) => void;
@@ -14,6 +16,7 @@ export default function PlayerRelatedHighlights({
   relatedMatches,
   onSelectMatch,
 }: PlayerRelatedHighlightsProps) {
+  const { country } = useUserRegion();
   if (relatedMatches.length === 0) return null;
 
   return (
@@ -23,9 +26,7 @@ export default function PlayerRelatedHighlights({
       </h3>
       <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-none touch-pan-x">
         {relatedMatches.slice(0, 6).map((rel) => {
-          const relThumb = rel.highlight_video_id
-            ? `https://i.ytimg.com/vi/${rel.highlight_video_id}/mqdefault.jpg`
-            : '/favicon.png';
+          const relThumb = cardThumbUrl(resolveCardVideoId(rel, country), 'mqdefault') ?? '/favicon.png';
           const relHome = rel.home_team_name || rel.home_team;
           const relAway = rel.away_team_name || rel.away_team;
 

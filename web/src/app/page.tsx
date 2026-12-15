@@ -98,7 +98,7 @@ function EditorialSpotlightRail({ articles }: { articles: EditorialArticle[] }) 
 
 async function fetchHomePageData() {
   const FEED_COLS =
-    'id,competition_id,competition_name,utc_date,status,home_team_id,away_team_id,home_team_name,away_team_name,home_team_crest,away_team_crest,home_score,away_score,highlight_video_id,matchday,season';
+    'id,competition_id,competition_name,utc_date,status,home_team_id,away_team_id,home_team_name,away_team_name,home_team_crest,away_team_crest,home_score,away_score,highlight_video_id,backup_highlight_video_id,youtube_region_info,backup_youtube_region_info,matchday,season';
   const intlComps = ['UNL', 'CNL', 'WCQ_CONMEBOL', 'WCQ_AFC', 'WCQ_UEFA', 'WCQ_CONCACAF', 'WCQ_CAF', 'FRI'];
   let initialMatches: MatchRecord[] = [];
   let initialLiveMatches: MatchRecord[] = [];

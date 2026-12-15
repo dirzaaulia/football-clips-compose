@@ -29,3 +29,11 @@ Defines Next.js 16 static export (`web/out/`), PostgREST data contracts, Obsidia
 - **Self-Canonical Rule**: Root `layout.tsx` MUST NOT declare a hardcoded homepage `alternates.canonical`. Every indexable route (`/`, `/fixtures`, `/standings`, `/tools`, `/articles`, `/articles/[slug]`, `/author/dirza-aulia`, `/about`, `/editorial-standards`, `/contact`, `/privacy`, `/terms`, `/dmca`) MUST resolve to its own canonical URL on `SITE_URL` (`https://fc.dirzaaulia.com`).
 - **Utility & Scaled Hub `noindex` Guard**: Utility routes (`/settings`, `/match`, `/info`, `/shorts`, `/store`, `/telemetry`), templated `/club/[slug]` & `/league/[code]` hubs, and thin `/match/[id]` pages without substantive unique content MUST emit `robots: { index: false, follow: true }` and MUST NOT appear in `sitemap.xml`.
 - **AdSense Script Gate**: `AdSenseScript` MUST only load on approved content routes (`/`, `/articles`, `/articles/*`, `/fixtures`, `/standings`, `/tools`, and eligible `/match/[id]`) when consent is granted, `!isPro`, and no `noindex` robots tag is present.
+
+### Requirement: Card Thumbnail Matches the Played Video
+Highlight card thumbnails SHALL show the video the player will start with: the primary highlight unless it is blocked in the user's country or not embeddable and the backup can play. Web uses `resolveCardVideoId` (`web/src/lib/playback-video.ts`) on top of `resolveRegionVideoId`, with feed queries selecting the backup id and region info.
+
+#### Scenario: Primary not embeddable, backup playable
+- **WHEN** the primary video is not embeddable and a playable backup exists
+- **THEN** the card thumbnail uses the backup video id
+

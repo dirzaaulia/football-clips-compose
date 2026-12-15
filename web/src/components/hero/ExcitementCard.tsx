@@ -7,6 +7,7 @@ import { MatchRecord } from '@/lib/database';
 import { RankedMatch } from '@/lib/excitement';
 import GlassLogoBadge from '@/components/common/GlassLogoBadge';
 
+import { useCardVideoId } from '@/lib/playback-video';
 interface ExcitementCardProps {
   item: RankedMatch;
   isSpoilerFree: boolean;
@@ -24,7 +25,7 @@ export default function ExcitementCard({
 
   const homeName = match.home_team_name || match.home_team;
   const awayName = match.away_team_name || match.away_team;
-  const videoId = match.highlight_video_id;
+  const videoId = useCardVideoId(match);
   const thumbUrl = videoId
     ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
     : '/favicon.png';

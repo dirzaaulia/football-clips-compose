@@ -12,6 +12,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.LifecycleOwner
 import com.dirzaaulia.footballclips.domain.model.RegionRestriction
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer as PierYouTubePlayer
+import com.dirzaaulia.footballclips.domain.model.resolvePlayableVideoId
 import kotlinx.coroutines.delay
 
 internal data class InitialPlayerPlaybackConfig(
@@ -31,13 +32,7 @@ internal fun resolveInitialPlaybackConfig(
     val hasBackup = !backupVideoId.isNullOrBlank() && backupVideoId != videoId
     val isPrimaryAllowed = regionInfo?.isSupportedIn(userCountry) ?: true
     val isBackupAllowed = hasBackup && (backupRegionInfo?.isSupportedIn(userCountry) ?: true)
-    val isPrimaryEmbeddable = regionInfo?.embeddable != false
-    val isBackupEmbeddable = hasBackup && (backupRegionInfo?.embeddable != false)
-    val initialVideoId = when {
-        !isPrimaryAllowed && isBackupAllowed -> backupVideoId
-        isPrimaryAllowed && !isPrimaryEmbeddable && isBackupAllowed && isBackupEmbeddable -> backupVideoId
-        else -> videoId
-    }
+    val initialVideoId = resolvePlayableVideoId(videoId, backupVideoId, userCountry, regionInfo, backupRegionInfo)
     val initialError = if (!isPrimaryAllowed && !isBackupAllowed) {
         PlayerErrorState.REGION_BLOCKED
     } else {

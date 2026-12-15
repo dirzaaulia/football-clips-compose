@@ -8,6 +8,8 @@ import { useSpoilerFree } from '@/hooks/useSpoilerFree';
 import AdSenseBanner from '../ads/AdSenseBanner';
 import HeroCarouselSkeleton from './HeroCarouselSkeleton';
 
+import { cardThumbUrl, resolveCardVideoId, useCardVideoId } from '@/lib/playback-video';
+import { useUserRegion } from '@/hooks/useUserRegion';
 interface HeroCarouselProps {
   featuredMatch: MatchRecord | null;
   trendingMatches: MatchRecord[];
@@ -27,9 +29,7 @@ function TrendingItemCard({
   const [isRevealed] = useState(false);
   const isHidden = isSpoilerFree && !isRevealed;
 
-  const miniThumb = match.highlight_video_id
-    ? `https://i.ytimg.com/vi/${match.highlight_video_id}/hqdefault.jpg`
-    : '/favicon.png';
+  const miniThumb = cardThumbUrl(useCardVideoId(match)) ?? '/favicon.png';
   const homeName = match.home_team_name || match.home_team;
   const awayName = match.away_team_name || match.away_team;
   const hasScores = match.home_score !== null && match.away_score !== null;
@@ -101,6 +101,7 @@ export default function HeroCarousel({
   const { isSpoilerFree } = useSpoilerFree();
   const [isRevealed] = useState(false);
 
+  const { country } = useUserRegion();
   if (isLoading || !featuredMatch) {
     if (isLoading) return <HeroCarouselSkeleton />;
     return null;
@@ -108,9 +109,7 @@ export default function HeroCarousel({
 
   const isScoreHidden = isSpoilerFree && !isRevealed;
 
-  const thumbnailUrl = featuredMatch.highlight_video_id
-    ? `https://i.ytimg.com/vi/${featuredMatch.highlight_video_id}/hqdefault.jpg`
-    : '/favicon.png';
+  const thumbnailUrl = cardThumbUrl(resolveCardVideoId(featuredMatch, country)) ?? '/favicon.png';
 
   const homeName = featuredMatch.home_team_name || featuredMatch.home_team;
   const awayName = featuredMatch.away_team_name || featuredMatch.away_team;
