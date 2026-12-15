@@ -2,7 +2,7 @@
 # then locked to this app and to the Firebase APIs it needs. A leaked key is useless anywhere else.
 resource "google_apikeys_key" "firebase_android" {
   name         = var.key_uid
-  display_name = "Football Clips Android (Firebase)"
+  display_name = "Android key (auto created by Firebase)"
   project      = var.project_id
 
   restrictions {
