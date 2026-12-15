@@ -1,9 +1,13 @@
 name: Record Android Screenshot Baselines
 
-# Manual one-shot: re-records the Roborazzi golden images on a CI runner and commits them
-# to the branch it was started from. Never runs on main.
+# One-shot: re-records the Roborazzi golden images on a CI runner and commits them to the
+# branch. Start it by changing .github/record-screenshots.trigger (or via "Run workflow" once this
+# file is on the default branch). Never runs on main.
 on:
   workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: [".github/record-screenshots.trigger"]
 
 permissions:
   contents: read
