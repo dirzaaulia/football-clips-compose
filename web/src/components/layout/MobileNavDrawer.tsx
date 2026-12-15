@@ -91,7 +91,7 @@ export default function MobileNavDrawer({
         {/* Scrollable Links Body */}
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
           <div className="space-y-1">
-            <span className="px-3 text-[10px] font-tech font-bold uppercase tracking-widest text-white/40">
+            <span className="px-3 text-xs font-tech font-bold uppercase tracking-widest text-white/40">
               Primary Navigation
             </span>
             <div className="space-y-1 pt-1">
@@ -122,7 +122,7 @@ export default function MobileNavDrawer({
 
           {/* Editorial & Trust Links */}
           <div className="pt-2 border-t border-white/10 space-y-1">
-            <span className="px-3 text-[10px] font-tech font-bold uppercase tracking-widest text-white/40">
+            <span className="px-3 text-xs font-tech font-bold uppercase tracking-widest text-white/40">
               Publishing Standards &amp; Trust
             </span>
             <div className="space-y-1 pt-1">
@@ -151,7 +151,7 @@ export default function MobileNavDrawer({
         </div>
 
         {/* Drawer Footer Notice */}
-        <div className="px-5 py-3 bg-[#0A0A0C] border-t border-white/5 flex items-center justify-between text-[11px] text-[#A1A1AA] font-tech shrink-0">
+        <div className="px-5 py-3 bg-[#0A0A0C] border-t border-white/5 flex items-center justify-between text-xs text-[#A1A1AA] font-tech shrink-0">
           <span>Match Highlights &amp; Live Scores</span>
           <span className="text-[#DFFF00]">ESPN &amp; YouTube</span>
         </div>

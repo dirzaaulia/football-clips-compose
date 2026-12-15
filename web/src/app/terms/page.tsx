@@ -28,7 +28,7 @@ export default function TermsPage() {
           <strong className="text-white">FC</strong>, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;),
           developed by <strong className="text-white">Dirza Aulia</strong>. These Terms and Conditions (&quot;Terms&quot;) govern your access to and use of the
           Football Highlights &amp; Clips mobile application, website (
-          <a href="https://dirzaaulia.com" className="text-sky-400 hover:underline">
+          <a href="https://dirzaaulia.com" className="text-sky-400 underline underline-offset-2 hover:text-white">
             dirzaaulia.com
           </a>
           ), and related services.
@@ -54,15 +54,15 @@ export default function TermsPage() {
           <li>
             <strong className="text-white">Third-Party Content Rights &amp; YouTube Terms of Service:</strong> All video content, team logos, trademarks, and broadcaster assets
             belong entirely to their respective copyright holders. Use of embedded videos is governed by the{' '}
-            <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:underline">
+            <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className="text-sky-400 underline underline-offset-2 hover:text-white">
               YouTube Terms of Service
             </a>
             . By downloading, accessing, or viewing video highlights within Football Highlights &amp; Clips, you acknowledge and agree to be bound by the{' '}
-            <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:underline">
+            <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className="text-sky-400 underline underline-offset-2 hover:text-white">
               YouTube Terms of Service
             </a>{' '}
             and the{' '}
-            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:underline">
+            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-sky-400 underline underline-offset-2 hover:text-white">
               Google Privacy Policy
             </a>
             .
@@ -178,13 +178,13 @@ export default function TermsPage() {
           <li><span className="font-semibold text-white">Developer:</span> Dirza Aulia</li>
           <li>
             <span className="font-semibold text-white">Email:</span>{' '}
-            <a href="mailto:dirzaaulia11@gmail.com" className="text-sky-400 hover:underline">
+            <a href="mailto:dirzaaulia11@gmail.com" className="text-sky-400 underline underline-offset-2 hover:text-white">
               dirzaaulia11@gmail.com
             </a>
           </li>
           <li>
             <span className="font-semibold text-white">Website:</span>{' '}
-            <Link href="/" className="text-sky-400 hover:underline">
+            <Link href="/" className="text-sky-400 underline underline-offset-2 hover:text-white">
               dirzaaulia.com
             </Link>
           </li>

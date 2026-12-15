@@ -40,7 +40,7 @@ export default function MatchScoreSection({
           <EyeOff className="w-5 h-5 text-[#DFFF00] group-hover:scale-110 transition-transform" />
           <span className="tracking-widest">? - ?</span>
         </div>
-        <div className="text-[10px] font-bold uppercase tracking-wider text-[#DFFF00] mt-0.5">
+        <div className="text-xs font-bold uppercase tracking-wider text-[#DFFF00] mt-0.5">
           Tap to Reveal
         </div>
       </button>
@@ -58,7 +58,7 @@ export default function MatchScoreSection({
       <span className="text-xl sm:text-2xl font-black text-white">
         {hasScore ? `${homeScore} - ${awayScore}` : 'vs'}
       </span>
-      <div className="text-[10px] font-bold uppercase tracking-wider text-white/50 mt-0.5">
+      <div className="text-xs font-bold uppercase tracking-wider text-white/50 mt-0.5">
         {statusLabel}
       </div>
     </div>

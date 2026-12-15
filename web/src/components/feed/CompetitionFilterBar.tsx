@@ -127,7 +127,7 @@ export default function CompetitionFilterBar({
               />
               <span>My Clubs</span>
               {mounted && favoriteCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-[#7098F8]/20 text-[#7098F8] border border-[#7098F8]/30">
+                <span className="px-1.5 py-0.5 rounded-full text-xs font-black bg-[#7098F8]/20 text-[#7098F8] border border-[#7098F8]/30">
                   {favoriteCount}
                 </span>
               )}
@@ -145,7 +145,7 @@ export default function CompetitionFilterBar({
               <SlidersHorizontal className="w-3.5 h-3.5 text-[#7098F8]" />
               <span>Filters</span>
               {activeFilterCount > 0 && (
-                <span className="w-4 h-4 rounded-full bg-[#7098F8] text-[#101418] text-[10px] font-black flex items-center justify-center ml-0.5">
+                <span className="w-4 h-4 rounded-full bg-[#7098F8] text-[#101418] text-xs font-black flex items-center justify-center ml-0.5">
                   {activeFilterCount}
                 </span>
               )}

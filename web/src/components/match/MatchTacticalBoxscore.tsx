@@ -197,7 +197,7 @@ export default function MatchTacticalBoxscore({
                 </div>
               )}
               {match.editorial_source && (
-                <p className="text-[11px] text-slate-500 pt-2 border-t border-white/5 font-tech">
+                <p className="text-xs text-slate-500 pt-2 border-t border-white/5 font-tech">
                   Source: {match.editorial_source}
                 </p>
               )}

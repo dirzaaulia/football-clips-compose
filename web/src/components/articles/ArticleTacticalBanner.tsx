@@ -109,14 +109,14 @@ export default function ArticleTacticalBanner({
       {/* Analytical HUD Overlay */}
       <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0C]/90 via-transparent to-[#0A0A0C]/40 pointer-events-none" />
       <div className="absolute top-3 left-4 flex items-center gap-2">
-        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-tech font-bold uppercase tracking-wider bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30">
+        <span className="px-2.5 py-0.5 rounded-full text-xs font-tech font-bold uppercase tracking-wider bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30">
           {category}
         </span>
-        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-tech font-bold uppercase tracking-wider bg-black/60 text-white/80 border border-white/10">
+        <span className="px-2.5 py-0.5 rounded-full text-xs font-tech font-bold uppercase tracking-wider bg-black/60 text-white/80 border border-white/10">
           {relatedLeague}
         </span>
       </div>
-      <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-[11px] font-tech text-white/70">
+      <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs font-tech text-white/70">
         <span>ZONE 14 SPATIAL MODEL • TACTICAL LAB</span>
         <span className="text-[#DFFF00] font-bold">ORIGINAL EDITORIAL DOSSIER</span>
       </div>

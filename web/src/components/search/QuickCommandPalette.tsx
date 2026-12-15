@@ -136,11 +136,11 @@ export default function QuickCommandPalette() {
                 <span className="text-xs font-semibold">
                   {match.home_team_name} vs {match.away_team_name}
                 </span>
-                <span className="text-[10px] text-gray-400 font-mono">
+                <span className="text-xs text-gray-400 font-mono">
                   {match.competition_name} · {match.status}
                 </span>
               </div>
-              <span className="text-[10px] font-mono bg-white/5 px-2 py-0.5 rounded text-gray-400">
+              <span className="text-xs font-mono bg-white/5 px-2 py-0.5 rounded text-gray-400">
                 View
               </span>
             </div>

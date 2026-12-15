@@ -86,11 +86,11 @@ export default function TacticalZone14OverloadEngine() {
           </h3>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          <span className="text-[10px] font-tech text-[#DFFF00] bg-[#DFFF00]/10 px-2.5 py-0.5 rounded-full border border-[#DFFF00]/30 font-bold uppercase flex items-center gap-1">
+          <span className="text-xs font-tech text-[#DFFF00] bg-[#DFFF00]/10 px-2.5 py-0.5 rounded-full border border-[#DFFF00]/30 font-bold uppercase flex items-center gap-1">
             <Sparkles className="w-3 h-3" />
             {spatial?.hasSpatialData ? 'REAL MATCH TACTICS DATA' : 'LIVE STANDINGS TELEMETRY'}
           </span>
-          <Link href="/fixtures" className="text-[10px] font-tech text-sky-400 hover:text-white underline uppercase font-bold">
+          <Link href="/fixtures" className="text-xs font-tech text-sky-400 hover:text-white underline uppercase font-bold">
             Live Match Centre &rarr;
           </Link>
         </div>

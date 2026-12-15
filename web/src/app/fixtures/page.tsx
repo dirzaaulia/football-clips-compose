@@ -94,7 +94,7 @@ export default function FixturesPage() {
                   <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-[#0A0A0C]' : 'bg-red-500 animate-ping'}`} />
                 )}
                 <span>{t.label}</span>
-                <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${isActive ? 'bg-black/20 text-[#0A0A0C]' : 'bg-white/10 text-white/70'}`}>
+                <span className={`px-1.5 py-0.5 rounded-full text-xs ${isActive ? 'bg-black/20 text-[#0A0A0C]' : 'bg-white/10 text-white/70'}`}>
                   {tabCounts[t.id]}
                 </span>
               </button>

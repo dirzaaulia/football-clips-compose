@@ -11,7 +11,7 @@ export default function SwissExplainerCards() {
           <span className="text-xs font-bold text-white uppercase font-tech tracking-wider">
             1st – 8th (Direct R16)
           </span>
-          <span className="text-[11px] text-white/60 font-body">
+          <span className="text-xs text-white/60 font-body">
             Direct qualification. Seeded in Round of 16 draw.
           </span>
         </div>
@@ -23,7 +23,7 @@ export default function SwissExplainerCards() {
           <span className="text-xs font-bold text-white uppercase font-tech tracking-wider">
             9th – 24th (Play-offs)
           </span>
-          <span className="text-[11px] text-white/60 font-body">
+          <span className="text-xs text-white/60 font-body">
             Two-legged knockout phase play-offs to reach R16.
           </span>
         </div>
@@ -35,7 +35,7 @@ export default function SwissExplainerCards() {
           <span className="text-xs font-bold text-white uppercase font-tech tracking-wider">
             25th – 36th (Eliminated)
           </span>
-          <span className="text-[11px] text-white/60 font-body">
+          <span className="text-xs text-white/60 font-body">
             Eliminated from European competition. No dropping down.
           </span>
         </div>

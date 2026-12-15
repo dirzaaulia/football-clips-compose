@@ -42,10 +42,10 @@ function CountryOptionRow({ c, isSelected, onPick }: { c: CountryOption; isSelec
       }`}
     >
       <span className="flex items-center gap-2 truncate">
-        <span className="font-mono text-[10px] opacity-70 w-6">{c.code}</span>
+        <span className="font-mono text-xs opacity-70 w-6">{c.code}</span>
         <span className="truncate">{c.name}</span>
       </span>
-      <span className="text-[10px] uppercase tracking-wider opacity-60 shrink-0">
+      <span className="text-xs uppercase tracking-wider opacity-60 shrink-0">
         {c.tierKind === 'local' ? 'Local' : c.tierKind === 'regional' ? 'Regional' : 'Portal'}
       </span>
     </button>
@@ -109,7 +109,7 @@ function CountryCombobox(p: { countries: CountryOption[]; selectedCode: string; 
         className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#18191E] border border-white/15 hover:border-[#DFFF00]/50 text-left font-tech text-xs text-white transition-colors cursor-pointer"
       >
         <span className="flex items-center gap-2 truncate">
-          <span className="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px] font-bold text-[#DFFF00]">{p.selectedCode}</span>
+          <span className="px-1.5 py-0.5 rounded bg-white/10 font-mono text-xs font-bold text-[#DFFF00]">{p.selectedCode}</span>
           <span className="font-bold truncate">{p.activeName}</span>
         </span>
         <ChevronDown className="w-4 h-4 text-white/50 shrink-0" />
@@ -129,7 +129,7 @@ function CountryCombobox(p: { countries: CountryOption[]; selectedCode: string; 
 
 function TierSummaryBanner({ counts }: { counts: TierCounts }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-tech text-white/70 bg-[#18191E] px-3 py-2 rounded-xl border border-white/10">
+    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-tech text-white/70 bg-[#18191E] px-3 py-2 rounded-xl border border-white/10">
       <span>
         <strong className="text-emerald-400">{counts.local}</strong> Verified Local •{' '}
         <strong className="text-sky-300">{counts.regional}</strong> Regional Partner •{' '}

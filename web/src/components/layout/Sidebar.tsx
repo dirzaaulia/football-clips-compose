@@ -72,7 +72,7 @@ export default function Sidebar() {
               >
                 <Star className="w-4 h-4 text-[#7098F8] group-hover:scale-110 transition-transform" />
                 {mounted && favoriteCount > 0 && (
-                  <span suppressHydrationWarning className="absolute -top-1 -right-1 flex h-3.5 min-w-[14px] px-0.5 items-center justify-center rounded-full bg-[#1E3A8A] text-[#4FC3F7] text-[8px] font-black border border-[#7098F8]/60 shadow-[0_0_8px_rgba(112,152,248,0.5)]">
+                  <span suppressHydrationWarning className="absolute -top-1 -right-1 flex h-3.5 min-w-[14px] px-0.5 items-center justify-center rounded-full bg-[#1E3A8A] text-[#4FC3F7] text-xs font-black border border-[#7098F8]/60 shadow-[0_0_8px_rgba(112,152,248,0.5)]">
                     {favoriteCount}
                   </span>
                 )}
@@ -97,7 +97,7 @@ export default function Sidebar() {
                 </div>
                 <span
                   suppressHydrationWarning
-                  className={`text-[9px] font-black px-1.5 py-0.2 rounded-full shrink-0 ${
+                  className={`text-xs font-black px-1.5 py-0.2 rounded-full shrink-0 ${
                     mounted && favoriteCount > 0 ? 'bg-[#1E3A8A]/50 text-[#4FC3F7] border border-[#7098F8]/40' : 'bg-zinc-800 text-zinc-400'
                   }`}
                 >

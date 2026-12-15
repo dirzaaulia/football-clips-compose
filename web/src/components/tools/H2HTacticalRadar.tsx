@@ -60,7 +60,7 @@ export default function H2HTacticalRadar({ teamA, teamB }: H2HTacticalRadarProps
           <Target className="w-3.5 h-3.5 text-[#DFFF00]" />
           5-Axis Tactical Radar Benchmark
         </span>
-        <div className="flex items-center gap-3 text-[10px] font-bold">
+        <div className="flex items-center gap-3 text-xs font-bold">
           <span className="text-[#DFFF00] flex items-center gap-1">
             <span className="w-2 h-2 rounded-full bg-[#DFFF00]" /> {teamA.shortName}
           </span>
@@ -118,7 +118,7 @@ export default function H2HTacticalRadar({ teamA, teamB }: H2HTacticalRadarProps
           {radarData.labels.map((label, idx) => (
             <div key={label} className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/5">
               <span className="text-[#DFFF00] font-bold">{radarData.teamAValues[idx]}</span>
-              <span className="text-white/60 uppercase tracking-wider text-[10px]">{label}</span>
+              <span className="text-white/60 uppercase tracking-wider text-xs">{label}</span>
               <span className="text-sky-400 font-bold">{radarData.teamBValues[idx]}</span>
             </div>
           ))}

@@ -69,7 +69,7 @@ export default function HorizontalMatchTimeline({
             <div className="text-xs font-tech font-bold text-white uppercase tracking-wider">
               Interactive Match Timeline Protected
             </div>
-            <div className="text-[11px] font-tech text-white/50">
+            <div className="text-xs font-tech text-white/50">
               Tap to reveal chronological goals, cards and events
             </div>
           </div>

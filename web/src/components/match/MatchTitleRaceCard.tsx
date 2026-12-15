@@ -54,7 +54,7 @@ export default function MatchTitleRaceCard({
             Title Race Shift
           </h3>
         </div>
-        <span className="font-tech text-[10px] text-[#DFFF00] bg-[#DFFF00]/10 border border-[#DFFF00]/20 px-2 py-0.5 rounded font-bold uppercase">
+        <span className="font-tech text-xs text-[#DFFF00] bg-[#DFFF00]/10 border border-[#DFFF00]/20 px-2 py-0.5 rounded font-bold uppercase">
           {competitionName.toUpperCase()}
         </span>
       </div>

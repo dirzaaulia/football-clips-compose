@@ -78,33 +78,33 @@ export default function HighlightCard({ match, onPlay }: HighlightCardProps) {
 
           {/* Top Header Pill Badges */}
           <div className="absolute top-2.5 inset-x-2.5 z-10 flex items-center justify-between pointer-events-none">
-            <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-tech font-bold bg-black/75 text-slate-300 border border-white/10 backdrop-blur-md">
+            <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-tech font-bold bg-black/75 text-slate-300 border border-white/10 backdrop-blur-md">
               <Trophy className="w-2.5 h-2.5 text-[#DFFF00]" />
               <span>{match.competition_name}</span>
             </span>
 
             {isLive ? (
-              <span className="px-2 py-0.5 rounded-full text-[9px] font-tech font-black bg-[#FF2E4D] text-white animate-pulse shadow-[0_0_12px_rgba(255,46,77,0.4)]">
+              <span className="px-2 py-0.5 rounded-full text-xs font-tech font-black bg-[#FF2E4D] text-white animate-pulse shadow-[0_0_12px_rgba(255,46,77,0.4)]">
                 LIVE
               </span>
             ) : match.viewer_availability === 'country_blocked' ? (
-              <span className="px-2 py-0.5 rounded-full text-[9px] font-tech font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 backdrop-blur-md">
+              <span className="px-2 py-0.5 rounded-full text-xs font-tech font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 backdrop-blur-md">
                 Unavailable in your country
               </span>
             ) : match.viewer_availability === 'not_found' ? (
-              <span className="px-2 py-0.5 rounded-full text-[9px] font-tech font-bold bg-slate-800/80 text-slate-300 border border-slate-700 backdrop-blur-md">
+              <span className="px-2 py-0.5 rounded-full text-xs font-tech font-bold bg-slate-800/80 text-slate-300 border border-slate-700 backdrop-blur-md">
                 Highlight not found
               </span>
             ) : match.viewer_availability === 'unavailable' ? (
-              <span className="px-2 py-0.5 rounded-full text-[9px] font-tech font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 backdrop-blur-md">
+              <span className="px-2 py-0.5 rounded-full text-xs font-tech font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 backdrop-blur-md">
                 Video unavailable
               </span>
             ) : match.viewer_availability === 'unknown' ? (
-              <span className="px-2 py-0.5 rounded-full text-[9px] font-tech font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 backdrop-blur-md">
+              <span className="px-2 py-0.5 rounded-full text-xs font-tech font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 backdrop-blur-md">
                 Availability not verified
               </span>
             ) : match.viewer_availability === 'available' ? (
-              <span className="px-2 py-0.5 rounded-full text-[9px] font-tech font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 backdrop-blur-md">
+              <span className="px-2 py-0.5 rounded-full text-xs font-tech font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 backdrop-blur-md">
                 Available
               </span>
             ) : null}
@@ -157,7 +157,7 @@ export default function HighlightCard({ match, onPlay }: HighlightCardProps) {
                   {isFinished || isLive ? `${match.home_score ?? 0} - ${match.away_score ?? 0}` : 'VS'}
                 </span>
                 {match.home_penalties != null && match.away_penalties != null && (
-                  <span className="text-[10px] font-bold text-[#A1A1AA] leading-tight">
+                  <span className="text-xs font-bold text-[#A1A1AA] leading-tight">
                     ({match.home_penalties} - {match.away_penalties} pen)
                   </span>
                 )}
@@ -181,7 +181,7 @@ export default function HighlightCard({ match, onPlay }: HighlightCardProps) {
 
         {/* Footer Meta Action Row */}
         <div className="pt-3 mt-2 border-t border-white/10 flex items-center justify-between text-xs gap-2">
-          <div className="flex items-center gap-1.5 text-[11px] text-[#A1A1AA] min-w-0 flex-1 mr-2 font-tech">
+          <div className="flex items-center gap-1.5 text-xs text-[#A1A1AA] min-w-0 flex-1 mr-2 font-tech">
             {match.competition_name && (
               <>
                 <span className="text-[#38BDF8] font-semibold break-words whitespace-normal">{match.competition_name}</span>
@@ -230,7 +230,7 @@ export default function HighlightCard({ match, onPlay }: HighlightCardProps) {
                   e.stopPropagation();
                   router.push(`/match/${match.id}`);
                 }}
-                className="text-[#A1A1AA] hover:text-white flex items-center gap-1 transition-colors text-[11px] font-medium cursor-pointer"
+                className="text-[#A1A1AA] hover:text-white flex items-center gap-1 transition-colors text-xs font-medium cursor-pointer"
               >
                 <Sparkles className="w-3 h-3 text-[#38BDF8]" />
                 <span>Match Centre</span>

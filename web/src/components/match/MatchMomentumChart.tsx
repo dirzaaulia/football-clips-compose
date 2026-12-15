@@ -112,12 +112,12 @@ export default function MatchMomentumChart({
           <span className="w-1.5 h-3.5 rounded-full bg-[#DFFF00]" />
           <span className="font-extrabold uppercase tracking-wider text-white">Attack Momentum Flow</span>
           {inspected && (
-            <span className="px-2 py-0.5 rounded bg-white/10 font-mono text-[11px] font-bold text-[#DFFF00]">
+            <span className="px-2 py-0.5 rounded bg-white/10 font-mono text-xs font-bold text-[#DFFF00]">
               {inspected.minute}&apos; • {inspected.value >= 0 ? homeTeam.split(' ')[0] : awayTeam.split(' ')[0]} ({Math.abs(inspected.value)}%)
             </span>
           )}
         </div>
-        <div className="flex items-center gap-3 text-[11px] text-white/65">
+        <div className="flex items-center gap-3 text-xs text-white/65">
           <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ backgroundColor: homeColor }} />{homeTeam}</span>
           <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ backgroundColor: awayColor }} />{awayTeam}</span>
         </div>

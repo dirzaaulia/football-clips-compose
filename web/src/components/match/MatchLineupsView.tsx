@@ -55,14 +55,14 @@ function renderSideColumn(
                 </span>
                 <span className="font-tech font-bold text-xs sm:text-sm text-white truncate">{p.name}</span>
                 {rated && rated.goals > 0 && (
-                  <span className="px-1.5 py-0.5 rounded bg-[#DFFF00]/20 text-[#DFFF00] font-mono text-[10px] font-black">{rated.goals}G</span>
+                  <span className="px-1.5 py-0.5 rounded bg-[#DFFF00]/20 text-[#DFFF00] font-mono text-xs font-black">{rated.goals}G</span>
                 )}
                 {rated && rated.assists > 0 && (
-                  <span className="px-1.5 py-0.5 rounded bg-[#38BDF8]/20 text-[#38BDF8] font-mono text-[10px] font-black">{rated.assists}A</span>
+                  <span className="px-1.5 py-0.5 rounded bg-[#38BDF8]/20 text-[#38BDF8] font-mono text-xs font-black">{rated.assists}A</span>
                 )}
               </div>
               <div className="flex items-center gap-2 shrink-0 ml-2">
-                <span className="text-[11px] text-white/60 font-bold font-mono">{p.position || ''}</span>
+                <span className="text-xs text-white/60 font-bold font-mono">{p.position || ''}</span>
                 {rated && (
                   <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-mono font-black ${getRatingPillStyle(rated.rating)}`}>
                     {isMotm && <Crown className="w-3 h-3" />}

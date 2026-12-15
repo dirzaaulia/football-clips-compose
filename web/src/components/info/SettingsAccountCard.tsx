@@ -147,7 +147,7 @@ export default function SettingsAccountCard({
                 (isAuthLoading ? 'Checking Session...' : 'Account')}
             </h2>
             <span
-              className={`text-[10px] font-tech font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
+              className={`text-xs font-tech font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
                 isPro
                   ? 'bg-[#DFFF00] text-[#0A0A0C]'
                   : 'bg-white/5 text-white/70 border border-white/10'

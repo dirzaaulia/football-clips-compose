@@ -7,7 +7,7 @@ export default function InfoHeroBanner() {
       <div className="absolute -right-20 -top-20 w-72 h-72 rounded-full bg-[#DFFF00]/5 blur-3xl pointer-events-none" />
       <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="space-y-2.5 max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-tech font-bold tracking-wider uppercase bg-[#DFFF00] text-[#0A0A0C]">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-tech font-bold tracking-wider uppercase bg-[#DFFF00] text-[#0A0A0C]">
             <Sparkles className="w-3.5 h-3.5 fill-current" />
             <span>Knowledge Hub • Preferences Synced</span>
           </div>

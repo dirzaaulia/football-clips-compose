@@ -28,7 +28,7 @@ export default function PrivacyPage() {
           Welcome to <strong className="text-white">Football Highlights &amp; Clips</strong> (also referred to as{' '}
           <strong className="text-white">FC</strong>, &quot;we&quot;, &quot;our&quot;, or &quot;us&quot;),
           developed by <strong className="text-white">Dirza Aulia</strong>. Football Highlights &amp; Clips is available across Android and Web platforms (
-          <a href="https://dirzaaulia.com" className="text-sky-400 hover:underline">
+          <a href="https://dirzaaulia.com" className="text-sky-400 underline underline-offset-2 hover:text-white">
             dirzaaulia.com
           </a>
           ) to provide football video highlights, match scores, and schedules.
@@ -73,13 +73,13 @@ export default function PrivacyPage() {
             </h3>
             <p className="text-sm leading-relaxed">
               Football Highlights &amp; Clips uses <strong className="text-white">YouTube API Services</strong> to display official match highlights and video recaps from verified broadcaster and club channels. By using Football Highlights &amp; Clips, you agree to be bound by the{' '}
-              <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:underline">
+              <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className="text-sky-400 underline underline-offset-2 hover:text-white">
                 YouTube Terms of Service
               </a>.
             </p>
             <p className="text-sm leading-relaxed">
               Please refer to the{' '}
-              <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:underline">
+              <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-sky-400 underline underline-offset-2 hover:text-white">
                 Google Privacy Policy
               </a>{' '}
               for information on how Google collects, uses, and protects your data.
@@ -108,15 +108,15 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <strong className="text-white">Opt-Out Mechanisms:</strong> Users may opt out of personalized advertising by visiting{' '}
-                <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:underline">
+                <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" className="text-sky-400 underline underline-offset-2 hover:text-white">
                   Google Ads Settings
                 </a>
                 . Alternatively, users can opt out of third-party vendors&apos; use of cookies for personalized advertising by visiting{' '}
-                <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:underline">
+                <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" className="text-sky-400 underline underline-offset-2 hover:text-white">
                   www.aboutads.info
                 </a>{' '}
                 or the Network Advertising Initiative at{' '}
-                <a href="https://optout.networkadvertising.org/" target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:underline">
+                <a href="https://optout.networkadvertising.org/" target="_blank" rel="noopener noreferrer" className="text-sky-400 underline underline-offset-2 hover:text-white">
                   optout.networkadvertising.org
                 </a>.
               </li>
@@ -129,7 +129,7 @@ export default function PrivacyPage() {
             </h3>
             <p className="text-sm leading-relaxed">
               We use RevenueCat to manage entitlements and validate receipts for digital purchases. For more information, consult{' '}
-              <a href="https://www.revenuecat.com/privacy" target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:underline">
+              <a href="https://www.revenuecat.com/privacy" target="_blank" rel="noopener noreferrer" className="text-sky-400 underline underline-offset-2 hover:text-white">
                 RevenueCat&apos;s Privacy Policy
               </a>.
             </p>
@@ -180,13 +180,13 @@ export default function PrivacyPage() {
         </p>
         <p className="text-sm leading-relaxed">
           To request data deletion, please contact us at{' '}
-          <a href="mailto:dirzaaulia11@gmail.com" className="text-sky-400 hover:underline">
+          <a href="mailto:dirzaaulia11@gmail.com" className="text-sky-400 underline underline-offset-2 hover:text-white">
             dirzaaulia11@gmail.com
           </a>. Upon receiving your request, your account data will be permanently removed from our databases within 30 days.
         </p>
         <p className="text-sm leading-relaxed">
           <strong className="text-white">Revocation of Google / YouTube Permissions:</strong> In addition to our data deletion procedure, users can view, manage, and revoke this application&apos;s access or permissions at any time via the Google Security Settings page at{' '}
-          <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:underline">
+          <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noopener noreferrer" className="text-sky-400 underline underline-offset-2 hover:text-white">
             https://security.google.com/settings/security/permissions
           </a>.
         </p>
@@ -226,13 +226,13 @@ function PrivacyContactSection() {
         <li><span className="font-semibold text-white">Developer:</span> Dirza Aulia</li>
         <li>
           <span className="font-semibold text-white">Email:</span>{' '}
-          <a href="mailto:dirzaaulia11@gmail.com" className="text-sky-400 hover:underline">
+          <a href="mailto:dirzaaulia11@gmail.com" className="text-sky-400 underline underline-offset-2 hover:text-white">
             dirzaaulia11@gmail.com
           </a>
         </li>
         <li>
           <span className="font-semibold text-white">Website:</span>{' '}
-          <Link href="/" className="text-sky-400 hover:underline">
+          <Link href="/" className="text-sky-400 underline underline-offset-2 hover:text-white">
             dirzaaulia.com
           </Link>
         </li>

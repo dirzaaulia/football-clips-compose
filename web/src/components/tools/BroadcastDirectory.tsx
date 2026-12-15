@@ -135,7 +135,7 @@ export default function BroadcastDirectory() {
           <h2 className="font-scoreboard text-lg sm:text-xl text-white tracking-wide uppercase">
             Global Broadcast Directory
           </h2>
-          <p className="font-tech text-[11px] text-white/55">
+          <p className="font-tech text-xs text-white/55">
             Honest 3-tier rights classification for {activeCountry.name} ({selectedCode}) across 17 competitions
           </p>
         </div>

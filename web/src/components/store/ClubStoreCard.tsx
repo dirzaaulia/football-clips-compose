@@ -121,10 +121,10 @@ export default function ClubStoreCard({
       <div
         className={`relative bg-gradient-to-b ${meta.accent} to-[#222328] p-5 flex flex-col items-center justify-center h-60 overflow-hidden`}
       >
-        <span className="absolute top-3 left-3 px-2 py-0.5 rounded bg-black/70 backdrop-blur-sm border border-white/10 text-[#DFFF00] font-tech text-[10px] uppercase font-bold tracking-wider z-10">
+        <span className="absolute top-3 left-3 px-2 py-0.5 rounded bg-black/70 backdrop-blur-sm border border-white/10 text-[#DFFF00] font-tech text-xs uppercase font-bold tracking-wider z-10">
           {meta.tech}
         </span>
-        <span className="absolute top-3 right-3 px-2 py-0.5 rounded bg-[#DFFF00] text-[#0A0A0C] font-tech text-[10px] uppercase font-extrabold z-10">
+        <span className="absolute top-3 right-3 px-2 py-0.5 rounded bg-[#DFFF00] text-[#0A0A0C] font-tech text-xs uppercase font-extrabold z-10">
           {isFavorite ? 'Followed Club' : meta.badge}
         </span>
 
@@ -142,7 +142,7 @@ export default function ClubStoreCard({
         ) : (
           /* Stitch Jersey Visual Styling Card */
           <div className="w-36 h-44 rounded-lg bg-[#121316] border-2 border-white/15 shadow-2xl flex flex-col items-center justify-between p-3 relative transform group-hover:scale-105 transition-transform duration-300">
-            <div className="w-full flex justify-between items-center text-[10px] text-white/70 font-tech font-bold">
+            <div className="w-full flex justify-between items-center text-xs text-white/70 font-tech font-bold">
               <span>{displayName.slice(0, 3).toUpperCase()}</span>
               <GlassLogoBadge
                 src={crestUrl}

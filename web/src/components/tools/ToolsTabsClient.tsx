@@ -55,7 +55,7 @@ export default function ToolsTabsClient() {
       {deepLink.matchId && (
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#1B1B1F] border border-[#DFFF00]/30 font-tech text-xs">
           <div className="flex items-center gap-2 text-white/80">
-            <span className="px-2 py-0.5 rounded bg-[#DFFF00] text-[#0A0A0C] font-extrabold uppercase text-[10px]">
+            <span className="px-2 py-0.5 rounded bg-[#DFFF00] text-[#0A0A0C] font-extrabold uppercase text-xs">
               Match Context Active
             </span>
             <span>

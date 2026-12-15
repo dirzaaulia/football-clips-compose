@@ -44,7 +44,7 @@ export default function StandingsPlayerPodium({
             <div className="space-y-2 z-10 min-w-0">
               <div className="flex items-center gap-2">
                 <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-tech font-extrabold uppercase ${
+                  className={`px-2 py-0.5 rounded text-xs font-tech font-extrabold uppercase ${
                     idx === 0 ? 'bg-[#DFFF00] text-[#0A0A0C]' : 'bg-white/10 text-white/80'
                   }`}
                 >
@@ -96,7 +96,7 @@ export default function StandingsPlayerPodium({
                 <span className="font-scoreboard text-4xl sm:text-5xl text-[#DFFF00] leading-none block">
                   {primaryValue}
                 </span>
-                <span className="text-[10px] font-tech font-bold text-white/50 uppercase tracking-widest">
+                <span className="text-xs font-tech font-bold text-white/50 uppercase tracking-widest">
                   {primaryLabel}
                 </span>
               </div>

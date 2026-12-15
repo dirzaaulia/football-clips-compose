@@ -68,7 +68,7 @@ function StandingsSnapshotCard({
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="text-white/50 font-tech text-[10px] uppercase border-b border-white/10">
+              <tr className="text-white/50 font-tech text-xs uppercase border-b border-white/10">
                 <th className="py-2 pl-2">Pos</th>
                 <th className="py-2">Club</th>
                 <th className="py-2 text-center">P</th>
@@ -89,7 +89,7 @@ function StandingsSnapshotCard({
           </table>
         </div>
       </div>
-      <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[10px] text-white/50 font-tech uppercase">
+      <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-white/50 font-tech uppercase">
         <span className="flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-[#DFFF00]" />
           <span>Top 8 Direct Qualification</span>
@@ -105,11 +105,11 @@ function TelemetryScorersSidebar() {
     <div className="lg:col-span-5 flex flex-col justify-between gap-4">
       <div className="bg-[#121316] rounded-2xl border border-white/10 p-5 shadow-xl space-y-3">
         <div className="flex items-center justify-between">
-          <span className="font-tech text-[10px] font-bold text-[#DFFF00] uppercase tracking-wider flex items-center gap-1.5">
+          <span className="font-tech text-xs font-bold text-[#DFFF00] uppercase tracking-wider flex items-center gap-1.5">
             <Activity className="w-3.5 h-3.5" />
             <span>Live Match Data</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 font-tech text-[10px] font-bold text-emerald-400 uppercase">
+          <span className="inline-flex items-center gap-1.5 font-tech text-xs font-bold text-emerald-400 uppercase">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span>Live Sync Active</span>
           </span>
@@ -132,7 +132,7 @@ function TelemetryScorersSidebar() {
           <h4 className="font-scoreboard text-lg uppercase tracking-wider text-white">
             Golden Boot Race 2026/27
           </h4>
-          <span className="font-tech text-[10px] font-bold text-white/50 uppercase">
+          <span className="font-tech text-xs font-bold text-white/50 uppercase">
             European Top Scorers
           </span>
         </div>
@@ -154,21 +154,21 @@ function TelemetryScorersSidebar() {
                   <span className="text-xs font-bold text-white block leading-none">
                     {scorer.name}
                   </span>
-                  <span className="text-[10px] text-white/50 font-tech">{scorer.club}</span>
+                  <span className="text-xs text-white/50 font-tech">{scorer.club}</span>
                 </div>
               </div>
               <div className="text-right">
                 <span className="font-scoreboard text-lg text-white leading-none block">
                   {scorer.goals}
                 </span>
-                <span className="text-[9px] font-tech text-white/50 uppercase">Goals</span>
+                <span className="text-xs font-tech text-white/50 uppercase">Goals</span>
               </div>
             </div>
           ))}
         </div>
         <Link
           href="/tools"
-          className="font-tech text-[11px] font-bold text-[#DFFF00] uppercase tracking-wider text-center block pt-1 hover:underline"
+          className="font-tech text-xs font-bold text-[#DFFF00] uppercase tracking-wider text-center block pt-1 hover:underline"
         >
           Explore Full Tactical Comparator &amp; Form Matrix &rarr;
         </Link>

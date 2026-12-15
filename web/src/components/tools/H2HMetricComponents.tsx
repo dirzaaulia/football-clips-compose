@@ -39,7 +39,7 @@ export function TeamPickerCard({
           {label}
         </label>
         {isLoading && (
-          <span className="text-[10px] text-[#DFFF00] animate-pulse font-tech">
+          <span className="text-xs text-[#DFFF00] animate-pulse font-tech">
             Syncing Telemetry...
           </span>
         )}
@@ -87,7 +87,7 @@ export function ClashHeader({
         </div>
         <div>
           <h3 className="font-scoreboard text-2xl text-white tracking-wide">{teamA.name}</h3>
-          <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-tech font-bold bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30 mt-1">
+          <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-tech font-bold bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30 mt-1">
             {teamA.archetype}
           </span>
         </div>
@@ -96,14 +96,14 @@ export function ClashHeader({
         <div className="w-11 h-11 rounded-full bg-[#DFFF00]/15 border border-[#DFFF00]/40 flex items-center justify-center text-[#DFFF00]">
           <Swords className="w-5 h-5" />
         </div>
-        <span className="text-[10px] font-tech font-extrabold text-white/50 tracking-widest uppercase mt-1">
+        <span className="text-xs font-tech font-extrabold text-white/50 tracking-widest uppercase mt-1">
           H2H Analytical Matchup
         </span>
       </div>
       <div className="flex items-center gap-4 text-center sm:text-right flex-row-reverse sm:flex-row">
         <div>
           <h3 className="font-scoreboard text-2xl text-white tracking-wide">{teamB.name}</h3>
-          <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-tech font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30 mt-1">
+          <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-tech font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30 mt-1">
             {teamB.archetype}
           </span>
         </div>

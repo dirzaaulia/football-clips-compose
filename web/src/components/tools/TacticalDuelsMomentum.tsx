@@ -28,7 +28,7 @@ function DuelProgressBar({ valA, valB, label }: { valA: number; valB: number; la
     <div className="space-y-1 font-tech">
       <div className="flex justify-between text-xs text-white/60">
         <span className="font-bold text-[#DFFF00]">{valA}</span>
-        <span className="text-[10px] uppercase tracking-wider text-white/40">{label}</span>
+        <span className="text-xs uppercase tracking-wider text-white/40">{label}</span>
         <span className="font-bold text-sky-400">{valB}</span>
       </div>
       <div className="w-full h-1.5 bg-[#0D0E11] rounded-full overflow-hidden flex gap-0.5">
@@ -121,7 +121,7 @@ export default function TacticalDuelsMomentum() {
         {scorers.length >= 2 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-tech text-xs">
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-[#DFFF00] tracking-wider block">
+              <label className="text-xs uppercase font-bold text-[#DFFF00] tracking-wider block">
                 Player A (Benchmark Target)
               </label>
               <select
@@ -137,7 +137,7 @@ export default function TacticalDuelsMomentum() {
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-sky-400 tracking-wider block">
+              <label className="text-xs uppercase font-bold text-sky-400 tracking-wider block">
                 Player B (Opponent Contender)
               </label>
               <select

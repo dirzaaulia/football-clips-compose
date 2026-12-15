@@ -69,19 +69,19 @@ export default function WebPitchPlayerCardHUD({
 
       <div className="grid grid-cols-4 gap-1.5 pt-1.5 border-t border-white/10 text-center text-xs font-mono">
         <div className="bg-white/5 rounded-lg p-1">
-          <span className="text-white/50 block text-[10px] font-bold uppercase">{isGK ? 'Saves' : 'Shots'}</span>
+          <span className="text-white/50 block text-xs font-bold uppercase">{isGK ? 'Saves' : 'Shots'}</span>
           <span className="font-extrabold text-white text-xs sm:text-sm">{isGK ? stats.saves ?? 0 : stats.totalShots ?? 0}</span>
         </div>
         <div className="bg-white/5 rounded-lg p-1">
-          <span className="text-white/50 block text-[10px] font-bold uppercase">{isGK ? 'Against' : 'Target'}</span>
+          <span className="text-white/50 block text-xs font-bold uppercase">{isGK ? 'Against' : 'Target'}</span>
           <span className="font-extrabold text-white text-xs sm:text-sm">{isGK ? stats.goalsConceded ?? 0 : stats.shotsOnTarget ?? 0}</span>
         </div>
         <div className="bg-white/5 rounded-lg p-1">
-          <span className="text-white/50 block text-[10px] font-bold uppercase">Goals</span>
+          <span className="text-white/50 block text-xs font-bold uppercase">Goals</span>
           <span className="font-extrabold text-[#DFFF00] text-xs sm:text-sm">{stats.totalGoals ?? 0}</span>
         </div>
         <div className="bg-white/5 rounded-lg p-1">
-          <span className="text-white/50 block text-[10px] font-bold uppercase">{isGK ? 'Fouls' : 'Assists'}</span>
+          <span className="text-white/50 block text-xs font-bold uppercase">{isGK ? 'Fouls' : 'Assists'}</span>
           <span className="font-extrabold text-white text-xs sm:text-sm">{isGK ? stats.foulsCommitted ?? 0 : stats.goalAssists ?? 0}</span>
         </div>
       </div>

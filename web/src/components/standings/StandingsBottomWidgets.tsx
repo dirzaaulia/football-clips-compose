@@ -64,7 +64,7 @@ export default function StandingsBottomWidgets({
             <button
               type="button"
               onClick={onOpenPlayerStats}
-              className="text-[11px] font-tech text-[#DFFF00] underline underline-offset-2 hover:text-white cursor-pointer"
+              className="text-xs font-tech text-[#DFFF00] underline underline-offset-2 hover:text-white cursor-pointer"
             >
               Full Leaderboard →
             </button>
@@ -85,7 +85,7 @@ export default function StandingsBottomWidgets({
                       0{idx + 1}
                     </span>
                     <span className="text-sm font-bold text-white truncate">{s.name}</span>
-                    <span className="text-[10px] text-white/45">({s.teamAbbr})</span>
+                    <span className="text-xs text-white/45">({s.teamAbbr})</span>
                   </div>
                   <span className="font-scoreboard text-xl text-white shrink-0">
                     {s.goals} Goals
@@ -111,7 +111,7 @@ export default function StandingsBottomWidgets({
               Top domestic finishes qualify for continental club competitions; bottom positions face relegation according to league rules.
             </p>
           </div>
-          <div className="pt-3 border-t border-white/5 flex items-center justify-between text-[11px] text-white/50 font-tech">
+          <div className="pt-3 border-t border-white/5 flex items-center justify-between text-xs text-white/50 font-tech">
             <span>Updates live on matchday</span>
             <span className="text-[#DFFF00] font-bold">Standings Zones</span>
           </div>

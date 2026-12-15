@@ -63,7 +63,7 @@ function KnockoutRoundColumn({
         <span className={`font-scoreboard text-lg uppercase tracking-wider ${isFinal ? 'text-[#DFFF00]' : 'text-white'}`}>
           {roundTitle}
         </span>
-        <span className="text-[10px] font-tech font-bold px-2.5 py-0.5 rounded-full bg-[#121316] text-white/60 border border-white/10 ml-auto">
+        <span className="text-xs font-tech font-bold px-2.5 py-0.5 rounded-full bg-[#121316] text-white/60 border border-white/10 ml-auto">
           {roundMatches.length} {roundMatches.length === 1 ? 'Match' : 'Ties'}
         </span>
       </div>

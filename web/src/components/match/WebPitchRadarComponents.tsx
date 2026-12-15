@@ -39,7 +39,7 @@ export function ActivePassNodeStrip({
         </span>
         <span className="font-bold text-white">{activePassNode.node.name}</span>
       </div>
-      <div className="flex items-center gap-3 font-mono text-[11px] text-white/80">
+      <div className="flex items-center gap-3 font-mono text-xs text-white/80">
         <span>{activePassNode.node.touches} touches</span>
         <span>xG Chain {activePassNode.node.avg_xg_chain.toFixed(2)}</span>
         {activePassNode.rating != null && (

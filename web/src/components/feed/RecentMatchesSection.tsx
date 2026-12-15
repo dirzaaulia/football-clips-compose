@@ -63,7 +63,7 @@ export default function RecentMatchesSection({
           <h2 className="font-scoreboard text-xl sm:text-2xl text-white tracking-wider uppercase">
             {title}
           </h2>
-          <span className="font-tech text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30 hidden sm:inline-block">
+          <span className="font-tech text-xs font-bold px-2 py-0.5 rounded-full bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30 hidden sm:inline-block">
             {badgeText}
           </span>
         </div>

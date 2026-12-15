@@ -34,7 +34,7 @@ function NotificationToggleItem({
         <div className="text-xs font-bold text-white font-tech group-hover:text-[#DFFF00] transition-colors">
           {label}
         </div>
-        <div className="text-[11px] text-white/50 truncate font-tech">{description}</div>
+        <div className="text-xs text-white/50 truncate font-tech">{description}</div>
       </div>
       <div
         className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
@@ -96,7 +96,7 @@ export default function SettingsNotificationCard({ compact = false }: { compact?
             )}
           </div>
         </div>
-        <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-tech font-bold text-white/70 uppercase tracking-wider">
+        <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-xs font-tech font-bold text-white/70 uppercase tracking-wider">
           Push Topics
         </span>
       </div>

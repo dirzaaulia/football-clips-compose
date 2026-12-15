@@ -164,8 +164,8 @@ export default async function AuthorProfilePage() {
               className="p-5 rounded-2xl bg-[#121316] border border-white/10 hover:border-[#DFFF00]/40 transition-all flex flex-col justify-between space-y-3 group shadow-sm hover:-translate-y-0.5"
             >
               <div>
-                <div className="flex items-center justify-between text-[11px] font-bold text-[#DFFF00] mb-2 font-tech">
-                  <span className="px-2 py-0.5 rounded-full bg-[#DFFF00]/10 border border-[#DFFF00]/20 text-[10px] uppercase">
+                <div className="flex items-center justify-between text-xs font-bold text-[#DFFF00] mb-2 font-tech">
+                  <span className="px-2 py-0.5 rounded-full bg-[#DFFF00]/10 border border-[#DFFF00]/20 text-xs uppercase">
                     {art.category}
                   </span>
                   <span className="text-[#A1A1AA] flex items-center gap-1">

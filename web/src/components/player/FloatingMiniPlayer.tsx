@@ -43,7 +43,7 @@ export default function FloatingMiniPlayer() {
       <div className="flex items-center justify-between px-3 py-2 bg-[#181C20] border-b border-[#334155]/60 text-xs">
         <div className="flex items-center gap-1.5 min-w-0 flex-1 mr-2">
           <Tv className="w-3.5 h-3.5 text-[#7098F8] shrink-0" />
-          <span className="font-extrabold text-white truncate text-[11px]">
+          <span className="font-extrabold text-white truncate text-xs">
             {homeName} vs {awayName}
           </span>
         </div>
@@ -80,8 +80,8 @@ export default function FloatingMiniPlayer() {
       </div>
 
       {/* Compact Mini Footer */}
-      <div className="px-3 py-2 bg-[#101418] flex items-center justify-between text-[11px] border-t border-[#334155]/40">
-        <span className="text-[#7098F8] font-bold uppercase tracking-wider truncate text-[10px]">
+      <div className="px-3 py-2 bg-[#101418] flex items-center justify-between text-xs border-t border-[#334155]/40">
+        <span className="text-[#7098F8] font-bold uppercase tracking-wider truncate text-xs">
           {activeMatch.competition_name}
         </span>
 
@@ -90,7 +90,7 @@ export default function FloatingMiniPlayer() {
             {isHidden ? (
               <button
                 onClick={() => setIsScoreRevealed(true)}
-                className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#181C20] border border-[#7098F8]/40 text-[#4FC3F7] font-bold text-[10px] hover:bg-[#1E2227] transition-all cursor-pointer"
+                className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#181C20] border border-[#7098F8]/40 text-[#4FC3F7] font-bold text-xs hover:bg-[#1E2227] transition-all cursor-pointer"
               >
                 <Eye className="w-3 h-3" />
                 <span>Score</span>
@@ -98,7 +98,7 @@ export default function FloatingMiniPlayer() {
             ) : (
               <div
                 onClick={() => isSpoilerFree && setIsScoreRevealed(false)}
-                className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#181C20] border border-[#334155] text-white font-extrabold text-[10px] cursor-pointer"
+                className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#181C20] border border-[#334155] text-white font-extrabold text-xs cursor-pointer"
                 title={isSpoilerFree ? 'Click to hide score' : undefined}
               >
                 <span>

@@ -50,7 +50,7 @@ export default function StandingsClubAnalyticsTab({
         <span>
           Season attacking output, clean-sheet estimates, and Pythagorean xPTS are mathematically derived from official league standings.
         </span>
-        <span className="text-[10px] uppercase font-bold text-[#DFFF00] shrink-0">Model-Derived</span>
+        <span className="text-xs uppercase font-bold text-[#DFFF00] shrink-0">Model-Derived</span>
       </div>
       {/* Top 3 Club Telemetry Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -129,7 +129,7 @@ export default function StandingsClubAnalyticsTab({
         <div className="overflow-x-auto scrollbar-none">
           <table className="w-full text-left border-collapse min-w-[780px]">
             <thead>
-              <tr className="bg-[#292A2E]/70 border-b border-white/10 text-[11px] font-tech uppercase tracking-wider text-white/55">
+              <tr className="bg-[#292A2E]/70 border-b border-white/10 text-xs font-tech uppercase tracking-wider text-white/55">
                 <th className="py-3 pl-5 pr-2 w-12">Pos</th>
                 <th className="py-3 px-3">Club</th>
                 <th className="py-3 px-3 text-center">Goals / 90</th>
@@ -184,7 +184,7 @@ export default function StandingsClubAnalyticsTab({
                   <td className="py-3 pl-3 pr-5 text-right">
                     <Link
                       href={`/tools?comp=${encodeURIComponent(competitionCode)}&home=${encodeURIComponent(row.teamName)}`}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0D0E11] hover:bg-[#DFFF00] text-white/75 hover:text-[#0A0A0C] text-[10px] font-tech font-bold uppercase tracking-wider border border-white/10 transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0D0E11] hover:bg-[#DFFF00] text-white/75 hover:text-[#0A0A0C] text-xs font-tech font-bold uppercase tracking-wider border border-white/10 transition-colors"
                     >
                       <Wrench className="w-3 h-3" />
                       <span>Compare</span>

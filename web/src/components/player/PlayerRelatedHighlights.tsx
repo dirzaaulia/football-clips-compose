@@ -44,14 +44,14 @@ export default function PlayerRelatedHighlights({
                   unoptimized
                 />
                 <div className="absolute inset-0 bg-black/20 group-hover:bg-black/0 transition-colors" />
-                <div className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-bold text-white flex items-center gap-0.5">
+                <div className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 text-xs font-bold text-white flex items-center gap-0.5">
                   <Play className="w-2.5 h-2.5 fill-white" />
                 </div>
               </div>
-              <p className="text-[11px] font-bold text-white line-clamp-1 group-hover:text-[#7098F8] transition-colors">
+              <p className="text-xs font-bold text-white line-clamp-1 group-hover:text-[#7098F8] transition-colors">
                 {relHome} vs {relAway}
               </p>
-              <span className="text-[10px] text-[#94A3B8] line-clamp-1 mt-0.5">
+              <span className="text-xs text-[#94A3B8] line-clamp-1 mt-0.5">
                 {rel.competition_name}
               </span>
             </div>

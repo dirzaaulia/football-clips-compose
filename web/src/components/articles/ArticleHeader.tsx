@@ -54,7 +54,7 @@ export default function ArticleHeader({ article, formattedDate }: ArticleHeaderP
             <div>
               <div className="text-sm font-bold text-white flex items-center gap-1.5 group-hover:text-[#DFFF00] transition-colors">
                 {article.author.name}
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30">
+                <span className="text-xs px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30">
                   Verified Editor
                 </span>
               </div>

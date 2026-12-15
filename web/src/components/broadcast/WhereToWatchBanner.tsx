@@ -36,7 +36,7 @@ export default function WhereToWatchBanner({
               <Globe className="w-3 h-3 text-[#7098F8]" />
               Official Live Stream ({broadcaster.country_name})
             </span>
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
               <ShieldCheck className="w-2.5 h-2.5" />
               Verified Rights Holder
             </span>

@@ -158,7 +158,7 @@ export default function HomeInteractiveFeed({
             <span>Editorial &amp; Analysis</span>
             {articles && articles.length > 0 && (
               <span
-                className={`text-[10px] px-2 py-0.5 rounded-full font-black ${
+                className={`text-xs px-2 py-0.5 rounded-full font-black ${
                   feedTab === 'editorial'
                     ? 'bg-[#0A0A0C] text-[#DFFF00]'
                     : 'bg-white/10 text-white/80'

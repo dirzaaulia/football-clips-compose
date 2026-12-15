@@ -71,7 +71,7 @@ export default function ExcitementCarousel({
           <div>
             <h2 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
               <span>Excitement Reel</span>
-              <span className="hidden sm:inline px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-[#1E3A8A]/50 text-[#7098F8] border border-[#7098F8]/40">
+              <span className="hidden sm:inline px-2 py-0.5 rounded-full text-xs font-black uppercase bg-[#1E3A8A]/50 text-[#7098F8] border border-[#7098F8]/40">
                 Top Thrillers
               </span>
             </h2>

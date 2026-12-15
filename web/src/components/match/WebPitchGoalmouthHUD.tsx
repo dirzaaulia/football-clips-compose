@@ -33,8 +33,8 @@ export default function WebPitchGoalmouthHUD({
   return (
     <div className="bg-[#0B0D11]/95 border border-white/10 rounded-xl p-2.5 space-y-2 select-none shadow-lg backdrop-blur-md">
       <div className="flex items-center justify-between text-xs font-tech text-white/70">
-        <span className="uppercase tracking-wider font-extrabold text-[10px]">Goalmouth Placement</span>
-        <span className="font-mono text-[#DFFF00] font-black text-[11px]">{outcomeLabel}</span>
+        <span className="uppercase tracking-wider font-extrabold text-xs">Goalmouth Placement</span>
+        <span className="font-mono text-[#DFFF00] font-black text-xs">{outcomeLabel}</span>
       </div>
 
       <div className="relative w-full aspect-[2.8/1] bg-[#06080A] rounded-lg border border-white/10 overflow-hidden">
@@ -77,11 +77,11 @@ export default function WebPitchGoalmouthHUD({
 
       <div className="grid grid-cols-2 gap-2 text-xs font-mono text-center">
         <div className="bg-white/5 rounded-lg px-2 py-1">
-          <span className="text-white/50 block text-[10px] font-bold">xG</span>
+          <span className="text-white/50 block text-xs font-bold">xG</span>
           <span className="font-extrabold text-white text-xs">{xg.toFixed(2)}</span>
         </div>
         <div className="bg-white/5 rounded-lg px-2 py-1">
-          <span className="text-white/50 block text-[10px] font-bold">xGOT</span>
+          <span className="text-white/50 block text-xs font-bold">xGOT</span>
           <span className="font-extrabold text-[#DFFF00] text-xs">{xgot.toFixed(2)}</span>
         </div>
       </div>

@@ -124,6 +124,7 @@ func inspectNonTestLine(rel, line string, lineNum int, p Policy) []Violation {
 			})
 		}
 	}
+	out = append(out, inspectTinyText(rel, line, lineNum)...)
 	if containsEmojiRune(line) {
 		out = append(out, Violation{
 			RuleID: "ENG005", Severity: "error", File: rel, Line: lineNum,

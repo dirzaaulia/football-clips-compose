@@ -61,7 +61,7 @@ export default function MatchEventsTimeline({
             <div className="text-xs font-tech font-bold text-white uppercase tracking-wider">
               Match Events &amp; Scorers
             </div>
-            <div className="text-[11px] font-tech text-white/50">
+            <div className="text-xs font-tech text-white/50">
               Spoiler Protected • Tap to reveal timeline
             </div>
           </div>
