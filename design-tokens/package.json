@@ -7,6 +7,6 @@
     "build": "node style-dictionary.config.mjs"
   },
   "devDependencies": {
-    "style-dictionary": "^4.3.0"
+    "style-dictionary": "^5.8.0"
   }
 }
