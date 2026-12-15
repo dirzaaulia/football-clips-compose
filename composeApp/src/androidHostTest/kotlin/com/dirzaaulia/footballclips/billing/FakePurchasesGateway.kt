@@ -32,45 +32,37 @@ internal class RecordingBillingAnalytics : AppAnalytics {
     override fun trackDateFilter(date: String) {}
     override fun trackSignIn(userId: String?, email: String?) {}
     override fun trackSignOut(userId: String?) {}
-    override fun trackPaywallView(source: String) =
-        trackEvent("paywall_view", mapOf("source" to source))
+    override fun trackPaywallView(source: String) = trackEvent("paywall_view", mapOf("source" to source))
 
-    override fun trackPaywallOfferingsLoaded(packageCount: Int, productId: String, price: String) =
-        trackEvent(
-            "paywall_offerings_loaded",
-            mapOf("package_count" to "$packageCount", "product_id" to productId, "price" to price),
-        )
+    override fun trackPaywallOfferingsLoaded(packageCount: Int, productId: String, price: String) = trackEvent(
+        "paywall_offerings_loaded",
+        mapOf("package_count" to "$packageCount", "product_id" to productId, "price" to price),
+    )
 
-    override fun trackPaywallOfferingsFailed(errorCode: String, errorMessage: String) =
-        trackEvent(
-            "paywall_offerings_failed",
-            mapOf("error_code" to errorCode, "error_message" to errorMessage),
-        )
+    override fun trackPaywallOfferingsFailed(errorCode: String, errorMessage: String) = trackEvent(
+        "paywall_offerings_failed",
+        mapOf("error_code" to errorCode, "error_message" to errorMessage),
+    )
 
-    override fun trackPurchaseAttempt(productId: String, price: String?, isSignedIn: Boolean) =
-        trackEvent(
-            "purchase_attempted",
-            mapOf("product_id" to productId, "is_signed_in" to "$isSignedIn"),
-        )
+    override fun trackPurchaseAttempt(productId: String, price: String?, isSignedIn: Boolean) = trackEvent(
+        "purchase_attempted",
+        mapOf("product_id" to productId, "is_signed_in" to "$isSignedIn"),
+    )
 
-    override fun trackPurchaseSuccess(productId: String, isSignedIn: Boolean) =
-        trackEvent(
-            "purchase_completed",
-            mapOf("product_id" to productId, "is_signed_in" to "$isSignedIn"),
-        )
+    override fun trackPurchaseSuccess(productId: String, isSignedIn: Boolean) = trackEvent(
+        "purchase_completed",
+        mapOf("product_id" to productId, "is_signed_in" to "$isSignedIn"),
+    )
 
-    override fun trackPurchaseCancelled(productId: String) =
-        trackEvent("purchase_cancelled", mapOf("product_id" to productId))
+    override fun trackPurchaseCancelled(productId: String) = trackEvent("purchase_cancelled", mapOf("product_id" to productId))
 
-    override fun trackPurchaseFailed(productId: String, errorCode: String, errorMessage: String) =
-        trackEvent(
-            "purchase_failed",
-            mapOf("product_id" to productId, "error_code" to errorCode, "error_message" to errorMessage),
-        )
+    override fun trackPurchaseFailed(productId: String, errorCode: String, errorMessage: String) = trackEvent(
+        "purchase_failed",
+        mapOf("product_id" to productId, "error_code" to errorCode, "error_message" to errorMessage),
+    )
 
     override fun trackRestoreAttempt() = trackEvent("restore_attempted")
-    override fun trackRestoreResult(restored: Boolean, errorMessage: String?) =
-        trackEvent("restore_result", mapOf("restored" to "$restored"))
+    override fun trackRestoreResult(restored: Boolean, errorMessage: String?) = trackEvent("restore_result", mapOf("restored" to "$restored"))
 
     override fun trackClubFollow(clubName: String, followed: Boolean) {}
     override fun trackMatchView(matchId: String, home: String, away: String) {}

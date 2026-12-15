@@ -13,7 +13,7 @@ func inspectTinyText(rel, line string, lineNum int) []Violation {
 	if !strings.HasPrefix(rel, "web/src/") {
 		return nil
 	}
-	if !(strings.HasSuffix(rel, ".tsx") || strings.HasSuffix(rel, ".ts")) {
+	if !strings.HasSuffix(rel, ".tsx") && !strings.HasSuffix(rel, ".ts") {
 		return nil
 	}
 	loc := tinyTextRe.FindString(line)
