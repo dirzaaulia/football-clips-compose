@@ -188,13 +188,3 @@ func hasQualityRSSHighlight(videos []domain.VideoCandidate, match domain.Match, 
 	}
 	return false
 }
-
-func isCupOrWildcardComp(compID string) bool {
-	switch strings.ToUpper(strings.TrimSpace(compID)) {
-	case "FAC", "CDR", "DFB", "CIT", "EFL", "ACL", "ACL2", "SPL", "DED", "MLS", "BRA", "FRI",
-		"ECL", "UNL", "CNL", "MEX1", "LIB", "SUD":
-		return true
-	default:
-		return false
-	}
-}

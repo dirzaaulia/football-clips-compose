@@ -119,14 +119,13 @@ func (c *Client) filterCandidates(videos []domain.VideoCandidate, match domain.M
 	var filtered []domain.VideoCandidate
 	for _, v := range videos {
 		tNorm := normalizeText(v.Title)
-		bothTeams := teamMatchesTitle(tNorm, homeNorm) && teamMatchesTitle(tNorm, awayNorm)
 		if !teamMatchesTitle(tNorm, homeNorm) && !teamMatchesTitle(tNorm, awayNorm) {
 			continue
 		}
 		if c.taxonomy != nil && c.taxonomy.Evaluate(v.Title).IsNegative {
 			continue
 		}
-		if !c.acceptCandidateChannel(&v, match, bothTeams) {
+		if !c.acceptCandidateChannel(&v) {
 			continue
 		}
 		if v.PublishedAt != nil && !match.UTCDate.IsZero() && v.PublishedAt.Before(match.UTCDate.Add(30*time.Minute)) {
@@ -137,27 +136,20 @@ func (c *Client) filterCandidates(videos []domain.VideoCandidate, match domain.M
 	return filtered
 }
 
-func (c *Client) acceptCandidateChannel(v *domain.VideoCandidate, match domain.Match, bothTeams bool) bool {
+// acceptCandidateChannel admits only candidates from the official whitelist (club, league, broadcaster).
+// Unofficial channels are rejected unconditionally, even when the match has a geo or embed deficit.
+func (c *Client) acceptCandidateChannel(v *domain.VideoCandidate) bool {
 	if v.ChannelID == nil || *v.ChannelID == "" {
 		_, allowed := c.IsOfficialChannel("")
 		return allowed
 	}
 	tier, allowed := c.IsOfficialChannel(*v.ChannelID)
-	if allowed {
-		if tier > 0 && v.Tier == 0 {
-			v.Tier = tier
-		}
-		return true
-	}
-	needsBackup := match.HasGeoDeficit() || match.HasEmbedDeficit()
-	isMissing := match.HighlightVideoID == nil || *match.HighlightVideoID == ""
-	isSafeFallback := v.Source == "API" && bothTeams &&
-		(isCupOrWildcardComp(match.CompetitionID) || needsBackup || isMissing) &&
-		(c.taxonomy == nil || c.taxonomy.HasPositiveHighlight(v.Title))
-	if !isSafeFallback {
+	if !allowed {
 		return false
 	}
-	v.Tier = 0
+	if tier > 0 && v.Tier == 0 {
+		v.Tier = tier
+	}
 	return true
 }
 

@@ -139,7 +139,7 @@ func collectComplementaryForSet(
 ) []domain.VideoCandidate {
 	var embeddable, fallback []domain.VideoCandidate
 	for _, c := range candidates {
-		if c.VideoID == "" || c.VideoID == primaryID {
+		if c.VideoID == "" || c.VideoID == primaryID || c.Tier == 0 {
 			continue
 		}
 		if match.BackupHighlightVideoID != nil && c.VideoID == *match.BackupHighlightVideoID {

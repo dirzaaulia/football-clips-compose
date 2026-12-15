@@ -116,22 +116,38 @@ func TestTeamMatchesTitleAliases(t *testing.T) {
 	}
 }
 
-func TestGeoDeficitAllowsSafeAPIBackupFallback(t *testing.T) {
+func TestUnofficialChannelRejectedEvenWithDeficitMissingOrCup(t *testing.T) {
 	client := NewClient("", nil)
 	client.SetOfficialChannels(map[string]int{"UC_OFFICIAL_CLUB": 1})
 	otherID := "UC_OTHER_CHANNEL"
 	vid := "prim1"
-	geoDeficitMatch := domain.Match{
-		CompetitionID:    "BL1",
-		HomeTeamName:     "Bayern Munich",
-		AwayTeamName:     "FC Cologne",
-		HighlightVideoID: &vid,
-		RegionInfo:       &domain.RegionInfo{Allowed: []string{"DE"}, WatchabilityPct: 0.4},
-	}
-	filtered := client.filterCandidates([]domain.VideoCandidate{
+	cand := []domain.VideoCandidate{
 		{VideoID: "apiBackup1", Title: "Bayern Munich vs FC Koln Highlights", ChannelID: &otherID, Source: "API"},
-	}, geoDeficitMatch)
-	if len(filtered) != 1 || filtered[0].Tier != 0 {
-		t.Fatalf("expected API backup fallback with Tier=0 when match has geo deficit, got %+v", filtered)
+	}
+	matches := map[string]domain.Match{
+		"geo deficit": {
+			CompetitionID: "BL1", HomeTeamName: "Bayern Munich", AwayTeamName: "FC Cologne",
+			HighlightVideoID: &vid,
+			RegionInfo:       &domain.RegionInfo{Allowed: []string{"DE"}, WatchabilityPct: 0.4},
+		},
+		"primary missing": {CompetitionID: "BL1", HomeTeamName: "Bayern Munich", AwayTeamName: "FC Cologne"},
+		"cup competition": {CompetitionID: "DFB", HomeTeamName: "Bayern Munich", AwayTeamName: "FC Cologne"},
+	}
+	for name, match := range matches {
+		if got := client.filterCandidates(cand, match); len(got) != 0 {
+			t.Errorf("%s: unofficial channel must be rejected, got %+v", name, got)
+		}
+	}
+}
+
+func TestEmptyWhitelistFailsClosedWhenRequired(t *testing.T) {
+	client := NewClient("", nil).RequireOfficialWhitelist(true)
+	otherID := "UC_OTHER_CHANNEL"
+	match := domain.Match{HomeTeamName: "Bayern Munich", AwayTeamName: "FC Cologne"}
+	got := client.filterCandidates([]domain.VideoCandidate{
+		{VideoID: "x", Title: "Bayern Munich vs FC Koln Highlights", ChannelID: &otherID},
+	}, match)
+	if len(got) != 0 {
+		t.Fatalf("empty whitelist must fail closed, got %+v", got)
 	}
 }

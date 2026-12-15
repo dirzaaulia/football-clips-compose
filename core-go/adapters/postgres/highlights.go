@@ -212,9 +212,16 @@ func (r *Repository) ClearDeadMatchVideos(ctx context.Context, matchID int64, cl
 		    last_youtube_check = CASE WHEN $2 THEN NULL ELSE last_youtube_check END,
 		    backup_highlight_video_id = CASE WHEN $3 THEN NULL ELSE backup_highlight_video_id END,
 		    backup_youtube_region_info = CASE WHEN $3 THEN NULL ELSE backup_youtube_region_info END,
-		    highlight_videos = CASE WHEN $2 THEN '[]'::jsonb ELSE highlight_videos END,
+		    highlight_videos = CASE
+		        WHEN $2 THEN '[]'::jsonb
+		        WHEN $3 AND jsonb_typeof(highlight_videos) = 'array' THEN COALESCE((
+		            SELECT jsonb_agg(e) FROM jsonb_array_elements(highlight_videos) e
+		            WHERE e->>'role' IS DISTINCT FROM 'BACKUP'
+		              AND e->>'video_id' IS DISTINCT FROM backup_highlight_video_id
+		        ), '[]'::jsonb)
+		        ELSE highlight_videos END,
 		    updated_at = NOW()
-		WHERE id = $1`,
+		WHERE id = $1 AND season >= 2026`,
 		matchID, clearPrimary, clearBackup,
 	)
 	return err
