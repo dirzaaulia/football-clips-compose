@@ -59,3 +59,16 @@ to YouTube for a region have a documented ceiling and must not be filled with un
 2. `supported_clubs` Necaxa uses channel `@Layvtime` (1.2M subscribers, Liga MX streaming). Confirm it is an official channel; Club Necaxa channels exist (UC9MFlukQZouuvQYCOFQZM_g, UC5AlVmH9bGg0DSmifC4GDhw).
 3. Barnsley, Newport, MK Dons, Bradford and Grimsby were added as FAC/EFL backups only (not supported clubs).
 4. The 99% worldwide target is measured per competition; recompute with a combined primary + backup measure after the next daemon cycles.
+
+## Rights research and re-search (2026-12-16)
+Web research confirmed these rights holders; channel ids verified with YouTube `channels.list`; migration `00018` added them:
+- ge tv (Globo holds Brasileirao rights in both blocs, Lance / Meio e Mensagem), BRA.
+- Fanatiz (international Liga Profesional rights outside Argentina and Brazil, through the 2026 season), ARG only.
+  The 11 flagged Fanatiz videos were Brasileirao matches, so they remain rejected.
+- Indosiar (Emtek, official BRI Super League broadcaster 2025/26 and 2026/27, Bola.com), IDN.
+- beIN SPORTS NZ (FA Cup live in NZ 2025/26; LaLiga until 2026/27) and beIN SPORTS Australia (LaLiga until 2026/27).
+Not added (no rights evidence found): UOL Esporte, Metropoles, Esporte na Band, Bandsports, beIN Indonesia, and R7 Esportes
+(Record holds Brasileirao rights, but R7 is a portal channel, so it needs a Record TV channel id first).
+Re-search (`--phase backfill --season 2026 --force`): 66 matches processed, 21 official primaries linked; matches without
+any video fell from about 300 to 207 of 1500. About 600 more are deferred by the quota budget and continue after the daily quota reset.
+Most remaining gaps are SPL 38, FRI 34, ECL 32, BRA 23, UNL 20, DED 18.
