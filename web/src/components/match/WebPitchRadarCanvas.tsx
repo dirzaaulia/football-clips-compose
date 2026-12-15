@@ -7,7 +7,8 @@ import { resolveDistinctTeamColors } from '@/lib/colors';
 import { MatchFormations } from '@/lib/database';
 import { calculateStarterPositions } from './WebPitchFormationHelper';
 import WebPitchPlayersOverlay from './WebPitchPlayersOverlay';
-import WebPitchEChartsShotLayer from './WebPitchEChartsShotLayer';
+import WebPitchShotMapOverlay from './WebPitchShotMapOverlay';
+import WebPitchAnimatedTrace from './WebPitchAnimatedTrace';
 import WebPitchHeatmapOverlay from './WebPitchHeatmapOverlay';
 import WebPitchPlayerCardHUD from './WebPitchPlayerCardHUD';
 import WebPitchGoalmouthHUD from './WebPitchGoalmouthHUD';
@@ -139,18 +140,25 @@ export default function WebPitchRadarCanvas({
             awayColor={aColor}
           />
         )}
-      </svg>
+        {viewMode === 'SHOTS' && (
+          <WebPitchShotMapOverlay
+            plays={plays}
+            selectedPlay={selectedPlay}
+            onSelectPlay={onSelectPlay}
+            homeColor={hColor}
+            awayColor={aColor}
+            homeTeam={homeTeam}
+            awayTeam={awayTeam}
+          />
+        )}
 
-      {viewMode === 'SHOTS' && (
-        <WebPitchEChartsShotLayer
-          plays={plays}
-          selectedPlay={selectedPlay}
-          onSelectPlay={onSelectPlay}
-          homeColor={hColor}
-          awayColor={aColor}
-          homeTeam={homeTeam}
-        />
-      )}
+        {viewMode === 'SHOTS' && selectedPlay && (
+          <WebPitchAnimatedTrace
+            play={selectedPlay}
+            teamColor={isSelectedHome ? hColor : aColor}
+          />
+        )}
+      </svg>
 
       {/* Selected Player HUD Card */}
       {viewMode === 'FORMATIONS' && selectedNode && (
