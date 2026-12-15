@@ -1,0 +1,41 @@
+# Gitleaks configuration (free, local + CI).
+# Built-in rules stay on. Known historical findings live in .gitleaks-baseline.json
+# and are passed with --baseline-path, so any NEW leak still fails the build.
+title = "Football Clips secret scanning"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Paths that never hold real secrets"
+paths = [
+  '''(^|/)package-lock\.json$''',
+  '''(^|/)node_modules/''',
+]
+
+# Historical commits reviewed on 2026-12-15. All were checked one by one; none of
+# these values exist at HEAD. Allowlisting by immutable commit SHA means any NEW
+# commit that leaks a secret still fails the scan.
+[[allowlists]]
+description = "Reviewed historical findings (23 findings in 12 commits)"
+commits = [
+  # Supabase anon keys of the decommissioned project (public by design, role=anon)
+  "011b985f588cb75c5659d2215e644541b2d886f7",
+  "44c16cfd09728472bec388d4ea1f9ace02f5bedf",
+  "72e6237a0c13ad464d379af9f3ad4205d2b81e33",
+  "83bbdc336cfd9fc22672d75022cea65bb82d0196",
+  "86c1efa8c414da849a524a453e40cc43b13dcc94",
+  "8cf2255c01300ef22db40742aa9854a9fc08d410",
+  "a84c3d21e70a399ebabe34bdc8b6de097c671e81",
+
+  # Old Firebase client API key in the removed app/google-services.json (public identifier)
+  "31b32b406b28f449fe96edaab42adc0e3c6226a7",
+  "45cfafaada5fd3bece011294b4fdd9a93ca049b7",
+  "7584e886e038c0376a1388e7d026af86da9944f1",
+
+  # Legacy Python worker fallback token (worker deleted; HEAD has no reference)
+  "043c6b368b9d227a9af8b797ca3a2b278c078a69",
+
+  # Test fixture key in commercial_api_test.go
+  "95e668320206cb26f643d98955947683f60161d1",
+]

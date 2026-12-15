@@ -24,10 +24,12 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.26"
-          cache-dependency-path: core-go/go.sum
+          cache: false
       - name: Run eng-gate policy checks (SARIF)
         working-directory: core-go
         run: |
@@ -63,10 +65,12 @@ jobs:
         working-directory: core-go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.26"
-          cache-dependency-path: core-go/go.sum
+          cache: false
       - name: Go vet and race-enabled unit/contract/replay tests
         run: |
           go vet ./...
@@ -94,11 +98,12 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          persist-credentials: false
+      # No package cache is configured here; the artifact upload below carries only test reports.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4 # zizmor: ignore[cache-poisoning]
         with:
           node-version: "22"
-          cache: "npm"
-          cache-dependency-path: web/package-lock.json
       - name: Install dependencies
         run: npm ci
       - name: Lint, TypeCheck, Vitest & Build
@@ -131,11 +136,16 @@ jobs:
       GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4.8.0
         with:
           distribution: "temurin"
           java-version: "21"
-      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      # Only runs on main may write the Gradle cache; every other ref is read-only.
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4 # zizmor: ignore[cache-poisoning]
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Decode Firebase google-services.json from secret
         if: ${{ env.GOOGLE_SERVICES_B64 != '' }}
         run: printf '%s' "$GOOGLE_SERVICES_B64" | base64 --decode > androidApp/google-services.json
