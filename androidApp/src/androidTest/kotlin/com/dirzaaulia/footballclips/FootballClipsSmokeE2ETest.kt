@@ -6,6 +6,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -57,6 +58,11 @@ class FootballClipsSmokeE2ETest {
             composeRule.onNodeWithText("Skip").performClick()
             composeRule.waitForIdle()
         }
+        // The notification prompt sheet opens on first launch and covers the navigation.
+        if (composeRule.onAllNodesWithText("Maybe Later").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithText("Maybe Later").performClick()
+            composeRule.waitForIdle()
+        }
     }
 
     private fun navigatePrimaryTabs() {
@@ -70,7 +76,7 @@ class FootballClipsSmokeE2ETest {
     // A tab label can also appear as a heading or in a hidden layout variant, so pick the
     // clickable node that is actually on screen.
     private fun navTab(label: String): SemanticsNodeInteraction {
-        val matches = composeRule.onAllNodes(hasText(label) and hasClickAction())
+        val matches = composeRule.onAllNodes((hasText(label) or hasContentDescription(label)) and hasClickAction())
         val count = matches.fetchSemanticsNodes().size
         return (0 until count)
             .map { matches[it] }
