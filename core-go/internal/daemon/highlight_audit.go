@@ -70,7 +70,7 @@ func reportAudit(ctx context.Context, d *cycleDeps, a domain.HighlightAudit) {
 		slog.Int("violations", len(a.Violations)), slog.Int("never_swept", a.NeverSwept),
 		slog.Float64("reach99_pct", a.LinkedReachPct()), slog.String("rules", strings.Join(a.SortedRules(), ",")))
 	meta := map[string]any{"linked": a.Checked, "missing": a.Missing, "never_swept": a.NeverSwept,
-		"reach99_pct": a.LinkedReachPct(), "by_rule": a.ByRule, "by_competition": a.ByComp, "violations": firstViolations(a, 50)}
+		"reach99_pct": a.LinkedReachPct(), "by_rule": a.ByRule, "by_competition": a.ByComp, "violations": firstViolations(a, 300)}
 	if err := d.repo.SaveAuditEvent(ctx, level, "DAILY_AUDIT", msg, meta); err != nil {
 		d.logger.Warn("[DAILY_AUDIT_WARN] persist", slog.String("err", err.Error()))
 	}
