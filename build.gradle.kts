@@ -41,6 +41,17 @@ subprojects {
             config.setFrom(rootProject.files("detekt.yml"))
             buildUponDefaultConfig = true
             parallel = true
+            // KMP modules keep sources in commonMain/androidMain, which detekt does not scan by default.
+            source.setFrom(
+                project.files(
+                    "src/main/kotlin",
+                    "src/test/kotlin",
+                    "src/commonMain/kotlin",
+                    "src/androidMain/kotlin",
+                ),
+            )
+            // Pre-existing findings are frozen in the baseline; new code must be clean.
+            baseline = project.file("detekt-baseline.xml").takeIf { it.exists() }
         }
     }
 }

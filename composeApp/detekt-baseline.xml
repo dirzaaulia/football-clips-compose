@@ -1,0 +1,1006 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:AppOpenAdManager.android.kt$AppOpenAdManager$isShowing || !cooldownPassed || ad == null || !isAdValid()</ID>
+    <ID>ComplexCondition:EspnSummaryPlayMapper.kt$!isShot &amp;&amp; !isCorner &amp;&amp; !isGoal &amp;&amp; !isCard &amp;&amp; !isSub</ID>
+    <ID>ComplexCondition:FixturesSheetHost.kt$isAdding &amp;&amp; (isPro || favoriteClubs.size &lt; 3) &amp;&amp; !permissionState.hasPermission</ID>
+    <ID>ComplexCondition:FixturesViewModelDataFetcher.kt$isArchiveSeason || isLiveOnly || (!isToday &amp;&amp; selectedDateStr != null)</ID>
+    <ID>ComplexCondition:YouTubePlayerViewHelpers.android.kt$backupVideoId != null &amp;&amp; !hasSwitchedToBackup &amp;&amp; backupVideoId != currentVideoId &amp;&amp; isBackupAllowed</ID>
+    <ID>ComplexCondition:YouTubePlayerWebSupport.android.kt$&lt;no name provided&gt;$isEmbedErr &amp;&amp; backupVideoId != null &amp;&amp; !hasSwitchedToBackup() &amp;&amp; backupVideoId != currentVideoId() &amp;&amp; isBackupAllowed</ID>
+    <ID>CyclomaticComplexMethod:BigLeaguesQuickFilterBar.kt$@Composable fun BigLeaguesQuickFilterBar( selectedLeagueId: Int? = null, selectedCompetitionId: String? = null, onLeagueSelected: (Int?, String?) -&gt; Unit, modifier: Modifier = Modifier, dynamicCompetitions: List&lt;BigLeague&gt;? = null, showAll: Boolean = true, isCompact: Boolean = false, contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp), )</ID>
+    <ID>CyclomaticComplexMethod:BigLeaguesQuickFilterBar.kt$@Composable fun LeagueModernFilterItem( name: String, logo: String, isSelected: Boolean, label: String = "ALL", isWeb: Boolean = false, isCompact: Boolean = false, onClick: () -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:DeveloperOptionsComponents.kt$@Composable internal fun DeveloperOptionsSheetContent( isSideSheet: Boolean, isDebugPremium: Boolean, onToggleDebugPremium: (Boolean) -&gt; Unit, isForceNonPremium: Boolean, onToggleForceNonPremium: (Boolean) -&gt; Unit, onOpenAdInspector: (() -&gt; Unit)? = null, onDismiss: () -&gt; Unit )</ID>
+    <ID>CyclomaticComplexMethod:EspnSummaryDto.kt$EspnSummaryResponseDto$fun toFormationsDto(): FormationsDto?</ID>
+    <ID>CyclomaticComplexMethod:EspnSummaryDto.kt$EspnSummaryResponseDto$fun toStatisticsMap(): Map&lt;String, Map&lt;String, String&gt;&gt;?</ID>
+    <ID>CyclomaticComplexMethod:EspnSummaryPlayMapper.kt$internal fun EspnCommentaryDto.toPitchPlay(homeTeamName: String, awayTeamName: String): PitchPlay?</ID>
+    <ID>CyclomaticComplexMethod:ExcitementRanking.kt$fun calculateExcitementRank( item: HighlightUiItem, isSpoilerFree: Boolean = false, ): RankedHighlightItem</ID>
+    <ID>CyclomaticComplexMethod:FixturesContentList.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun FixturesContentList( isGrid: Boolean, matches: List&lt;HighlightUiItem&gt;, gridState: LazyGridState, listState: LazyListState, favoriteClubs: Set&lt;String&gt;, supportedClubs: List&lt;SupportedClub&gt;, isSpoilerFreeMode: Boolean, revealedMatchIds: Set&lt;Long&gt;, onRevealMatch: (Long) -&gt; Unit, onVideoClick: (HighlightUiItem, (Boolean) -&gt; Unit) -&gt; Unit, modifier: Modifier = Modifier, isAdsRemoved: Boolean = false, dynamicCompetitions: List&lt;BigLeague&gt; = emptyList(), selectedCompetitionId: String? = null, )</ID>
+    <ID>CyclomaticComplexMethod:HomeScreen.kt$@Composable fun HomeScreen( modifier: Modifier = Modifier, viewModel: HomeViewModel = koinViewModel(), listState: LazyListState = rememberLazyListState(), gridState: LazyGridState = rememberLazyGridState(), onNavigateToFixtures: () -&gt; Unit = {}, onNavigateToStore: () -&gt; Unit = {}, onNavigateToSettings: () -&gt; Unit = {}, onVideoClick: (HighlightUiItem, onDismiss: (Boolean) -&gt; Unit) -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:KnockoutMatchCard.kt$@Composable internal fun KnockoutMatchCard( match: Match, isFinal: Boolean, onClick: () -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:LeagueDropdownSelector.kt$@Composable fun LeagueDropdownSelector( selectedLeagueId: Int? = null, selectedCompetitionId: String? = null, onLeagueSelected: (Int?, String?) -&gt; Unit, modifier: Modifier = Modifier, dynamicCompetitions: List&lt;BigLeague&gt;? = null, showAll: Boolean = true, )</ID>
+    <ID>CyclomaticComplexMethod:LeagueStandingsTable.kt$@Composable fun ColumnScope.LeagueStandingsTable( standings: List&lt;StandingDto&gt;, bottomLegendPadding: Dp, selectedCompetitionId: String? = null, isAdsRemoved: Boolean = false, )</ID>
+    <ID>CyclomaticComplexMethod:MatchCentreHeroLiveBanner.kt$private fun resolveStreamUrl(competitionId: String, competitionName: String): String</ID>
+    <ID>CyclomaticComplexMethod:MatchEventsTimeline.kt$@Composable fun MatchEventsTimeline( events: List&lt;MatchEvent&gt;?, homeName: String, awayName: String, homeColor: Color? = null, awayColor: Color? = null, isSpoilerFree: Boolean = false, isLive: Boolean = false, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:MatchesTopBarMobileActions.kt$@Composable internal fun MatchesTopBarMobileActions( liveMatchCount: Int, isLiveOnlyActive: Boolean, onToggleLiveOnly: () -&gt; Unit, favoriteClubsCount: Int, isMyClubsActive: Boolean, onToggleMyClubs: () -&gt; Unit, onOpenMyClubsSheet: () -&gt; Unit, isSpoilerFreeMode: Boolean, onToggleSpoilerFree: () -&gt; Unit, isFiltersExpanded: Boolean, onToggleFilterExpanded: () -&gt; Unit, onNavigateToSettings: () -&gt; Unit = {}, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:MatchesTopBarWebFilters.kt$@Composable internal fun MatchesTopBarWebFilters( horizontalPadding: Dp, dates: List&lt;DateOption&gt;, selectedDate: String?, onDateSelected: (String?) -&gt; Unit, isMyClubsActive: Boolean, favoriteClubsCount: Int, onOpenMyClubsSheet: () -&gt; Unit, onToggleMyClubs: () -&gt; Unit, isLiveOnlyActive: Boolean, onToggleLiveOnly: () -&gt; Unit, liveMatchCount: Int, selectedCompetitionId: String?, onLeagueSelected: (Int?, String?) -&gt; Unit, dynamicCompetitions: List&lt;BigLeague&gt;?, selectedSeason: Int, selectedStatusFilter: MatchStatusFilter, onStatusFilterSelected: (MatchStatusFilter) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:NativeAdLandscapeBuilder.android.kt$internal fun createLandscapeHeroAdView(ctx: Context, nativeView: NativeAdView, nativeAd: NativeAd)</ID>
+    <ID>CyclomaticComplexMethod:NativeAdShortsStyle.android.kt$internal fun createShortsAdView(ctx: Context, nativeView: NativeAdView, nativeAd: NativeAd)</ID>
+    <ID>CyclomaticComplexMethod:NativeAdViewBuilder.android.kt$internal fun createHeroAdView(ctx: Context, nativeView: NativeAdView, nativeAd: NativeAd)</ID>
+    <ID>CyclomaticComplexMethod:OracleVmRepositoryImpl.kt$OracleVmRepositoryImpl$private suspend fun fetchMatchesRemote( cacheKey: String, competitionId: String?, competitionIds: List&lt;String&gt;?, status: String?, excludeStatus: String?, startDate: String?, endDate: String?, hasHighlight: Boolean, ascending: Boolean, limit: Int, offset: Int, season: Int?, query: String?, ): NetworkResult&lt;List&lt;MatchDto&gt;&gt;</ID>
+    <ID>CyclomaticComplexMethod:PaywallBottomSheet.android.kt$private fun Package.toOption(): OfferingPackageOption</ID>
+    <ID>CyclomaticComplexMethod:PitchRadarCanvas.kt$@Composable internal fun PitchCanvas( plays: List&lt;PitchPlay&gt;, selectedPlay: PitchPlay?, homeColor: Color?, awayColor: Color?, onSelectPlay: (PitchPlay) -&gt; Unit, viewMode: PitchViewMode = PitchViewMode.SHOTS, tactics: MatchTacticsDto? = null, tacticsShots: List&lt;ShotEventDto&gt; = emptyList(), heatmapPoints: List&lt;HeatmapPointDto&gt; = emptyList(), passNetworkSide: String = "home", selectedShot: ShotEventDto? = null, onSelectShot: (ShotEventDto) -&gt; Unit = {}, selectedPassNode: PassNodeDto? = null, onSelectPassNode: (PassNodeDto) -&gt; Unit = {}, homeTeamName: String = "", awayTeamName: String = "", isProLabUnlocked: Boolean = true, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:PitchRadarCanvas.kt$private fun DrawScope.drawSelectedFmPlay( play: PitchPlay?, pulseRadius: Float, pulseAlpha: Float, ballProgress: Float, homeColor: Color, awayColor: Color, homeTeamName: String, awayTeamName: String, )</ID>
+    <ID>CyclomaticComplexMethod:PitchRadarDeck.kt$internal fun resolveAvailablePitchModes( tactics: MatchTacticsDto?, plays: List&lt;PitchPlay&gt;, ): List&lt;PitchViewMode&gt;</ID>
+    <ID>CyclomaticComplexMethod:PitchRadarOverlays.kt$internal fun DrawScope.drawShotMap( plays: List&lt;PitchPlay&gt;, selected: PitchPlay?, homeColor: Color? = null, awayColor: Color? = null, tacticsShots: List&lt;ShotEventDto&gt; = emptyList(), selectedShotId: String? = null, )</ID>
+    <ID>CyclomaticComplexMethod:SeasonDropdownSelector.kt$@Composable fun SeasonDropdownSelector( selectedSeason: Int, onSeasonSelected: (Int) -&gt; Unit, modifier: Modifier = Modifier, isCompact: Boolean = false, preferShortLabel: Boolean = false, )</ID>
+    <ID>CyclomaticComplexMethod:StandardMatchCardBodies.kt$@Composable private fun DualRowTeamsScoreColumn( match: Match, showTeamName: Boolean, isSpoilerFree: Boolean, isRevealed: Boolean, onRevealClick: (() -&gt; Unit)?, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:StandingsComponents.kt$@Composable fun StandingsTableHeader( modifier: Modifier = Modifier, activeSort: String = "POS", isAsc: Boolean = true, showDetailedStats: Boolean = true, isLargeFont: Boolean = false, onSortClick: (String) -&gt; Unit = {}, )</ID>
+    <ID>CyclomaticComplexMethod:StandingsQualification.kt$fun getQualificationZones(competitionId: String?, totalTeams: Int): List&lt;QualificationZone&gt;</ID>
+    <ID>CyclomaticComplexMethod:WebFixtureCard.kt$@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun WebFixtureCard( match: Match, onClick: () -&gt; Unit, modifier: Modifier = Modifier, isSpoilerFree: Boolean = false, isRevealed: Boolean = false, isFavorite: Boolean = false, onRevealClick: (() -&gt; Unit)? = null, )</ID>
+    <ID>CyclomaticComplexMethod:YouTubePlayerViewHelpers.android.kt$internal fun resolveInitialPlaybackConfig( videoId: String, backupVideoId: String?, userCountry: String, regionInfo: RegionRestriction?, backupRegionInfo: RegionRestriction?, ): InitialPlayerPlaybackConfig</ID>
+    <ID>EmptyElseBlock:AdaptiveVideoOverlay.kt$if (it.width &gt; 0) measuredWidthPx = it.width</ID>
+    <ID>EmptyElseBlock:ShortsScreen.kt$if (isCurrent) isPlaybackActive = true</ID>
+    <ID>InvalidPackageDeclaration:BannerAdView.android.kt$package com.dirzaaulia.footballclips.ui.components.ad</ID>
+    <ID>InvalidPackageDeclaration:BannerFallbackAdView.android.kt$package com.dirzaaulia.footballclips.ui.components.ad</ID>
+    <ID>InvalidPackageDeclaration:NativeAdHighlightStyle.android.kt$package com.dirzaaulia.footballclips.ui.components.ad</ID>
+    <ID>InvalidPackageDeclaration:NativeAdLandscapeBuilder.android.kt$package com.dirzaaulia.footballclips.ui.components.ad</ID>
+    <ID>InvalidPackageDeclaration:NativeAdShortsStyle.android.kt$package com.dirzaaulia.footballclips.ui.components.ad</ID>
+    <ID>InvalidPackageDeclaration:NativeAdStyles.android.kt$package com.dirzaaulia.footballclips.ui.components.ad</ID>
+    <ID>InvalidPackageDeclaration:NativeAdViewBuilder.android.kt$package com.dirzaaulia.footballclips.ui.components.ad</ID>
+    <ID>InvalidPackageDeclaration:PaywallBottomSheet.android.kt$package com.dirzaaulia.footballclips.ui.components.paywall</ID>
+    <ID>LongMethod:AdMobInitializer.kt$AdMobInitializer$fun initialize(context: Context, onInitialized: (() -&gt; Unit)? = null)</ID>
+    <ID>LongMethod:AndroidFixturesPartnerBanner.kt$@Composable fun AndroidFixturesPartnerBanner( modifier: Modifier = Modifier, onExploreClick: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongMethod:AndroidStandingsPartnerBanner.kt$@Composable fun AndroidStandingsPartnerBanner( modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:AppMatrixPreviews.kt$@OptIn(ExperimentalCoilApi::class) @Composable fun MatrixScreenContainer( title: String, deviceLabel: String, content: @Composable () -&gt; Unit, )</ID>
+    <ID>LongMethod:BannerAdView.android.kt$@Composable actual fun BannerAdView( onAdLoaded: () -&gt; Unit, onAdFailed: (String) -&gt; Unit, modifier: Modifier, style: NativeAdStyle, )</ID>
+    <ID>LongMethod:BigLeaguesQuickFilterBar.kt$@Composable fun BigLeaguesQuickFilterBar( selectedLeagueId: Int? = null, selectedCompetitionId: String? = null, onLeagueSelected: (Int?, String?) -&gt; Unit, modifier: Modifier = Modifier, dynamicCompetitions: List&lt;BigLeague&gt;? = null, showAll: Boolean = true, isCompact: Boolean = false, contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp), )</ID>
+    <ID>LongMethod:BigLeaguesQuickFilterBar.kt$@Composable fun LeagueModernFilterItem( name: String, logo: String, isSelected: Boolean, label: String = "ALL", isWeb: Boolean = false, isCompact: Boolean = false, onClick: () -&gt; Unit, )</ID>
+    <ID>LongMethod:ClubSelectionCard.kt$@Composable fun ClubSelectionCard( club: SupportedClub, isSelected: Boolean, onToggle: () -&gt; Unit, )</ID>
+    <ID>LongMethod:ClubStoreComponents.kt$@Composable fun ClubStoreCard( club: SupportedClub, isFavorite: Boolean, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:ClubStoreComponents.kt$@Composable private fun ClubStoreCardHeader( club: SupportedClub, isFavorite: Boolean, )</ID>
+    <ID>LongMethod:CompactDateNavigator.kt$@Composable fun CompactDateNavigator( dates: List&lt;DateOption&gt;, selectedDate: String?, onDateSelected: (String) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:CompactLiveMatchCard.kt$@Composable private fun LiveCardHeaderRow(match: Match)</ID>
+    <ID>LongMethod:CompetitionHighlightReel.kt$@Composable private fun ReelHighlightCard( match: Match, isSpoilerFree: Boolean, isRevealed: Boolean, onClick: () -&gt; Unit, modifier: Modifier = Modifier, onRevealClick: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongMethod:CompetitionSheetContent.kt$@Composable fun CompetitionSheetContent( leagues: List&lt;BigLeague&gt;, selectedLeagueId: Int?, selectedCompetitionId: String?, showAll: Boolean, onLeagueSelected: (Int?, String?) -&gt; Unit, onClose: () -&gt; Unit, )</ID>
+    <ID>LongMethod:CompetitionSideRail.kt$@Composable internal fun CompetitionSideRail( competitions: List&lt;BigLeague&gt;, selectedCompetitionId: String?, onAllSelected: () -&gt; Unit, onCompetitionClick: (BigLeague, Int) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:ConsentController.android.kt$ConsentController$fun gatherConsent( activity: Activity, onComplete: (Boolean) -&gt; Unit = {}, )</ID>
+    <ID>LongMethod:DeveloperOptionCard.kt$@Composable internal fun DeveloperOptionCard( title: String, subtitle: String, icon: ImageVector, iconTint: Color, iconContainerColor: Color, borderColor: Color, isChecked: Boolean, onCheckedChange: (Boolean) -&gt; Unit )</ID>
+    <ID>LongMethod:DeveloperOptionsComponents.kt$@Composable internal fun DeveloperOptionsSheetContent( isSideSheet: Boolean, isDebugPremium: Boolean, onToggleDebugPremium: (Boolean) -&gt; Unit, isForceNonPremium: Boolean, onToggleForceNonPremium: (Boolean) -&gt; Unit, onOpenAdInspector: (() -&gt; Unit)? = null, onDismiss: () -&gt; Unit )</ID>
+    <ID>LongMethod:FilterComponents.kt$@OptIn(ExperimentalLayoutApi::class) @Composable internal fun FilterSheetContent( state: FilterState, isSideSheet: Boolean, onApplyFilters: (String, Set&lt;String&gt;) -&gt; Unit, onDismiss: () -&gt; Unit, )</ID>
+    <ID>LongMethod:FixturesContentList.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun FixturesContentList( isGrid: Boolean, matches: List&lt;HighlightUiItem&gt;, gridState: LazyGridState, listState: LazyListState, favoriteClubs: Set&lt;String&gt;, supportedClubs: List&lt;SupportedClub&gt;, isSpoilerFreeMode: Boolean, revealedMatchIds: Set&lt;Long&gt;, onRevealMatch: (Long) -&gt; Unit, onVideoClick: (HighlightUiItem, (Boolean) -&gt; Unit) -&gt; Unit, modifier: Modifier = Modifier, isAdsRemoved: Boolean = false, dynamicCompetitions: List&lt;BigLeague&gt; = emptyList(), selectedCompetitionId: String? = null, )</ID>
+    <ID>LongMethod:FixturesLandscapePanes.kt$@Composable internal fun FixturesFeedRightPane( regularItems: List&lt;HighlightUiItem&gt;, isAdsRemoved: Boolean, favoriteClubs: Set&lt;String&gt;, supportedClubs: List&lt;SupportedClub&gt;, isSpoilerFreeMode: Boolean, revealedMatchIds: Set&lt;Long&gt;, selectedCompetitionId: String?, onToggleFilters: () -&gt; Unit, onVideoClick: (HighlightUiItem, (Boolean) -&gt; Unit) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:FixturesLandscapePanes.kt$@Composable internal fun FixturesLiveOrLeaguePane( liveItems: List&lt;HighlightUiItem&gt;, regularItems: List&lt;HighlightUiItem&gt;, favoriteClubs: Set&lt;String&gt;, supportedClubs: List&lt;SupportedClub&gt;, onSelectCompetition: (String?) -&gt; Unit, onVideoClick: (HighlightUiItem, (Boolean) -&gt; Unit) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:FixturesListSkeleton.kt$@Composable private fun FixtureCardSkeletonItem( brush: Brush, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:FloatingMiniPlayer.kt$@Composable fun FloatingMiniPlayer( item: HighlightUiItem?, videoId: String, isSpoilerFree: Boolean, onRestore: () -&gt; Unit, onClose: () -&gt; Unit, modifier: Modifier = Modifier, dragModifier: Modifier = Modifier, playerWidth: Dp = 280.dp, )</ID>
+    <ID>LongMethod:FloatingPillNavigationBar.kt$@Composable private fun PillNavItem( screen: AppNavDestination, selected: Boolean, hasLiveMatch: Boolean = false, isCompactPill: Boolean = false, onClick: () -&gt; Unit, )</ID>
+    <ID>LongMethod:HeroCard.kt$@Composable private fun HeroCardThumbnail( thumbnail: String, shape: RoundedCornerShape, isSpoilerFree: Boolean, isRevealed: Boolean, onRevealClick: () -&gt; Unit, isHighlight: Boolean, )</ID>
+    <ID>LongMethod:HeroCard.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun HeroCard( item: HighlightUiItem, onClick: (String) -&gt; Unit, modifier: Modifier = Modifier, isCinematic: Boolean = false, isLandscape: Boolean = false, isSpoilerFree: Boolean = false, isRevealed: Boolean = false, onRevealClick: (() -&gt; Unit)? = null, excitementTag: String? = null, )</ID>
+    <ID>LongMethod:HeroCarousel.kt$@Composable fun HeroCarousel( items: List&lt;HighlightUiItem&gt;, isAdsRemoved: Boolean, onVideoClick: (HighlightUiItem) -&gt; Unit, modifier: Modifier = Modifier, isCinematic: Boolean = false, isLandscape: Boolean = false, isSpoilerFreeMode: Boolean = false, revealedItemIds: Set&lt;String&gt; = emptySet(), onRevealItem: ((String) -&gt; Unit)? = null, )</ID>
+    <ID>LongMethod:HeroLandscapeOverlay.kt$@Composable private fun HeroLandscapeBottomDock( leagueLogo: String, leagueName: String, title: String, date: String, homeLogo: String, awayLogo: String, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:HeroLiveMatchCard.kt$@Composable internal fun HeroLiveMatchCard( match: Match, isFavorite: Boolean, onWatchClick: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:HeroPortraitOverlay.kt$@Composable internal fun BoxScope.HeroPortraitOverlay( isCinematic: Boolean, excitementTag: String?, leagueLogo: String, leagueName: String, title: String, date: String, homeLogo: String, awayLogo: String, )</ID>
+    <ID>LongMethod:HomeCompetitionSectionHeader.kt$@Composable fun HomeCompetitionSectionHeader( competitionName: String, competitionEmblemUrl: String?, modifier: Modifier = Modifier, isExpanded: Boolean = true, onToggleExpand: (() -&gt; Unit)? = null, onSeeAll: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongMethod:HomeCompetitionSectionHeader.kt$@Composable fun HomeSeeAllCompetitionCard( competitionName: String, competitionEmblemUrl: String?, onSeeAll: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:HomeListComponents.kt$@Composable internal fun CompetitionHighlightsRow( displayMatches: List&lt;HighlightUiItem&gt;, league: BigLeague, compName: String, emblem: String, isAdsRemoved: Boolean, selectedSeason: Int, viewModel: HomeViewModel, cardWidth: androidx.compose.ui.unit.Dp = 280.dp, modifier: Modifier = Modifier, renderItem: @Composable (HighlightUiItem) -&gt; Unit, )</ID>
+    <ID>LongMethod:HomeScreen.kt$@Composable fun HomeScreen( modifier: Modifier = Modifier, viewModel: HomeViewModel = koinViewModel(), listState: LazyListState = rememberLazyListState(), gridState: LazyGridState = rememberLazyGridState(), onNavigateToFixtures: () -&gt; Unit = {}, onNavigateToStore: () -&gt; Unit = {}, onNavigateToSettings: () -&gt; Unit = {}, onVideoClick: (HighlightUiItem, onDismiss: (Boolean) -&gt; Unit) -&gt; Unit, )</ID>
+    <ID>LongMethod:HomeScreenBody.kt$@Composable internal fun HomeScreenBody( uiState: HomeState, items: List&lt;HighlightUiItem&gt;, gridItems: List&lt;HighlightUiItem&gt;, featuredHighlight: HighlightUiItem?, isAdsRemoved: Boolean, selectedLeagueId: Int?, isLandscape: Boolean, isGrid: Boolean, isSpoilerFreeMode: Boolean = false, revealedItemIds: Set&lt;String&gt; = emptySet(), onRevealItem: (String) -&gt; Unit = {}, onSeeAllLiveMatches: () -&gt; Unit = {}, listState: LazyListState, gridState: LazyGridState, onVideoClick: (HighlightUiItem, (Boolean) -&gt; Unit) -&gt; Unit, viewModel: HomeViewModel, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:HomeScreenSheetHost.kt$@Composable internal fun HomeScreenSheetHost( showPaywall: Boolean, showFilterSheet: Boolean, showMyClubsSheet: Boolean, showHubSheet: Boolean, isPremium: Boolean, profile: Profile?, customerInfo: CustomerInfoModel?, offerings: Any?, offeringsError: String?, isBillingLoading: Boolean, filterState: FilterState, isLoadingMore: Boolean, favoriteClubs: Set&lt;String&gt;, supportedClubs: List&lt;SupportedClub&gt;, isMerchandiseEnabled: Boolean, viewModel: HomeViewModel, onSignIn: () -&gt; Unit, onDismissPaywall: () -&gt; Unit, onDismissFilter: () -&gt; Unit, onDismissMyClubs: () -&gt; Unit, onDismissHub: () -&gt; Unit, onNavigateToSettings: () -&gt; Unit, onNavigateToStore: () -&gt; Unit, onOpenPaywallFromHub: () -&gt; Unit, )</ID>
+    <ID>LongMethod:InAppGoalBanner.kt$@Composable private fun GoalCelebrationPill( event: InAppGoalEvent, onDismiss: () -&gt; Unit, onClick: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:InfoClubCards.kt$@Composable internal fun MyClubsSettingsCard( favoriteCount: Int, onOpenMyClubs: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:InfoComponents.kt$@Composable fun CollapsibleInfoCard( title: String, icon: ImageVector, initialExpanded: Boolean = false, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -&gt; Unit )</ID>
+    <ID>LongMethod:InfoComponents.kt$@Composable internal fun ExpressiveSupportCard( title: String, subtitle: String, icon: ImageVector, onClick: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:InfoNotificationCards.kt$@Composable internal fun AppUpdatesCard( onCheckUpdates: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:InfoNotificationCards.kt$@Composable internal fun NotificationSettingsCard( modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:InfoPreferencesCards.kt$@Composable internal fun SpoilerFreeSettingsCard( isSpoilerFree: Boolean, onToggleSpoilerFree: (Boolean) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:InfoPreferencesCards.kt$@Composable private fun MerchandiseSettingsControl( isEnabled: Boolean, isPremium: Boolean, onToggle: (Boolean) -&gt; Unit, onShowPaywall: () -&gt; Unit, )</ID>
+    <ID>LongMethod:InfoSettingsCards.kt$@Composable internal fun ThemeSettingsCard( isDarkMode: Boolean, onToggleDarkMode: (Boolean) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:KnockoutBracketView.kt$@Composable fun KnockoutBracketView( matches: List&lt;Match&gt;, onMatchClick: (Match) -&gt; Unit = {}, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:KnockoutMatchCard.kt$@Composable internal fun KnockoutMatchCard( match: Match, isFinal: Boolean, onClick: () -&gt; Unit, )</ID>
+    <ID>LongMethod:LandscapeActionPill.kt$@Composable private fun LandscapeActionPillButtons( favoriteClubs: Set&lt;String&gt;, viewModel: HomeViewModel, )</ID>
+    <ID>LongMethod:LandscapeLeagueGrid.kt$@Composable internal fun LandscapeLeagueGrid( groupedByLeague: Map&lt;String, List&lt;HighlightUiItem.OracleMatch&gt;&gt;, onCompetitionSelected: (String) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:LeagueDropdownSelector.kt$@Composable fun LeagueDropdownSelector( selectedLeagueId: Int? = null, selectedCompetitionId: String? = null, onLeagueSelected: (Int?, String?) -&gt; Unit, modifier: Modifier = Modifier, dynamicCompetitions: List&lt;BigLeague&gt;? = null, showAll: Boolean = true, )</ID>
+    <ID>LongMethod:LeagueFilterItem.kt$@Composable fun LeagueFilterItem( name: String, logo: String, isSelected: Boolean, onClick: () -&gt; Unit )</ID>
+    <ID>LongMethod:LeagueHeader.kt$@Composable fun LeagueHeader( competitionName: String, competitionEmblemUrl: String? = null, competitionId: String? = null, modifier: Modifier = Modifier, isDark: Boolean = true, isExpanded: Boolean = true, onToggleExpand: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongMethod:LeagueStandingsTable.kt$@Composable fun ColumnScope.LeagueStandingsTable( standings: List&lt;StandingDto&gt;, bottomLegendPadding: Dp, selectedCompetitionId: String? = null, isAdsRemoved: Boolean = false, )</ID>
+    <ID>LongMethod:MatchAnalysisUtils.kt$MatchAnalysisUtils$private fun generateMatchSummary(match: Match): String</ID>
+    <ID>LongMethod:MatchCentreHeroComponents.kt$@Composable internal fun MatchCentreHeroHeader( match: Match, isLive: Boolean, isFinished: Boolean, )</ID>
+    <ID>LongMethod:MatchCentreHeroComponents.kt$@Composable internal fun MatchCentreScoreBox( match: Match, isSpoilerFree: Boolean, isHidden: Boolean, onRevealClick: () -&gt; Unit, )</ID>
+    <ID>LongMethod:MatchCentreHeroComponents.kt$@Composable internal fun MatchCentreTeamsFaceOff( match: Match, isSpoilerFree: Boolean, isHidden: Boolean, onRevealClick: () -&gt; Unit, )</ID>
+    <ID>LongMethod:MatchCentreHeroLiveBanner.kt$@Composable internal fun MatchCentreLiveStreamBanner( match: Match, )</ID>
+    <ID>LongMethod:MatchCentreSectionCard.kt$@Composable internal fun MatchCentreSectionCard( title: String, icon: ImageVector? = null, modifier: Modifier = Modifier, trailingAction: @Composable (() -&gt; Unit)? = null, content: @Composable ColumnScope.() -&gt; Unit, )</ID>
+    <ID>LongMethod:MatchEventsTimeline.kt$@Composable fun MatchEventsTimeline( events: List&lt;MatchEvent&gt;?, homeName: String, awayName: String, homeColor: Color? = null, awayColor: Color? = null, isSpoilerFree: Boolean = false, isLive: Boolean = false, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:MatchFanPollCard.kt$@Composable internal fun MatchFanPollCard( matchId: Long, homeName: String, awayName: String, playerRatings: List&lt;PlayerRatingDto&gt; = emptyList(), modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:MatchSpoilerNoticeCard.kt$@Composable internal fun MatchSpoilerNoticeCard( onRevealClick: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:MatchTacticalBoxscoreComponents.kt$@Composable internal fun TacticalBoxscoreTabRow( tabs: List&lt;String&gt;, selectedTabIndex: Int, onSelectTab: (Int) -&gt; Unit, )</ID>
+    <ID>LongMethod:MatchTacticalBoxscoreComponents.kt$@Composable internal fun TacticalSpoilerGuardCard( onReveal: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:MatchTacticsRepository.kt$internal fun buildFallbackTactics(match: Match): MatchTacticsDto</ID>
+    <ID>LongMethod:MatchesTopBar.kt$@Composable fun MatchesTopBar( isWeb: Boolean, isPremium: Boolean = false, isSpoilerFreeMode: Boolean, onToggleSpoilerFree: () -&gt; Unit, favoriteClubsCount: Int, isMyClubsActive: Boolean, onToggleMyClubs: () -&gt; Unit, onOpenMyClubsSheet: () -&gt; Unit, isLiveOnlyActive: Boolean = false, onToggleLiveOnly: () -&gt; Unit = {}, liveMatchCount: Int = 0, dates: List&lt;DateOption&gt;, selectedDate: String?, onDateSelected: (String?) -&gt; Unit, selectedCompetitionId: String?, onLeagueSelected: (Int?, String?) -&gt; Unit, dynamicCompetitions: List&lt;BigLeague&gt;? = null, selectedSeason: Int = 2026, onSeasonSelected: (Int) -&gt; Unit = {}, selectedStatusFilter: MatchStatusFilter = MatchStatusFilter.ALL, onStatusFilterSelected: (MatchStatusFilter) -&gt; Unit = {}, onOpenHub: () -&gt; Unit = {}, onShowPaywall: () -&gt; Unit = {}, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:MatchesTopBarActions.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun MatchesTopBarMobileActions( isFiltersExpanded: Boolean, favoriteClubsCount: Int, isSpoilerFreeMode: Boolean, onToggleFilterExpanded: () -&gt; Unit, onOpenMyClubsSheet: () -&gt; Unit, onToggleSpoilerFree: () -&gt; Unit, )</ID>
+    <ID>LongMethod:MatchesTopBarFilters.kt$@Composable internal fun MatchesTopBarFilters( isWeb: Boolean, isFiltersExpanded: Boolean, horizontalPadding: Dp, dates: List&lt;DateOption&gt;, selectedDate: String?, onDateSelected: (String?) -&gt; Unit, isMyClubsActive: Boolean, favoriteClubsCount: Int, onOpenMyClubsSheet: () -&gt; Unit, onToggleMyClubs: () -&gt; Unit, isLiveOnlyActive: Boolean = false, onToggleLiveOnly: () -&gt; Unit = {}, liveMatchCount: Int = 0, selectedCompetitionId: String?, onLeagueSelected: (Int?, String?) -&gt; Unit, dynamicCompetitions: List&lt;BigLeague&gt;? = null, selectedSeason: Int = 2026, onSeasonSelected: (Int) -&gt; Unit = {}, selectedStatusFilter: MatchStatusFilter = MatchStatusFilter.ALL, onStatusFilterSelected: (MatchStatusFilter) -&gt; Unit = {}, )</ID>
+    <ID>LongMethod:MatchesTopBarMobileActions.kt$@Composable internal fun MatchesTopBarMobileActions( liveMatchCount: Int, isLiveOnlyActive: Boolean, onToggleLiveOnly: () -&gt; Unit, favoriteClubsCount: Int, isMyClubsActive: Boolean, onToggleMyClubs: () -&gt; Unit, onOpenMyClubsSheet: () -&gt; Unit, isSpoilerFreeMode: Boolean, onToggleSpoilerFree: () -&gt; Unit, isFiltersExpanded: Boolean, onToggleFilterExpanded: () -&gt; Unit, onNavigateToSettings: () -&gt; Unit = {}, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:MatchesTopBarWebFilters.kt$@Composable internal fun MatchesTopBarWebFilters( horizontalPadding: Dp, dates: List&lt;DateOption&gt;, selectedDate: String?, onDateSelected: (String?) -&gt; Unit, isMyClubsActive: Boolean, favoriteClubsCount: Int, onOpenMyClubsSheet: () -&gt; Unit, onToggleMyClubs: () -&gt; Unit, isLiveOnlyActive: Boolean, onToggleLiveOnly: () -&gt; Unit, liveMatchCount: Int, selectedCompetitionId: String?, onLeagueSelected: (Int?, String?) -&gt; Unit, dynamicCompetitions: List&lt;BigLeague&gt;?, selectedSeason: Int, selectedStatusFilter: MatchStatusFilter, onStatusFilterSelected: (MatchStatusFilter) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:ModalSideSheet.kt$@Composable fun ModalSideSheet( onDismissRequest: () -&gt; Unit, modifier: Modifier = Modifier, sheetWidth: Dp = 460.dp, containerColor: Color = MaterialTheme.colorScheme.surface, shape: Shape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp), content: @Composable ColumnScope.() -&gt; Unit )</ID>
+    <ID>LongMethod:ModernHeroCard.kt$@Composable fun ModernHeroCard( match: Match, onClick: () -&gt; Unit, modifier: Modifier = Modifier, isSpoilerFree: Boolean = false, isRevealed: Boolean = false, onRevealClick: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongMethod:ModernHeroCard.kt$@Composable private fun HeroBottomInfo( match: Match, isSpoilerFree: Boolean, isRevealed: Boolean, onRevealClick: (() -&gt; Unit)?, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:ModernHighlightCard.kt$@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun ModernHighlightCard( match: Match, onWatchHighlightClick: (String) -&gt; Unit, modifier: Modifier = Modifier, isSpoilerFree: Boolean = false, isRevealed: Boolean = false, isFavorite: Boolean = false, showTeamName: Boolean = true, onRevealClick: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongMethod:ModernHighlightCardComponents.kt$@Composable internal fun HighlightScoreColumn( score: Int?, penalties: Int?, isFinishedOrLive: Boolean, isLive: Boolean, isSpoilerFree: Boolean, isRevealed: Boolean, kickoffTime: String?, onRevealClick: (() -&gt; Unit)?, )</ID>
+    <ID>LongMethod:ModernHighlightThumbnail.kt$@Composable internal fun HighlightHeaderOverlay(match: Match, isFavorite: Boolean)</ID>
+    <ID>LongMethod:NativeAdLandscapeBuilder.android.kt$internal fun createLandscapeHeroAdView(ctx: Context, nativeView: NativeAdView, nativeAd: NativeAd)</ID>
+    <ID>LongMethod:NativeAdShortsStyle.android.kt$internal fun createShortsAdView(ctx: Context, nativeView: NativeAdView, nativeAd: NativeAd)</ID>
+    <ID>LongMethod:NativeAdStyles.android.kt$internal fun createStandingsAdView(ctx: Context, nativeView: NativeAdView, nativeAd: NativeAd)</ID>
+    <ID>LongMethod:NativeAdViewBuilder.android.kt$internal fun createHeroAdView(ctx: Context, nativeView: NativeAdView, nativeAd: NativeAd)</ID>
+    <ID>LongMethod:NotificationPermissionBottomSheet.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun NotificationPermissionBottomSheet( isVisible: Boolean, isPermanentlyDenied: Boolean = false, onConfirm: () -&gt; Unit, onDismiss: () -&gt; Unit, onOpenSettings: () -&gt; Unit = {} )</ID>
+    <ID>LongMethod:OnboardingScreen.kt$@Composable fun OnboardingScreen( clubs: List&lt;SupportedClub&gt;, initialDarkMode: Boolean = true, onComplete: (isSpoilerFree: Boolean, isDarkMode: Boolean, selectedClubs: Set&lt;String&gt;) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:PaywallBottomSheet.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun PaywallBottomSheet( isPremium: Boolean, profile: Profile?, customerInfo: CustomerInfoModel?, offerings: Any?, offeringsError: String? = null, billingStatusMessage: String? = null, isLoading: Boolean = false, onSignInClick: () -&gt; Unit, onPurchaseClick: (Any) -&gt; Unit, onRestoreClick: () -&gt; Unit = {}, onRetryOfferings: () -&gt; Unit = {}, onSignOutClick: () -&gt; Unit, onDismiss: () -&gt; Unit )</ID>
+    <ID>LongMethod:PaywallComponents.kt$@Composable internal fun PaywallSheetContent( isSideSheet: Boolean, isWasm: Boolean, paywallState: PaywallState, displayInfo: OfferingDisplayInfo?, offeringsError: String? = null, billingStatusMessage: String? = null, profile: Profile?, customerInfo: CustomerInfoModel?, isLoading: Boolean, onSignInClick: () -&gt; Unit, onPurchaseClick: (Any) -&gt; Unit, onRestoreClick: () -&gt; Unit = {}, onRetryOfferings: () -&gt; Unit = {}, onSignOutClick: () -&gt; Unit, onDismiss: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:PitchRadarCanvas.kt$@Composable internal fun PitchCanvas( plays: List&lt;PitchPlay&gt;, selectedPlay: PitchPlay?, homeColor: Color?, awayColor: Color?, onSelectPlay: (PitchPlay) -&gt; Unit, viewMode: PitchViewMode = PitchViewMode.SHOTS, tactics: MatchTacticsDto? = null, tacticsShots: List&lt;ShotEventDto&gt; = emptyList(), heatmapPoints: List&lt;HeatmapPointDto&gt; = emptyList(), passNetworkSide: String = "home", selectedShot: ShotEventDto? = null, onSelectShot: (ShotEventDto) -&gt; Unit = {}, selectedPassNode: PassNodeDto? = null, onSelectPassNode: (PassNodeDto) -&gt; Unit = {}, homeTeamName: String = "", awayTeamName: String = "", isProLabUnlocked: Boolean = true, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:PlayerRelatedContent.kt$@Composable internal fun PlayerRelatedContent( effectiveHighlights: List&lt;HighlightUiItem&gt;, relatedFixturesFinished: List&lt;HighlightUiItem&gt;, relatedFixturesUpcoming: List&lt;HighlightUiItem&gt;, onItemClick: ((HighlightUiItem) -&gt; Unit)?, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:PlayerRelatedItems.kt$@Composable internal fun RelatedFixtureItem( item: HighlightUiItem.OracleMatch, onClick: () -&gt; Unit, )</ID>
+    <ID>LongMethod:PlayerRelatedItems.kt$@Composable internal fun RelatedHighlightItem(item: HighlightUiItem, onClick: () -&gt; Unit)</ID>
+    <ID>LongMethod:QuickActionHubSheet.kt$@Composable private fun HubSubscriptionHeader( isPremium: Boolean, onShowPaywall: () -&gt; Unit, )</ID>
+    <ID>LongMethod:QuickActionHubSheet.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun QuickActionHubSheet( isPremium: Boolean, profile: Profile?, isDarkMode: Boolean, isMerchandiseEnabled: Boolean, onDismissRequest: () -&gt; Unit, onNavigateToSettings: () -&gt; Unit, onNavigateToStore: () -&gt; Unit, onShowPaywall: () -&gt; Unit, onToggleDarkMode: (Boolean) -&gt; Unit, favoriteClubsCount: Int = 0, onOpenMyClubs: () -&gt; Unit = {}, isSpoilerFreeMode: Boolean = false, onToggleSpoilerFree: (Boolean) -&gt; Unit = {}, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:QuickSearchModal.kt$@Composable private fun SearchResultRow( item: HighlightUiItem, onClick: () -&gt; Unit, )</ID>
+    <ID>LongMethod:RecentMatchesSection.kt$@Composable private fun RecentMatchPillCard( match: Match, onClick: () -&gt; Unit, )</ID>
+    <ID>LongMethod:ReportHighlightSheet.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun ReportHighlightSheet( match: Match, videoId: String, onDismiss: () -&gt; Unit, onSubmitted: (String) -&gt; Unit, )</ID>
+    <ID>LongMethod:SeasonDropdownSelector.kt$@Composable fun SeasonDropdownSelector( selectedSeason: Int, onSeasonSelected: (Int) -&gt; Unit, modifier: Modifier = Modifier, isCompact: Boolean = false, preferShortLabel: Boolean = false, )</ID>
+    <ID>LongMethod:ShortsOverlayControls.kt$@Composable fun ShortsOverlayControls( short: FootballShort, isPlaying: Boolean, isMuted: Boolean, onTogglePlayPause: () -&gt; Unit, onToggleMute: () -&gt; Unit, onShare: () -&gt; Unit, onOpenYouTube: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:ShortsScreenShimmer.kt$@Composable private fun ShortsMetadataShimmer( modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:SpoilerThumbnailBox.kt$@Composable fun SpoilerThumbnailBox( isSpoilerFree: Boolean, isRevealed: Boolean, onRevealClick: (() -&gt; Unit)?, modifier: Modifier = Modifier, badgeAlignment: Alignment = Alignment.TopStart, iconOnly: Boolean = false, content: @Composable BoxScope.() -&gt; Unit )</ID>
+    <ID>LongMethod:StandingsComponents.kt$@Composable fun StandingsTableHeader( modifier: Modifier = Modifier, activeSort: String = "POS", isAsc: Boolean = true, showDetailedStats: Boolean = true, isLargeFont: Boolean = false, onSortClick: (String) -&gt; Unit = {}, )</ID>
+    <ID>LongMethod:StandingsQualification.kt$fun getQualificationZones(competitionId: String?, totalTeams: Int): List&lt;QualificationZone&gt;</ID>
+    <ID>LongMethod:StandingsTableSkeleton.kt$@Composable private fun StandingRowSkeletonItem( brush: Brush, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:TacticalLineupsTab.kt$@Composable internal fun TacticalLineupsTab( match: Match, tactics: MatchTacticsDto? = null, )</ID>
+    <ID>LongMethod:TacticalLineupsTab.kt$@Composable private fun PlayerRowItem(player: StarterPlayer, rating: Double?)</ID>
+    <ID>LongMethod:TacticalPitchView.kt$@Composable private fun TacticalPlayerNode( player: StarterPlayer, isHome: Boolean, teamColor: Color?, isSelected: Boolean, onClick: () -&gt; Unit, )</ID>
+    <ID>LongMethod:VideoMetadataExtras.kt$@Composable internal fun VideoMetadataHeader( leagueName: String, date: String, title: String, item: HighlightUiItem, onReportClick: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongMethod:VideoMetadataTeamsRow.kt$@Composable internal fun VideoMetadataTeamsRow( homeName: String, homeCrest: String, homeScore: Int?, awayName: String, awayCrest: String, awayScore: Int?, homeColor: Color? = null, awayColor: Color? = null, isSpoilerFree: Boolean, onRevealClick: () -&gt; Unit, )</ID>
+    <ID>LongMethod:VideoMetadataTeamsRow.kt$@Composable private fun VideoScoreColumn( homeScore: Int?, awayScore: Int?, homeColor: Color?, awayColor: Color?, isSpoilerFree: Boolean, onRevealClick: () -&gt; Unit, )</ID>
+    <ID>LongMethod:VideoPlayerSheet.kt$@Composable private fun VideoPlayerSheetContent( videoId: String?, item: HighlightUiItem?, relatedHighlights: List&lt;HighlightUiItem&gt;, relatedFixturesFinished: List&lt;HighlightUiItem&gt;, relatedFixturesUpcoming: List&lt;HighlightUiItem&gt;, relatedItems: List&lt;HighlightUiItem&gt;, isSpoilerFree: Boolean, isMerchandiseEnabled: Boolean, onItemClick: ((HighlightUiItem) -&gt; Unit)?, onMinimize: (() -&gt; Unit)?, isSideSheet: Boolean, onDismiss: (Boolean) -&gt; Unit, )</ID>
+    <ID>LongMethod:VideoPlayerSheet.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun VideoPlayerSheet( html: String? = null, item: HighlightUiItem?, relatedHighlights: List&lt;HighlightUiItem&gt; = emptyList(), relatedFixturesFinished: List&lt;HighlightUiItem&gt; = emptyList(), relatedFixturesUpcoming: List&lt;HighlightUiItem&gt; = emptyList(), relatedItems: List&lt;HighlightUiItem&gt; = emptyList(), isSpoilerFree: Boolean = false, isMerchandiseEnabled: Boolean = true, onItemClick: ((HighlightUiItem) -&gt; Unit)? = null, onMinimize: (() -&gt; Unit)? = null, onDismiss: (Boolean) -&gt; Unit, sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), )</ID>
+    <ID>LongMethod:VideoPlayerSheetBody.kt$@Composable internal fun VideoPlayerSheetScrollBody( videoId: String?, currentItem: HighlightUiItem?, currentMatchObj: Match?, effectiveHighlights: List&lt;HighlightUiItem&gt;, relatedFixturesFinished: List&lt;HighlightUiItem&gt;, relatedFixturesUpcoming: List&lt;HighlightUiItem&gt;, isSpoilerFree: Boolean, isMerchandiseEnabled: Boolean, isLive: Boolean, isRefreshing: Boolean, isSideSheet: Boolean, onRefreshMatch: () -&gt; Unit, onItemClick: ((HighlightUiItem) -&gt; Unit)?, onMinimize: (() -&gt; Unit)?, onDismiss: (Boolean) -&gt; Unit, )</ID>
+    <ID>LongMethod:WebDateSelectorCard.kt$@Composable fun WebDateSelectorCard( dates: List&lt;DateOption&gt;, selectedDate: String?, onDateSelected: (String) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:WebFixtureCard.kt$@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun WebFixtureCard( match: Match, onClick: () -&gt; Unit, modifier: Modifier = Modifier, isSpoilerFree: Boolean = false, isRevealed: Boolean = false, isFavorite: Boolean = false, onRevealClick: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongMethod:WebHighlightCard.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class) @Composable fun WebHighlightCard( item: HighlightUiItem, onClick: (String) -&gt; Unit, modifier: Modifier = Modifier, isSpoilerFree: Boolean = false, isRevealed: Boolean = false, onRevealClick: (() -&gt; Unit)? = null )</ID>
+    <ID>LongMethod:WebMatchesSidebarCards.kt$@Composable internal fun SidebarHighlightCard( item: HighlightUiItem, onClick: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:WebMatchesSidebarCards.kt$@Composable internal fun TheaterFixtureCard( match: Match, onClick: () -&gt; Unit )</ID>
+    <ID>LongMethod:WebNavigationRail.kt$@Composable internal fun WebNavigationRail( currentDestination: NavDestination?, onNavigate: (String) -&gt; Unit, modifier: Modifier = Modifier, items: List&lt;com.dirzaaulia.footballclips.ui.navigation.NavDestination&gt; = bottomNavItems, favoriteClubsCount: Int = 0, selectedSeason: Int = 2026, isSpoilerFree: Boolean = false, isPremium: Boolean = false, onShowMyClubs: () -&gt; Unit = {}, onSwitchSeason: ((Int) -&gt; Unit)? = null, onToggleSpoilerFree: () -&gt; Unit = {}, onGoPremium: () -&gt; Unit = {}, )</ID>
+    <ID>LongMethod:WebNavigationRail.kt$@Composable private fun WebRailBottomDock( favoriteClubsCount: Int, selectedSeason: Int, isSpoilerFree: Boolean, isPremium: Boolean, onShowMyClubs: () -&gt; Unit, onSwitchSeason: ((Int) -&gt; Unit)?, onToggleSpoilerFree: () -&gt; Unit, onGoPremium: () -&gt; Unit, )</ID>
+    <ID>LongMethod:YouTubePlayerOverlays.android.kt$@Composable internal fun PlayerErrorOverlay( errorState: PlayerErrorState, userCountry: String, currentVideoId: String, context: Context, onRetry: () -&gt; Unit, onDismiss: (Boolean) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:YouTubePlayerView.android.kt$@Composable actual fun YouTubePlayerView( videoId: String, backupVideoId: String?, regionInfo: RegionRestriction?, backupRegionInfo: RegionRestriction?, modifier: Modifier, isPlaying: Boolean, isMuted: Boolean, onDismiss: (Boolean) -&gt; Unit, onPlaybackStarted: () -&gt; Unit, isShort: Boolean, shouldAutoPlay: Boolean, onAutoMuted: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:AdaptiveBottomFloatingDock.kt$( currentDestination: AndroidNavDestination?, navItems: List&lt;NavDestination&gt;, hasLiveMatch: Boolean, isHomeScrolled: Boolean, isFixturesScrolled: Boolean, hasActiveHomeFilters: Boolean, isHomeFilterSheetOpen: Boolean, hasActiveFixturesFilters: Boolean, isFixturesFilterSheetOpen: Boolean, bottomNavPadding: Dp, verticalPadding: Dp, onTabSwitch: (String) -&gt; Unit, onHomeScrollToTop: () -&gt; Unit, onToggleHomeFilterSheet: () -&gt; Unit, onFixturesScrollToTop: () -&gt; Unit, onToggleFixturesFilterSheet: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:AdaptiveBottomFloatingDock.kt$( isHomeRoute: Boolean, isFixturesRoute: Boolean, isHomeScrolled: Boolean, isFixturesScrolled: Boolean, hasActiveHomeFilters: Boolean, isHomeFilterSheetOpen: Boolean, hasActiveFixturesFilters: Boolean, isFixturesFilterSheetOpen: Boolean, onHomeScrollToTop: () -&gt; Unit, onToggleHomeFilterSheet: () -&gt; Unit, onFixturesScrollToTop: () -&gt; Unit, onToggleFixturesFilterSheet: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:FixturesContentList.kt$( isGrid: Boolean, matches: List&lt;HighlightUiItem&gt;, gridState: LazyGridState, listState: LazyListState, favoriteClubs: Set&lt;String&gt;, supportedClubs: List&lt;SupportedClub&gt;, isSpoilerFreeMode: Boolean, revealedMatchIds: Set&lt;Long&gt;, onRevealMatch: (Long) -&gt; Unit, onVideoClick: (HighlightUiItem, (Boolean) -&gt; Unit) -&gt; Unit, modifier: Modifier = Modifier, isAdsRemoved: Boolean = false, dynamicCompetitions: List&lt;BigLeague&gt; = emptyList(), selectedCompetitionId: String? = null, )</ID>
+    <ID>LongParameterList:FixturesFilterBottomSheet.kt$( dates: List&lt;DateOption&gt;, selectedDate: String?, onDateSelected: (String?) -&gt; Unit, selectedSeason: Int, selectedStatusFilter: MatchStatusFilter, isLiveOnlyActive: Boolean, liveMatchCount: Int, onStatusFilterSelected: (MatchStatusFilter) -&gt; Unit, selectedCompetitionId: String?, dynamicCompetitions: List&lt;BigLeague&gt;?, onLeagueSelected: (Int?, String?) -&gt; Unit, isMyClubsActive: Boolean, favoriteClubsCount: Int, onToggleMyClubs: () -&gt; Unit, onOpenMyClubsSheet: () -&gt; Unit, onReset: () -&gt; Unit, onDismiss: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:FixturesLandscapeContent.kt$( uiState: ScoreState, dates: List&lt;DateOption&gt;, selectedDate: String?, onDateSelected: (String?) -&gt; Unit, selectedCompetitionId: String?, onLeagueSelected: (Int?, String?) -&gt; Unit, favoriteClubs: Set&lt;String&gt;, supportedClubs: List&lt;SupportedClub&gt;, isMyClubsActive: Boolean, onToggleMyClubs: () -&gt; Unit, onOpenMyClubsSheet: () -&gt; Unit, isSpoilerFreeMode: Boolean, revealedMatchIds: Set&lt;Long&gt;, onRevealMatch: (Long) -&gt; Unit, gridState: LazyGridState, onVideoClick: (HighlightUiItem, (Boolean) -&gt; Unit) -&gt; Unit, viewModel: FixturesViewModel, onNavigateToSettings: () -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:FixturesLandscapeHeader.kt$( selectedSeason: Int, onSeasonSelected: (Int) -&gt; Unit, selectedStatusFilter: MatchStatusFilter, onStatusFilterSelected: (MatchStatusFilter) -&gt; Unit, isLiveOnlyActive: Boolean, onToggleLiveOnly: () -&gt; Unit, liveMatchCount: Int, favoriteClubs: Set&lt;String&gt;, isMyClubsActive: Boolean, onToggleMyClubs: () -&gt; Unit, onOpenMyClubsSheet: () -&gt; Unit, onNavigateToSettings: () -&gt; Unit = {}, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:FixturesSheetHost.kt$( viewModel: FixturesViewModel, showFilterSheet: Boolean, showMyClubsSheet: Boolean, showNotificationRationale: Boolean, permissionState: NotificationPermissionState, selectedDate: String?, selectedSeason: Int, selectedStatusFilter: MatchStatusFilter, isLiveOnlyActive: Boolean, liveMatchCount: Int, selectedCompetitionId: String?, dynamicCompetitions: List&lt;BigLeague&gt;, isMyClubsActive: Boolean, favoriteClubs: Set&lt;String&gt;, supportedClubs: List&lt;SupportedClub&gt;, isPro: Boolean, onOpenMyClubs: () -&gt; Unit, onDismissMyClubs: () -&gt; Unit, onShowNotificationRationale: () -&gt; Unit, onDismissNotificationRationale: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:HomeGridContent.kt$( items: List&lt;HighlightUiItem&gt;, gridItems: List&lt;HighlightUiItem&gt;, featuredHighlight: HighlightUiItem?, isAdsRemoved: Boolean, selectedLeagueId: Int?, isLoadingMore: Boolean = false, isSpoilerFreeMode: Boolean = false, revealedItemIds: Set&lt;String&gt; = emptySet(), onRevealItem: (String) -&gt; Unit = {}, onSeeAllLiveMatches: () -&gt; Unit = {}, gridState: LazyGridState, onLeagueSelected: (Int?, String?) -&gt; Unit, onVideoClick: (HighlightUiItem, (Boolean) -&gt; Unit) -&gt; Unit, onResetFilters: () -&gt; Unit, viewModel: HomeViewModel, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:HomeLandscapeContent.kt$( items: List&lt;HighlightUiItem&gt;, featuredHighlight: HighlightUiItem?, isAdsRemoved: Boolean, selectedLeagueId: Int?, isLoadingMore: Boolean, isSpoilerFreeMode: Boolean = false, revealedItemIds: Set&lt;String&gt; = emptySet(), onRevealItem: (String) -&gt; Unit = {}, onSeeAllLiveMatches: () -&gt; Unit = {}, onVideoClick: (HighlightUiItem, (Boolean) -&gt; Unit) -&gt; Unit, onLeagueSelected: (Int?, String?) -&gt; Unit, onResetFilters: () -&gt; Unit, viewModel: HomeViewModel, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:HomeListContent.kt$( items: List&lt;HighlightUiItem&gt;, featuredHighlight: HighlightUiItem?, isAdsRemoved: Boolean, isLoadingMore: Boolean, isSpoilerFreeMode: Boolean = false, revealedItemIds: Set&lt;String&gt; = emptySet(), onRevealItem: (String) -&gt; Unit = {}, onSeeAllLiveMatches: () -&gt; Unit = {}, listState: LazyListState, onVideoClick: (HighlightUiItem, (Boolean) -&gt; Unit) -&gt; Unit, onResetFilters: () -&gt; Unit, viewModel: HomeViewModel, )</ID>
+    <ID>LongParameterList:HomeScreenBody.kt$( uiState: HomeState, items: List&lt;HighlightUiItem&gt;, gridItems: List&lt;HighlightUiItem&gt;, featuredHighlight: HighlightUiItem?, isAdsRemoved: Boolean, selectedLeagueId: Int?, isLandscape: Boolean, isGrid: Boolean, isSpoilerFreeMode: Boolean = false, revealedItemIds: Set&lt;String&gt; = emptySet(), onRevealItem: (String) -&gt; Unit = {}, onSeeAllLiveMatches: () -&gt; Unit = {}, listState: LazyListState, gridState: LazyGridState, onVideoClick: (HighlightUiItem, (Boolean) -&gt; Unit) -&gt; Unit, viewModel: HomeViewModel, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:HomeScreenDialogs.kt$( showPaywall: Boolean, showFilterSheet: Boolean, isPremium: Boolean, profile: Profile?, customerInfo: CustomerInfoModel?, offerings: Any?, offeringsError: String? = null, isBillingLoading: Boolean, filterState: FilterState, isLoadingMore: Boolean, viewModel: HomeViewModel, onSignIn: () -&gt; Unit, onDismissPaywall: () -&gt; Unit, onDismissFilter: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:HomeScreenSheetHost.kt$( showPaywall: Boolean, showFilterSheet: Boolean, showMyClubsSheet: Boolean, showHubSheet: Boolean, isPremium: Boolean, profile: Profile?, customerInfo: CustomerInfoModel?, offerings: Any?, offeringsError: String?, isBillingLoading: Boolean, filterState: FilterState, isLoadingMore: Boolean, favoriteClubs: Set&lt;String&gt;, supportedClubs: List&lt;SupportedClub&gt;, isMerchandiseEnabled: Boolean, viewModel: HomeViewModel, onSignIn: () -&gt; Unit, onDismissPaywall: () -&gt; Unit, onDismissFilter: () -&gt; Unit, onDismissMyClubs: () -&gt; Unit, onDismissHub: () -&gt; Unit, onNavigateToSettings: () -&gt; Unit, onNavigateToStore: () -&gt; Unit, onOpenPaywallFromHub: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:HomeScreenTopBar.kt$( isWeb: Boolean, isLandscape: Boolean = false, isPremium: Boolean, favoriteClubsCount: Int = 0, selectedSeason: Int = 2026, onSeasonSelected: (Int) -&gt; Unit = {}, onShowMyClubs: () -&gt; Unit = {}, onShowPaywall: () -&gt; Unit, isMerchandiseEnabled: Boolean = false, onNavigateToStore: () -&gt; Unit = {}, onNavigateToSettings: () -&gt; Unit = {}, onOpenHub: () -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:InfoLegalCards.kt$( showMyClubsSheet: Boolean, showPaywall: Boolean, favoriteClubs: Set&lt;String&gt;, supportedClubs: List&lt;SupportedClub&gt;, analytics: AppAnalytics?, homeViewModel: HomeViewModel?, isPremium: Boolean, profile: Profile?, customerInfo: CustomerInfoModel?, offerings: Any?, isBillingLoading: Boolean, onDismissMyClubs: () -&gt; Unit, onDismissPaywall: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:InfoScreen.kt$( props: InfoSettingsUiProps, homeViewModel: HomeViewModel?, preferenceManager: PreferenceManager?, analytics: AppAnalytics?, showPaywall: Boolean, showMyClubsSheet: Boolean, showDevScreen: Boolean, onDismissMyClubs: () -&gt; Unit, onDismissPaywall: () -&gt; Unit, onDismissDevScreen: () -&gt; Unit, onBack: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:MatchesAndHighlightsScreen.kt$( viewModel: FixturesViewModel, uiState: ScoreState, listState: LazyListState, gridState: LazyGridState, revealedMatchIds: Set&lt;Long&gt;, onRevealMatch: (Long) -&gt; Unit, showMyClubsSheet: Boolean, onOpenMyClubsSheet: () -&gt; Unit, onDismissMyClubsSheet: () -&gt; Unit, showNotificationRationale: Boolean, onShowNotificationRationale: () -&gt; Unit, onDismissNotificationRationale: () -&gt; Unit, snackbarHostState: SnackbarHostState, onNavigateToSettings: () -&gt; Unit, onOpenHub: () -&gt; Unit, onShowPaywall: () -&gt; Unit, onVideoClick: (HighlightUiItem, (Boolean) -&gt; Unit) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:MatchesScreenSections.kt$( uiState: ScoreState, isGrid: Boolean, gridState: LazyGridState, listState: LazyListState, favoriteClubs: Set&lt;String&gt;, supportedClubs: List&lt;SupportedClub&gt;, isSpoilerFreeMode: Boolean, revealedMatchIds: Set&lt;Long&gt;, dynamicCompetitions: List&lt;BigLeague&gt;, selectedCompetitionId: String?, onRevealMatch: (Long) -&gt; Unit, onVideoClick: (HighlightUiItem, (Boolean) -&gt; Unit) -&gt; Unit, onRetry: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:MatchesTopBar.kt$( isWeb: Boolean, isPremium: Boolean = false, isSpoilerFreeMode: Boolean, onToggleSpoilerFree: () -&gt; Unit, favoriteClubsCount: Int, isMyClubsActive: Boolean, onToggleMyClubs: () -&gt; Unit, onOpenMyClubsSheet: () -&gt; Unit, isLiveOnlyActive: Boolean = false, onToggleLiveOnly: () -&gt; Unit = {}, liveMatchCount: Int = 0, dates: List&lt;DateOption&gt;, selectedDate: String?, onDateSelected: (String?) -&gt; Unit, selectedCompetitionId: String?, onLeagueSelected: (Int?, String?) -&gt; Unit, dynamicCompetitions: List&lt;BigLeague&gt;? = null, selectedSeason: Int = 2026, onSeasonSelected: (Int) -&gt; Unit = {}, selectedStatusFilter: MatchStatusFilter = MatchStatusFilter.ALL, onStatusFilterSelected: (MatchStatusFilter) -&gt; Unit = {}, onOpenHub: () -&gt; Unit = {}, onShowPaywall: () -&gt; Unit = {}, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:MatchesTopBarFilters.kt$( horizontalPadding: Dp, dates: List&lt;DateOption&gt;, selectedDate: String?, onDateSelected: (String?) -&gt; Unit, isMyClubsActive: Boolean, onToggleMyClubs: () -&gt; Unit, isLiveOnlyActive: Boolean, onToggleLiveOnly: () -&gt; Unit, liveMatchCount: Int, selectedCompetitionId: String?, onLeagueSelected: (Int?, String?) -&gt; Unit, dynamicCompetitions: List&lt;BigLeague&gt;?, selectedSeason: Int, onSeasonSelected: (Int) -&gt; Unit, selectedStatusFilter: MatchStatusFilter, onStatusFilterSelected: (MatchStatusFilter) -&gt; Unit, )</ID>
+    <ID>LongParameterList:MatchesTopBarFilters.kt$( isWeb: Boolean, isFiltersExpanded: Boolean, horizontalPadding: Dp, dates: List&lt;DateOption&gt;, selectedDate: String?, onDateSelected: (String?) -&gt; Unit, isMyClubsActive: Boolean, favoriteClubsCount: Int, onOpenMyClubsSheet: () -&gt; Unit, onToggleMyClubs: () -&gt; Unit, isLiveOnlyActive: Boolean = false, onToggleLiveOnly: () -&gt; Unit = {}, liveMatchCount: Int = 0, selectedCompetitionId: String?, onLeagueSelected: (Int?, String?) -&gt; Unit, dynamicCompetitions: List&lt;BigLeague&gt;? = null, selectedSeason: Int = 2026, onSeasonSelected: (Int) -&gt; Unit = {}, selectedStatusFilter: MatchStatusFilter = MatchStatusFilter.ALL, onStatusFilterSelected: (MatchStatusFilter) -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:MatchesTopBarMobileActions.kt$( liveMatchCount: Int, isLiveOnlyActive: Boolean, onToggleLiveOnly: () -&gt; Unit, favoriteClubsCount: Int, isMyClubsActive: Boolean, onToggleMyClubs: () -&gt; Unit, onOpenMyClubsSheet: () -&gt; Unit, isSpoilerFreeMode: Boolean, onToggleSpoilerFree: () -&gt; Unit, isFiltersExpanded: Boolean, onToggleFilterExpanded: () -&gt; Unit, onNavigateToSettings: () -&gt; Unit = {}, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:MatchesTopBarWebFilters.kt$( horizontalPadding: Dp, dates: List&lt;DateOption&gt;, selectedDate: String?, onDateSelected: (String?) -&gt; Unit, isMyClubsActive: Boolean, favoriteClubsCount: Int, onOpenMyClubsSheet: () -&gt; Unit, onToggleMyClubs: () -&gt; Unit, isLiveOnlyActive: Boolean, onToggleLiveOnly: () -&gt; Unit, liveMatchCount: Int, selectedCompetitionId: String?, onLeagueSelected: (Int?, String?) -&gt; Unit, dynamicCompetitions: List&lt;BigLeague&gt;?, selectedSeason: Int, selectedStatusFilter: MatchStatusFilter, onStatusFilterSelected: (MatchStatusFilter) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:OracleVmRepository.kt$OracleVmRepository$( competitionId: String? = null, competitionIds: List&lt;String&gt;? = null, status: String? = null, excludeStatus: String? = null, startDate: String? = null, endDate: String? = null, hasHighlight: Boolean = false, ascending: Boolean = false, limit: Int = 20, offset: Int = 0, season: Int? = null, query: String? = null, )</ID>
+    <ID>LongParameterList:OracleVmRepositoryImpl.kt$OracleVmRepositoryImpl$( cacheKey: String, competitionId: String?, competitionIds: List&lt;String&gt;?, status: String?, excludeStatus: String?, startDate: String?, endDate: String?, hasHighlight: Boolean, ascending: Boolean, limit: Int, offset: Int, season: Int?, query: String?, )</ID>
+    <ID>LongParameterList:PaywallBottomSheet.kt$( isPremium: Boolean, profile: Profile?, customerInfo: CustomerInfoModel?, offerings: Any?, offeringsError: String? = null, billingStatusMessage: String? = null, isLoading: Boolean = false, onSignInClick: () -&gt; Unit, onPurchaseClick: (Any) -&gt; Unit, onRestoreClick: () -&gt; Unit = {}, onRetryOfferings: () -&gt; Unit = {}, onSignOutClick: () -&gt; Unit, onDismiss: () -&gt; Unit )</ID>
+    <ID>LongParameterList:PaywallComponents.kt$( isSideSheet: Boolean, isWasm: Boolean, paywallState: PaywallState, displayInfo: OfferingDisplayInfo?, offeringsError: String? = null, billingStatusMessage: String? = null, profile: Profile?, customerInfo: CustomerInfoModel?, isLoading: Boolean, onSignInClick: () -&gt; Unit, onPurchaseClick: (Any) -&gt; Unit, onRestoreClick: () -&gt; Unit = {}, onRetryOfferings: () -&gt; Unit = {}, onSignOutClick: () -&gt; Unit, onDismiss: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:PitchRadarCanvas.kt$( plays: List&lt;PitchPlay&gt;, selectedPlay: PitchPlay?, homeColor: Color?, awayColor: Color?, onSelectPlay: (PitchPlay) -&gt; Unit, viewMode: PitchViewMode = PitchViewMode.SHOTS, tactics: MatchTacticsDto? = null, tacticsShots: List&lt;ShotEventDto&gt; = emptyList(), heatmapPoints: List&lt;HeatmapPointDto&gt; = emptyList(), passNetworkSide: String = "home", selectedShot: ShotEventDto? = null, onSelectShot: (ShotEventDto) -&gt; Unit = {}, selectedPassNode: PassNodeDto? = null, onSelectPassNode: (PassNodeDto) -&gt; Unit = {}, homeTeamName: String = "", awayTeamName: String = "", isProLabUnlocked: Boolean = true, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:PitchRadarDeck.kt$( plays: List&lt;PitchPlay&gt;, homeColor: Color? = null, awayColor: Color? = null, modifier: Modifier = Modifier, onPlaySelected: ((PitchPlay) -&gt; Unit)? = null, tactics: MatchTacticsDto? = null, homeTeam: String = "Home", awayTeam: String = "Away", isProLabUnlocked: Boolean = true, onUpgradeToPro: (() -&gt; Unit)? = null, selectedMinuteOverride: Int? = null, onMinuteChange: ((Int) -&gt; Unit)? = null, )</ID>
+    <ID>LongParameterList:PitchRadarDeck.kt$( plays: List&lt;PitchPlay&gt;, selectedPlay: PitchPlay?, hColor: Color, aColor: Color, onSelectPlay: (PitchPlay) -&gt; Unit, activeMode: PitchViewMode, tactics: MatchTacticsDto?, filteredShots: List&lt;com.dirzaaulia.footballclips.data.model.remote.ShotEventDto&gt;, heatmapPoints: List&lt;com.dirzaaulia.footballclips.data.model.remote.HeatmapPointDto&gt;, passSide: String, selectedShot: com.dirzaaulia.footballclips.data.model.remote.ShotEventDto?, onSelectShot: (com.dirzaaulia.footballclips.data.model.remote.ShotEventDto) -&gt; Unit, selectedPassNode: PassNodeDto?, onSelectPassNode: (PassNodeDto) -&gt; Unit, homeTeam: String, awayTeam: String, isProLabUnlocked: Boolean, )</ID>
+    <ID>LongParameterList:PitchRadarLegends.kt$( activeMode: PitchViewMode, shots: List&lt;ShotEventDto&gt;, selectedShot: ShotEventDto?, onSelectShot: (ShotEventDto) -&gt; Unit, heatmapSide: String, onSelectHeatmapSide: (String) -&gt; Unit, heatmapPoints: List&lt;HeatmapPointDto&gt;, zoneControl: ZoneControlDto?, homeTeam: String, awayTeam: String, homeColor: Color, awayColor: Color, )</ID>
+    <ID>LongParameterList:PitchRadarStateHelpers.kt$PitchRadarDeckState$( val availableModes: List&lt;PitchViewMode&gt;, val activeMode: PitchViewMode, val onSelectMode: (PitchViewMode) -&gt; Unit, val passSide: String, val onSelectPassSide: (String) -&gt; Unit, val heatmapSide: String, val onSelectHeatmapSide: (String) -&gt; Unit, val currentMinute: Int, val isPlaying: Boolean, val onTogglePlay: () -&gt; Unit, val onReset: () -&gt; Unit, val onMinuteChange: (Int) -&gt; Unit, val selectedCategory: String, val onSelectCategory: (String) -&gt; Unit, val shotFilter: String, val onSelectShotFilter: (String) -&gt; Unit, val filteredPlays: List&lt;PitchPlay&gt;, val filteredShots: List&lt;ShotEventDto&gt;, val filteredHeatmap: List&lt;HeatmapPointDto&gt;, val selectedPlay: PitchPlay?, val onSelectPlay: (PitchPlay) -&gt; Unit, val selectedShot: ShotEventDto?, val onSelectShot: (ShotEventDto) -&gt; Unit, val selectedPassNode: PassNodeDto?, val onSelectPassNode: (PassNodeDto?) -&gt; Unit, )</ID>
+    <ID>LongParameterList:QuickActionHubSheet.kt$( isPremium: Boolean, profile: Profile?, isDarkMode: Boolean, isMerchandiseEnabled: Boolean, onDismissRequest: () -&gt; Unit, onNavigateToSettings: () -&gt; Unit, onNavigateToStore: () -&gt; Unit, onShowPaywall: () -&gt; Unit, onToggleDarkMode: (Boolean) -&gt; Unit, favoriteClubsCount: Int = 0, onOpenMyClubs: () -&gt; Unit = {}, isSpoilerFreeMode: Boolean = false, onToggleSpoilerFree: (Boolean) -&gt; Unit = {}, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:StandingsScreen.kt$( state: StandingsState, isAdsRemoved: Boolean = false, selectedCompetitionId: String? = null, dynamicCompetitions: List&lt;BigLeague&gt;? = null, selectedSeason: Int = 2026, favoriteClubsCount: Int = 0, onShowMyClubs: () -&gt; Unit = {}, onLeagueSelected: (Int?, String?) -&gt; Unit = { _, _ -&gt; }, onSeasonSelected: (Int) -&gt; Unit = {}, onMatchClick: (Match) -&gt; Unit = {}, onNavigateToSettings: () -&gt; Unit = {}, onOpenHub: () -&gt; Unit = {}, onShowPaywall: () -&gt; Unit = {}, onRetry: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:StandingsScreen.kt$( state: StandingsState, isAdsRemoved: Boolean, isLarge: Boolean, isLandscape: Boolean, isCup: Boolean, isHybrid: Boolean, hybridStage: String, onHybridStageChange: (String) -&gt; Unit, horizontalPadding: androidx.compose.ui.unit.Dp, bottomLegendPadding: androidx.compose.ui.unit.Dp, selectedCompetitionId: String?, dynamicCompetitions: List&lt;BigLeague&gt;?, selectedSeason: Int, onSeasonSelected: (Int) -&gt; Unit, onOpenHub: () -&gt; Unit, onShowPaywall: () -&gt; Unit, onLeagueSelected: (Int?, String?) -&gt; Unit, onMatchClick: (Match) -&gt; Unit, onRetry: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:StandingsScreen.kt$( state: StandingsState, isCup: Boolean, isHybrid: Boolean, hybridStage: String, onHybridStageChange: (String) -&gt; Unit, isAdsRemoved: Boolean, horizontalPadding: androidx.compose.ui.unit.Dp, bottomLegendPadding: androidx.compose.ui.unit.Dp, selectedCompetitionId: String?, onMatchClick: (Match) -&gt; Unit, onRetry: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:StandingsTopBar.kt$( isLarge: Boolean, isLandscape: Boolean, horizontalPadding: Dp, selectedSeason: Int, onSeasonSelected: (Int) -&gt; Unit, isPremium: Boolean = false, onOpenHub: () -&gt; Unit = {}, onShowPaywall: () -&gt; Unit = {}, selectedCompetitionId: String?, dynamicCompetitions: List&lt;BigLeague&gt;?, onLeagueSelected: (Int?, String?) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:VideoPlayerSheet.kt$( html: String? = null, item: HighlightUiItem?, relatedHighlights: List&lt;HighlightUiItem&gt; = emptyList(), relatedFixturesFinished: List&lt;HighlightUiItem&gt; = emptyList(), relatedFixturesUpcoming: List&lt;HighlightUiItem&gt; = emptyList(), relatedItems: List&lt;HighlightUiItem&gt; = emptyList(), isSpoilerFree: Boolean = false, isMerchandiseEnabled: Boolean = true, onItemClick: ((HighlightUiItem) -&gt; Unit)? = null, onMinimize: (() -&gt; Unit)? = null, onDismiss: (Boolean) -&gt; Unit, sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), )</ID>
+    <ID>LongParameterList:VideoPlayerSheet.kt$( videoId: String?, item: HighlightUiItem?, relatedHighlights: List&lt;HighlightUiItem&gt;, relatedFixturesFinished: List&lt;HighlightUiItem&gt;, relatedFixturesUpcoming: List&lt;HighlightUiItem&gt;, relatedItems: List&lt;HighlightUiItem&gt;, isSpoilerFree: Boolean, isMerchandiseEnabled: Boolean, onItemClick: ((HighlightUiItem) -&gt; Unit)?, onMinimize: (() -&gt; Unit)?, isSideSheet: Boolean, onDismiss: (Boolean) -&gt; Unit, )</ID>
+    <ID>LongParameterList:VideoPlayerSheetBody.kt$( videoId: String?, currentItem: HighlightUiItem?, currentMatchObj: Match?, effectiveHighlights: List&lt;HighlightUiItem&gt;, relatedFixturesFinished: List&lt;HighlightUiItem&gt;, relatedFixturesUpcoming: List&lt;HighlightUiItem&gt;, isSpoilerFree: Boolean, isMerchandiseEnabled: Boolean, isLive: Boolean, isRefreshing: Boolean, isSideSheet: Boolean, onRefreshMatch: () -&gt; Unit, onItemClick: ((HighlightUiItem) -&gt; Unit)?, onMinimize: (() -&gt; Unit)?, onDismiss: (Boolean) -&gt; Unit, )</ID>
+    <ID>LongParameterList:WebNavigationRail.kt$( currentDestination: NavDestination?, onNavigate: (String) -&gt; Unit, modifier: Modifier = Modifier, items: List&lt;com.dirzaaulia.footballclips.ui.navigation.NavDestination&gt; = bottomNavItems, favoriteClubsCount: Int = 0, selectedSeason: Int = 2026, isSpoilerFree: Boolean = false, isPremium: Boolean = false, onShowMyClubs: () -&gt; Unit = {}, onSwitchSeason: ((Int) -&gt; Unit)? = null, onToggleSpoilerFree: () -&gt; Unit = {}, onGoPremium: () -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:YouTubePlayerView.android.kt$( modifier: Modifier, customFullscreenView: View?, errorState: PlayerErrorState, isLoading: Boolean, shouldAutoPlay: Boolean, isShort: Boolean, lifecycleOwner: androidx.lifecycle.LifecycleOwner, currentVideoId: String, backupVideoId: String?, hasSwitchedToBackup: Boolean, isBackupAllowed: Boolean, userCountry: String, context: android.content.Context, callbacks: YouTubePlayerSurfaceCallbacks, onRetry: () -&gt; Unit, onExitFullscreen: () -&gt; Unit, onDismiss: (Boolean) -&gt; Unit, )</ID>
+    <ID>LongParameterList:YouTubePlayerView.android.kt$( videoId: String, backupVideoId: String?, regionInfo: RegionRestriction?, backupRegionInfo: RegionRestriction?, modifier: Modifier, isPlaying: Boolean, isMuted: Boolean, onDismiss: (Boolean) -&gt; Unit, onPlaybackStarted: () -&gt; Unit, isShort: Boolean, shouldAutoPlay: Boolean, onAutoMuted: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:YouTubePlayerView.kt$( videoId: String, backupVideoId: String? = null, regionInfo: RegionRestriction? = null, backupRegionInfo: RegionRestriction? = null, modifier: Modifier = Modifier, isPlaying: Boolean = true, isMuted: Boolean = false, onDismiss: (Boolean) -&gt; Unit = {}, onPlaybackStarted: () -&gt; Unit = {}, isShort: Boolean = false, shouldAutoPlay: Boolean = true, onAutoMuted: () -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:YouTubePlayerWebSupport.android.kt$( currentVideoId: () -&gt; String, currentShouldAutoPlay: () -&gt; Boolean, currentIsPlaying: () -&gt; Boolean, currentIsMuted: () -&gt; Boolean, backupVideoId: String?, hasSwitchedToBackup: () -&gt; Boolean, isBackupAllowed: Boolean, isShort: Boolean, onReadyPlayer: (PierYouTubePlayer) -&gt; Unit, onLoadingChange: (Boolean) -&gt; Unit, onStartedPlaying: () -&gt; Unit, onSwitchBackup: (String) -&gt; Unit, onErrorState: (PlayerErrorState) -&gt; Unit, )</ID>
+    <ID>LoopWithTooManyJumpStatements:EspnSummaryDto.kt$EspnSummaryResponseDto$for</ID>
+    <ID>LoopWithTooManyJumpStatements:PitchRadarCanvas.kt$for</ID>
+    <ID>MagicNumber:AdBlockerDetector.android.kt$AdBlockerDetector$300_000L</ID>
+    <ID>MagicNumber:AdMobDiagnostics.android.kt$AdMobDiagnostics$160</ID>
+    <ID>MagicNumber:AdMobManager.android.kt$AdMobManager$1000</ID>
+    <ID>MagicNumber:AdMobManager.android.kt$AdMobManager$3</ID>
+    <ID>MagicNumber:AdMobManager.android.kt$AdMobManager$60</ID>
+    <ID>MagicNumber:AdaptiveBottomFloatingDock.kt$250</ID>
+    <ID>MagicNumber:AdaptiveBottomFloatingDock.kt$350</ID>
+    <ID>MagicNumber:AdaptiveNavGraph.kt$16</ID>
+    <ID>MagicNumber:AdaptiveNavGraph.kt$200</ID>
+    <ID>MagicNumber:AdaptiveNavGraph.kt$350</ID>
+    <ID>MagicNumber:AdaptiveVideoOverlay.kt$10</ID>
+    <ID>MagicNumber:AffiliateClubSelector.kt$AffiliateSlotSequence$10_000</ID>
+    <ID>MagicNumber:AffiliateOfferRepository.kt$AffiliateOfferRepositoryImpl$4</ID>
+    <ID>MagicNumber:AmazonUrlBuilder.kt$AmazonUrlBuilder$32</ID>
+    <ID>MagicNumber:AppAnalyticsExtensions.kt$100</ID>
+    <ID>MagicNumber:AppAnalyticsExtensions.kt$120</ID>
+    <ID>MagicNumber:AppAnalyticsExtensions.kt$150</ID>
+    <ID>MagicNumber:AppAnalyticsExtensions.kt$200</ID>
+    <ID>MagicNumber:AppAnalyticsImpl.kt$AppAnalyticsImpl$10</ID>
+    <ID>MagicNumber:AppAnalyticsImpl.kt$AppAnalyticsImpl$200</ID>
+    <ID>MagicNumber:AppCrashReporter.kt$AppCrashReporter$200</ID>
+    <ID>MagicNumber:AppCrashReporter.kt$AppCrashReporter$299</ID>
+    <ID>MagicNumber:AppCrashReporter.kt$AppCrashReporter$4000</ID>
+    <ID>MagicNumber:AppCrashReporter.kt$AppCrashReporter$500</ID>
+    <ID>MagicNumber:AppCrashReporter.kt$AppCrashReporter$5_000</ID>
+    <ID>MagicNumber:AppModule.android.kt$1024L</ID>
+    <ID>MagicNumber:AppModule.android.kt$10_000L</ID>
+    <ID>MagicNumber:AppModule.android.kt$20L</ID>
+    <ID>MagicNumber:AppModule.android.kt$20_000L</ID>
+    <ID>MagicNumber:AppModule.android.kt$7</ID>
+    <ID>MagicNumber:AppOpenAdManager.android.kt$AppOpenAdManager$10</ID>
+    <ID>MagicNumber:AppOpenAdManager.android.kt$AppOpenAdManager$4</ID>
+    <ID>MagicNumber:AuthSessionCipher.android.kt$AuthSessionCipher$256</ID>
+    <ID>MagicNumber:BannerAdItem.kt$0xFF334155</ID>
+    <ID>MagicNumber:BannerFallbackAdView.android.kt$320</ID>
+    <ID>MagicNumber:BigLeaguesQuickFilterBar.kt$4</ID>
+    <ID>MagicNumber:CatalogVideoPlayer.kt$0xFF0A0E14</ID>
+    <ID>MagicNumber:CatalogVideoPlayer.kt$16f</ID>
+    <ID>MagicNumber:CatalogVideoPlayer.kt$9f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.08f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.14f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.16f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.22f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.25f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.28f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.29f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.30f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.34f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.36f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.43f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.45f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.49f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.50f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.64f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.65f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.71f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.72f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.81f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.84f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.85f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.88f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0.92f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF004170</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF004D98</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF00B2A9</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF010E80</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF034694</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF047857</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF064E3B</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF0A0A0C</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF101217</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF111111</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF132257</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF1C2C5B</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF1D4ED8</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF1E3A8A</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF272E61</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF38BDF8</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF4C1D95</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF6CABDD</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF6D28D9</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFF7F1D1D</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFA50044</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFB91C1C</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFC8102E</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFCB3524</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFD4AF37</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFD5001C</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFDA291C</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFDC052D</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFDFFF00</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFEDBB00</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFEF0107</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFF1F5F9</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFF3F6FA</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFF5D033</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFF8FAFC</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFFB090B</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFFBE122</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFFDE100</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFFEBE10</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$0xFFFFFFFF</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$1.5f</ID>
+    <ID>MagicNumber:ClubJerseyArtwork.kt$3</ID>
+    <ID>MagicNumber:ClubMerchandiseCard.kt$0xFFD97706</ID>
+    <ID>MagicNumber:ClubMerchandiseCard.kt$0xFFFF9900</ID>
+    <ID>MagicNumber:ClubSelectionCard.kt$0xFFFFB300</ID>
+    <ID>MagicNumber:ClubStoreBannerComponents.kt$50</ID>
+    <ID>MagicNumber:ClubStoreComponents.kt$0xFFFFB300</ID>
+    <ID>MagicNumber:Color.kt$0x14FFFFFF</ID>
+    <ID>MagicNumber:Color.kt$0x66DFFF00</ID>
+    <ID>MagicNumber:Color.kt$0xFF0284C7</ID>
+    <ID>MagicNumber:Color.kt$0xFF0A0A0C</ID>
+    <ID>MagicNumber:Color.kt$0xFF121316</ID>
+    <ID>MagicNumber:Color.kt$0xFF1A1C22</ID>
+    <ID>MagicNumber:Color.kt$0xFF1F2E00</ID>
+    <ID>MagicNumber:Color.kt$0xFF252830</ID>
+    <ID>MagicNumber:Color.kt$0xFF38BDF8</ID>
+    <ID>MagicNumber:Color.kt$0xFF475569</ID>
+    <ID>MagicNumber:Color.kt$0xFF4A6900</ID>
+    <ID>MagicNumber:Color.kt$0xFFA1A1AA</ID>
+    <ID>MagicNumber:Color.kt$0xFFCBD5E1</ID>
+    <ID>MagicNumber:Color.kt$0xFFDFFF00</ID>
+    <ID>MagicNumber:Color.kt$0xFFE3E2E6</ID>
+    <ID>MagicNumber:Color.kt$0xFFE8ECF2</ID>
+    <ID>MagicNumber:Color.kt$0xFFEAF5B0</ID>
+    <ID>MagicNumber:Color.kt$0xFFF4F6F9</ID>
+    <ID>MagicNumber:Color.kt$0xFFFF2E4D</ID>
+    <ID>MagicNumber:Color.kt$0xFFFFFFFF</ID>
+    <ID>MagicNumber:ColorUtils.kt$0.114f</ID>
+    <ID>MagicNumber:ColorUtils.kt$0.22f</ID>
+    <ID>MagicNumber:ColorUtils.kt$0.299f</ID>
+    <ID>MagicNumber:ColorUtils.kt$0.587f</ID>
+    <ID>MagicNumber:ColorUtils.kt$0xFF</ID>
+    <ID>MagicNumber:ColorUtils.kt$16</ID>
+    <ID>MagicNumber:ColorUtils.kt$2.4f</ID>
+    <ID>MagicNumber:ColorUtils.kt$255</ID>
+    <ID>MagicNumber:ColorUtils.kt$255f</ID>
+    <ID>MagicNumber:ColorUtils.kt$3</ID>
+    <ID>MagicNumber:ColorUtils.kt$55</ID>
+    <ID>MagicNumber:ColorUtils.kt$6</ID>
+    <ID>MagicNumber:ColorUtils.kt$65</ID>
+    <ID>MagicNumber:ColorUtils.kt$8</ID>
+    <ID>MagicNumber:CompactLiveMatchCard.kt$0xFF7098F8</ID>
+    <ID>MagicNumber:CompactLiveMatchCard.kt$0xFFEF4444</ID>
+    <ID>MagicNumber:CompactLiveMatchCard.kt$0xFFFF6B6B</ID>
+    <ID>MagicNumber:CompactLiveMatchCard.kt$0xFFFFB300</ID>
+    <ID>MagicNumber:CompetitionHighlightReel.kt$1.2f</ID>
+    <ID>MagicNumber:CompetitionHighlightReel.kt$16f</ID>
+    <ID>MagicNumber:CompetitionHighlightReel.kt$4</ID>
+    <ID>MagicNumber:CompetitionHighlightReel.kt$9f</ID>
+    <ID>MagicNumber:DesignTokens.kt$DesignTokens$0xFF0284C7</ID>
+    <ID>MagicNumber:DesignTokens.kt$DesignTokens$0xFF0A0A0C</ID>
+    <ID>MagicNumber:DesignTokens.kt$DesignTokens$0xFF121316</ID>
+    <ID>MagicNumber:DesignTokens.kt$DesignTokens$0xFF1A1C22</ID>
+    <ID>MagicNumber:DesignTokens.kt$DesignTokens$0xFF1F2E00</ID>
+    <ID>MagicNumber:DesignTokens.kt$DesignTokens$0xFF252830</ID>
+    <ID>MagicNumber:DesignTokens.kt$DesignTokens$0xFF38BDF8</ID>
+    <ID>MagicNumber:DesignTokens.kt$DesignTokens$0xFF475569</ID>
+    <ID>MagicNumber:DesignTokens.kt$DesignTokens$0xFF4A6900</ID>
+    <ID>MagicNumber:DesignTokens.kt$DesignTokens$0xFFA1A1AA</ID>
+    <ID>MagicNumber:DesignTokens.kt$DesignTokens$0xFFCBD5E1</ID>
+    <ID>MagicNumber:DesignTokens.kt$DesignTokens$0xFFDFFF00</ID>
+    <ID>MagicNumber:DesignTokens.kt$DesignTokens$0xFFE3E2E6</ID>
+    <ID>MagicNumber:DesignTokens.kt$DesignTokens$0xFFE8ECF2</ID>
+    <ID>MagicNumber:DesignTokens.kt$DesignTokens$0xFFEAF5B0</ID>
+    <ID>MagicNumber:DesignTokens.kt$DesignTokens$0xFFF4F6F9</ID>
+    <ID>MagicNumber:DesignTokens.kt$DesignTokens$0xFFFF2E4D</ID>
+    <ID>MagicNumber:DesignTokens.kt$DesignTokens$0xFFFFFFFF</ID>
+    <ID>MagicNumber:DeveloperAccessCard.kt$0xFFDFFF00</ID>
+    <ID>MagicNumber:DeveloperOptionsComponents.kt$0xFF4CAF50</ID>
+    <ID>MagicNumber:DeveloperOptionsComponents.kt$0xFFD4AF37</ID>
+    <ID>MagicNumber:EspnSummaryPlayMapper.kt$1.001f</ID>
+    <ID>MagicNumber:EspnSummaryPlayMapper.kt$100f</ID>
+    <ID>MagicNumber:EspnSummaryPlayMapper.kt$20f</ID>
+    <ID>MagicNumber:EspnSummaryPlayMapper.kt$42f</ID>
+    <ID>MagicNumber:EspnSummaryPlayMapper.kt$50f</ID>
+    <ID>MagicNumber:EspnSummaryPlayMapper.kt$58f</ID>
+    <ID>MagicNumber:EspnSummaryPlayMapper.kt$6f</ID>
+    <ID>MagicNumber:EspnSummaryPlayMapper.kt$80f</ID>
+    <ID>MagicNumber:EspnSummaryPlayMapper.kt$8f</ID>
+    <ID>MagicNumber:EspnSummaryPlayMapper.kt$92f</ID>
+    <ID>MagicNumber:EspnSummaryPlayMapper.kt$98f</ID>
+    <ID>MagicNumber:ExcitementRanking.kt$15</ID>
+    <ID>MagicNumber:ExcitementRanking.kt$20</ID>
+    <ID>MagicNumber:ExcitementRanking.kt$3</ID>
+    <ID>MagicNumber:ExcitementRanking.kt$35</ID>
+    <ID>MagicNumber:ExcitementRanking.kt$4</ID>
+    <ID>MagicNumber:ExcitementRanking.kt$40</ID>
+    <ID>MagicNumber:ExcitementRanking.kt$5</ID>
+    <ID>MagicNumber:ExcitementRanking.kt$50</ID>
+    <ID>MagicNumber:ExcitementRanking.kt$6</ID>
+    <ID>MagicNumber:ExcitementRanking.kt$65</ID>
+    <ID>MagicNumber:ExcitementRanking.kt$99</ID>
+    <ID>MagicNumber:ExpressiveLoadingIndicator.kt$300f</ID>
+    <ID>MagicNumber:FixtureGroupBuilder.kt$5</ID>
+    <ID>MagicNumber:FixturesExpressiveFabMenu.kt$0.18f</ID>
+    <ID>MagicNumber:FixturesExpressiveFabMenu.kt$0.25f</ID>
+    <ID>MagicNumber:FixturesExpressiveFabMenu.kt$0.82f</ID>
+    <ID>MagicNumber:FixturesExpressiveFabMenu.kt$0.94f</ID>
+    <ID>MagicNumber:FixturesExpressiveFabMenu.kt$140</ID>
+    <ID>MagicNumber:FixturesExpressiveFabMenu.kt$28f</ID>
+    <ID>MagicNumber:FixturesExpressiveFabMenu.kt$380f</ID>
+    <ID>MagicNumber:FixturesExpressiveFabMenu.kt$45</ID>
+    <ID>MagicNumber:FixturesExpressiveFabMenu.kt$90f</ID>
+    <ID>MagicNumber:FixturesFilterBottomSheet.kt$2026</ID>
+    <ID>MagicNumber:FixturesFilterSheetComponents.kt$0xFFFFB300</ID>
+    <ID>MagicNumber:FixturesLandscapeGrid.kt$0.48f</ID>
+    <ID>MagicNumber:FixturesLandscapeGrid.kt$0.52f</ID>
+    <ID>MagicNumber:FixturesLandscapeHeader.kt$0xFFEF4444</ID>
+    <ID>MagicNumber:FixturesLandscapeHeader.kt$0xFFFFB300</ID>
+    <ID>MagicNumber:FixturesLandscapePanes.kt$0xFFEF4444</ID>
+    <ID>MagicNumber:FixturesListSkeleton.kt$0.7f</ID>
+    <ID>MagicNumber:FixturesViewModel.kt$FixturesViewModel$2026</ID>
+    <ID>MagicNumber:FixturesViewModel.kt$FixturesViewModel$3</ID>
+    <ID>MagicNumber:FixturesViewModel.kt$FixturesViewModel$5_000</ID>
+    <ID>MagicNumber:FixturesViewModelDataFetcher.kt$2026</ID>
+    <ID>MagicNumber:FixturesViewModelDataFetcher.kt$30_000L</ID>
+    <ID>MagicNumber:FixturesViewModelDataFetcher.kt$6</ID>
+    <ID>MagicNumber:FloatingMiniPlayer.kt$16f</ID>
+    <ID>MagicNumber:FloatingMiniPlayer.kt$50</ID>
+    <ID>MagicNumber:FloatingMiniPlayer.kt$9f</ID>
+    <ID>MagicNumber:FloatingPillNavigationBar.kt$0xFFFF3B30</ID>
+    <ID>MagicNumber:FloatingPillNavigationBar.kt$1.5f</ID>
+    <ID>MagicNumber:GlassLogoBadge.kt$0.56f</ID>
+    <ID>MagicNumber:HeroCarousel.kt$0.4f</ID>
+    <ID>MagicNumber:HeroCarousel.kt$0.6f</ID>
+    <ID>MagicNumber:HeroCarousel.kt$5000L</ID>
+    <ID>MagicNumber:HeroLandscapeOverlay.kt$0xFFD4AF37</ID>
+    <ID>MagicNumber:HeroLiveMatchCard.kt$0xFF7098F8</ID>
+    <ID>MagicNumber:HeroLiveMatchCard.kt$0xFFEF4444</ID>
+    <ID>MagicNumber:HeroLiveMatchCard.kt$0xFFFF2E4D</ID>
+    <ID>MagicNumber:HighlightGridItem.kt$16</ID>
+    <ID>MagicNumber:HighlightGridItem.kt$9f</ID>
+    <ID>MagicNumber:HomeHighlightCalculations.kt$10</ID>
+    <ID>MagicNumber:HomeListComponents.kt$4</ID>
+    <ID>MagicNumber:HomeLiveMatchSection.kt$0xFFEF4444</ID>
+    <ID>MagicNumber:HomeLiveMatchSection.kt$4000L</ID>
+    <ID>MagicNumber:HomeLiveMatchSection.kt$5</ID>
+    <ID>MagicNumber:HomeScreen.kt$10</ID>
+    <ID>MagicNumber:HomeScreen.kt$30</ID>
+    <ID>MagicNumber:HomeScreen.kt$5</ID>
+    <ID>MagicNumber:HomeScreenBody.kt$200</ID>
+    <ID>MagicNumber:HomeScreenBody.kt$300</ID>
+    <ID>MagicNumber:HomeScreenShimmerLoading.kt$1.2f</ID>
+    <ID>MagicNumber:HomeScreenShimmerLoading.kt$16</ID>
+    <ID>MagicNumber:HomeScreenShimmerLoading.kt$3</ID>
+    <ID>MagicNumber:HomeScreenShimmerLoading.kt$4</ID>
+    <ID>MagicNumber:HomeScreenShimmerLoading.kt$8</ID>
+    <ID>MagicNumber:HomeScreenShimmerLoading.kt$9f</ID>
+    <ID>MagicNumber:HomeScreenTopBarMobileActions.kt$0xFFFFB300</ID>
+    <ID>MagicNumber:HomeScreenTopBarWebActions.kt$0xFF4CAF50</ID>
+    <ID>MagicNumber:HomeScreenTopBarWebActions.kt$0xFFD4AF37</ID>
+    <ID>MagicNumber:HomeViewModel.kt$HomeViewModel$20</ID>
+    <ID>MagicNumber:HomeViewModel.kt$HomeViewModel$2026</ID>
+    <ID>MagicNumber:HomeViewModel.kt$HomeViewModel$5_000</ID>
+    <ID>MagicNumber:HomeViewModelActions.kt$30_000L</ID>
+    <ID>MagicNumber:HomeViewModelData.kt$20</ID>
+    <ID>MagicNumber:HomeViewModelData.kt$5</ID>
+    <ID>MagicNumber:HomeViewModelState.kt$3</ID>
+    <ID>MagicNumber:InAppGoalBanner.kt$0xFF0F172A</ID>
+    <ID>MagicNumber:InAppGoalBanner.kt$0xFF22C55E</ID>
+    <ID>MagicNumber:InAppGoalBanner.kt$0xFFFFB300</ID>
+    <ID>MagicNumber:InAppGoalBanner.kt$4500</ID>
+    <ID>MagicNumber:InfoComponents.kt$180f</ID>
+    <ID>MagicNumber:KnockoutBracketView.kt$0xFFD4AF37</ID>
+    <ID>MagicNumber:KnockoutBracketView.kt$50</ID>
+    <ID>MagicNumber:KnockoutMatchCard.kt$0xFF10B981</ID>
+    <ID>MagicNumber:KnockoutMatchCard.kt$0xFF181C20</ID>
+    <ID>MagicNumber:KnockoutMatchCard.kt$0xFFD4AF37</ID>
+    <ID>MagicNumber:LandscapeActionPill.kt$0xFFFFB300</ID>
+    <ID>MagicNumber:LandscapeActionPill.kt$200</ID>
+    <ID>MagicNumber:LandscapeActionPill.kt$300</ID>
+    <ID>MagicNumber:LeagueStandingsTable.kt$1.5f</ID>
+    <ID>MagicNumber:MarkdownText.kt$3</ID>
+    <ID>MagicNumber:Match.kt$Match$3</ID>
+    <ID>MagicNumber:MatchAnalysisUtils.kt$MatchAnalysisUtils$30</ID>
+    <ID>MagicNumber:MatchAnalysisUtils.kt$MatchAnalysisUtils$50</ID>
+    <ID>MagicNumber:MatchCentreHero.kt$0xFFF59E0B</ID>
+    <ID>MagicNumber:MatchCentreHeroComponents.kt$0xFFEF4444</ID>
+    <ID>MagicNumber:MatchCentreHeroLiveBanner.kt$0xFFEF4444</ID>
+    <ID>MagicNumber:MatchCentreHeroLiveBanner.kt$0xFFF59E0B</ID>
+    <ID>MagicNumber:MatchCentreTopBar.kt$0xFFEF4444</ID>
+    <ID>MagicNumber:MatchDayProductCard.kt$0xFFFFB800</ID>
+    <ID>MagicNumber:MatchEventsTimeline.kt$0xFF4FC3F7</ID>
+    <ID>MagicNumber:MatchEventsTimeline.kt$0xFF7098F8</ID>
+    <ID>MagicNumber:MatchEventsTimelineRows.kt$0xFF38BDF8</ID>
+    <ID>MagicNumber:MatchEventsTimelineRows.kt$0xFFDFFF00</ID>
+    <ID>MagicNumber:MatchEventsTimelineRows.kt$0xFFF59E0B</ID>
+    <ID>MagicNumber:MatchEventsTimelineRows.kt$0xFFFF2E4D</ID>
+    <ID>MagicNumber:MatchFanPollCard.kt$0xFF0A0A0C</ID>
+    <ID>MagicNumber:MatchFanPollCard.kt$0xFF121316</ID>
+    <ID>MagicNumber:MatchFanPollCard.kt$0xFF38BDF8</ID>
+    <ID>MagicNumber:MatchFanPollCard.kt$0xFF94A3B8</ID>
+    <ID>MagicNumber:MatchFanPollCard.kt$0xFFCBD5E1</ID>
+    <ID>MagicNumber:MatchFanPollCard.kt$0xFFDFFF00</ID>
+    <ID>MagicNumber:MatchFanPollCard.kt$0xFFFF2E4D</ID>
+    <ID>MagicNumber:MatchFanPollCard.kt$4</ID>
+    <ID>MagicNumber:MatchMomentumCanvas.kt$0.72f</ID>
+    <ID>MagicNumber:MatchMomentumCanvas.kt$0.88f</ID>
+    <ID>MagicNumber:MatchMomentumCanvas.kt$0xFF0A0A0C</ID>
+    <ID>MagicNumber:MatchMomentumCanvas.kt$0xFF38BDF8</ID>
+    <ID>MagicNumber:MatchMomentumCanvas.kt$0xFF607D8B</ID>
+    <ID>MagicNumber:MatchMomentumCanvas.kt$0xFF90A4AE</ID>
+    <ID>MagicNumber:MatchMomentumCanvas.kt$0xFF94A3B8</ID>
+    <ID>MagicNumber:MatchMomentumCanvas.kt$0xFFDFFF00</ID>
+    <ID>MagicNumber:MatchMomentumCanvas.kt$120</ID>
+    <ID>MagicNumber:MatchRadarTab.kt$0xFF38BDF8</ID>
+    <ID>MagicNumber:MatchRadarTab.kt$0xFFDFFF00</ID>
+    <ID>MagicNumber:MatchTacticalBoxscore.kt$0xFF4FC3F7</ID>
+    <ID>MagicNumber:MatchTacticalBoxscore.kt$0xFF7098F8</ID>
+    <ID>MagicNumber:MatchTacticalReportTab.kt$0xFFEF4444</ID>
+    <ID>MagicNumber:MatchTacticsRepository.kt$3</ID>
+    <ID>MagicNumber:MatchesFilterPills.kt$0xFFDC2626</ID>
+    <ID>MagicNumber:MatchesFilterPills.kt$0xFFEF4444</ID>
+    <ID>MagicNumber:MatchesScreenSections.kt$30</ID>
+    <ID>MagicNumber:MatchesTopBarActions.kt$0xFFFFB300</ID>
+    <ID>MagicNumber:MatchesTopBarFilters.kt$1.5f</ID>
+    <ID>MagicNumber:MatchesTopBarFilters.kt$2026</ID>
+    <ID>MagicNumber:MatchesTopBarMobileActions.kt$0xFFEF4444</ID>
+    <ID>MagicNumber:MatchesTopBarMobileActions.kt$0xFFFFB300</ID>
+    <ID>MagicNumber:MatchesTopBarWebFilters.kt$0xFFEF4444</ID>
+    <ID>MagicNumber:MatchesTopBarWebFilters.kt$0xFFFFB300</ID>
+    <ID>MagicNumber:MatchesTopBarWebFilters.kt$2026</ID>
+    <ID>MagicNumber:ModalSideSheet.kt$0.92f</ID>
+    <ID>MagicNumber:ModalSideSheet.kt$220</ID>
+    <ID>MagicNumber:ModernHeroCard.kt$16f</ID>
+    <ID>MagicNumber:ModernHeroCard.kt$9f</ID>
+    <ID>MagicNumber:ModernHighlightCardComponents.kt$0xFFEF4444</ID>
+    <ID>MagicNumber:ModernHighlightThumbnail.kt$0xFFFFB300</ID>
+    <ID>MagicNumber:MyClubsBottomSheet.kt$1.5f</ID>
+    <ID>MagicNumber:NativeAdHighlightStyle.android.kt$11f</ID>
+    <ID>MagicNumber:NativeAdHighlightStyle.android.kt$13f</ID>
+    <ID>MagicNumber:NativeAdLandscapeBuilder.android.kt$1.1f</ID>
+    <ID>MagicNumber:NativeAdLandscapeBuilder.android.kt$11f</ID>
+    <ID>MagicNumber:NativeAdLandscapeBuilder.android.kt$13f</ID>
+    <ID>MagicNumber:NativeAdShortsStyle.android.kt$11f</ID>
+    <ID>MagicNumber:NativeAdShortsStyle.android.kt$13f</ID>
+    <ID>MagicNumber:NativeAdShortsStyle.android.kt$14f</ID>
+    <ID>MagicNumber:NativeAdShortsStyle.android.kt$16f</ID>
+    <ID>MagicNumber:NativeAdStyles.android.kt$11f</ID>
+    <ID>MagicNumber:NativeAdStyles.android.kt$12f</ID>
+    <ID>MagicNumber:NativeAdViewBuilder.android.kt$11f</ID>
+    <ID>MagicNumber:NativeAdViewBuilder.android.kt$14f</ID>
+    <ID>MagicNumber:OracleVmCatalogSync.kt$20</ID>
+    <ID>MagicNumber:OracleVmCatalogSync.kt$200</ID>
+    <ID>MagicNumber:OracleVmCatalogSync.kt$2026</ID>
+    <ID>MagicNumber:OracleVmCatalogSync.kt$299</ID>
+    <ID>MagicNumber:OracleVmCatalogSync.kt$404</ID>
+    <ID>MagicNumber:OracleVmRepositoryImpl.kt$OracleVmRepositoryImpl$20</ID>
+    <ID>MagicNumber:OracleVmRepositoryImpl.kt$OracleVmRepositoryImpl$200</ID>
+    <ID>MagicNumber:PaywallComponents.kt$0.9f</ID>
+    <ID>MagicNumber:PaywallComponents.kt$200</ID>
+    <ID>MagicNumber:PaywallComponents.kt$350</ID>
+    <ID>MagicNumber:PaywallHeaderComponents.kt$8</ID>
+    <ID>MagicNumber:PitchProCards.kt$0xFF042F1E</ID>
+    <ID>MagicNumber:PitchProCards.kt$0xFF082F49</ID>
+    <ID>MagicNumber:PitchProCards.kt$0xFF0A0A0C</ID>
+    <ID>MagicNumber:PitchProCards.kt$0xFF10B981</ID>
+    <ID>MagicNumber:PitchProCards.kt$0xFF151820</ID>
+    <ID>MagicNumber:PitchProCards.kt$0xFF38BDF8</ID>
+    <ID>MagicNumber:PitchProCards.kt$0xFF451A03</ID>
+    <ID>MagicNumber:PitchProCards.kt$0xFF94A3B8</ID>
+    <ID>MagicNumber:PitchProCards.kt$0xFFCBD5E1</ID>
+    <ID>MagicNumber:PitchProCards.kt$0xFFDFFF00</ID>
+    <ID>MagicNumber:PitchProCards.kt$0xFFF59E0B</ID>
+    <ID>MagicNumber:PitchProCards.kt$0xFFFF2E4D</ID>
+    <ID>MagicNumber:PitchProCards.kt$3</ID>
+    <ID>MagicNumber:PitchProCards.kt$6.0</ID>
+    <ID>MagicNumber:PitchProCards.kt$7.0</ID>
+    <ID>MagicNumber:PitchProCards.kt$8.0</ID>
+    <ID>MagicNumber:PitchRadarCanvas.kt$0xFF0A0A0C</ID>
+    <ID>MagicNumber:PitchRadarCanvas.kt$0xFFCBD5E1</ID>
+    <ID>MagicNumber:PitchRadarCanvas.kt$0xFFF59E0B</ID>
+    <ID>MagicNumber:PitchRadarCanvas.kt$100f</ID>
+    <ID>MagicNumber:PitchRadarCanvas.kt$10f</ID>
+    <ID>MagicNumber:PitchRadarCanvas.kt$1200</ID>
+    <ID>MagicNumber:PitchRadarCanvas.kt$12f</ID>
+    <ID>MagicNumber:PitchRadarCanvas.kt$25f</ID>
+    <ID>MagicNumber:PitchRadarCanvas.kt$3f</ID>
+    <ID>MagicNumber:PitchRadarCanvas.kt$4f</ID>
+    <ID>MagicNumber:PitchRadarCanvas.kt$50f</ID>
+    <ID>MagicNumber:PitchRadarCanvas.kt$75f</ID>
+    <ID>MagicNumber:PitchRadarCanvas.kt$88f</ID>
+    <ID>MagicNumber:PitchRadarCanvas.kt$8f</ID>
+    <ID>MagicNumber:PitchRadarCanvas.kt$96f</ID>
+    <ID>MagicNumber:PitchRadarCanvas.kt$97f</ID>
+    <ID>MagicNumber:PitchRadarControls.kt$0xFF0A0A0C</ID>
+    <ID>MagicNumber:PitchRadarControls.kt$0xFF1E293B</ID>
+    <ID>MagicNumber:PitchRadarControls.kt$0xFFDFFF00</ID>
+    <ID>MagicNumber:PitchRadarDeck.kt$0xFF121316</ID>
+    <ID>MagicNumber:PitchRadarDeck.kt$1.54f</ID>
+    <ID>MagicNumber:PitchRadarDeck.kt$10</ID>
+    <ID>MagicNumber:PitchRadarDeck.kt$120</ID>
+    <ID>MagicNumber:PitchRadarDeck.kt$3</ID>
+    <ID>MagicNumber:PitchRadarDeck.kt$300L</ID>
+    <ID>MagicNumber:PitchRadarDeck.kt$5</ID>
+    <ID>MagicNumber:PitchRadarDrawPrimitives.kt$0.2f</ID>
+    <ID>MagicNumber:PitchRadarDrawPrimitives.kt$0.35f</ID>
+    <ID>MagicNumber:PitchRadarDrawPrimitives.kt$0.3f</ID>
+    <ID>MagicNumber:PitchRadarDrawPrimitives.kt$0.4f</ID>
+    <ID>MagicNumber:PitchRadarDrawPrimitives.kt$0.5f</ID>
+    <ID>MagicNumber:PitchRadarDrawPrimitives.kt$0.65f</ID>
+    <ID>MagicNumber:PitchRadarDrawPrimitives.kt$0.8f</ID>
+    <ID>MagicNumber:PitchRadarDrawPrimitives.kt$0.95f</ID>
+    <ID>MagicNumber:PitchRadarDrawPrimitives.kt$0.9f</ID>
+    <ID>MagicNumber:PitchRadarDrawPrimitives.kt$0xFFE2E8F0</ID>
+    <ID>MagicNumber:PitchRadarDrawPrimitives.kt$0xFFF59E0B</ID>
+    <ID>MagicNumber:PitchRadarDrawPrimitives.kt$0xFFFBBF24</ID>
+    <ID>MagicNumber:PitchRadarDrawPrimitives.kt$1.2f</ID>
+    <ID>MagicNumber:PitchRadarDrawPrimitives.kt$6f</ID>
+    <ID>MagicNumber:PitchRadarDrawPrimitives.kt$8f</ID>
+    <ID>MagicNumber:PitchRadarLegends.kt$0xFF0A0A0C</ID>
+    <ID>MagicNumber:PitchRadarLegends.kt$0xFF10B981</ID>
+    <ID>MagicNumber:PitchRadarLegends.kt$0xFF121316</ID>
+    <ID>MagicNumber:PitchRadarLegends.kt$0xFF1E293B</ID>
+    <ID>MagicNumber:PitchRadarLegends.kt$0xFF38BDF8</ID>
+    <ID>MagicNumber:PitchRadarLegends.kt$0xFF475569</ID>
+    <ID>MagicNumber:PitchRadarLegends.kt$0xFF94A3B8</ID>
+    <ID>MagicNumber:PitchRadarLegends.kt$0xFFCBD5E1</ID>
+    <ID>MagicNumber:PitchRadarLegends.kt$0xFFDFFF00</ID>
+    <ID>MagicNumber:PitchRadarLegends.kt$0xFFEF4444</ID>
+    <ID>MagicNumber:PitchRadarLegends.kt$0xFFF59E0B</ID>
+    <ID>MagicNumber:PitchRadarLegends.kt$0xFFFF2E4D</ID>
+    <ID>MagicNumber:PitchRadarLegends.kt$100</ID>
+    <ID>MagicNumber:PitchRadarLegends.kt$100.0</ID>
+    <ID>MagicNumber:PitchRadarLegends.kt$33.4</ID>
+    <ID>MagicNumber:PitchRadarLegends.kt$66.6</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0.001f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0.02f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0.03f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0.14f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0.165f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0.16f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0.32f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0.34f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0.3f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0.42f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0.58f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0.5f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0.6f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0.72f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0xFF0B0C10</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0xFF10B981</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0xFF111318</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0xFF38BDF8</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0xFF94A3B8</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0xFFA855F7</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0xFFDFFF00</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0xFFEF4444</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0xFFF59E0B</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$0xFFFF2E4D</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$1.4f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$10.5f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$100f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$10f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$12</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$14f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$16f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$18f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$3.5f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$3f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$4.5f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$4f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$50.0</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$50f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$5f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$6f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$7f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$8</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$82f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$84f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$8f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$9</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$95f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$96f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$97f</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$98.0</ID>
+    <ID>MagicNumber:PitchRadarOverlays.kt$98f</ID>
+    <ID>MagicNumber:PitchRadarStateHelpers.kt$120</ID>
+    <ID>MagicNumber:PitchRadarTapHelpers.kt$100f</ID>
+    <ID>MagicNumber:PitchRadarTapHelpers.kt$50f</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$0.02f</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$0.03f</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$0.12f</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$0.48f</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$0.5</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$0.65f</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$0xFF0B0C10</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$0xFFDFFF00</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$1.45f</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$100.0</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$100f</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$3f</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$4</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$4f</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$50.0</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$5f</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$6.5f</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$6f</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$95f</ID>
+    <ID>MagicNumber:PitchTacticalOverlays.kt$96f</ID>
+    <ID>MagicNumber:PitchTacticsFooter.kt$0xFF0A0A0C</ID>
+    <ID>MagicNumber:PitchTacticsFooter.kt$0xFF151820</ID>
+    <ID>MagicNumber:PitchTacticsFooter.kt$0xFF1E293B</ID>
+    <ID>MagicNumber:PitchTacticsFooter.kt$0xFF94A3B8</ID>
+    <ID>MagicNumber:PitchTacticsFooter.kt$0xFFCBD5E1</ID>
+    <ID>MagicNumber:PitchTacticsFooter.kt$0xFFDFFF00</ID>
+    <ID>MagicNumber:PitchTacticsFooter.kt$10</ID>
+    <ID>MagicNumber:PitchTacticsFooter.kt$10.0</ID>
+    <ID>MagicNumber:PitchTacticsFooter.kt$120</ID>
+    <ID>MagicNumber:PitchTacticsFooter.kt$6</ID>
+    <ID>MagicNumber:PlayerRelatedItems.kt$16f</ID>
+    <ID>MagicNumber:PlayerRelatedItems.kt$9f</ID>
+    <ID>MagicNumber:PreferenceManager.android.kt$PreferenceManager$2026</ID>
+    <ID>MagicNumber:PreferenceStorage.android.kt$16</ID>
+    <ID>MagicNumber:ProfilesRepositoryImpl.kt$ProfilesRepositoryImpl$200</ID>
+    <ID>MagicNumber:ProfilesRepositoryImpl.kt$ProfilesRepositoryImpl$299</ID>
+    <ID>MagicNumber:PulsingRadarDot.kt$1200</ID>
+    <ID>MagicNumber:QuickSearchModal.kt$0xFFEF4444</ID>
+    <ID>MagicNumber:QuickSearchModal.kt$15</ID>
+    <ID>MagicNumber:RecentMatchesSection.kt$0xFF10B981</ID>
+    <ID>MagicNumber:RecentMatchesSection.kt$0xFF7098F8</ID>
+    <ID>MagicNumber:RecentMatchesSection.kt$20</ID>
+    <ID>MagicNumber:ScoreDateHelper.kt$3</ID>
+    <ID>MagicNumber:ScoreDateHelper.kt$30</ID>
+    <ID>MagicNumber:ScoreDeduplication.kt$10</ID>
+    <ID>MagicNumber:ScoreDeduplication.kt$100</ID>
+    <ID>MagicNumber:ScoreDeduplication.kt$1000</ID>
+    <ID>MagicNumber:ScoreDeduplication.kt$100_000_000L</ID>
+    <ID>MagicNumber:ScoreDeduplication.kt$20</ID>
+    <ID>MagicNumber:ScoreDeduplication.kt$25</ID>
+    <ID>MagicNumber:ScoreDeduplication.kt$50</ID>
+    <ID>MagicNumber:ScoreDeduplication.kt$500</ID>
+    <ID>MagicNumber:SeasonDropdownSelector.kt$0xFFDFFF00</ID>
+    <ID>MagicNumber:SeasonDropdownSelector.kt$1.5f</ID>
+    <ID>MagicNumber:SeasonDropdownSelector.kt$100</ID>
+    <ID>MagicNumber:SeasonDropdownSelector.kt$2025</ID>
+    <ID>MagicNumber:SeasonDropdownSelector.kt$2026</ID>
+    <ID>MagicNumber:ShimmerModifier.kt$0xFF1E222B</ID>
+    <ID>MagicNumber:ShimmerModifier.kt$0xFF333D4F</ID>
+    <ID>MagicNumber:ShimmerModifier.kt$0xFFE2E8F0</ID>
+    <ID>MagicNumber:ShimmerModifier.kt$1200</ID>
+    <ID>MagicNumber:ShimmerModifier.kt$350f</ID>
+    <ID>MagicNumber:ShortsAndCompanionPreviews.kt$0xFF0B0F17</ID>
+    <ID>MagicNumber:ShortsDiversifier.kt$0.08</ID>
+    <ID>MagicNumber:ShortsDiversifier.kt$12.0</ID>
+    <ID>MagicNumber:ShortsDiversifier.kt$20.0</ID>
+    <ID>MagicNumber:ShortsDiversifier.kt$30.0</ID>
+    <ID>MagicNumber:ShortsDiversifier.kt$3_600_000.0</ID>
+    <ID>MagicNumber:ShortsFeedBuilder.kt$12</ID>
+    <ID>MagicNumber:ShortsFeedBuilder.kt$6</ID>
+    <ID>MagicNumber:ShortsOverlayControls.kt$400</ID>
+    <ID>MagicNumber:ShortsRepository.kt$ShortsRepositoryImpl$120</ID>
+    <ID>MagicNumber:ShortsRepository.kt$ShortsRepositoryImpl$3</ID>
+    <ID>MagicNumber:ShortsScreen.kt$0xFF050608</ID>
+    <ID>MagicNumber:ShortsScreen.kt$220</ID>
+    <ID>MagicNumber:ShortsScreen.kt$4</ID>
+    <ID>MagicNumber:ShortsScreenShimmer.kt$0.55f</ID>
+    <ID>MagicNumber:ShortsScreenShimmer.kt$0.85f</ID>
+    <ID>MagicNumber:ShortsScreenShimmer.kt$0xFF0F172A</ID>
+    <ID>MagicNumber:ShortsScreenShimmer.kt$0xFF1E293B</ID>
+    <ID>MagicNumber:ShortsScreenShimmer.kt$0xFF334155</ID>
+    <ID>MagicNumber:ShortsScreenShimmer.kt$4</ID>
+    <ID>MagicNumber:ShortsViewModel.kt$ShortsViewModel$20</ID>
+    <ID>MagicNumber:ShortsViewModel.kt$ShortsViewModel$5_000</ID>
+    <ID>MagicNumber:ShortsViewModelActions.kt$20</ID>
+    <ID>MagicNumber:StandardMatchCard.kt$0xFFFFB300</ID>
+    <ID>MagicNumber:StandardMatchCardBodies.kt$1.5f</ID>
+    <ID>MagicNumber:StandardMatchCardBodies.kt$6</ID>
+    <ID>MagicNumber:StandingsComponents.kt$0xFF34C759</ID>
+    <ID>MagicNumber:StandingsComponents.kt$0xFF8E8E93</ID>
+    <ID>MagicNumber:StandingsComponents.kt$0xFFFF3B30</ID>
+    <ID>MagicNumber:StandingsComponents.kt$5</ID>
+    <ID>MagicNumber:StandingsQualification.kt$0xFF007AFF</ID>
+    <ID>MagicNumber:StandingsQualification.kt$0xFF06B6D4</ID>
+    <ID>MagicNumber:StandingsQualification.kt$0xFF10B981</ID>
+    <ID>MagicNumber:StandingsQualification.kt$0xFF8B5CF6</ID>
+    <ID>MagicNumber:StandingsQualification.kt$0xFFE11D48</ID>
+    <ID>MagicNumber:StandingsQualification.kt$0xFFF59E0B</ID>
+    <ID>MagicNumber:StandingsQualification.kt$0xFFFF3B30</ID>
+    <ID>MagicNumber:StandingsQualification.kt$12</ID>
+    <ID>MagicNumber:StandingsQualification.kt$16</ID>
+    <ID>MagicNumber:StandingsQualification.kt$17</ID>
+    <ID>MagicNumber:StandingsQualification.kt$18</ID>
+    <ID>MagicNumber:StandingsQualification.kt$20</ID>
+    <ID>MagicNumber:StandingsQualification.kt$24</ID>
+    <ID>MagicNumber:StandingsQualification.kt$3</ID>
+    <ID>MagicNumber:StandingsQualification.kt$4</ID>
+    <ID>MagicNumber:StandingsQualification.kt$5</ID>
+    <ID>MagicNumber:StandingsQualification.kt$6</ID>
+    <ID>MagicNumber:StandingsQualification.kt$7</ID>
+    <ID>MagicNumber:StandingsQualification.kt$8</ID>
+    <ID>MagicNumber:StandingsQualification.kt$9</ID>
+    <ID>MagicNumber:StandingsTableSkeleton.kt$8</ID>
+    <ID>MagicNumber:StandingsViewModel.kt$StandingsViewModel$2026</ID>
+    <ID>MagicNumber:StandingsViewModel.kt$StandingsViewModel$3</ID>
+    <ID>MagicNumber:StandingsViewModel.kt$StandingsViewModel$5_000</ID>
+    <ID>MagicNumber:TacticalLineupsTab.kt$0xFF4FC3F7</ID>
+    <ID>MagicNumber:TacticalLineupsTab.kt$0xFF7098F8</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$0.08f</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$0.22f</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$0.25f</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$0.28f</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$0.2f</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$0.35f</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$0.4f</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$0.58f</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$0.65f</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$0.8f</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$0.95f</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$0.9f</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$0xFF0B0C10</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$0xFF111318</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$0xFF4FC3F7</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$0xFF7098F8</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$0xFFF59E0B</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$1.2f</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$3</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$4</ID>
+    <ID>MagicNumber:TacticalPitchView.kt$6</ID>
+    <ID>MagicNumber:TacticalStatisticsTab.kt$0.1f</ID>
+    <ID>MagicNumber:TacticalStatisticsTab.kt$0.9f</ID>
+    <ID>MagicNumber:TacticalStatisticsTab.kt$0xFF4FC3F7</ID>
+    <ID>MagicNumber:TacticalStatisticsTab.kt$0xFF7098F8</ID>
+    <ID>MagicNumber:TeamColorUtils.kt$0.114f</ID>
+    <ID>MagicNumber:TeamColorUtils.kt$0.22f</ID>
+    <ID>MagicNumber:TeamColorUtils.kt$0.25f</ID>
+    <ID>MagicNumber:TeamColorUtils.kt$0.299f</ID>
+    <ID>MagicNumber:TeamColorUtils.kt$0.45f</ID>
+    <ID>MagicNumber:TeamColorUtils.kt$0.55f</ID>
+    <ID>MagicNumber:TeamColorUtils.kt$0.587f</ID>
+    <ID>MagicNumber:TeamColorUtils.kt$0xFF38BDF8</ID>
+    <ID>MagicNumber:TeamColorUtils.kt$0xFFDFFF00</ID>
+    <ID>MagicNumber:TeamColorUtils.kt$0xFFF59E0B</ID>
+    <ID>MagicNumber:TeamColorUtils.kt$0xFFFB7185</ID>
+    <ID>MagicNumber:TeamColorUtils.kt$2.2f</ID>
+    <ID>MagicNumber:Theme.android.kt$0.08f</ID>
+    <ID>MagicNumber:Theme.android.kt$0.55f</ID>
+    <ID>MagicNumber:UnifiedScreenTopBar.kt$1.3f</ID>
+    <ID>MagicNumber:UnifiedScreenTopBar.kt$1.5f</ID>
+    <ID>MagicNumber:UpcomingCompetitionCard.kt$2025</ID>
+    <ID>MagicNumber:UpcomingCompetitionCard.kt$2026</ID>
+    <ID>MagicNumber:VideoPlayerComponents.kt$0xFF4FC3F7</ID>
+    <ID>MagicNumber:VideoPlayerComponents.kt$0xFF7098F8</ID>
+    <ID>MagicNumber:VideoPlayerSheet.kt$20_000</ID>
+    <ID>MagicNumber:WebFixtureCard.kt$0xFFFFB300</ID>
+    <ID>MagicNumber:WebHighlightCard.kt$16</ID>
+    <ID>MagicNumber:WebHighlightCard.kt$9f</ID>
+    <ID>MagicNumber:WebMatchesSidebarCards.kt$0xFFFF6B6B</ID>
+    <ID>MagicNumber:WebMatchesSidebarCards.kt$16f</ID>
+    <ID>MagicNumber:WebMatchesSidebarCards.kt$9f</ID>
+    <ID>MagicNumber:WebNavigationRail.kt$0xFF1E3A8A</ID>
+    <ID>MagicNumber:WebNavigationRail.kt$0xFF4CAF50</ID>
+    <ID>MagicNumber:WebNavigationRail.kt$0xFF4FC3F7</ID>
+    <ID>MagicNumber:WebNavigationRail.kt$0xFF7098F8</ID>
+    <ID>MagicNumber:WebNavigationRail.kt$0xFFD4AF37</ID>
+    <ID>MagicNumber:YouTubePlayerOverlays.android.kt$0xD9101418</ID>
+    <ID>MagicNumber:YouTubePlayerOverlays.android.kt$0xFF0A0E14</ID>
+    <ID>MagicNumber:YouTubePlayerOverlays.android.kt$0xFF7098F8</ID>
+    <ID>MagicNumber:YouTubePlayerViewHelpers.android.kt$8000</ID>
+    <ID>MagicNumber:YouTubePlayerWebSupport.android.kt$3</ID>
+    <ID>MagicNumber:YoutubeUtils.kt$11</ID>
+    <ID>MatchingDeclarationName:AdaptiveMatchesScaffold.kt$AdaptiveScaffoldDeps</ID>
+    <ID>MatchingDeclarationName:BannerAdView.kt$NativeAdStyle</ID>
+    <ID>MatchingDeclarationName:BillingManager.android.kt$AndroidBillingManager : BillingManager</ID>
+    <ID>MatchingDeclarationName:ClubFollowsSync.kt$ClubFollowRow</ID>
+    <ID>MatchingDeclarationName:ClubJerseyArtwork.kt$ClubKitColors</ID>
+    <ID>MatchingDeclarationName:HomeFeedSectionHelpers.kt$HomeFeedCommonProps</ID>
+    <ID>MatchingDeclarationName:InfoScreenProps.kt$InfoSettingsUiProps</ID>
+    <ID>MatchingDeclarationName:PitchRadarDeck.kt$PitchViewMode</ID>
+    <ID>MatchingDeclarationName:PitchRadarStateHelpers.kt$PitchRadarDeckState</ID>
+    <ID>MatchingDeclarationName:ScoreDateHelper.kt$DateOption</ID>
+    <ID>MatchingDeclarationName:SeasonDropdownSelector.kt$SeasonOption</ID>
+    <ID>MatchingDeclarationName:StandingsQualification.kt$QualificationZone</ID>
+    <ID>MatchingDeclarationName:YouTubePlayerOverlays.android.kt$PlayerErrorState</ID>
+    <ID>NestedBlockDepth:PitchRadarOverlays.kt$private fun DrawScope.drawThermalDensityGrid(points: List&lt;Triple&lt;Float, Float, Float&gt;&gt;)</ID>
+    <ID>ReturnCount:AdBlockerDetector.android.kt$AdBlockerDetector$actual fun isPrivateDnsActive(): Boolean</ID>
+    <ID>ReturnCount:AdBlockerDetector.android.kt$internal fun evaluateAdBlockSignals( hasValidatedNetwork: Boolean, privateDnsActive: Boolean, privateDnsHost: String?, consecutiveNetworkFailures: Int, ): Boolean</ID>
+    <ID>ReturnCount:AdMobInitializer.kt$AdMobInitializer$fun initialize(context: Context, onInitialized: (() -&gt; Unit)? = null)</ID>
+    <ID>ReturnCount:AffiliateClubSelector.kt$internal fun resolvePriorityAffiliateClub( explicitClub: String?, favoriteClubIds: Set&lt;String&gt;, supportedClubs: List&lt;SupportedClub&gt;, slotSeed: Int = 0, ): PriorityAffiliateClub</ID>
+    <ID>ReturnCount:AffiliateClubSelector.kt$private fun resolveFavoriteAffiliateClub( favoriteClubIds: Set&lt;String&gt;, supportedClubs: List&lt;SupportedClub&gt;, slotSeed: Int, ): PriorityAffiliateClub?</ID>
+    <ID>ReturnCount:AmazonUrlBuilder.kt$AmazonUrlBuilder$fun buildClubMerchandiseUrl( clubName: String, countryCode: String? = null, category: String = "jersey", ): String</ID>
+    <ID>ReturnCount:AndroidAuthSessionStorage.kt$AndroidAuthSessionStorage$override suspend fun load(): StoredAuthSession?</ID>
+    <ID>ReturnCount:AndroidGoogleSignInGateway.kt$AndroidGoogleSignInGateway$override suspend fun signIn(): Result&lt;String&gt;</ID>
+    <ID>ReturnCount:AppCrashReporter.kt$AppCrashReporter$internal suspend fun flushPendingCrash()</ID>
+    <ID>ReturnCount:AppModule.android.kt$private fun hasValidatedNetwork(context: Context): Boolean</ID>
+    <ID>ReturnCount:AuthSessionCipher.android.kt$AuthSessionCipher$fun decrypt(payload: String): String?</ID>
+    <ID>ReturnCount:ColorUtils.kt$fun String?.toLegibleColor(fallback: Color): Color</ID>
+    <ID>ReturnCount:EspnSummaryPlayMapper.kt$internal fun EspnCommentaryDto.toPitchPlay(homeTeamName: String, awayTeamName: String): PitchPlay?</ID>
+    <ID>ReturnCount:ExcitementRanking.kt$fun arrangeExcitementCarouselPages( items: List&lt;HighlightUiItem&gt;, isAdsRemoved: Boolean, isWasmWeb: Boolean, isSpoilerFree: Boolean = false, ): List&lt;Pair&lt;HighlightUiItem, String&gt;&gt;</ID>
+    <ID>ReturnCount:FixturesFilterHelpers.kt$private fun matchesStatusAndDateFilter( match: Match, isArchiveSeason: Boolean, isLiveOnly: Boolean, selDate: String?, statusFilter: MatchStatusFilter, ): Boolean</ID>
+    <ID>ReturnCount:FixturesViewModelDataFetcher.kt$private suspend fun FixturesViewModel.mergeWithLiveMatches( baseMatches: List&lt;Match&gt;, isArchiveSeason: Boolean, isLiveOnly: Boolean, isToday: Boolean, selectedDateStr: String?, ): List&lt;Match&gt;</ID>
+    <ID>ReturnCount:KnockoutBracketView.kt$private fun getRoundWeight(roundName: String?): Int</ID>
+    <ID>ReturnCount:Match.kt$RegionRestriction$fun isSupportedIn(countryCode: String?): Boolean</ID>
+    <ID>ReturnCount:MatchAnalysisUtils.kt$MatchAnalysisUtils$fun getSummaryOrPreview(match: Match): String</ID>
+    <ID>ReturnCount:MatchEventsTimeline.kt$@Composable fun MatchEventsTimeline( events: List&lt;MatchEvent&gt;?, homeName: String, awayName: String, homeColor: Color? = null, awayColor: Color? = null, isSpoilerFree: Boolean = false, isLive: Boolean = false, modifier: Modifier = Modifier, )</ID>
+    <ID>ReturnCount:MatchRadarTab.kt$private fun MatchEvent.toPitchPlay(homeTeamName: String, awayTeamName: String): PitchPlay?</ID>
+    <ID>ReturnCount:NativeAdCache.android.kt$NativeAdCache$fun fetchOrLoadAd( context: Context, adUnitId: String, placement: String = "unknown", onAdLoaded: (NativeAd) -&gt; Unit, onAdFailed: (String) -&gt; Unit, )</ID>
+    <ID>ReturnCount:NativeAdCache.android.kt$NativeAdCache$fun getAd(adUnitId: String): NativeAd?</ID>
+    <ID>ReturnCount:OracleVmCatalogSync.kt$private suspend fun enrichTactics( match: MatchDto, espnSummaryRepository: EspnSummaryRepository?, competitions: List&lt;BigLeague&gt;, ): MatchDto</ID>
+    <ID>ReturnCount:OracleVmRepositoryImpl.kt$private fun resolveCompetitionFilter( competitionId: String?, competitionIds: List&lt;String&gt;?, ): String?</ID>
+    <ID>ReturnCount:PaywallBottomSheet.android.kt$@Composable actual fun extractOfferingInfo(offerings: Any?): OfferingDisplayInfo?</ID>
+    <ID>ReturnCount:PaywallBottomSheet.android.kt$@Composable actual fun extractTipJarPackages(offerings: Any?): List&lt;TipJarPackageOption&gt;</ID>
+    <ID>ReturnCount:PitchRadarCanvas.kt$private fun DrawScope.drawSelectedFmPlay( play: PitchPlay?, pulseRadius: Float, pulseAlpha: Float, ballProgress: Float, homeColor: Color, awayColor: Color, homeTeamName: String, awayTeamName: String, )</ID>
+    <ID>ReturnCount:PitchRadarTapHelpers.kt$internal fun resolvePlayTeamColor( play: PitchPlay, homeTeamName: String, awayTeamName: String, homeColor: Color, awayColor: Color, fallbackX: Float, ): Color</ID>
+    <ID>ReturnCount:PlatformUtils.kt$actual fun getDeviceCountryCode(): String</ID>
+    <ID>ReturnCount:TeamColorUtils.kt$internal fun ensureLegibleTeamColor(color: Color?, fallback: Color): Color</ID>
+    <ID>ReturnCount:YouTubePlayerWebSupport.android.kt$internal fun findChildWebView(view: View): WebView?</ID>
+    <ID>SwallowedException:DateTimeUtils.kt$DateTimeUtils$t: Throwable</ID>
+    <ID>SwallowedException:HomeViewModelActions.kt$e: Exception</ID>
+    <ID>SwallowedException:Match.kt$Match$t: Throwable</ID>
+    <ID>SwallowedException:Theme.android.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AdMobDiagnostics.android.kt$AdMobDiagnostics$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:AdMobInitializer.kt$AdMobInitializer$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:AdMobManager.android.kt$AdMobManager$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:AndroidGoogleSignInGateway.kt$AndroidGoogleSignInGateway$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DateTimeUtils.kt$DateTimeUtils$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:FixturesViewModelDataFetcher.kt$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:HomeViewModelActions.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:Match.kt$Match$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:NativeAdCache.android.kt$NativeAdCache$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:OracleVmCatalogSync.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:OracleVmRepositoryImpl.kt$OracleVmRepositoryImpl$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ShortsRepository.kt$ShortsRepositoryImpl$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:Theme.android.kt$e: Exception</ID>
+    <ID>TooManyFunctions:AppAnalytics.kt$AppAnalytics</ID>
+    <ID>TooManyFunctions:AppAnalyticsImpl.kt$AppAnalyticsImpl : AppAnalytics</ID>
+    <ID>TooManyFunctions:HomeViewModelActions.kt$com.dirzaaulia.footballclips.ui.home.HomeViewModelActions.kt</ID>
+    <ID>TooManyFunctions:OracleVmRepository.kt$OracleVmRepository</ID>
+    <ID>UnusedParameter:CompetitionHighlightReel.kt$emblem: String</ID>
+    <ID>UnusedParameter:ExpressiveLoadingIndicator.kt$strokeWidth: Dp = 4.5.dp</ID>
+    <ID>UnusedParameter:FixturesContentList.kt$onRevealMatch: (Long) -&gt; Unit</ID>
+    <ID>UnusedParameter:FixturesLandscapeGrid.kt$gridState: LazyGridState</ID>
+    <ID>UnusedParameter:FixturesLandscapeGrid.kt$onRevealMatch: (Long) -&gt; Unit</ID>
+    <ID>UnusedParameter:HeroCarousel.kt$onRevealItem: ((String) -&gt; Unit)? = null</ID>
+    <ID>UnusedParameter:HeroLiveMatchCard.kt$isFavorite: Boolean</ID>
+    <ID>UnusedParameter:HomeScreenDialogs.kt$isLoadingMore: Boolean</ID>
+    <ID>UnusedParameter:HomeScreenTopBar.kt$favoriteClubsCount: Int = 0</ID>
+    <ID>UnusedParameter:HomeScreenTopBar.kt$isMerchandiseEnabled: Boolean = false</ID>
+    <ID>UnusedParameter:HomeScreenTopBar.kt$onNavigateToSettings: () -&gt; Unit = {}</ID>
+    <ID>UnusedParameter:HomeScreenTopBar.kt$onNavigateToStore: () -&gt; Unit = {}</ID>
+    <ID>UnusedParameter:HomeScreenTopBar.kt$onShowMyClubs: () -&gt; Unit = {}</ID>
+    <ID>UnusedParameter:LeagueHeader.kt$competitionId: String? = null</ID>
+    <ID>UnusedParameter:MatchCentreHeroComponents.kt$isSpoilerFree: Boolean</ID>
+    <ID>UnusedParameter:MatchRadarTab.kt$isLive: Boolean</ID>
+    <ID>UnusedParameter:MatchesTopBarWebFilters.kt$onToggleLiveOnly: () -&gt; Unit</ID>
+    <ID>UnusedParameter:ModernHeroCard.kt$match: Match</ID>
+    <ID>UnusedParameter:ModernHighlightCard.kt$showTeamName: Boolean = true</ID>
+    <ID>UnusedParameter:NativeAdCache.android.kt$NativeAdCache$context: Context</ID>
+    <ID>UnusedParameter:PaywallComponents.kt$isLoading: Boolean</ID>
+    <ID>UnusedParameter:PitchRadarOverlays.kt$awayColor: Color? = null</ID>
+    <ID>UnusedParameter:PitchRadarOverlays.kt$homeColor: Color? = null</ID>
+    <ID>UnusedParameter:QuickActionHubSheet.kt$profile: Profile?</ID>
+    <ID>UnusedParameter:ResolvePremiumStateUseCase.kt$ResolvePremiumStateUseCase$localAdsRemoved: Boolean</ID>
+    <ID>UnusedParameter:StandingsQualification.kt$totalTeams: Int</ID>
+    <ID>UnusedParameter:StandingsScreen.kt$favoriteClubsCount: Int = 0</ID>
+    <ID>UnusedParameter:StandingsScreen.kt$onNavigateToSettings: () -&gt; Unit = {}</ID>
+    <ID>UnusedParameter:StandingsScreen.kt$onShowMyClubs: () -&gt; Unit = {}</ID>
+    <ID>UnusedParameter:TacticalPitchView.kt$heightPx: Float</ID>
+    <ID>UnusedParameter:TacticalPitchView.kt$widthPx: Float</ID>
+    <ID>UnusedParameter:VideoPlayerSheet.kt$sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)</ID>
+    <ID>UnusedPrivateProperty:MatchesTopBarFilters.kt$val stackLeagueRow = stackForFont || LocalWindowSizeProfile.current.widthDp &lt; 340.dp</ID>
+    <ID>VariableNaming:FixturesViewModel.kt$FixturesViewModel$internal val _selectedCompetitionId = MutableStateFlow&lt;String?&gt;(null)</ID>
+    <ID>VariableNaming:FixturesViewModel.kt$FixturesViewModel$internal val _selectedDate = MutableStateFlow&lt;String?&gt;(null)</ID>
+    <ID>VariableNaming:FixturesViewModel.kt$FixturesViewModel$internal val _uiState = MutableStateFlow&lt;ScoreState&gt;(ScoreState.Loading)</ID>
+    <ID>VariableNaming:HomeViewModel.kt$HomeViewModel$internal val _billingStatusMessage = MutableStateFlow&lt;String?&gt;(null)</ID>
+    <ID>VariableNaming:HomeViewModel.kt$HomeViewModel$internal val _errorMessage = MutableSharedFlow&lt;String&gt;()</ID>
+    <ID>VariableNaming:HomeViewModel.kt$HomeViewModel$internal val _filterState = MutableStateFlow(FilterState())</ID>
+    <ID>VariableNaming:HomeViewModel.kt$HomeViewModel$internal val _isPendingInterstitial = MutableStateFlow(false)</ID>
+    <ID>VariableNaming:HomeViewModel.kt$HomeViewModel$internal val _isVerifyingAuth = MutableStateFlow(false)</ID>
+    <ID>VariableNaming:HomeViewModel.kt$HomeViewModel$internal val _liveMatches = MutableStateFlow&lt;List&lt;Match&gt;&gt;(emptyList())</ID>
+    <ID>VariableNaming:HomeViewModel.kt$HomeViewModel$internal val _relatedFixturesFinished = MutableStateFlow&lt;List&lt;HighlightUiItem&gt;&gt;(emptyList())</ID>
+    <ID>VariableNaming:HomeViewModel.kt$HomeViewModel$internal val _relatedFixturesUpcoming = MutableStateFlow&lt;List&lt;HighlightUiItem&gt;&gt;(emptyList())</ID>
+    <ID>VariableNaming:HomeViewModel.kt$HomeViewModel$internal val _relatedHighlights = MutableStateFlow&lt;List&lt;HighlightUiItem&gt;&gt;(emptyList())</ID>
+    <ID>VariableNaming:HomeViewModel.kt$HomeViewModel$internal val _scrollToTopEvent = MutableSharedFlow&lt;Unit&gt;()</ID>
+    <ID>VariableNaming:HomeViewModel.kt$HomeViewModel$internal val _selectedCompetitionId = MutableStateFlow&lt;String?&gt;(null)</ID>
+    <ID>VariableNaming:HomeViewModel.kt$HomeViewModel$internal val _selectedCompetitionIds = MutableStateFlow&lt;List&lt;String&gt;&gt;(emptyList())</ID>
+    <ID>VariableNaming:HomeViewModel.kt$HomeViewModel$internal val _selectedItem = MutableStateFlow&lt;HighlightUiItem?&gt;(null)</ID>
+    <ID>VariableNaming:HomeViewModel.kt$HomeViewModel$internal val _selectedLeagueId = MutableStateFlow&lt;Int?&gt;(null)</ID>
+    <ID>VariableNaming:HomeViewModel.kt$HomeViewModel$internal val _showFilterSheet = MutableStateFlow(false)</ID>
+    <ID>VariableNaming:HomeViewModel.kt$HomeViewModel$internal val _showMyClubsSheet = MutableStateFlow(false)</ID>
+    <ID>VariableNaming:HomeViewModel.kt$HomeViewModel$internal val _showScrollToTop = MutableStateFlow(false)</ID>
+    <ID>VariableNaming:HomeViewModel.kt$HomeViewModel$internal val _uiState = MutableStateFlow&lt;HomeState&gt;(HomeState.Loading)</ID>
+    <ID>VariableNaming:ShortsViewModel.kt$ShortsViewModel$internal val _uiState = MutableStateFlow&lt;ShortsUiState&gt;(ShortsUiState.Loading)</ID>
+    <ID>VariableNaming:StandingsViewModel.kt$StandingsViewModel$internal val _selectedCompetitionId = MutableStateFlow&lt;String?&gt;("PL")</ID>
+    <ID>VariableNaming:StandingsViewModel.kt$StandingsViewModel$internal val _standingsState = MutableStateFlow&lt;StandingsState&gt;(StandingsState.Loading)</ID>
+  </CurrentIssues>
+</SmellBaseline>
