@@ -32,7 +32,7 @@ export function CompetitionCard({
             {competition.shortName || competition.name}
           </span>
           {competition.countryCode && (
-            <span className={`text-[10px] font-mono ${isSelected ? 'text-[#0A0A0C]/70' : 'text-white/40'}`}>
+            <span className={`text-xs font-mono ${isSelected ? 'text-[#0A0A0C]/70' : 'text-white/40'}`}>
               {competition.countryCode}
             </span>
           )}

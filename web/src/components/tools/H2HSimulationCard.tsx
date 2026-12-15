@@ -78,7 +78,7 @@ export default function H2HSimulationCard({
             Poisson Expected Score Simulation
           </h4>
         </div>
-        <span className="text-[10px] font-tech font-extrabold uppercase px-2 py-0.5 rounded bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30">
+        <span className="text-xs font-tech font-extrabold uppercase px-2 py-0.5 rounded bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30">
           Algorithmic Model
         </span>
       </div>
@@ -100,26 +100,26 @@ export default function H2HSimulationCard({
       {/* Analytical Insets */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 font-tech">
         <div className="p-3 rounded-xl bg-[#121316] border border-white/5 space-y-1">
-          <span className="text-[10px] uppercase text-white/40 font-bold block">Most Likely Score</span>
+          <span className="text-xs uppercase text-white/40 font-bold block">Most Likely Score</span>
           <span className="font-scoreboard text-2xl text-white block">{sim.predictedScore}</span>
-          <span className="text-[9px] text-[#DFFF00] flex items-center gap-1">
+          <span className="text-xs text-[#DFFF00] flex items-center gap-1">
             <Sparkles className="w-2.5 h-2.5" /> High Confidence
           </span>
         </div>
         <div className="p-3 rounded-xl bg-[#121316] border border-white/5 space-y-1">
-          <span className="text-[10px] uppercase text-white/40 font-bold block">Expected Goals (xG)</span>
+          <span className="text-xs uppercase text-white/40 font-bold block">Expected Goals (xG)</span>
           <span className="font-scoreboard text-lg text-white block">{sim.lambdaA} vs {sim.lambdaB}</span>
-          <span className="text-[9px] text-white/50">Adjusted for opponent</span>
+          <span className="text-xs text-white/50">Adjusted for opponent</span>
         </div>
         <div className="p-3 rounded-xl bg-[#121316] border border-white/5 space-y-1">
-          <span className="text-[10px] uppercase text-white/40 font-bold block">Over 2.5 Goals</span>
+          <span className="text-xs uppercase text-white/40 font-bold block">Over 2.5 Goals</span>
           <span className="font-scoreboard text-2xl text-white block">{sim.over25Pct}%</span>
-          <span className="text-[9px] text-white/50">Aggregate goal trend</span>
+          <span className="text-xs text-white/50">Aggregate goal trend</span>
         </div>
         <div className="p-3 rounded-xl bg-[#121316] border border-white/5 space-y-1">
-          <span className="text-[10px] uppercase text-white/40 font-bold block">Both Teams To Score</span>
+          <span className="text-xs uppercase text-white/40 font-bold block">Both Teams To Score</span>
           <span className="font-scoreboard text-2xl text-white block">{sim.bttsPct}%</span>
-          <span className="text-[9px] text-white/50">Combined attack index</span>
+          <span className="text-xs text-white/50">Combined attack index</span>
         </div>
       </div>
 

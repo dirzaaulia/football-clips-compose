@@ -35,7 +35,7 @@ export default function AboutPage() {
         <p className="text-sm leading-relaxed">
           <strong className="text-white">Football Highlights &amp; Clips</strong> (also recognized as{' '}
           <strong className="text-white">FC</strong>, online at{' '}
-          <a href="https://dirzaaulia.com" className="text-[#7098F8] hover:underline">
+          <a href="https://dirzaaulia.com" className="text-[#7098F8] underline underline-offset-2 hover:text-white">
             dirzaaulia.com
           </a>
           ) is an independent digital sports media publication created and published by{' '}

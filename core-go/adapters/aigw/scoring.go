@@ -20,9 +20,10 @@ func scoreDeterministicCandidate(cand domain.VideoCandidate) float64 {
 	if cand.IsEmbeddable {
 		score += 25.0
 	}
-	if cand.Tier == 1 {
+	switch cand.Tier {
+	case 1:
 		score += 20.0
-	} else if cand.Tier == 2 {
+	case 2:
 		score += 10.0
 	}
 	if cand.DurationSeconds >= 90 && cand.DurationSeconds <= 900 {

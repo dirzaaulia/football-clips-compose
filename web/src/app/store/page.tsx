@@ -53,7 +53,7 @@ export default function StorePage() {
   return (
     <div className="w-full select-none">
       <div className="border-b border-white/5 bg-[#0D0E11] px-4 sm:px-6 lg:px-8 py-2">
-        <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-4 text-[11px] font-tech uppercase tracking-wider text-white/60">
+        <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-4 text-xs font-tech uppercase tracking-wider text-white/60">
           <div className="flex items-center gap-1.5 text-[#DFFF00] font-bold">
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>100% Official Licensed Match Kits</span>

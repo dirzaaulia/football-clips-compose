@@ -63,8 +63,8 @@ func validateContractsAgainstFixtures(rootDir string, p Policy) []Violation {
 func validateSchemaFixturePair(absSchemas, absFixtures string, p Policy, stem string) []Violation {
 	schemaRel := p.OpenSpecContracts + "/" + stem + ".schema.json"
 	fixtureRel := p.OpenSpecFixtures + "/" + stem + ".json"
-	schemaBytes, sErr := os.ReadFile(filepath.Join(absSchemas, stem+".schema.json"))
-	fixtureBytes, fErr := os.ReadFile(filepath.Join(absFixtures, stem+".json"))
+	schemaBytes, sErr := os.ReadFile(filepath.Clean(filepath.Join(absSchemas, stem+".schema.json")))
+	fixtureBytes, fErr := os.ReadFile(filepath.Clean(filepath.Join(absFixtures, stem+".json")))
 	if fErr != nil {
 		return []Violation{{
 			RuleID: "ENG007", Severity: "error", File: schemaRel, Line: 1,
@@ -103,7 +103,7 @@ func verifySpecsMarkdown(rootDir string, p Policy) []Violation {
 		}
 		specFile := filepath.Join(specsDir, entry.Name(), "spec.md")
 		rel := p.OpenSpecRoot + "/specs/" + entry.Name() + "/spec.md"
-		raw, readErr := os.ReadFile(specFile)
+		raw, readErr := os.ReadFile(filepath.Clean(specFile))
 		if readErr != nil || len(strings.TrimSpace(string(raw))) == 0 {
 			out = append(out, Violation{
 				RuleID: "ENG007", Severity: "error", File: rel, Line: 1,
@@ -129,7 +129,7 @@ func verifyContractJSONFiles(rootDir, relDir, suffix string, requireSchema bool)
 			continue
 		}
 		rel := relDir + "/" + entry.Name()
-		raw, readErr := os.ReadFile(filepath.Join(absDir, entry.Name()))
+		raw, readErr := os.ReadFile(filepath.Clean(filepath.Join(absDir, entry.Name())))
 		if readErr != nil {
 			out = append(out, Violation{RuleID: "ENG007", Severity: "error", File: rel, Line: 1, Message: readErr.Error()})
 			continue

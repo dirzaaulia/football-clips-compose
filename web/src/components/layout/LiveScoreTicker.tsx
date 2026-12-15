@@ -137,21 +137,21 @@ export default function LiveScoreTicker() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF2E4D] opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-[#FF2E4D]" />
               </span>
-              <span className="text-[10px] font-tech font-black tracking-wider text-[#FF2E4D] uppercase">
+              <span className="text-xs font-tech font-black tracking-wider text-[#FF2E4D] uppercase">
                 LIVE ({matches.length})
               </span>
             </div>
           ) : mode === 'UPCOMING' ? (
             <div className="flex items-center gap-1.5 bg-[#DFFF00]/15 border border-[#DFFF00]/40 px-2.5 py-0.5 rounded-full shadow-sm">
               <Clock className="w-3 h-3 text-[#DFFF00]" />
-              <span className="text-[10px] font-tech font-black tracking-wider text-[#DFFF00] uppercase">
+              <span className="text-xs font-tech font-black tracking-wider text-[#DFFF00] uppercase">
                 TODAY&apos;S MATCHES ({matches.length})
               </span>
             </div>
           ) : (
             <div className="flex items-center gap-1.5 bg-sky-500/15 border border-sky-500/40 px-2.5 py-0.5 rounded-full shadow-sm">
               <CheckCircle2 className="w-3 h-3 text-sky-400" />
-              <span className="text-[10px] font-tech font-black tracking-wider text-sky-400 uppercase">
+              <span className="text-xs font-tech font-black tracking-wider text-sky-400 uppercase">
                 LATEST RESULTS
               </span>
             </div>

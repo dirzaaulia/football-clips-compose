@@ -62,7 +62,7 @@ export default function HomeEditorialFeedTab({ articles }: HomeEditorialFeedTabP
             className="p-5 rounded-3xl bg-[#121316] border border-white/10 hover:border-[#DFFF00]/40 transition-all hover:-translate-y-1 shadow-xl flex flex-col justify-between group space-y-4"
           >
             <div className="space-y-3">
-              <div className="flex items-center justify-between text-[11px] font-tech font-bold">
+              <div className="flex items-center justify-between text-xs font-tech font-bold">
                 <span className="px-2.5 py-0.5 rounded-full bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30 uppercase tracking-wider">
                   {article.category}
                 </span>
@@ -81,9 +81,9 @@ export default function HomeEditorialFeedTab({ articles }: HomeEditorialFeedTabP
               </p>
             </div>
 
-            <div className="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-tech text-[#A1A1AA]">
+            <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs font-tech text-[#A1A1AA]">
               <div className="flex items-center gap-2">
-                <div className="w-5 h-5 rounded-full bg-[#DFFF00]/20 text-[#DFFF00] flex items-center justify-center font-bold text-[9px]">
+                <div className="w-5 h-5 rounded-full bg-[#DFFF00]/20 text-[#DFFF00] flex items-center justify-center font-bold text-xs">
                   DA
                 </div>
                 <span>{article.author.name}</span>
@@ -91,7 +91,7 @@ export default function HomeEditorialFeedTab({ articles }: HomeEditorialFeedTabP
 
               <Link
                 href={`/articles/${article.slug}`}
-                className="font-bold text-[#DFFF00] hover:underline inline-flex items-center gap-0.5"
+                className="font-bold text-[#DFFF00] underline underline-offset-2 hover:text-white inline-flex items-center gap-0.5"
               >
                 <span>Read dossier</span>
                 <ChevronRight className="w-3.5 h-3.5" />

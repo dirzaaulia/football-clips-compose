@@ -57,7 +57,7 @@ export default function PlayerVideoFrame({
               </div>
             </div>
             <span className="text-xs font-tech font-bold text-white tracking-wide uppercase">Loading highlight player...</span>
-            <span className="text-[11px] font-tech text-white/50 mt-1">{homeName} vs {awayName}</span>
+            <span className="text-xs font-tech text-white/50 mt-1">{homeName} vs {awayName}</span>
           </div>
         )}
 
@@ -95,7 +95,7 @@ export default function PlayerVideoFrame({
             href={`https://www.youtube.com/watch?v=${activeVideoId}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-red-600/20 hover:bg-red-600/30 text-red-400 border border-red-500/30 font-semibold transition text-[11px]"
+            className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-red-600/20 hover:bg-red-600/30 text-red-400 border border-red-500/30 font-semibold transition text-xs"
             title="Watch on Official YouTube"
           >
             <span>Watch on YouTube</span>

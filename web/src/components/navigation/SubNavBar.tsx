@@ -74,7 +74,7 @@ export default function SubNavBar({
               <SlidersHorizontal className="w-3.5 h-3.5 text-[#DFFF00]" />
               <span>Filters</span>
               {activeFilterCount > 0 && (
-                <span className="w-4 h-4 rounded-full bg-[#DFFF00] text-[#0A0A0C] text-[10px] font-black flex items-center justify-center">
+                <span className="w-4 h-4 rounded-full bg-[#DFFF00] text-[#0A0A0C] text-xs font-black flex items-center justify-center">
                   {activeFilterCount}
                 </span>
               )}

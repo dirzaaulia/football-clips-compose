@@ -8,9 +8,9 @@ import (
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
 
-// GetPendingHighlights returns finished matches needing a highlight video.
-func (r *Repository) GetPendingHighlights(ctx context.Context, limit int) ([]domain.Match, error) {
-	query := `
+// pendingHighlightsSQL selects current-season finished matches needing a first
+// highlight or an upgrade sweep.
+const pendingHighlightsSQL = `
 		SELECT id, competition_id, competition_name, utc_date, status,
 		       home_team_name, away_team_name, home_score, away_score,
 		       season, updated_at, home_team_id, away_team_id,
@@ -50,42 +50,16 @@ func (r *Repository) GetPendingHighlights(ctx context.Context, limit int) ([]dom
 		    utc_date DESC
 		LIMIT $1`
 
-	rows, err := r.pool.Query(ctx, query, limit)
+// GetPendingHighlights returns finished matches needing a highlight video.
+func (r *Repository) GetPendingHighlights(ctx context.Context, limit int) ([]domain.Match, error) {
+	rows, err := r.pool.Query(ctx, pendingHighlightsSQL, limit)
 	if err != nil {
 		return nil, fmt.Errorf("query pending highlights: %w", err)
 	}
 	defer rows.Close()
-
-	var matches []domain.Match
-	for rows.Next() {
-		var m domain.Match
-		var regStr, backupRegStr *string
-		err := rows.Scan(
-			&m.ID, &m.CompetitionID, &m.CompetitionName, &m.UTCDate, &m.Status,
-			&m.HomeTeamName, &m.AwayTeamName, &m.HomeScore, &m.AwayScore,
-			&m.Season, &m.UpdatedAt, &m.HomeTeamID, &m.AwayTeamID,
-			&m.LastYouTubeCheck, &regStr, &m.HighlightVideoID,
-			&m.BackupHighlightVideoID, &backupRegStr,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("scan pending match: %w", err)
-		}
-		if regStr != nil && *regStr != "" {
-			var reg domain.RegionInfo
-			if err := json.Unmarshal([]byte(*regStr), &reg); err == nil {
-				m.RegionInfo = &reg
-			}
-		}
-		if backupRegStr != nil && *backupRegStr != "" {
-			var bReg domain.RegionInfo
-			if err := json.Unmarshal([]byte(*backupRegStr), &bReg); err == nil {
-				m.BackupRegionInfo = &bReg
-			}
-		}
-		matches = append(matches, m)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate pending highlights: %w", err)
+	matches, err := scanHighlightCandidates(rows)
+	if err != nil {
+		return nil, fmt.Errorf("pending highlights: %w", err)
 	}
 	return matches, nil
 }

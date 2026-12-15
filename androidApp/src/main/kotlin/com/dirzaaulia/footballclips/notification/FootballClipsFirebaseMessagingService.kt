@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
+private const val PROCESSING_TIMEOUT_MS = 4_000L
+
 class FootballClipsFirebaseMessagingService : FirebaseMessagingService() {
 
     private val preferenceManager: PreferenceManager by inject()
@@ -25,7 +27,7 @@ class FootballClipsFirebaseMessagingService : FirebaseMessagingService() {
         val body = remoteMessage.notification?.body ?: data["body"] ?: ""
         val eventType = data["event_type"] ?: "score"
         kotlinx.coroutines.runBlocking {
-            kotlinx.coroutines.withTimeoutOrNull(4_000L) {
+            kotlinx.coroutines.withTimeoutOrNull(PROCESSING_TIMEOUT_MS) {
                 processIncomingMessage(data, title, body, eventType)
             }
         }

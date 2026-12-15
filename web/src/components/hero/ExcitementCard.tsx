@@ -51,7 +51,7 @@ export default function ExcitementCard({
         <div className="absolute inset-0 bg-gradient-to-t from-[#121316] via-transparent to-black/60" />
 
         {/* Dynamic Excitement Badge */}
-        <div className="absolute top-3 left-3 flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-tech font-black uppercase tracking-wider bg-black/80 backdrop-blur-md text-[#DFFF00] border border-[#DFFF00]/40 shadow-lg">
+        <div className="absolute top-3 left-3 flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-tech font-black uppercase tracking-wider bg-black/80 backdrop-blur-md text-[#DFFF00] border border-[#DFFF00]/40 shadow-lg">
           <Flame className="w-3.5 h-3.5 text-[#DFFF00] fill-[#DFFF00]" />
           <span>{tag}</span>
         </div>
@@ -64,7 +64,7 @@ export default function ExcitementCard({
         </div>
 
         {/* Top-Right Competition Pill */}
-        <div className="absolute top-3 right-3 text-[10px] font-tech font-bold text-[#E3E2E6] bg-black/70 backdrop-blur-md px-2.5 py-0.5 rounded-full border border-white/10">
+        <div className="absolute top-3 right-3 text-xs font-tech font-bold text-[#E3E2E6] bg-black/70 backdrop-blur-md px-2.5 py-0.5 rounded-full border border-white/10">
           {match.competition_name}
         </div>
       </div>
@@ -95,7 +95,7 @@ export default function ExcitementCard({
                     e.stopPropagation();
                     onPlay(match);
                   }}
-                  className="flex items-center gap-1 text-[10px] font-black text-[#DFFF00] hover:text-white"
+                  className="flex items-center gap-1 text-xs font-black text-[#DFFF00] hover:text-white"
                   title="Open Match Centre"
                 >
                   <Eye className="w-3 h-3" />
@@ -107,7 +107,7 @@ export default function ExcitementCard({
                 </span>
               )
             ) : (
-              <span className="font-bold text-[10px] text-slate-400">VS</span>
+              <span className="font-bold text-xs text-slate-400">VS</span>
             )}
           </div>
 
@@ -126,7 +126,7 @@ export default function ExcitementCard({
         </div>
 
         {/* Footer info: Kickoff date */}
-        <div className="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-white/10">
+        <div className="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-white/10">
           <span>
             {new Date(match.utc_date).toLocaleDateString('en-GB', {
               day: 'numeric',

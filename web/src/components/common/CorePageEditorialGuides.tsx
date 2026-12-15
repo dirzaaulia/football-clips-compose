@@ -30,7 +30,7 @@ export function StandingsEditorialGuide() {
           <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1.5">
             <h3 className="font-bold text-[#DFFF00] uppercase font-tech">Deep Tactical Context</h3>
             <p className="leading-relaxed">
-              Pair live standings with our <Link href="/articles" className="text-[#DFFF00] hover:underline">40+ Tactical Dossiers</Link> and <Link href="/tools" className="text-[#DFFF00] hover:underline">H2H Tactical Comparator</Link> to evaluate whether a club&apos;s league position matches its spatial dominance.
+              Pair live standings with our <Link href="/articles" className="text-[#DFFF00] underline underline-offset-2 hover:text-white">40+ Tactical Dossiers</Link> and <Link href="/tools" className="text-[#DFFF00] underline underline-offset-2 hover:text-white">H2H Tactical Comparator</Link> to evaluate whether a club&apos;s league position matches its spatial dominance.
             </p>
           </div>
         </div>
@@ -68,7 +68,7 @@ export function FixturesEditorialGuide() {
           <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1.5">
             <h3 className="font-bold text-[#DFFF00] uppercase font-tech">Related Research</h3>
             <p className="leading-relaxed">
-              Explore our in-depth <Link href="/articles" className="text-[#DFFF00] hover:underline">Tactical Analysis Hub</Link> or check live <Link href="/standings" className="text-[#DFFF00] hover:underline">League Standings</Link> for full seasonal context.
+              Explore our in-depth <Link href="/articles" className="text-[#DFFF00] underline underline-offset-2 hover:text-white">Tactical Analysis Hub</Link> or check live <Link href="/standings" className="text-[#DFFF00] underline underline-offset-2 hover:text-white">League Standings</Link> for full seasonal context.
             </p>
           </div>
         </div>
@@ -88,7 +88,7 @@ export function ToolsEditorialGuide() {
           The Football Highlights &amp; Clips Comparator allows analysts, coaches, and supporters to benchmark European clubs side by side across attacking efficiency, defensive resilience, points-per-game trajectory, and five-match momentum. Rather than relying on surface-level league rank alone, comparing goal-scoring velocity against goals-conceded stability exposes stylistic mismatches ahead of weekend derbies and European knockout ties.
         </p>
         <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
-          When evaluating a high-pressing possession side against a compact 5-3-2 transition club, pay close attention to clean-sheet ratio, away-fixture points retention, and goal-difference margin per 90 minutes. Pair these quantitative benchmarks with our long-form tactical dossiers on <Link href="/articles/zone-14-danger-corridor-penetration-science" className="text-[#DFFF00] hover:underline">Zone 14 penetration</Link>, <Link href="/articles/xg-vs-xpts-decoupling-luck-from-sustainable-form" className="text-[#DFFF00] hover:underline">xG vs. xPts sustainability</Link>, and <Link href="/articles/rest-defense-3-2-vs-2-3-transition-prevention" className="text-[#DFFF00] hover:underline">3-2 vs. 2-3 rest-defense architecture</Link>.
+          When evaluating a high-pressing possession side against a compact 5-3-2 transition club, pay close attention to clean-sheet ratio, away-fixture points retention, and goal-difference margin per 90 minutes. Pair these quantitative benchmarks with our long-form tactical dossiers on <Link href="/articles/zone-14-danger-corridor-penetration-science" className="text-[#DFFF00] underline underline-offset-2 hover:text-white">Zone 14 penetration</Link>, <Link href="/articles/xg-vs-xpts-decoupling-luck-from-sustainable-form" className="text-[#DFFF00] underline underline-offset-2 hover:text-white">xG vs. xPts sustainability</Link>, and <Link href="/articles/rest-defense-3-2-vs-2-3-transition-prevention" className="text-[#DFFF00] underline underline-offset-2 hover:text-white">3-2 vs. 2-3 rest-defense architecture</Link>.
         </p>
       </div>
     </section>

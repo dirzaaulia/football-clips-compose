@@ -86,7 +86,7 @@ export function CustomDropdownMenu<T extends string | number>({
                 <div className="flex items-center gap-2 shrink-0 ml-2">
                   {item.badge && (
                     <span
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${
+                      className={`px-2 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider whitespace-nowrap ${
                         item.badgeVariant === 'amber'
                           ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                           : item.badgeVariant === 'emerald'

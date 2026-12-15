@@ -8,7 +8,7 @@ export default function StandingsPartnerBanner() {
     <div className="relative w-full rounded-2xl overflow-hidden bg-gradient-to-r from-[#121316] via-[#1A1C22] to-[#121316] border border-white/10 p-4 sm:p-6 shadow-xl">
       <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex flex-col gap-1.5 max-w-2xl">
-          <div className="flex items-center gap-2 text-[10px] font-tech uppercase tracking-wider text-white/50">
+          <div className="flex items-center gap-2 text-xs font-tech uppercase tracking-wider text-white/50">
             <ShieldCheck className="w-3.5 h-3.5 text-[#DFFF00]" />
             <span>Official Gaming Partner • PlayStation 5 Pro × UEFA Champions League</span>
           </div>

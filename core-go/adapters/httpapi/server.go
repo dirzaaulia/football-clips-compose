@@ -31,17 +31,17 @@ type CycleHealthSnapshot struct {
 
 // Config configures the Go API Gateway HTTP server and security middleware.
 type Config struct {
-	Version            string
-	ShadowMode         bool
-	BootTime           time.Time
-	RevenueCatSecret   string
-	SessionJWTSecret   string
-	GoogleClientID     string
-	AdminToken         string
-	AdminAllowedEmails []string
-	CFAccessTeamDomain string
-	CFAccessAudience   string
-	PollPepper         string
+	Version             string
+	ShadowMode          bool
+	BootTime            time.Time
+	RevenueCatSecret    string
+	SessionJWTSecret    string
+	GoogleClientID      string
+	AdminToken          string
+	AdminAllowedEmails  []string
+	CFAccessTeamDomain  string
+	CFAccessAudience    string
+	PollPepper          string
 	Repo                ports.GatewayRepository
 	APIKeyRepo          ports.APIKeyRepository
 	CommercialRepo      ports.CommercialDataRepository
@@ -49,18 +49,18 @@ type Config struct {
 	OnAPIAbuse          func(ev any)
 	TaxonomyRepo        ports.TaxonomyRepository
 	FCMSubscriber       ports.FCMTopicSubscriber
-	PollRepo           ports.PollRepository
-	AffiliateRepo      ports.AffiliateRepository
-	AffiliateLinker    ports.AffiliateDeeplinker
-	TacticsUC          *usecases.GetMatchTacticsUseCase
-	Purger             ports.CachePurger
-	WebSubHandler      http.Handler
-	RenewWebSub        func(ctx context.Context) (int, error)
-	DiscordHandler     http.Handler
-	MetricsSnapshot    func() CycleHealthSnapshot
-	GoogleVerifier     GoogleTokenVerifier
-	Logger             *slog.Logger
-	RateLimitPerMin    int
+	PollRepo            ports.PollRepository
+	AffiliateRepo       ports.AffiliateRepository
+	AffiliateLinker     ports.AffiliateDeeplinker
+	TacticsUC           *usecases.GetMatchTacticsUseCase
+	Purger              ports.CachePurger
+	WebSubHandler       http.Handler
+	RenewWebSub         func(ctx context.Context) (int, error)
+	DiscordHandler      http.Handler
+	MetricsSnapshot     func() CycleHealthSnapshot
+	GoogleVerifier      GoogleTokenVerifier
+	Logger              *slog.Logger
+	RateLimitPerMin     int
 }
 
 type apiError struct {
@@ -71,43 +71,28 @@ type apiError struct {
 
 // Server exposes /livez, /readyz, /metrics, and /v1/* HTTP API endpoints.
 type Server struct {
-	cfg              Config
-	logger           *slog.Logger
-	mux              *http.ServeMux
+	cfg                                   Config
+	logger                                *slog.Logger
+	mux                                   *http.ServeMux
 	limiter, reportLimiter, followLimiter *ipRateLimiter
 	authLimiter, adminLimiter             *ipRateLimiter
 	pollLimiter, tacticsLimiter           *ipRateLimiter
 	telemetryLimiter                      *ipRateLimiter
-	httpMetrics      *httpMetricsCollector
-	httpRequests     atomic.Int64
-	httpErrors       atomic.Int64
-	googleVerifier   GoogleTokenVerifier
-	cfVerifier       *jwksVerifier
-	memPolls         *memPollStore
-	pollIPGuard      *pollDeviceGuard
-	keyManager       *apiKeyManager
-	abuse            *abuseDetector
+	httpMetrics                           *httpMetricsCollector
+	httpRequests                          atomic.Int64
+	httpErrors                            atomic.Int64
+	googleVerifier                        GoogleTokenVerifier
+	cfVerifier                            *jwksVerifier
+	memPolls                              *memPollStore
+	pollIPGuard                           *pollDeviceGuard
+	keyManager                            *apiKeyManager
+	abuse                                 *abuseDetector
 }
 
 // NewServer builds the Go API Gateway HTTP handler.
 func NewServer(cfg Config) *Server {
-	if cfg.Logger == nil {
-		cfg.Logger = slog.Default()
-	}
-	if cfg.BootTime.IsZero() {
-		cfg.BootTime = time.Now().UTC()
-	}
-	if cfg.RateLimitPerMin <= 0 {
-		cfg.RateLimitPerMin = 120
-	}
-	verifier := cfg.GoogleVerifier
-	if verifier == nil && cfg.GoogleClientID != "" {
-		verifier = newJWKSGoogleVerifier(cfg.GoogleClientID)
-	}
-	var cfVerifier *jwksVerifier
-	if dom := normalizedCFAccessDomain(cfg.CFAccessTeamDomain); dom != "" {
-		cfVerifier = newJWKSVerifier("https://" + dom + "/cdn-cgi/access/certs")
-	}
+	cfg = withConfigDefaults(cfg)
+	verifier, cfVerifier := buildIdentityVerifiers(cfg)
 	s := &Server{
 		cfg:              cfg,
 		logger:           cfg.Logger,

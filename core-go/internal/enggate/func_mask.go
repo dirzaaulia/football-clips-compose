@@ -107,9 +107,10 @@ func maskInterpExpr(src string, out []byte, start int, isKotlin bool) int {
 			continue
 		}
 		out[i] = maskedWhitespaceByte(b)
-		if b == '{' {
+		switch b {
+		case '{':
 			depth++
-		} else if b == '}' {
+		case '}':
 			depth--
 		}
 		i++

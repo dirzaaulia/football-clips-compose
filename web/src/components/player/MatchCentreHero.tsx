@@ -57,11 +57,11 @@ export default function MatchCentreHero({
       {/* Top Competition & Status Header */}
       <div className="relative flex items-center justify-between pb-3.5 border-b border-white/10 text-xs">
         <div className="flex items-center gap-2">
-          <span className="font-tech font-black text-[#DFFF00] tracking-widest uppercase text-[10px] sm:text-[11px]">
+          <span className="font-tech font-black text-[#DFFF00] tracking-widest uppercase text-xs">
             {match.competition_name}
           </span>
           {match.matchday && (
-            <span className="text-[10px] text-white/60 font-mono font-bold px-2 py-0.5 rounded-full bg-[#1A1C22] border border-white/5">
+            <span className="text-xs text-white/60 font-mono font-bold px-2 py-0.5 rounded-full bg-[#1A1C22] border border-white/5">
               MD {match.matchday}
             </span>
           )}
@@ -69,16 +69,16 @@ export default function MatchCentreHero({
 
         {/* Dynamic Status Indicator */}
         {isLive ? (
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/20 border border-red-500/50 text-red-400 text-[10px] font-tech font-black animate-pulse">
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/20 border border-red-500/50 text-red-400 text-xs font-tech font-black animate-pulse">
             <Radio className="w-3 h-3 text-red-400" />
             <span>LIVE</span>
           </div>
         ) : isFinished ? (
-          <div className="px-3 py-0.5 rounded-full bg-white/5 border border-white/10 text-white/70 text-[10px] font-tech font-bold uppercase">
+          <div className="px-3 py-0.5 rounded-full bg-white/5 border border-white/10 text-white/70 text-xs font-tech font-bold uppercase">
             Full Time
           </div>
         ) : (
-          <div className="flex items-center gap-1 text-[#38BDF8] text-[11px] font-tech font-bold">
+          <div className="flex items-center gap-1 text-[#38BDF8] text-xs font-tech font-bold">
             <Clock className="w-3 h-3" />
             <span>{kickoffDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
           </div>
@@ -108,7 +108,7 @@ export default function MatchCentreHero({
               <span className="px-4 py-1.5 bg-[#1A1C22] border border-white/10 rounded-xl text-xs font-tech font-black text-white/70 tracking-widest">
                 VS
               </span>
-              <span className="text-[10px] text-white/40 font-tech font-semibold mt-1">Scheduled</span>
+              <span className="text-xs text-white/60 font-tech font-semibold mt-1">Scheduled</span>
             </div>
           ) : isLive ? (
             <div className="flex flex-col items-center px-4 sm:px-5 py-2 bg-[#0A0A0C] border border-red-500/50 rounded-2xl shadow-[0_0_15px_rgba(239,68,68,0.3)]">
@@ -121,7 +121,7 @@ export default function MatchCentreHero({
                   {match.away_score ?? 0}
                 </span>
               </div>
-              <span className="text-[9px] uppercase font-tech font-bold text-red-400 tracking-wider flex items-center gap-1 mt-0.5">
+              <span className="text-xs uppercase font-tech font-bold text-red-400 tracking-wider flex items-center gap-1 mt-0.5">
                 <Radio className="w-2.5 h-2.5 animate-pulse" />
                 {match.display_clock || 'IN PLAY'}
               </span>
@@ -151,7 +151,7 @@ export default function MatchCentreHero({
                 </span>
               </div>
               {isSpoilerFree && (
-                <div className="flex items-center gap-1 text-[9px] text-white/50 mt-0.5 font-tech">
+                <div className="flex items-center gap-1 text-xs text-white/50 mt-0.5 font-tech">
                   <EyeOff className="w-2.5 h-2.5" />
                   <span>Tap to hide</span>
                 </div>
@@ -182,10 +182,10 @@ export default function MatchCentreHero({
             {match.events
               .filter((e) => e.side === 'home' && (e.type?.toLowerCase().includes('goal') || e.text?.toLowerCase().includes('goal')))
               .map((g, idx) => (
-                <div key={g.id || idx} className="flex items-center gap-1.5 text-white/90 font-medium text-[11px]">
+                <div key={g.id || idx} className="flex items-center gap-1.5 text-white/90 font-medium text-xs">
                   <GoalBallGlyph />
                   <span className="font-bold truncate">{g.player || g.text}</span>
-                  <span className="text-white/50 font-mono text-[10px] shrink-0">{g.clock}</span>
+                  <span className="text-white/50 font-mono text-xs shrink-0">{g.clock}</span>
                 </div>
               ))}
           </div>
@@ -194,8 +194,8 @@ export default function MatchCentreHero({
             {match.events
               .filter((e) => e.side === 'away' && (e.type?.toLowerCase().includes('goal') || e.text?.toLowerCase().includes('goal')))
               .map((g, idx) => (
-                <div key={g.id || idx} className="flex items-center sm:justify-end gap-1.5 text-white/90 font-medium text-[11px]">
-                  <span className="text-white/50 font-mono text-[10px] shrink-0">{g.clock}</span>
+                <div key={g.id || idx} className="flex items-center sm:justify-end gap-1.5 text-white/90 font-medium text-xs">
+                  <span className="text-white/50 font-mono text-xs shrink-0">{g.clock}</span>
                   <span className="font-bold truncate">{g.player || g.text}</span>
                   <GoalBallGlyph />
                 </div>
@@ -212,13 +212,13 @@ export default function MatchCentreHero({
       )}
 
       {/* Date & Embargo Explanatory Footer */}
-      <div className="relative pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-white/60 font-tech">
+      <div className="relative pt-3 border-t border-white/10 flex items-center justify-between text-xs text-white/60 font-tech">
         <div className="flex items-center gap-1.5">
           <Calendar className="w-3.5 h-3.5 text-[#DFFF00]" />
           <span>{formattedKickoff}</span>
         </div>
         {isFinished && !match.highlight_video_id && (
-          <div className="flex items-center gap-1 text-[#DFFF00] font-semibold text-[10px]">
+          <div className="flex items-center gap-1 text-[#DFFF00] font-semibold text-xs">
             <Sparkles className="w-3 h-3" />
             <span>Highlights Coming Soon</span>
           </div>

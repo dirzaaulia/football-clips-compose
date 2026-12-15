@@ -169,6 +169,28 @@ export interface EspnSummaryResult {
 const SUMMARY_CACHE_TTL_MS = 60_000;
 const SUMMARY_CACHE = new Map<string, { data: EspnSummaryResult; expiresAt: number }>();
 
+function rememberSummary(idStr: string, data: EspnSummaryResult): void {
+  if (SUMMARY_CACHE.size >= 200) {
+    const oldestKey = SUMMARY_CACHE.keys().next().value;
+    if (oldestKey !== undefined) SUMMARY_CACHE.delete(oldestKey);
+  }
+  SUMMARY_CACHE.set(idStr, { data, expiresAt: Date.now() + SUMMARY_CACHE_TTL_MS });
+}
+
+/** Fetches one ESPN league summary endpoint; null on HTTP error, timeout, or an empty payload. */
+async function fetchSummaryFromSlug(slug: string, idStr: string): Promise<EspnSummaryResult | null> {
+  try {
+    const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/summary?event=${idStr}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data || (!data.boxscore && !data.header)) return null;
+    return parseEspnSummaryPayload(data);
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchEspnMatchSummary(
   matchId: string | number,
   competitionId?: string | null,
@@ -190,26 +212,10 @@ export async function fetchEspnMatchSummary(
   );
 
   for (const slug of candidateSlugs) {
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 6000);
-      const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/summary?event=${idStr}`;
-      const res = await fetch(url, { signal: controller.signal });
-      clearTimeout(timeout);
-      if (!res.ok) continue;
-
-      const data = await res.json();
-      if (!data || (!data.boxscore && !data.header)) continue;
-
-      const parsed = parseEspnSummaryPayload(data);
-      if (SUMMARY_CACHE.size >= 200) {
-        const oldestKey = SUMMARY_CACHE.keys().next().value;
-        if (oldestKey !== undefined) SUMMARY_CACHE.delete(oldestKey);
-      }
-      SUMMARY_CACHE.set(idStr, { data: parsed, expiresAt: Date.now() + SUMMARY_CACHE_TTL_MS });
+    const parsed = await fetchSummaryFromSlug(slug, idStr);
+    if (parsed) {
+      rememberSummary(idStr, parsed);
       return parsed;
-    } catch {
-      continue;
     }
   }
   return null;

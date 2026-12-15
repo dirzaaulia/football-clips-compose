@@ -20,7 +20,7 @@ export default function StandingsTable({ standings, competitionCode }: Standings
       <div className="overflow-x-auto scrollbar-none">
         <table className="w-full text-left border-collapse min-w-[820px]">
           <thead>
-            <tr className="bg-[#292A2E]/70 border-b border-white/10 text-[11px] font-tech uppercase tracking-wider text-white/55">
+            <tr className="bg-[#292A2E]/70 border-b border-white/10 text-xs font-tech uppercase tracking-wider text-white/55">
               <th className="py-3.5 pl-4 pr-2 w-12 sticky left-0 z-20 bg-[#232429]">Pos</th>
               <th className="py-3.5 px-3 sticky left-12 z-20 bg-[#232429] shadow-[2px_0_8px_rgba(0,0,0,0.35)]">Club</th>
               <th className="py-3.5 px-3 text-center">P</th>
@@ -93,7 +93,7 @@ export default function StandingsTable({ standings, competitionCode }: Standings
                             {row.team_name}
                           </span>
                           <span
-                            className={`text-[10px] block truncate ${
+                            className={`text-xs block truncate ${
                               isLeader ? 'text-[#DFFF00]' : 'text-white/45'
                             }`}
                           >
@@ -104,7 +104,7 @@ export default function StandingsTable({ standings, competitionCode }: Standings
 
                       <Link
                         href={`/tools?comp=${encodeURIComponent(competitionCode)}&home=${encodeURIComponent(row.team_name)}`}
-                        className="opacity-0 group-hover:opacity-100 px-2 py-1 rounded bg-[#0D0E11] hover:bg-[#DFFF00] text-white/60 hover:text-[#0A0A0C] text-[10px] font-tech font-bold uppercase tracking-wider transition-all flex items-center gap-1 shrink-0"
+                        className="opacity-0 group-hover:opacity-100 px-2 py-1 rounded bg-[#0D0E11] hover:bg-[#DFFF00] text-white/60 hover:text-[#0A0A0C] text-xs font-tech font-bold uppercase tracking-wider transition-all flex items-center gap-1 shrink-0"
                         title={`Compare ${row.team_name} in Tactical Tools`}
                       >
                         <Wrench className="w-3 h-3" />
@@ -153,7 +153,7 @@ export default function StandingsTable({ standings, competitionCode }: Standings
                       {form.map((res, idx) => (
                         <span
                           key={idx}
-                          className={`w-6 h-6 rounded flex items-center justify-center text-[11px] font-bold uppercase ${
+                          className={`w-6 h-6 rounded flex items-center justify-center text-xs font-bold uppercase ${
                             res === 'W'
                               ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                               : res === 'D'

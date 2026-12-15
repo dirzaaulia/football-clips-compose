@@ -8,6 +8,7 @@ import org.koin.dsl.module
 
 private const val MAX_EVENT_NAME_LEN = 40
 private const val MAX_PARAM_VALUE_LEN = 100
+private const val MAX_PARAMS_PER_EVENT = 25
 private val SANITIZE_REGEX = Regex("[^a-zA-Z0-9_]")
 
 internal class AndroidFirebaseAnalyticsSink(
@@ -30,7 +31,7 @@ internal class AndroidFirebaseAnalyticsSink(
             }
             val safeEventName = sanitizeKey(name)
             val bundle = Bundle().apply {
-                properties.entries.take(25).forEach { (key, value) ->
+                properties.entries.take(MAX_PARAMS_PER_EVENT).forEach { (key, value) ->
                     putString(sanitizeKey(key), value.take(MAX_PARAM_VALUE_LEN))
                 }
             }

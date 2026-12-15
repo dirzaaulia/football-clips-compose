@@ -234,7 +234,7 @@ function PitchModeTabBar({
           key={key}
           type="button"
           onClick={() => onSelectViewMode(key)}
-          className={`flex items-center justify-center gap-1.5 py-2 px-1 rounded-lg text-[10px] sm:text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
+          className={`flex items-center justify-center gap-1.5 py-2 px-1 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
             viewMode === key ? 'bg-[#DFFF00] text-[#0A0A0C] shadow-md' : 'text-white/70 hover:text-white'
           }`}
         >

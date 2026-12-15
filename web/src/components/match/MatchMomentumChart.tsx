@@ -96,7 +96,7 @@ export default function MatchMomentumChart({
   if (!hasTelemetry) {
     return (
       <div className="rounded-xl bg-[#0A0A0C] border border-white/10 p-4 text-center space-y-1 font-tech select-none">
-        <span className="text-xs font-extrabold uppercase tracking-wider text-white/75 block">Attack Momentum Telemetry</span>
+        <span className="text-xs font-extrabold uppercase tracking-wider text-white/75 block">Attack Momentum</span>
         <span className="text-xs text-white/45 block">Play-by-play timeline momentum unavailable for this match feed.</span>
       </div>
     );
@@ -112,12 +112,12 @@ export default function MatchMomentumChart({
           <span className="w-1.5 h-3.5 rounded-full bg-[#DFFF00]" />
           <span className="font-extrabold uppercase tracking-wider text-white">Attack Momentum Flow</span>
           {inspected && (
-            <span className="px-2 py-0.5 rounded bg-white/10 font-mono text-[11px] font-bold text-[#DFFF00]">
+            <span className="px-2 py-0.5 rounded bg-white/10 font-mono text-xs font-bold text-[#DFFF00]">
               {inspected.minute}&apos; • {inspected.value >= 0 ? homeTeam.split(' ')[0] : awayTeam.split(' ')[0]} ({Math.abs(inspected.value)}%)
             </span>
           )}
         </div>
-        <div className="flex items-center gap-3 text-[11px] text-white/65">
+        <div className="flex items-center gap-3 text-xs text-white/65">
           <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ backgroundColor: homeColor }} />{homeTeam}</span>
           <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ backgroundColor: awayColor }} />{awayTeam}</span>
         </div>

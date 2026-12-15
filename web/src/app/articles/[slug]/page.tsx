@@ -16,9 +16,12 @@ interface ArticlePageProps {
 
 export async function generateStaticParams() {
   const articles = await getPublishedArticles();
-  return articles.map((article) => ({
-    slug: article.slug,
-  }));
+  if (articles.length > 0) {
+    return articles.map((article) => ({ slug: article.slug }));
+  }
+  // `output: export` requires at least one param; keep the build green when the
+  // editorial feed is unreachable. The page resolves this slug to notFound().
+  return [{ slug: 'unavailable' }];
 }
 
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
@@ -192,7 +195,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
           <div className="pt-2">
             <Link
               href="/author/dirza-aulia"
-              className="text-xs font-bold text-[#DFFF00] hover:underline inline-flex items-center gap-1 font-tech"
+              className="text-xs font-bold text-[#DFFF00] underline underline-offset-2 hover:text-white inline-flex items-center gap-1 font-tech"
             >
               View Author Profile &amp; Published Dossiers &rarr;
             </Link>

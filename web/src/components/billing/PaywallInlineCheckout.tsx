@@ -72,7 +72,7 @@ export default function PaywallInlineCheckout({
           href={checkoutUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1 text-[11px] text-[#94A3B8] hover:text-white transition-colors"
+          className="flex items-center gap-1 text-xs text-[#94A3B8] hover:text-white transition-colors"
         >
           <span>Open in new window</span>
           <ExternalLink className="w-3 h-3" />
@@ -111,14 +111,14 @@ export default function PaywallInlineCheckout({
 
       {/* Post-Payment Status Sync */}
       <div className="flex items-center justify-between pt-1 shrink-0">
-        <div className="flex items-center gap-1.5 text-[11px] text-[#94A3B8]">
+        <div className="flex items-center gap-1.5 text-xs text-[#94A3B8]">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
           <span>256-Bit SSL Encrypted by Paddle & RevenueCat</span>
         </div>
 
         <button
           onClick={onSuccess}
-          className="flex items-center gap-1 text-[11px] text-[#D4AF37] hover:underline font-semibold cursor-pointer"
+          className="flex items-center gap-1 text-xs text-[#D4AF37] hover:underline font-semibold cursor-pointer"
         >
           <RefreshCw className="w-3 h-3" />
           <span>Finished? Verify Premium</span>

@@ -14,17 +14,17 @@ import (
 )
 
 type compiledRegexRule struct {
-	Regex                        *regexp.Regexp
-	Category                     string
-	RejectionLabel               string
+	Regex                       *regexp.Regexp
+	Category                    string
+	RejectionLabel              string
 	OverrideIfPositiveHighlight bool
 }
 
 type negativeCategoryRule struct {
-	Category                     string
-	RejectionLabel               string
+	Category                    string
+	RejectionLabel              string
 	OverrideIfPositiveHighlight bool
-	Terms                        []string
+	Terms                       []string
 }
 
 // TaxonomyRegistry manages dynamic multilingual taxonomy rules in-memory with thread-safe hot reload.
@@ -91,10 +91,10 @@ func compileTaxonomyEntries(entries []domain.TaxonomyEntry) ([]string, []negativ
 			label = e.Category
 		}
 		negative = append(negative, negativeCategoryRule{
-			Category:                     e.Category,
-			RejectionLabel:               label,
+			Category:                    e.Category,
+			RejectionLabel:              label,
 			OverrideIfPositiveHighlight: e.OverrideIfPositiveHighlight,
-			Terms:                        appendCleanTerms(nil, e.Terms),
+			Terms:                       appendCleanTerms(nil, e.Terms),
 		})
 		regexRules = appendCompiledRegexes(regexRules, e, label)
 	}
@@ -117,9 +117,9 @@ func appendCompiledRegexes(dst []compiledRegexRule, e domain.TaxonomyEntry, labe
 		}
 		if re, err := regexp.Compile("(?i)" + pat); err == nil {
 			dst = append(dst, compiledRegexRule{
-				Regex:                        re,
-				Category:                     e.Category,
-				RejectionLabel:               label,
+				Regex:                       re,
+				Category:                    e.Category,
+				RejectionLabel:              label,
 				OverrideIfPositiveHighlight: e.OverrideIfPositiveHighlight,
 			})
 		}

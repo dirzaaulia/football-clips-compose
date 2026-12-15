@@ -200,25 +200,28 @@ func accumulateShotXG(s *XGSummary, shot ShotEvent) {
 	}
 }
 
-func buildMomentumBins(plays []RawPlayItem, shots []ShotEvent) []MomentumBin {
+// momentumMaxMinute is the chart's last minute: >= 90, extended for added time, capped at 125.
+func momentumMaxMinute(plays []RawPlayItem) int {
 	maxMin := 90
 	for _, p := range plays {
 		if p.Minute > maxMin {
 			maxMin = p.Minute
 		}
 	}
-	if maxMin > 125 {
-		maxMin = 125
-	}
-	numBins := (maxMin + 4) / 5
+	return min(maxMin, 125)
+}
+
+func buildMomentumBins(plays []RawPlayItem, shots []ShotEvent) []MomentumBin {
+	numBins := (momentumMaxMinute(plays) + 4) / 5
 	homeRaw := make([]float64, numBins)
 	awayRaw := make([]float64, numBins)
 	for _, p := range plays {
 		idx := clampInt(p.Minute/5, 0, numBins-1)
 		w := momentumWeight(p)
-		if p.Side == "away" {
+		switch p.Side {
+		case "away":
 			awayRaw[idx] += w
-		} else if p.Side == "home" {
+		case "home":
 			homeRaw[idx] += w
 		}
 	}

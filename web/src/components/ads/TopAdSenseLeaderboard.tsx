@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { useProStatus } from '@/hooks/useProStatus';
-import { hasAnalyticsConsent } from '@/lib/analytics';
+import { ADSENSE_CLIENT_ID, ADSENSE_DEFAULT_SLOT, MANUAL_AD_SLOTS_ENABLED, useManualAdSlot } from '@/lib/adsense';
 
 interface TopAdSenseLeaderboardProps {
   slotId?: string;
@@ -11,64 +11,28 @@ interface TopAdSenseLeaderboardProps {
 }
 
 export default function TopAdSenseLeaderboard({
-  slotId = '5616816386',
+  slotId = ADSENSE_DEFAULT_SLOT,
   className = '',
 }: TopAdSenseLeaderboardProps) {
   const hasPro = useProStatus();
-  const clientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-6717632447198427';
-  const insRef = useRef<HTMLModElement>(null);
-  const isPushed = useRef(false);
-
-  useEffect(() => {
-    if (hasPro || !hasAnalyticsConsent() || typeof window === 'undefined' || isPushed.current) return;
-    if (process.env.NEXT_PUBLIC_ADSENSE_ENABLED !== 'true') return;
-
-    const isDev =
-      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    if (isDev) return;
-
-    try {
-      const ins = insRef.current;
-      if (ins && !ins.getAttribute('data-adsbygoogle-status')) {
-        ((window as unknown as { adsbygoogle?: unknown[] }).adsbygoogle =
-          (window as unknown as { adsbygoogle?: unknown[] }).adsbygoogle || []).push({});
-        isPushed.current = true;
-      }
-    } catch {
-      // Ignored
-    }
-  }, [hasPro, slotId]);
-
-  if (hasPro) return null;
-
-  // Temporarily suppressed during AdSense site review to prevent "Valuable inventory: No content" rejection
-  // Auto Ads via head script handles evaluation; manual slots re-enable post-approval.
-  return null;
+  const insRef = useManualAdSlot(hasPro, slotId);
+  if (hasPro || !MANUAL_AD_SLOTS_ENABLED) return null;
 
   return (
     <div
       className={`w-full bg-[#121316]/70 backdrop-blur-md border border-white/5 rounded-2xl p-3 sm:p-4 transition-all shadow-lg ${className}`}
     >
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-2">
-          <span className="text-[9px] font-tech uppercase tracking-widest text-white/40 border border-white/10 px-2 py-0.5 rounded">
-            Advertisement
-          </span>
-          <span className="text-[10px] text-white/30 hidden sm:inline">
-            Official AdSense Display Slot
-          </span>
-        </div>
-        <span className="text-[9px] font-mono text-white/20">
-          ca-pub-6717632447198427
+      <div className="flex items-center mb-2">
+        <span className="text-xs font-tech uppercase tracking-widest text-white/55 border border-white/10 px-2 py-0.5 rounded">
+          Advertisement
         </span>
       </div>
-
       <div className="w-full flex items-center justify-center min-h-[60px] sm:min-h-[90px] overflow-hidden rounded-xl bg-black/20 border border-white/5">
         <ins
           ref={insRef}
           className="adsbygoogle"
           style={{ display: 'block', width: '100%', minHeight: '90px' }}
-          data-ad-client={clientId}
+          data-ad-client={ADSENSE_CLIENT_ID}
           data-ad-slot={slotId}
           data-ad-format="horizontal"
           data-full-width-responsive="true"

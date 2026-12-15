@@ -67,7 +67,7 @@ export default function FixturesGroupList({
                       <h2 className="font-scoreboard text-lg sm:text-xl font-bold text-white uppercase tracking-wider leading-none">
                         {group.competitionName}
                       </h2>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-tech uppercase bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30 font-bold">
+                      <span className="px-2 py-0.5 rounded text-xs font-tech uppercase bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30 font-bold">
                         {stageLabel}
                       </span>
                     </div>

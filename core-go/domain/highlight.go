@@ -11,8 +11,8 @@ type CandidateEvaluation struct {
 	Verdict   string `json:"verdict"` // ACCEPTED | REJECTED | SKIPPED
 	Score     int    `json:"score"`
 	Reason    string `json:"reason"`
-	Evaluator string `json:"evaluator"` // ORACLE_GATEWAY | GEMINI_FLASH | DETERMINISTIC_FALLBACK
-	Source    string `json:"source,omitempty"`    // RSS | WEBSUB | API
+	Evaluator string `json:"evaluator"`        // ORACLE_GATEWAY | GEMINI_FLASH | DETERMINISTIC_FALLBACK
+	Source    string `json:"source,omitempty"` // RSS | WEBSUB | API
 }
 
 // VideoCandidate models a discovered YouTube video candidate.

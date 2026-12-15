@@ -29,7 +29,7 @@ export default function ExpressiveLinkCard({
           <h4 className="text-xs sm:text-sm font-bold text-white group-hover:text-[#DFFF00] transition-colors font-tech">
             {title}
           </h4>
-          <span className="text-[10px] text-white/40 font-tech">{subtitle}</span>
+          <span className="text-xs text-white/60 font-tech">{subtitle}</span>
         </div>
       </div>
       <ArrowUpRight className="w-4 h-4 text-white/50 group-hover:text-[#DFFF00] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />

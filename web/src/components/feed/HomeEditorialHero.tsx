@@ -19,7 +19,7 @@ export default function HomeEditorialHero({ articles, totalCount }: HomeEditoria
     <section className="max-w-[1600px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-10 pt-5 pb-4 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-[11px] font-tech font-bold uppercase tracking-widest text-[#DFFF00]">
+          <div className="inline-flex items-center gap-2 text-xs font-tech font-bold uppercase tracking-widest text-[#DFFF00]">
             <BookOpen className="w-3.5 h-3.5" />
             <span>Football Analysis &amp; Match Reports</span>
           </div>
@@ -57,7 +57,7 @@ export default function HomeEditorialHero({ articles, totalCount }: HomeEditoria
             />
           </Link>
           <div className="space-y-2.5">
-            <div className="flex items-center gap-3 text-[11px] font-tech text-[#A1A1AA]">
+            <div className="flex items-center gap-3 text-xs font-tech text-[#A1A1AA]">
               <span className="font-bold text-[#DFFF00] uppercase">{lead.category}</span>
               <span>•</span>
               <span className="inline-flex items-center gap-1">
@@ -76,7 +76,7 @@ export default function HomeEditorialHero({ articles, totalCount }: HomeEditoria
             <div className="pt-2">
               <Link
                 href={`/articles/${lead.slug}`}
-                className="text-xs font-tech font-bold text-[#DFFF00] hover:underline inline-flex items-center gap-1"
+                className="text-xs font-tech font-bold text-[#DFFF00] underline underline-offset-2 hover:text-white inline-flex items-center gap-1"
               >
                 <span>Read complete tactical breakdown</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -93,7 +93,7 @@ export default function HomeEditorialHero({ articles, totalCount }: HomeEditoria
               className="flex-1 p-4 sm:p-5 rounded-2xl bg-[#121316] border border-white/10 hover:border-[#DFFF00]/40 transition-all flex flex-col justify-between gap-2.5"
             >
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[10px] font-tech font-bold">
+                <div className="flex items-center justify-between text-xs font-tech font-bold">
                   <span className="text-[#DFFF00] uppercase tracking-wider">{art.category}</span>
                   <span className="text-[#A1A1AA] inline-flex items-center gap-1">
                     <Clock className="w-3 h-3" />
@@ -105,14 +105,14 @@ export default function HomeEditorialHero({ articles, totalCount }: HomeEditoria
                 </h3>
                 <p className="text-xs text-[#A1A1AA] line-clamp-2 leading-relaxed">{art.excerpt}</p>
               </div>
-              <div className="flex items-center justify-between text-[11px] font-tech text-[#A1A1AA] pt-2 border-t border-white/5">
+              <div className="flex items-center justify-between text-xs font-tech text-[#A1A1AA] pt-2 border-t border-white/5">
                 <span className="inline-flex items-center gap-1">
                   <Compass className="w-3 h-3 text-[#38BDF8]" />
                   {art.relatedLeague}
                 </span>
                 <Link
                   href={`/articles/${art.slug}`}
-                  className="font-bold text-[#DFFF00] hover:underline inline-flex items-center gap-0.5"
+                  className="font-bold text-[#DFFF00] underline underline-offset-2 hover:text-white inline-flex items-center gap-0.5"
                 >
                   <span>Read dossier</span>
                   <ChevronRight className="w-3 h-3" />

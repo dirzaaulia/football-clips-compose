@@ -75,7 +75,7 @@ export default function CompetitionFeedRail({
               <h2 className="font-scoreboard text-xl sm:text-2xl uppercase text-white tracking-wide leading-none">
                 {name}
               </h2>
-              <span className="px-2 py-0.5 rounded bg-[#DFFF00]/10 border border-[#DFFF00]/20 text-[#DFFF00] font-tech text-[10px] uppercase font-mono">
+              <span className="px-2 py-0.5 rounded bg-[#DFFF00]/10 border border-[#DFFF00]/20 text-[#DFFF00] font-tech text-xs uppercase font-mono">
                 2026/27
               </span>
             </div>

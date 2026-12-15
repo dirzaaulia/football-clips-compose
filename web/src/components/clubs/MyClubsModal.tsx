@@ -13,7 +13,8 @@ import CustomDropdown from '@/components/common/CustomDropdown';
 import NotificationOptInModal from './NotificationOptInModal';
 import { ClubFollowListItem } from './ClubFollowListItem';
 import SettingsNotificationCard from '@/components/info/SettingsNotificationCard';
-import { requestWebNotificationPermission, syncWebPushSubscription, getStoredWebPushToken } from '@/lib/firebase/messaging';
+import { syncWebPushSubscription, getStoredWebPushToken } from '@/lib/firebase/messaging';
+import { useClubAlertPermission } from '@/hooks/useClubAlertPermission';
 
 interface MyClubsModalProps {
   isOpen: boolean;
@@ -30,39 +31,7 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
   const [search, setSearch] = useState('');
   const [selectedLeague, setSelectedLeague] = useState('ALL');
   const [limitNotice, setLimitNotice] = useState<string | null>(null);
-  const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
-  const [isDenied, setIsDenied] = useState(false);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(() => {
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      return Notification.permission === 'granted';
-    }
-    return false;
-  });
-
-  const handleNotificationToggle = () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) return;
-    if (Notification.permission === 'denied') {
-      setIsDenied(true);
-      setIsNotificationModalOpen(true);
-      return;
-    }
-    if (Notification.permission === 'granted') return;
-    setIsDenied(false);
-    setIsNotificationModalOpen(true);
-  };
-
-  const handleEnableNotifications = async () => {
-    const result = await requestWebNotificationPermission();
-    if (result.granted) {
-      setNotificationsEnabled(true);
-      setIsNotificationModalOpen(false);
-      if (result.token && favoriteClubs.size > 0) {
-        await syncWebPushSubscription(result.token, Array.from(favoriteClubs), 'subscribe');
-      }
-    } else if (result.status === 'denied') {
-      setIsDenied(true);
-    }
-  };
+  const alerts = useClubAlertPermission(favoriteClubs);
 
   const handleToggleClub = (clubId: string) => {
     const isAdding = !favoriteClubs.has(clubId);
@@ -73,13 +42,10 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
     }
     setLimitNotice(null);
     const token = getStoredWebPushToken();
-    if (notificationsEnabled && token) {
+    if (alerts.notificationsEnabled && token) {
       syncWebPushSubscription(token, [clubId], isAdding ? 'subscribe' : 'unsubscribe');
     }
-    if (isAdding && !notificationsEnabled && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
-      setIsDenied(false);
-      setIsNotificationModalOpen(true);
-    }
+    if (isAdding) alerts.promptIfUndecided();
   };
 
   const leagueTabs = useMemo(() => buildLeagueTabs(competitions), [competitions]);
@@ -104,16 +70,16 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
       </div>
 
       <button
-        onClick={handleNotificationToggle}
+        onClick={alerts.handleNotificationToggle}
         className={`ml-auto px-3 py-1.5 rounded-xl border flex items-center gap-1.5 text-xs font-tech font-bold transition-all cursor-pointer shrink-0 shadow-sm ${
-          notificationsEnabled
+          alerts.notificationsEnabled
             ? 'bg-[#DFFF00]/15 text-[#DFFF00] border-[#DFFF00]/40 hover:bg-[#DFFF00]/25'
             : 'bg-[#1A1C22] text-white/75 hover:text-white border-white/10 hover:border-white/25'
         }`}
-        title={notificationsEnabled ? 'Match alerts active' : 'Turn on match alerts'}
+        title={alerts.notificationsEnabled ? 'Match alerts active' : 'Turn on match alerts'}
       >
-        <Bell className={`w-3.5 h-3.5 ${notificationsEnabled ? 'fill-current text-[#DFFF00]' : ''}`} />
-        <span>{notificationsEnabled ? 'Alerts On' : 'Alerts'}</span>
+        <Bell className={`w-3.5 h-3.5 ${alerts.notificationsEnabled ? 'fill-current text-[#DFFF00]' : ''}`} />
+        <span>{alerts.notificationsEnabled ? 'Alerts On' : 'Alerts'}</span>
       </button>
     </div>
   );
@@ -203,10 +169,10 @@ export default function MyClubsModal({ isOpen, onClose }: MyClubsModalProps) {
       </div>
 
       <NotificationOptInModal
-        isOpen={isNotificationModalOpen}
-        onClose={() => setIsNotificationModalOpen(false)}
-        onEnable={handleEnableNotifications}
-        isDenied={isDenied}
+        isOpen={alerts.isNotificationModalOpen}
+        onClose={alerts.closePrompt}
+        onEnable={alerts.handleEnableNotifications}
+        isDenied={alerts.isDenied}
       />
     </ModalSideSheet>
   );

@@ -7,6 +7,9 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
+internal const val DEFAULT_WIDGET_ROW_LIMIT = 5
+private const val MAX_TEAM_NAME_CHARS = 12
+
 internal data class WidgetMatchRecord(
     val id: Long = 0L,
     val competitionId: String = "",
@@ -43,7 +46,7 @@ internal fun formatWidgetMatchRow(match: WidgetMatchRecord): WidgetRowModel {
     return WidgetRowModel(
         matchId = match.id,
         leagueCode = match.competitionId.ifBlank { "FC" },
-        matchupText = "${match.homeTeamName.take(12)} v ${match.awayTeamName.take(12)}",
+        matchupText = "${match.homeTeamName.take(MAX_TEAM_NAME_CHARS)} v ${match.awayTeamName.take(MAX_TEAM_NAME_CHARS)}",
         scoreText = score,
         badgeText = badge,
         isLive = isLive,
@@ -74,9 +77,7 @@ private fun JsonObject.strOrEmpty(key: String): String {
     return if (prim.isString) prim.content else ""
 }
 
-internal fun buildSortedWidgetRows(rawJson: String, limit: Int = 5): List<WidgetRowModel> {
-    return parseWidgetMatchRecords(rawJson)
-        .map(::formatWidgetMatchRow)
-        .sortedByDescending { it.isLive }
-        .take(limit)
-}
+internal fun buildSortedWidgetRows(rawJson: String, limit: Int = DEFAULT_WIDGET_ROW_LIMIT): List<WidgetRowModel> = parseWidgetMatchRecords(rawJson)
+    .map(::formatWidgetMatchRow)
+    .sortedByDescending { it.isLive }
+    .take(limit)

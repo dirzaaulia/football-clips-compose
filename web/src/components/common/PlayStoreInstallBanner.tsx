@@ -57,7 +57,7 @@ export default function PlayStoreInstallBanner() {
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-bold text-white tracking-tight flex items-center gap-1.5">
               <span>{SITE_NAME} on Android</span>
-              <span className="text-[9px] font-black uppercase tracking-wider bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30 px-1.5 py-0.5 rounded-full font-tech">
+              <span className="text-xs font-black uppercase tracking-wider bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30 px-1.5 py-0.5 rounded-full font-tech">
                 Official
               </span>
             </h4>
@@ -70,7 +70,7 @@ export default function PlayStoreInstallBanner() {
             </button>
           </div>
 
-          <p className="text-[11px] text-slate-300/90 leading-snug">
+          <p className="text-xs text-slate-300/90 leading-snug">
             Match highlights, live goal alerts, and spoiler-free mode on your Android device.
           </p>
 

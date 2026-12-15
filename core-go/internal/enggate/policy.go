@@ -10,26 +10,26 @@ import (
 
 // Policy defines portable repository engineering guardrails loaded from policy.yaml.
 type Policy struct {
-	Version            string
-	Project            string
-	Tier               string
-	MaxFileLines       int
-	HardCeilingLines   int
-	ViewModelMaxLines  int
-	GoCmdMainMaxLines  int
-	MaxFunctionLines   int
-	FuncBaseline       string
-	ScanRoots          []string
-	Extensions         []string
-	IgnorePaths        []string
-	ForbiddenLiterals  []string
-	ForbiddenSpinners  []string
-	AgentsSource       string
-	AgentsTargets      []string
-	OpenSpecEnabled    bool
-	OpenSpecRoot       string
-	OpenSpecContracts  string
-	OpenSpecFixtures   string
+	Version           string
+	Project           string
+	Tier              string
+	MaxFileLines      int
+	HardCeilingLines  int
+	ViewModelMaxLines int
+	GoCmdMainMaxLines int
+	MaxFunctionLines  int
+	FuncBaseline      string
+	ScanRoots         []string
+	Extensions        []string
+	IgnorePaths       []string
+	ForbiddenLiterals []string
+	ForbiddenSpinners []string
+	AgentsSource      string
+	AgentsTargets     []string
+	OpenSpecEnabled   bool
+	OpenSpecRoot      string
+	OpenSpecContracts string
+	OpenSpecFixtures  string
 }
 
 // DefaultPolicy returns standard $0 enterprise guardrails when policy.yaml omits fields.
@@ -57,7 +57,7 @@ func LoadPolicy(rootDir, policyPath string) (Policy, error) {
 	if !filepath.IsAbs(policyPath) {
 		policyPath = filepath.Join(rootDir, policyPath)
 	}
-	raw, err := os.ReadFile(policyPath)
+	raw, err := os.ReadFile(filepath.Clean(policyPath))
 	if err != nil {
 		return Policy{}, fmt.Errorf("read policy %s: %w", policyPath, err)
 	}

@@ -130,3 +130,25 @@ func TestVerifyOpenSpecRealRepoContractsAndFixtures(t *testing.T) {
 		t.Fatalf("expected 0 OpenSpec contract/fixture violations, got %+v", violations)
 	}
 }
+
+func TestInspectTinyText(t *testing.T) {
+	cases := []struct {
+		name string
+		rel  string
+		line string
+		want int
+	}{
+		{"flags 10px in web tsx", "web/src/components/A.tsx", `<span className="text-[10px]">x</span>`, 1},
+		{"flags 11px", "web/src/lib/a.ts", `"text-[11px]"`, 1},
+		{"allows 12px arbitrary", "web/src/components/A.tsx", `"text-[12px]"`, 0},
+		{"allows text-xs", "web/src/components/A.tsx", `"text-xs"`, 0},
+		{"ignores non-web files", "composeApp/src/A.kt", `"text-[10px]"`, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := len(inspectTinyText(tc.rel, tc.line, 1)); got != tc.want {
+				t.Fatalf("got %d violations, want %d", got, tc.want)
+			}
+		})
+	}
+}

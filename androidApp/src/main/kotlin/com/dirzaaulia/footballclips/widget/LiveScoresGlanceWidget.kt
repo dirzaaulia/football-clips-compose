@@ -42,8 +42,26 @@ import com.dirzaaulia.footballclips.MainActivity
 import com.dirzaaulia.footballclips.data.constants.DatabaseConstants
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+
+private const val COLOR_SURFACE_DAY = 0xFFF8FAFC
+private const val COLOR_SURFACE_NIGHT = 0xFF0B0C10
+private const val COLOR_ACCENT_DAY = 0xFF1E293B
+private const val COLOR_VOLT = 0xFFDFFF00
+private const val COLOR_MUTED_DAY = 0xFF475569
+private const val COLOR_MUTED_NIGHT = 0xFFCBD5E1
+private const val COLOR_LEAGUE_DAY = 0xFF64748B
+private const val COLOR_LEAGUE_NIGHT = 0xFF94A3B8
+private const val COLOR_TEAM_DAY = 0xFF0F172A
+private const val COLOR_LIVE_DAY = 0xFF15803D
+private const val COLOR_FINISHED_DAY = 0xFF0369A1
+private const val COLOR_FINISHED_NIGHT = 0xFF38BDF8
+private const val COMPACT_HEIGHT_DP = 160
+private const val COMPACT_ROW_LIMIT = 3
+private const val NETWORK_TIMEOUT_MS = 4_000
+private const val FETCH_WINDOW_SIZE = 15
 
 private val WIDGET_CACHE_KEY = stringPreferencesKey("cached_matches_json")
 private val COMPACT_WIDGET_SIZE = DpSize(180.dp, 110.dp)
@@ -70,7 +88,7 @@ class LiveScoresGlanceWidget : GlanceAppWidget() {
         provideContent {
             val prefs = currentState<Preferences>()
             val effectiveJson = freshJson?.takeIf { it.isNotBlank() } ?: prefs[WIDGET_CACHE_KEY].orEmpty()
-            val maxRows = if (LocalSize.current.height < 160.dp) 3 else 5
+            val maxRows = if (LocalSize.current.height < COMPACT_HEIGHT_DP.dp) COMPACT_ROW_LIMIT else DEFAULT_WIDGET_ROW_LIMIT
             val rows = buildSortedWidgetRows(effectiveJson, limit = maxRows)
             GlanceTheme {
                 WidgetSurface(rows = rows)
@@ -83,19 +101,19 @@ class LiveScoresGlanceWidget : GlanceAppWidget() {
         try {
             val base = DatabaseConstants.DATABASE_URL.trimEnd('/')
             val query = "select=id,competition_id,home_team_name,away_team_name,home_score,away_score,status,display_clock" +
-                "&status=in.(IN_PLAY,PAUSED,FINISHED)&order=utc_date.desc&limit=5"
+                "&status=in.(IN_PLAY,PAUSED,FINISHED)&order=utc_date.desc&limit=$FETCH_WINDOW_SIZE"
             conn = (URL("$base/rest/v1/matches?$query").openConnection() as HttpURLConnection).apply {
-                connectTimeout = 4_000
-                readTimeout = 4_000
+                connectTimeout = NETWORK_TIMEOUT_MS
+                readTimeout = NETWORK_TIMEOUT_MS
                 requestMethod = "GET"
                 setRequestProperty("Accept", "application/json")
             }
-            if (conn.responseCode in 200..299) {
+            if (conn.responseCode in HttpURLConnection.HTTP_OK until HttpURLConnection.HTTP_MULT_CHOICE) {
                 conn.inputStream.bufferedReader().use { it.readText() }
             } else {
                 null
             }
-        } catch (_: Throwable) {
+        } catch (_: IOException) {
             null
         } finally {
             conn?.disconnect()
@@ -105,9 +123,9 @@ class LiveScoresGlanceWidget : GlanceAppWidget() {
 
 @Composable
 private fun WidgetSurface(rows: List<WidgetRowModel>) {
-    val bgColor = ColorProvider(day = Color(0xFFF8FAFC), night = Color(0xFF0B0C10))
-    val accentColor = ColorProvider(day = Color(0xFF1E293B), night = Color(0xFFDFFF00))
-    val emptyTextColor = ColorProvider(day = Color(0xFF475569), night = Color(0xFFCBD5E1))
+    val bgColor = ColorProvider(day = Color(COLOR_SURFACE_DAY), night = Color(COLOR_SURFACE_NIGHT))
+    val accentColor = ColorProvider(day = Color(COLOR_ACCENT_DAY), night = Color(COLOR_VOLT))
+    val emptyTextColor = ColorProvider(day = Color(COLOR_MUTED_DAY), night = Color(COLOR_MUTED_NIGHT))
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
@@ -139,12 +157,12 @@ private fun WidgetSurface(rows: List<WidgetRowModel>) {
 @Composable
 private fun WidgetMatchRow(row: WidgetRowModel) {
     val context = LocalContext.current
-    val leagueColor = ColorProvider(day = Color(0xFF64748B), night = Color(0xFF94A3B8))
-    val teamColor = ColorProvider(day = Color(0xFF0F172A), night = Color.White)
+    val leagueColor = ColorProvider(day = Color(COLOR_LEAGUE_DAY), night = Color(COLOR_LEAGUE_NIGHT))
+    val teamColor = ColorProvider(day = Color(COLOR_TEAM_DAY), night = Color.White)
     val badgeColor = if (row.isLive) {
-        ColorProvider(day = Color(0xFF15803D), night = Color(0xFFDFFF00))
+        ColorProvider(day = Color(COLOR_LIVE_DAY), night = Color(COLOR_VOLT))
     } else {
-        ColorProvider(day = Color(0xFF0369A1), night = Color(0xFF38BDF8))
+        ColorProvider(day = Color(COLOR_FINISHED_DAY), night = Color(COLOR_FINISHED_NIGHT))
     }
     val rowClick = if (row.matchId > 0L) {
         actionStartActivity(

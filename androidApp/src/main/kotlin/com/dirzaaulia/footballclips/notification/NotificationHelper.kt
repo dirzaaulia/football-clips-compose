@@ -11,6 +11,9 @@ import androidx.core.app.NotificationCompat
 import com.dirzaaulia.footballclips.MainActivity
 import com.dirzaaulia.footballclips.R
 
+private const val ID_HASH_MULTIPLIER = 31
+private const val FALLBACK_ID_MODULUS = 100_000L
+
 object NotificationHelper {
     const val CHANNEL_LIVE_SCORES = "fc_channel_live_scores"
     const val CHANNEL_HIGHLIGHTS = "fc_channel_highlights"
@@ -23,7 +26,7 @@ object NotificationHelper {
             val scoreChannel = NotificationChannel(
                 CHANNEL_LIVE_SCORES,
                 "Live Scores & Match Events",
-                NotificationManager.IMPORTANCE_HIGH
+                NotificationManager.IMPORTANCE_HIGH,
             ).apply {
                 description = "Real-time kickoff, live score, and full-time alerts for your saved clubs."
                 enableVibration(true)
@@ -32,7 +35,7 @@ object NotificationHelper {
             val highlightChannel = NotificationChannel(
                 CHANNEL_HIGHLIGHTS,
                 "Match Video Highlights",
-                NotificationManager.IMPORTANCE_HIGH
+                NotificationManager.IMPORTANCE_HIGH,
             ).apply {
                 description = "Immediate notifications when YouTube match highlights are ready to watch."
                 enableVibration(true)
@@ -41,7 +44,7 @@ object NotificationHelper {
             val reminderChannel = NotificationChannel(
                 CHANNEL_REMINDERS,
                 "Upcoming Match Reminders",
-                NotificationManager.IMPORTANCE_DEFAULT
+                NotificationManager.IMPORTANCE_DEFAULT,
             ).apply {
                 description = "Countdown alerts 30 minutes before your club kicks off."
             }
@@ -75,9 +78,17 @@ object NotificationHelper {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.notify(stableId, notification)
             android.util.Log.d("NotificationHelper", "Notification posted successfully! id=$stableId, channel=$channelId")
-        } catch (t: Throwable) {
-            android.util.Log.e("NotificationHelper", "Failed to post notification: ${t.message}", t)
+        } catch (e: SecurityException) {
+            logPostFailure(e)
+        } catch (e: IllegalArgumentException) {
+            logPostFailure(e)
+        } catch (e: IllegalStateException) {
+            logPostFailure(e)
         }
+    }
+
+    private fun logPostFailure(error: Exception) {
+        android.util.Log.e("NotificationHelper", "Failed to post notification: ${error.message}", error)
     }
 
     private fun buildNotificationIntent(
@@ -95,12 +106,11 @@ object NotificationHelper {
         }
     }
 
-    private fun computeStableNotificationId(matchId: String, eventType: String): Int =
-        if (matchId.isNotBlank()) {
-            ((matchId.hashCode() * 31) + eventType.hashCode()) and 0x7FFFFFFF
-        } else {
-            (System.currentTimeMillis() % 100000).toInt()
-        }
+    private fun computeStableNotificationId(matchId: String, eventType: String): Int = if (matchId.isNotBlank()) {
+        ((matchId.hashCode() * ID_HASH_MULTIPLIER) + eventType.hashCode()) and Int.MAX_VALUE
+    } else {
+        (System.currentTimeMillis() % FALLBACK_ID_MODULUS).toInt()
+    }
 
     private fun buildNotification(
         context: Context,
@@ -127,5 +137,3 @@ object NotificationHelper {
             .build()
     }
 }
-
-

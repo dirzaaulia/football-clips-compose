@@ -9,6 +9,7 @@ import {
   isSubstantiveMatchContent,
 } from '@/lib/match-analysis';
 import { MatchTacticsResponse, fetchMatchTactics, buildClientFallbackTactics } from '@/lib/tactics-client';
+import { buildUrlFallbackRecord, mergeEspnIntoMatch } from '@/lib/match-detail-merge';
 
 export function useMatchDetailData(
   initialMatch: MatchRecord | null,
@@ -57,21 +58,7 @@ export function useMatchDetailData(
 
           if (isCancelled) return;
 
-          const mergedMatch: MatchRecord = {
-            ...fetched,
-            home_color: espnData?.home_color || fetched.home_color,
-            away_color: espnData?.away_color || fetched.away_color,
-            status: espnData?.status || fetched.status,
-            home_score: espnData?.home_score != null ? espnData.home_score : fetched.home_score,
-            away_score: espnData?.away_score != null ? espnData.away_score : fetched.away_score,
-            display_clock: espnData?.display_clock || fetched.display_clock,
-            statistics: espnData?.statistics || fetched.statistics,
-            formations: espnData?.formations || fetched.formations,
-            editorial_headline: espnData?.editorial_headline || fetched.editorial_headline,
-            editorial_story: espnData?.editorial_story || fetched.editorial_story,
-            editorial_source: espnData?.editorial_source || fetched.editorial_source,
-            events: espnData?.events || fetched.events,
-          };
+          const mergedMatch = mergeEspnIntoMatch(fetched, espnData);
 
           const recap = isCleanEditorialStory(mergedMatch.editorial_story)
             ? mergedMatch.editorial_story!
@@ -85,31 +72,8 @@ export function useMatchDetailData(
           setRecapAnalysis(recap);
           setRelated(relatedData);
         } else if (typeof window !== 'undefined') {
-          const urlParams = new URLSearchParams(window.location.search);
-          const home = urlParams.get('home');
-          const away = urlParams.get('away');
-          const comp = urlParams.get('comp') || 'Match Centre';
-          const vid = urlParams.get('vid');
-          const date = urlParams.get('date') || new Date().toISOString();
-          const homeCrest = urlParams.get('homeCrest');
-          const awayCrest = urlParams.get('awayCrest');
-
-          if (home && away) {
-            const fallbackRecord: MatchRecord = {
-              id: targetId,
-              competition_id: 'CUP',
-              competition_name: comp,
-              utc_date: date,
-              status: 'FINISHED',
-              home_team: home,
-              away_team: away,
-              home_team_name: home,
-              away_team_name: away,
-              home_team_crest: homeCrest,
-              away_team_crest: awayCrest,
-              highlight_video_id: vid,
-            };
-
+          const fallbackRecord = buildUrlFallbackRecord(targetId, window.location.search);
+          if (fallbackRecord) {
             const [espnData, remoteTactics] = await Promise.all([
               fetchEspnMatchSummary(targetId).catch(() => null),
               fetchMatchTactics(targetId).catch(() => null),

@@ -67,11 +67,11 @@ func findRepoRoot() string {
 func readVersionProperties(rootDir string) (map[string]string, string) {
 	propPath := filepath.Join(rootDir, "version.properties")
 	props := map[string]string{"VERSION_MAJOR": "3", "VERSION_MINOR": "0", "VERSION_PATCH": "1", "VERSION_BUILD": "89832570"}
-	file, err := os.Open(propPath)
+	file, err := os.Open(filepath.Clean(propPath))
 	if err != nil {
 		return props, propPath
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
@@ -87,7 +87,7 @@ func readVersionProperties(rootDir string) (map[string]string, string) {
 func writeVersionProperties(propPath string, props map[string]string, newBuild int) {
 	content := fmt.Sprintf("# Auto-incremented by fc-deploy runner\nVERSION_BUILD=%d\nVERSION_MAJOR=%s\nVERSION_MINOR=%s\nVERSION_PATCH=%s\n",
 		newBuild, props["VERSION_MAJOR"], props["VERSION_MINOR"], props["VERSION_PATCH"])
-	_ = os.WriteFile(propPath, []byte(content), 0644)
+	_ = os.WriteFile(propPath, []byte(content), 0o600)
 }
 
 func gradleBinary() string {

@@ -75,15 +75,15 @@ function PitchFlankDistribution({
   return (
     <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/5 font-tech text-center">
       <div className="bg-[#121316] p-2 rounded-lg border border-white/5">
-        <span className="text-[10px] text-white/50 uppercase block">Left Wing</span>
+        <span className="text-xs text-white/50 uppercase block">Left Wing</span>
         <span className="text-sm font-bold text-white">{left}%</span>
       </div>
       <div className="bg-[#121316] p-2 rounded-lg border border-[#DFFF00]/30 shadow-[0_0_10px_rgba(223,255,0,0.05)]">
-        <span className="text-[10px] text-[#DFFF00] uppercase font-bold block">Zone 14</span>
+        <span className="text-xs text-[#DFFF00] uppercase font-bold block">Zone 14</span>
         <span className="text-sm font-bold text-[#DFFF00]">{center}%</span>
       </div>
       <div className="bg-[#121316] p-2 rounded-lg border border-white/5">
-        <span className="text-[10px] text-white/50 uppercase block">Right Wing</span>
+        <span className="text-xs text-white/50 uppercase block">Right Wing</span>
         <span className="text-sm font-bold text-white">{right}%</span>
       </div>
     </div>
@@ -147,14 +147,14 @@ export default function AnalysisZone14Card({ match }: AnalysisZone14CardProps) {
 
           {/* Zone 14 Danger Corridor (Central 20m corridor outside box) */}
           <div className="absolute right-14 top-1/2 -translate-y-1/2 w-16 h-20 bg-[#DFFF00]/10 border border-dashed border-[#DFFF00]/50 rounded flex items-center justify-center">
-            <span className="text-[9px] font-tech font-extrabold text-[#DFFF00] tracking-wider">
+            <span className="text-xs font-tech font-extrabold text-[#DFFF00] tracking-wider">
               ZONE 14
             </span>
           </div>
         </div>
 
         {/* Territorial Tilt HUD Indicator Top Left */}
-        <div className="relative z-10 self-start bg-[#121316]/90 backdrop-blur px-2.5 py-1 rounded-md border border-white/10 text-[10px] font-tech flex items-center gap-1.5 text-white/70">
+        <div className="relative z-10 self-start bg-[#121316]/90 backdrop-blur px-2.5 py-1 rounded-md border border-white/10 text-xs font-tech flex items-center gap-1.5 text-white/70">
           <Compass className="w-3 h-3 text-[#DFFF00]" />
           <span>Possession Split:</span>
           {metrics.tiltHome !== null && metrics.tiltAway !== null ? (
@@ -184,7 +184,7 @@ export default function AnalysisZone14Card({ match }: AnalysisZone14CardProps) {
           </div>
         </div>
 
-        <div className="relative z-10 self-end text-[10px] font-tech text-white/40">
+        <div className="relative z-10 self-end text-xs font-tech text-white/60">
           Direction of Play →
         </div>
       </div>
@@ -196,7 +196,7 @@ export default function AnalysisZone14Card({ match }: AnalysisZone14CardProps) {
           right={metrics.rightFlankPct}
         />
       ) : (
-        <div className="rounded-lg bg-[#121316] border border-white/5 px-3 py-2 text-[11px] font-tech text-white/55 text-center">
+        <div className="rounded-lg bg-[#121316] border border-white/5 px-3 py-2 text-xs font-tech text-white/55 text-center">
           Open the Match 2D Pitch Studio for play-by-play shot maps and Zone 14 density.
         </div>
       )}

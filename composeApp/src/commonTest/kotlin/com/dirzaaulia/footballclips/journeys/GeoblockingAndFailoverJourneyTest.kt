@@ -3,7 +3,6 @@ package com.dirzaaulia.footballclips.journeys
 import com.dirzaaulia.footballclips.domain.model.RegionRestriction
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 enum class SimulatedPlaybackDecision {

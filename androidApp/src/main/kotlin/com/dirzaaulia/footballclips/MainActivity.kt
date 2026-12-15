@@ -3,21 +3,20 @@ package com.dirzaaulia.footballclips
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.ReportDrawn
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.core.animation.doOnEnd
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.interpolator.view.animation.FastOutSlowInInterpolator
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.animation.doOnEnd
+import androidx.core.splashscreen.SplashScreen
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -26,11 +25,15 @@ import com.dirzaaulia.footballclips.ui.adaptive.App
 import com.dirzaaulia.footballclips.update.InAppUpdateManager
 import kotlinx.coroutines.launch
 
+private const val SPLASH_ICON_ZOOM = 2.2f
+private const val SPLASH_VIEW_LIFT = -60f
+private const val SPLASH_EXIT_MS = 600L
+
 class MainActivity : ComponentActivity() {
 
     private lateinit var inAppUpdateManager: InAppUpdateManager
     private val updateResultLauncher = registerForActivityResult(
-        ActivityResultContracts.StartIntentSenderForResult()
+        ActivityResultContracts.StartIntentSenderForResult(),
     ) { result ->
         if (::inAppUpdateManager.isInitialized) {
             inAppUpdateManager.onActivityResult(result.resultCode)
@@ -39,95 +42,17 @@ class MainActivity : ComponentActivity() {
 
     private var deepLinkMatchId by mutableStateOf<String?>(null)
 
-    private fun extractMatchId(intent: Intent?): String? {
-        val uri = intent?.data
-        if (uri != null) {
-            if (uri.scheme == "https" && uri.host == "fc.dirzaaulia.com" && uri.path?.startsWith("/match") == true) {
-                val queryId = uri.getQueryParameter("id")
-                if (!queryId.isNullOrBlank()) return queryId
-                val segment = uri.lastPathSegment
-                if (segment != null && segment != "match") return segment
-            }
-            if (uri.scheme == "drzfc" && (uri.host == "match" || uri.path?.startsWith("/match") == true)) {
-                val queryId = uri.getQueryParameter("id")
-                if (!queryId.isNullOrBlank()) return queryId
-                val segment = uri.lastPathSegment
-                if (segment != null && segment != "match") return segment
-            }
-        }
-
-        // Support background FCM notifications clicked from Android system tray
-        val extraMatchId = intent?.getStringExtra("match_id") ?: intent?.getStringExtra("EXTRA_MATCH_ID")
-        if (!extraMatchId.isNullOrBlank()) {
-            return extraMatchId
-        }
-
-        val extraUrl = intent?.getStringExtra("url")
-        if (!extraUrl.isNullOrBlank()) {
-            val uri = Uri.parse(extraUrl)
-            val path = uri.path.orEmpty()
-            val id = when {
-                path.startsWith("/match/") -> path.removePrefix("/match/").substringBefore('/')
-                path == "/match" -> uri.getQueryParameter("id").orEmpty()
-                else -> ""
-            }
-            if (id.isNotBlank()) return id
-        }
-
-        return null
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        // Initialize Google Play In-App Update Manager
-        inAppUpdateManager = InAppUpdateManager(this)
-        inAppUpdateManager.checkForAppUpdate(
-            updateLauncher = updateResultLauncher,
-            onFlexibleDownloadComplete = {
-                runOnUiThread {
-                    showUpdateDownloadedDialog()
-                }
-            },
-            onMandatoryUpdateCancelled = {
-                finishAffinity()
-            },
-        )
-
-        // Gather GDPR / EEA / UK user consent (Google UMP) before initializing ads
-        ConsentController.gatherConsent(this) { canRequestAds ->
-            applyFirebaseConsent(canRequestAds)
-        }
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                ConsentController.canRequestAds.collect { canRequestAds ->
-                    applyFirebaseConsent(canRequestAds)
-                }
-            }
-        }
+        startInAppUpdateCheck()
+        startConsentFlow()
 
         // Handle Deep Link if activity is created via URL
-        deepLinkMatchId = extractMatchId(intent)
+        deepLinkMatchId = DeepLinkMatchIdParser.parse(intent)
 
-        // Prominent, cinematic zoom-and-fade exit animation for splash screen
-        splashScreen.setOnExitAnimationListener { splashScreenView ->
-            val iconView = splashScreenView.iconView
-
-            val scaleX = ObjectAnimator.ofFloat(iconView, View.SCALE_X, 1f, 2.2f)
-            val scaleY = ObjectAnimator.ofFloat(iconView, View.SCALE_Y, 1f, 2.2f)
-            val alphaIcon = ObjectAnimator.ofFloat(iconView, View.ALPHA, 1f, 0f)
-            val alphaView = ObjectAnimator.ofFloat(splashScreenView.view, View.ALPHA, 1f, 0f)
-            val translateY = ObjectAnimator.ofFloat(splashScreenView.view, View.TRANSLATION_Y, 0f, -60f)
-
-            AnimatorSet().apply {
-                playTogether(scaleX, scaleY, alphaIcon, alphaView, translateY)
-                duration = 600L
-                interpolator = FastOutSlowInInterpolator()
-                doOnEnd { splashScreenView.remove() }
-                start()
-            }
-        }
+        animateSplashExit(splashScreen)
 
         enableEdgeToEdge()
         setContent {
@@ -142,7 +67,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Handle Deep Link if activity receives new intent
-        val matchId = extractMatchId(intent)
+        val matchId = DeepLinkMatchIdParser.parse(intent)
         if (matchId != null) {
             deepLinkMatchId = matchId
         }
@@ -164,6 +89,60 @@ class MainActivity : ComponentActivity() {
 
     private fun applyFirebaseConsent(granted: Boolean) {
         FirebaseConsentApplier.apply(this, granted)
+    }
+
+    private fun startInAppUpdateCheck() {
+        // Initialize Google Play In-App Update Manager
+        inAppUpdateManager = InAppUpdateManager(this)
+        inAppUpdateManager.checkForAppUpdate(
+            updateLauncher = updateResultLauncher,
+            onFlexibleDownloadComplete = {
+                runOnUiThread {
+                    showUpdateDownloadedDialog()
+                }
+            },
+            onMandatoryUpdateCancelled = {
+                finishAffinity()
+            },
+        )
+    }
+
+    private fun startConsentFlow() {
+        // Gather GDPR / EEA / UK user consent (Google UMP) before initializing ads
+        ConsentController.gatherConsent(this) { canRequestAds ->
+            applyFirebaseConsent(canRequestAds)
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                ConsentController.canRequestAds.collect { canRequestAds ->
+                    applyFirebaseConsent(canRequestAds)
+                }
+            }
+        }
+    }
+
+    // Prominent, cinematic zoom-and-fade exit animation for splash screen
+    private fun animateSplashExit(splashScreen: SplashScreen) {
+        splashScreen.setOnExitAnimationListener { splashScreenView ->
+            val iconView = splashScreenView.iconView
+            val scaleX = ObjectAnimator.ofFloat(iconView, View.SCALE_X, 1f, SPLASH_ICON_ZOOM)
+            val scaleY = ObjectAnimator.ofFloat(iconView, View.SCALE_Y, 1f, SPLASH_ICON_ZOOM)
+            val alphaIcon = ObjectAnimator.ofFloat(iconView, View.ALPHA, 1f, 0f)
+            val alphaView = ObjectAnimator.ofFloat(splashScreenView.view, View.ALPHA, 1f, 0f)
+            val translateY = ObjectAnimator.ofFloat(
+                splashScreenView.view,
+                View.TRANSLATION_Y,
+                0f,
+                SPLASH_VIEW_LIFT,
+            )
+            AnimatorSet().apply {
+                playTogether(scaleX, scaleY, alphaIcon, alphaView, translateY)
+                duration = SPLASH_EXIT_MS
+                interpolator = FastOutSlowInInterpolator()
+                doOnEnd { splashScreenView.remove() }
+                start()
+            }
+        }
     }
 
     private fun showUpdateDownloadedDialog() {

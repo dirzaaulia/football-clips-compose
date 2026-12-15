@@ -2,7 +2,7 @@ package websub
 
 import (
 	"crypto/hmac"
-	"crypto/sha1"
+	"crypto/sha1" //nolint:gosec // G505: HMAC-SHA1 is mandated by WebSub X-Hub-Signature (Google hub); SHA-256 is preferred when sent.
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/xml"
@@ -120,8 +120,10 @@ func (h *Handler) handleVerification(w http.ResponseWriter, r *http.Request) {
 		slog.String("topic", topic),
 	)
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write([]byte(challenge))
+	// WebSub requires echoing hub.challenge verbatim; served as nosniff text/plain, never HTML.
+	_, _ = w.Write([]byte(challenge)) //nolint:gosec // G705: see above
 }
 
 type feedPayload struct {
@@ -148,7 +150,7 @@ func (h *Handler) handlePush(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Read error", http.StatusBadRequest)
 		return
 	}
-	defer r.Body.Close()
+	defer func() { _ = r.Body.Close() }()
 
 	if h.requireSecret && h.secret == "" {
 		h.logger.Error("[WEBSUB] Rejected notification: WEBSUB_HMAC_SECRET is required")

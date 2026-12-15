@@ -30,7 +30,7 @@ export default function ShimmerImage({
         } ${containerClassName}`}
         style={!fill && width && height ? { width, height } : undefined}
       >
-        {fallbackIcon || <span className="text-[10px] font-bold">FC</span>}
+        {fallbackIcon || <span className="text-xs font-bold">FC</span>}
       </div>
     );
   }

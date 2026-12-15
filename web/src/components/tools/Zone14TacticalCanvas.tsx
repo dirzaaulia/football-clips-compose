@@ -68,7 +68,7 @@ function PitchHeaderStrip({
           {spatial?.hasSpatialData ? `(${spatial.matchesAnalyzed} recent matches)` : '(Standings Rate)'}
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
         {spatial?.avgPossession != null && (
           <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-white">
             {spatial.avgPossession}% Avg Poss
@@ -91,7 +91,7 @@ function PitchFooterStrip({
 }) {
   if (!spatial?.hasSpatialData) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-tech text-white/65 bg-[#121316] px-3 py-2 rounded-xl border border-white/10">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-tech text-white/65 bg-[#121316] px-3 py-2 rounded-xl border border-white/10">
         <span>Attack: <strong className="text-[#DFFF00]">{currentClub.goalsForPerMatch.toFixed(2)} GF/90</strong></span>
         <span>Defense: <strong className="text-sky-400">{currentClub.goalsAgainstPerMatch.toFixed(2)} GA/90</strong></span>
         <span>Pace: <strong className="text-white">{currentClub.ppg.toFixed(2)} PPG</strong></span>
@@ -100,7 +100,7 @@ function PitchFooterStrip({
     );
   }
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-tech text-white/65 bg-[#121316] px-3 py-2 rounded-xl border border-white/10">
+    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-tech text-white/65 bg-[#121316] px-3 py-2 rounded-xl border border-white/10">
       <div className="flex items-center gap-1.5">
         <Crosshair className="w-3.5 h-3.5 text-[#DFFF00]" />
         <span><strong className="text-white">{spatial.totalShots}</strong> Shots (<strong className="text-[#DFFF00]">{spatial.totalGoals}</strong> Goals)</span>
@@ -139,7 +139,7 @@ export default function Zone14TacticalCanvas({
           <div className="absolute right-0 top-1/2 -translate-y-1/2 w-16 h-28 border-l border-t border-b border-white/20" />
           <div className="absolute right-0 top-1/2 -translate-y-1/2 w-6 h-14 border-l border-t border-b border-white/20" />
           <div className={`absolute border rounded-lg transition-all duration-300 flex items-center justify-center ${getCorridorStyle(activeCorridor)}`}>
-            <span className="text-[9px] font-tech font-extrabold uppercase text-[#DFFF00] tracking-wider px-2 py-0.5 rounded bg-black/80">
+            <span className="text-xs font-tech font-extrabold uppercase text-[#DFFF00] tracking-wider px-2 py-0.5 rounded bg-black/80">
               {getCorridorLabel(activeCorridor)}
             </span>
           </div>

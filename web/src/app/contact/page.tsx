@@ -169,15 +169,21 @@ export default function ContactPage() {
       </section>
 
       {/* Corrections Policy */}
-      <section className="p-5 rounded-2xl bg-[#101418] border border-[#334155]/60 text-xs text-[#94A3B8] space-y-2">
-        <h3 className="font-bold text-white text-xs flex items-center gap-1.5">
-          <ShieldCheck className="w-4 h-4 text-[#7098F8]" />
-          <span>Editorial Corrections Policy</span>
-        </h3>
-        <p className="leading-relaxed">
-          We are committed to factual accuracy. If you identify an erroneous scoreline, mistaken team crest, or broken video highlight embed, our team investigates all valid reports and implements corrections within 12 hours.
-        </p>
-      </section>
+      <CorrectionsPolicyNotice />
     </div>
+  );
+}
+
+function CorrectionsPolicyNotice() {
+  return (
+    <section className="p-5 rounded-2xl bg-[#101418] border border-[#334155]/60 text-xs text-[#94A3B8] space-y-2">
+      <h3 className="font-bold text-white text-xs flex items-center gap-1.5">
+        <ShieldCheck className="w-4 h-4 text-[#7098F8]" />
+        <span>Editorial Corrections Policy</span>
+      </h3>
+      <p className="leading-relaxed">
+        We are committed to factual accuracy. If you identify an erroneous scoreline, mistaken team crest, or broken video highlight embed, our team investigates all valid reports and implements corrections within 12 hours.
+      </p>
+    </section>
   );
 }

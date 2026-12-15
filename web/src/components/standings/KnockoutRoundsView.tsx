@@ -141,17 +141,17 @@ export default function KnockoutRoundsView({ matches, competitionName }: Knockou
               <div className="mt-3 pt-2.5 border-t border-[#334155]/50 flex items-center justify-between">
                 <div>
                   {isLive && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 animate-pulse">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 animate-pulse">
                       LIVE {m.display_clock || ''}
                     </span>
                   )}
                   {isFinished && (
-                    <span className="text-[11px] font-bold text-[#94A3B8]">
+                    <span className="text-xs font-bold text-[#94A3B8]">
                       Full Time
                     </span>
                   )}
                   {!isLive && !isFinished && (
-                    <span className="text-[11px] font-semibold text-zinc-500">
+                    <span className="text-xs font-semibold text-zinc-500">
                       {m.utc_date ? new Date(m.utc_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Upcoming'}
                     </span>
                   )}

@@ -1,24 +1,21 @@
 'use client';
 
 import React, { useRef, useMemo } from 'react';
-import { X } from 'lucide-react';
 import { WebPitchPlay } from './WebPitchRadar';
 import { resolveDistinctTeamColors } from '@/lib/colors';
 import { MatchFormations } from '@/lib/database';
 import { calculateStarterPositions } from './WebPitchFormationHelper';
 import WebPitchPlayersOverlay from './WebPitchPlayersOverlay';
-import WebPitchShotMapOverlay from './WebPitchShotMapOverlay';
-import WebPitchAnimatedTrace from './WebPitchAnimatedTrace';
+import WebPitchShotLayer from './WebPitchShotLayer';
 import WebPitchHeatmapOverlay from './WebPitchHeatmapOverlay';
 import WebPitchPlayerCardHUD from './WebPitchPlayerCardHUD';
-import WebPitchGoalmouthHUD from './WebPitchGoalmouthHUD';
+import { GoalmouthInspectorRow, buildGoalmouthPayload } from './WebPitchGoalmouthInspector';
 import WebPitchCanvasHUD from './WebPitchCanvasHUD';
 import WebPitchPassNetworkOverlay from './WebPitchPassNetworkOverlay';
 import WebPitchZoneControlOverlay from './WebPitchZoneControlOverlay';
 import WebPitchCanvasMarkings from './WebPitchCanvasMarkings';
 import { MatchTacticsResponse, PassNetworkSideDto, ZoneControlDto } from '@/lib/tactics-client';
 import { PitchViewMode } from './WebPitchRadarControls';
-import { calculateShotXg, calculateShotXgot } from './WebPitchXgHelper';
 
 const EMPTY_PASS_NETWORK: PassNetworkSideDto = { available: false, total_passes_analyzed: 0, nodes: [], links: [] };
 const EMPTY_ZONE_CONTROL: ZoneControlDto = {
@@ -140,25 +137,18 @@ export default function WebPitchRadarCanvas({
             awayColor={aColor}
           />
         )}
-        {viewMode === 'SHOTS' && (
-          <WebPitchShotMapOverlay
-            plays={plays}
-            selectedPlay={selectedPlay}
-            onSelectPlay={onSelectPlay}
-            homeColor={hColor}
-            awayColor={aColor}
-            homeTeam={homeTeam}
-            awayTeam={awayTeam}
-          />
-        )}
-
-        {viewMode === 'SHOTS' && selectedPlay && (
-          <WebPitchAnimatedTrace
-            play={selectedPlay}
-            teamColor={isSelectedHome ? hColor : aColor}
-          />
-        )}
       </svg>
+
+      {viewMode === 'SHOTS' && (
+        <WebPitchShotLayer
+          plays={plays}
+          selectedPlay={selectedPlay}
+          onSelectPlay={onSelectPlay}
+          homeColor={hColor}
+          awayColor={aColor}
+          homeTeam={homeTeam}
+        />
+      )}
 
       {/* Selected Player HUD Card */}
       {viewMode === 'FORMATIONS' && selectedNode && (
@@ -189,69 +179,6 @@ export default function WebPitchRadarCanvas({
           onClose={() => onSelectPlay(null)}
         />
       )}
-    </div>
-  );
-}
-
-function buildGoalmouthPayload(
-  viewMode: PitchViewMode,
-  selectedPlay: WebPitchPlay | null,
-  isSelectedHome: boolean,
-) {
-  if (viewMode !== 'SHOTS' || !selectedPlay) return null;
-  const xgVal = selectedPlay.xg ?? calculateShotXg(selectedPlay, isSelectedHome);
-  const xgotVal = calculateShotXgot(xgVal, selectedPlay.goal_position_y);
-  const lowerType = (selectedPlay.type_text || selectedPlay.type || '').toLowerCase();
-  const outcomeLabel = lowerType.includes('goal')
-    ? 'Goal'
-    : lowerType.includes('saved') || lowerType.includes('save')
-    ? 'Saved'
-    : 'Off Target';
-  return { xgVal, xgotVal, outcomeLabel };
-}
-
-function GoalmouthInspectorRow({
-  selectedPlay,
-  goalmouthPayload,
-  plays,
-  onSelectPlay,
-  onClose,
-}: {
-  selectedPlay: WebPitchPlay;
-  goalmouthPayload: { xgVal: number; xgotVal: number; outcomeLabel: string };
-  plays: WebPitchPlay[];
-  onSelectPlay: (play: WebPitchPlay | null) => void;
-  onClose: () => void;
-}) {
-  return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-[#0A0A0C] border border-white/10 p-3 text-xs font-tech">
-      <div className="space-y-1 min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <p className="font-bold text-white truncate">
-            {selectedPlay.clock} • {selectedPlay.player || 'Unknown'} ({goalmouthPayload.outcomeLabel})
-          </p>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close shot details"
-            className="p-1 rounded-lg bg-white/5 hover:bg-white/15 text-white/70 hover:text-white transition cursor-pointer shrink-0"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-        <p className="text-xs text-white/70 line-clamp-2">{selectedPlay.text}</p>
-      </div>
-      <div className="w-full sm:w-52 shrink-0">
-        <WebPitchGoalmouthHUD
-          goalPosY={selectedPlay.goal_position_y}
-          outcomeLabel={goalmouthPayload.outcomeLabel}
-          xg={goalmouthPayload.xgVal}
-          xgot={goalmouthPayload.xgotVal}
-          shots={plays}
-          selectedShotId={selectedPlay.id}
-          onSelectShot={onSelectPlay}
-        />
-      </div>
     </div>
   );
 }

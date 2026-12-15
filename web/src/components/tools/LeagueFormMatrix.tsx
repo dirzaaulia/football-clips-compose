@@ -100,10 +100,10 @@ export default function LeagueFormMatrix() {
             )}
             <div>
               <h3 className="text-sm font-extrabold text-white font-scoreboard">{selectedComp.name}</h3>
-              <p className="text-[11px] text-white/50 font-tech">Live Standings &amp; xPts Expected Points Delta</p>
+              <p className="text-xs text-white/50 font-tech">Live Standings &amp; xPts Expected Points Delta</p>
             </div>
           </div>
-          <span className="text-[11px] font-tech text-[#DFFF00] font-bold px-2.5 py-1 rounded-full bg-[#DFFF00]/10 border border-[#DFFF00]/30">
+          <span className="text-xs font-tech text-[#DFFF00] font-bold px-2.5 py-1 rounded-full bg-[#DFFF00]/10 border border-[#DFFF00]/30">
             {standings.length} Clubs
           </span>
         </div>
@@ -124,7 +124,7 @@ export default function LeagueFormMatrix() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs font-tech">
               <thead>
-                <tr className="border-b border-white/10 text-white/50 uppercase text-[10px] font-bold tracking-wider">
+                <tr className="border-b border-white/10 text-white/50 uppercase text-xs font-bold tracking-wider">
                   <th className="py-3 px-3 text-center w-8">#</th>
                   <th className="py-3 px-4">Club</th>
                   <th className="py-3 px-3">Recent Form</th>
@@ -186,7 +186,7 @@ function MatrixRow({
           {profile.recentForm.map((result, i) => (
             <span
               key={i}
-              className={`w-5 h-5 rounded-md text-[10px] font-black flex items-center justify-center uppercase ${
+              className={`w-5 h-5 rounded-md text-xs font-black flex items-center justify-center uppercase ${
                 result === 'W'
                   ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
                   : result === 'D'
@@ -211,7 +211,7 @@ function MatrixRow({
         {delta > 0 ? `+${delta}` : delta}
       </td>
       <td className="py-3 px-4 text-right">
-        <span className="text-[11px] font-semibold text-white/50">{profile.archetype}</span>
+        <span className="text-xs font-semibold text-white/50">{profile.archetype}</span>
       </td>
     </tr>
   );

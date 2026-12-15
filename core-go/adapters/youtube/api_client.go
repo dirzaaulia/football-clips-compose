@@ -15,14 +15,14 @@ import (
 
 // Client implements ports.HighlightDiscovery with RSS-first zero-quota tiered fallback.
 type Client struct {
-	apiKey         string
-	rssClient      *RSSClient
-	taxonomy       *TaxonomyRegistry
-	httpClient     *http.Client
-	quotaStore     QuotaStore
-	quotaMu        sync.Mutex
-	quotaUsedToday int
-	quotaDateUTC   string
+	apiKey           string
+	rssClient        *RSSClient
+	taxonomy         *TaxonomyRegistry
+	httpClient       *http.Client
+	quotaStore       QuotaStore
+	quotaMu          sync.Mutex
+	quotaUsedToday   int
+	quotaDateUTC     string
 	dailyLimit       int
 	targetQuota      int
 	ignoreAgeGuard   bool

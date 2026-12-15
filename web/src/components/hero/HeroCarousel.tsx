@@ -59,7 +59,7 @@ function TrendingItemCard({
             }}
             className="absolute inset-0 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-1"
           >
-            <span className="text-[9px] font-black tracking-wider uppercase px-2 py-0.5 rounded-full bg-black/70 text-[#4FC3F7] border border-[#7098F8]/40 shadow-sm">
+            <span className="text-xs font-black tracking-wider uppercase px-2 py-0.5 rounded-full bg-black/70 text-[#4FC3F7] border border-[#7098F8]/40 shadow-sm">
               Spoiler Free
             </span>
           </div>
@@ -68,13 +68,13 @@ function TrendingItemCard({
 
       {/* Info Details (NO floating VS label) */}
       <div className="flex-1 min-w-0 pr-1">
-        <span className="text-[10px] font-bold text-[#7098F8] uppercase tracking-wider truncate block">
+        <span className="text-xs font-bold text-[#7098F8] uppercase tracking-wider truncate block">
           {match.competition_name}
         </span>
         <h3 className="text-xs font-bold text-white group-hover:text-[#7098F8] transition-colors leading-snug break-words line-clamp-2">
           {homeName} vs {awayName}
         </h3>
-        <div className="flex items-center gap-2 mt-1 text-[11px] text-[#94A3B8]">
+        <div className="flex items-center gap-2 mt-1 text-xs text-[#94A3B8]">
           {!isHidden && hasScores && (
             <>
               <span className="font-extrabold text-white">
@@ -155,11 +155,11 @@ export default function HeroCarousel({
           <div className="relative z-10 space-y-3">
             {/* Top Pill Badges */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black bg-gradient-to-r from-[#1E3A8A] to-[#7098F8] text-white border border-[#7098F8]/40 shadow-sm">
+              <span className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-gradient-to-r from-[#1E3A8A] to-[#7098F8] text-white border border-[#7098F8]/40 shadow-sm">
                 <Trophy className="w-3 h-3 text-[#4FC3F7]" />
                 <span className="tracking-wider uppercase">FEATURED MATCH</span>
               </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#101418]/80 text-[#94A3B8] border border-[#334155] backdrop-blur-md">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#101418]/80 text-[#94A3B8] border border-[#334155] backdrop-blur-md">
                 {featuredMatch.competition_name}
               </span>
             </div>
@@ -221,7 +221,7 @@ export default function HeroCarousel({
               <Flame className="w-3.5 h-3.5 text-[#7098F8]" />
               <span className="text-xs font-bold text-white uppercase tracking-wider">Trending Highlights</span>
             </div>
-            <span className="text-[10px] text-[#94A3B8]">Quick Play</span>
+            <span className="text-xs text-[#94A3B8]">Quick Play</span>
           </div>
 
           {/* Quick Highlight Cards */}

@@ -72,8 +72,13 @@ func (b *hostBreaker) orderedHosts(primary, secondary string) []string {
 	return []string{primary, secondary}
 }
 
+// shouldFailoverStatus reports whether the next host (and finally the core API)
+// should be tried. HTTP 400 is included so a request shape the site API rejects
+// still falls through to the core API instead of failing the whole cycle. It does
+// not open the host circuit breaker (see recordFailure).
 func shouldFailoverStatus(code int) bool {
-	return code == http.StatusForbidden || code == http.StatusTooManyRequests || code >= 500
+	return code == http.StatusBadRequest || code == http.StatusForbidden ||
+		code == http.StatusTooManyRequests || code >= 500
 }
 
 func (c *Client) fetchCoreFallbackMatches(
@@ -95,7 +100,7 @@ func (c *Client) fetchCoreFallbackMatches(
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("core events status %d for %s", resp.StatusCode, info.Slug)
 	}
@@ -130,7 +135,7 @@ func (c *Client) fetchCoreFallbackMatches(
 				results = append(results, *m)
 			}
 		}
-		evResp.Body.Close()
+		_ = evResp.Body.Close()
 	}
 	return results, nil
 }
@@ -157,7 +162,7 @@ func (c *Client) FetchMatchSummary(ctx context.Context, eventID int64, competiti
 		}
 		if resp.StatusCode != http.StatusOK {
 			status := resp.StatusCode
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			c.breaker.recordFailure(base, status)
 			lastErr = fmt.Errorf("summary status %d for event %d", status, eventID)
 			if !shouldFailoverStatus(status) {
@@ -165,36 +170,46 @@ func (c *Client) FetchMatchSummary(ctx context.Context, eventID int64, competiti
 			}
 			continue
 		}
-		var raw struct {
-			Header struct {
-				Competitions []struct {
-					Competitors []RawCompetitor `json:"competitors"`
-					Status      struct {
-						DisplayClock string `json:"displayClock"`
-						Type         struct {
-							State  string `json:"state"`
-							Detail string `json:"detail"`
-						} `json:"type"`
-					} `json:"status"`
-				} `json:"competitions"`
-			} `json:"header"`
-		}
-		decErr := json.NewDecoder(resp.Body).Decode(&raw)
-		resp.Body.Close()
+		summary, decErr := decodeMatchSummary(resp, eventID, competitionCode)
 		if decErr != nil {
-			return nil, fmt.Errorf("decode summary: %w", decErr)
+			return nil, decErr
 		}
 		c.breaker.recordSuccess(base)
-		summary := &domain.MatchSummary{EventID: eventID, CompetitionCode: competitionCode}
-		if len(raw.Header.Competitions) > 0 {
-			comp := raw.Header.Competitions[0]
-			summary.DisplayClock = comp.Status.DisplayClock
-			summary.Status = NormalizeStatus(comp.Status.Type.State, comp.Status.Type.Detail)
-			populateSummaryScores(summary, comp.Competitors)
-		}
 		return summary, nil
 	}
 	return nil, lastErr
+}
+
+// rawSummaryEnvelope is the subset of the ESPN summary payload used for live status.
+type rawSummaryEnvelope struct {
+	Header struct {
+		Competitions []struct {
+			Competitors []RawCompetitor `json:"competitors"`
+			Status      struct {
+				DisplayClock string `json:"displayClock"`
+				Type         struct {
+					State  string `json:"state"`
+					Detail string `json:"detail"`
+				} `json:"type"`
+			} `json:"status"`
+		} `json:"competitions"`
+	} `json:"header"`
+}
+
+func decodeMatchSummary(resp *http.Response, eventID int64, competitionCode string) (*domain.MatchSummary, error) {
+	defer func() { _ = resp.Body.Close() }()
+	var raw rawSummaryEnvelope
+	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
+		return nil, fmt.Errorf("decode summary: %w", err)
+	}
+	summary := &domain.MatchSummary{EventID: eventID, CompetitionCode: competitionCode}
+	if len(raw.Header.Competitions) > 0 {
+		comp := raw.Header.Competitions[0]
+		summary.DisplayClock = comp.Status.DisplayClock
+		summary.Status = NormalizeStatus(comp.Status.Type.State, comp.Status.Type.Detail)
+		populateSummaryScores(summary, comp.Competitors)
+	}
+	return summary, nil
 }
 
 func populateSummaryScores(summary *domain.MatchSummary, competitors []RawCompetitor) {

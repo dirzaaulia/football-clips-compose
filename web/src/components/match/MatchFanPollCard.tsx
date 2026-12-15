@@ -135,7 +135,7 @@ export default function MatchFanPollCard({
           <Vote className="w-4 h-4 text-[#DFFF00]" />
           <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">Fan Match Poll</h3>
         </div>
-        <span className="text-[11px] font-mono text-white/50">{poll.total_votes} votes</span>
+        <span className="text-xs font-mono text-white/50">{poll.total_votes} votes</span>
       </div>
 
       {pollError && (
@@ -159,7 +159,7 @@ export default function MatchFanPollCard({
               }`}
             >
               <span className="text-xs font-bold text-white block truncate">{opt.label}</span>
-              <span className="text-[11px] font-mono font-black text-[#DFFF00]">
+              <span className="text-xs font-mono font-black text-[#DFFF00]">
                 {activeVote || poll.total_votes > 0 ? `${opt.pct.toFixed(0)}%` : 'Vote'}
               </span>
             </button>
@@ -169,7 +169,7 @@ export default function MatchFanPollCard({
 
       {motmOptions.length > 0 && (
         <div className="space-y-2 pt-2 border-t border-white/10">
-          <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-white/75">
+          <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-white/75">
             <Award className="w-3.5 h-3.5 text-[#DFFF00]" />
             <span>Man of the Match Vote</span>
           </div>
@@ -187,7 +187,7 @@ export default function MatchFanPollCard({
                   }`}
                 >
                   <span className="font-bold block truncate">{c.player_name}</span>
-                  <span className="text-[10px] font-mono text-[#38BDF8]">{c.votes} votes ({c.pct.toFixed(0)}%)</span>
+                  <span className="text-xs font-mono text-[#38BDF8]">{c.votes} votes ({c.pct.toFixed(0)}%)</span>
                 </button>
               );
             })}

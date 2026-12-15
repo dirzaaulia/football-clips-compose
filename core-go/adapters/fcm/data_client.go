@@ -56,7 +56,7 @@ func (c *DataClient) FetchDeliveryData(ctx context.Context) ([]domain.FCMDeliver
 	if err != nil {
 		return nil, fmt.Errorf("fcm data request: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("fcm data status %d: %s", resp.StatusCode, string(body))

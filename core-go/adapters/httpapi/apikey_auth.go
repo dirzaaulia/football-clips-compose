@@ -82,12 +82,6 @@ func extractAPIKey(r *http.Request) string {
 	return ""
 }
 
-func (m *apiKeyManager) invalidateHash(keyHash string) {
-	m.cacheMu.Lock()
-	delete(m.cache, keyHash)
-	m.cacheMu.Unlock()
-}
-
 func (m *apiKeyManager) invalidateAll() {
 	m.cacheMu.Lock()
 	m.cache = make(map[string]cachedKeyEntry)
@@ -171,37 +165,12 @@ func ipAllowedForKey(ip string, allowlist []string) bool {
 
 func (s *Server) requireCommercialAuth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if s.cfg.FirstPartyClientKey != "" {
-			if appKey := strings.TrimSpace(r.Header.Get("X-App-Client")); appKey != "" &&
-				subtle.ConstantTimeCompare([]byte(appKey), []byte(s.cfg.FirstPartyClientKey)) == 1 {
-				next(w, r)
-				return
-			}
-		}
-		if s.keyManager == nil {
-			writeError(w, r, http.StatusServiceUnavailable, "API_KEYS_UNAVAILABLE", "api key store unavailable")
+		if s.isFirstPartyClient(r) {
+			next(w, r)
 			return
 		}
-		raw := extractAPIKey(r)
-		if raw == "" {
-			writeError(w, r, http.StatusUnauthorized, "API_KEY_REQUIRED", "provide X-API-Key header")
-			return
-		}
-		rec, err := s.keyManager.lookup(r.Context(), raw)
-		if err != nil {
-			writeError(w, r, http.StatusInternalServerError, "AUTH_LOOKUP_FAILED", "failed to validate api key")
-			return
-		}
-		if rec == nil || rec.Status == "REVOKED" {
-			writeError(w, r, http.StatusUnauthorized, "INVALID_API_KEY", "invalid or revoked api key")
-			return
-		}
-		if rec.Status == "SUSPENDED" {
-			writeError(w, r, http.StatusForbidden, "API_KEY_SUSPENDED", "api key suspended: "+rec.SuspendReason)
-			return
-		}
-		if rec.ExpiresAt != nil && time.Now().UTC().After(*rec.ExpiresAt) {
-			writeError(w, r, http.StatusUnauthorized, "API_KEY_EXPIRED", "api key expired")
+		rec, ok := s.authenticateAPIKey(w, r)
+		if !ok {
 			return
 		}
 		ip := clientIP(r)
@@ -210,11 +179,7 @@ func (s *Server) requireCommercialAuth(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		allowed, retrySec, rpmRem, dayRem, resetUnix := s.keyManager.checkAndConsume(rec)
-		w.Header().Set("X-RateLimit-Limit", strconv.Itoa(rec.RPMLimit))
-		w.Header().Set("X-RateLimit-Remaining", strconv.Itoa(rpmRem))
-		w.Header().Set("X-RateLimit-Reset", strconv.FormatInt(resetUnix, 10))
-		w.Header().Set("X-Quota-Daily-Limit", strconv.Itoa(rec.DailyQuota))
-		w.Header().Set("X-Quota-Daily-Remaining", strconv.Itoa(dayRem))
+		setRateLimitHeaders(w, rec, rpmRem, dayRem, resetUnix)
 		if !allowed {
 			w.Header().Set("Retry-After", strconv.Itoa(retrySec))
 			s.recordCommercialUsage(rec.ID, ip, r, http.StatusTooManyRequests, 0)
@@ -227,4 +192,49 @@ func (s *Server) requireCommercialAuth(next http.HandlerFunc) http.HandlerFunc {
 		next(recWriter, r.WithContext(ctx))
 		s.recordCommercialUsage(rec.ID, ip, r, recWriter.status, int(time.Since(start).Milliseconds()))
 	}
+}
+
+// isFirstPartyClient reports whether the request carries the first-party app key.
+func (s *Server) isFirstPartyClient(r *http.Request) bool {
+	if s.cfg.FirstPartyClientKey == "" {
+		return false
+	}
+	appKey := strings.TrimSpace(r.Header.Get("X-App-Client"))
+	return appKey != "" && subtle.ConstantTimeCompare([]byte(appKey), []byte(s.cfg.FirstPartyClientKey)) == 1
+}
+
+// authenticateAPIKey resolves and validates the request's API key, writing the
+// error response and returning ok=false when the key is missing or unusable.
+func (s *Server) authenticateAPIKey(w http.ResponseWriter, r *http.Request) (*domain.APIKeyRecord, bool) {
+	if s.keyManager == nil {
+		writeError(w, r, http.StatusServiceUnavailable, "API_KEYS_UNAVAILABLE", "api key store unavailable")
+		return nil, false
+	}
+	raw := extractAPIKey(r)
+	if raw == "" {
+		writeError(w, r, http.StatusUnauthorized, "API_KEY_REQUIRED", "provide X-API-Key header")
+		return nil, false
+	}
+	rec, err := s.keyManager.lookup(r.Context(), raw)
+	switch {
+	case err != nil:
+		writeError(w, r, http.StatusInternalServerError, "AUTH_LOOKUP_FAILED", "failed to validate api key")
+	case rec == nil || rec.Status == "REVOKED":
+		writeError(w, r, http.StatusUnauthorized, "INVALID_API_KEY", "invalid or revoked api key")
+	case rec.Status == "SUSPENDED":
+		writeError(w, r, http.StatusForbidden, "API_KEY_SUSPENDED", "api key suspended: "+rec.SuspendReason)
+	case rec.ExpiresAt != nil && time.Now().UTC().After(*rec.ExpiresAt):
+		writeError(w, r, http.StatusUnauthorized, "API_KEY_EXPIRED", "api key expired")
+	default:
+		return rec, true
+	}
+	return nil, false
+}
+
+func setRateLimitHeaders(w http.ResponseWriter, rec *domain.APIKeyRecord, rpmRem, dayRem int, resetUnix int64) {
+	w.Header().Set("X-RateLimit-Limit", strconv.Itoa(rec.RPMLimit))
+	w.Header().Set("X-RateLimit-Remaining", strconv.Itoa(rpmRem))
+	w.Header().Set("X-RateLimit-Reset", strconv.FormatInt(resetUnix, 10))
+	w.Header().Set("X-Quota-Daily-Limit", strconv.Itoa(rec.DailyQuota))
+	w.Header().Set("X-Quota-Daily-Remaining", strconv.Itoa(dayRem))
 }

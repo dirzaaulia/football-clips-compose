@@ -24,10 +24,12 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
-          go-version: "1.23"
-          cache-dependency-path: core-go/go.sum
+          go-version: "1.26"
+          cache: false
       - name: Run eng-gate policy checks (SARIF)
         working-directory: core-go
         run: |
@@ -36,7 +38,7 @@ jobs:
           go run ./cmd/eng-gate check --root .. --format sarif > ../eng-gate.sarif
       - name: Upload eng-gate SARIF
         if: always()
-        uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
+        uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3.39.5
         with:
           sarif_file: eng-gate.sarif
 
@@ -63,10 +65,12 @@ jobs:
         working-directory: core-go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
-          go-version: "1.23"
-          cache-dependency-path: core-go/go.sum
+          go-version: "1.26"
+          cache: false
       - name: Go vet and race-enabled unit/contract/replay tests
         run: |
           go vet ./...
@@ -78,7 +82,7 @@ jobs:
       - name: GolangCI-Lint
         uses: golangci/golangci-lint-action@9fae48acfc02a90574d7c304a1758ef9895495fa # v7
         with:
-          version: v2.1.6
+          version: v2.16.0
           working-directory: core-go
       - name: PostgreSQL 16 L2 integration tests (RLS + archive immutability)
         env:
@@ -94,11 +98,12 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "20"
-          cache: "npm"
-          cache-dependency-path: web/package-lock.json
+          persist-credentials: false
+      # No package cache is configured here; the artifact upload below carries only test reports.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4 # zizmor: ignore[cache-poisoning]
+        with:
+          node-version: "22"
       - name: Install dependencies
         run: npm ci
       - name: Lint, TypeCheck, Vitest & Build
@@ -122,22 +127,39 @@ jobs:
           npx playwright test --project=chromium-desktop --project=chromium-mobile
       - name: Run L4 Lighthouse CI Budgets
         run: npx --yes @lhci/cli@0.14.0 autorun --config=./lighthouserc.json
+      - name: Show failing Lighthouse audits
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, json
+          for f in sorted(glob.glob('.lighthouseci/lhr-*.json')):
+              j = json.load(open(f))
+              print(j['finalUrl'])
+              for cat, c in j['categories'].items():
+                  bad = [r['id'] for r in c['auditRefs'] if j['audits'][r['id']].get('score') not in (None, 1) and j['audits'][r['id']].get('scoreDisplayMode') not in ('informative', 'notApplicable', 'manual')]
+                  print('  ', cat, c['score'], bad)
+          PY
 
   android-kmp:
     name: L0-L4 Android/KMP Lint, Kover Coverage & Release Preflight
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4.8.0
         with:
           distribution: "temurin"
           java-version: "21"
-      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      # Only runs on main may write the Gradle cache; every other ref is read-only.
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4 # zizmor: ignore[cache-poisoning]
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Decode Firebase google-services.json from secret
-        if: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 != '' }}
-        env:
-          GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        if: ${{ env.GOOGLE_SERVICES_B64 != '' }}
         run: printf '%s' "$GOOGLE_SERVICES_B64" | base64 --decode > androidApp/google-services.json
       - name: Run Gradle Quality, Unit, Semantics, Coverage & Release Preflight
         run: >

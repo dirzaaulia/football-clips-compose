@@ -154,47 +154,49 @@ func (c *Client) fetchSummaryDoc(ctx context.Context, slug string, matchID int64
 
 	var lastErr error
 	for _, host := range c.breaker.orderedHosts(primary, fallback) {
-		reqCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
-		url := fmt.Sprintf("%s/%s/summary?event=%d", strings.TrimRight(host, "/"), slug, matchID)
-		req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, url, nil)
+		doc, err := c.fetchSummaryDocFromHost(ctx, host, slug, matchID)
+		if errors.Is(err, ErrNotFound) {
+			return nil, err
+		}
 		if err != nil {
-			cancel()
 			lastErr = err
-			continue
-		}
-		req.Header.Set("User-Agent", "FootballClips-Go/1.0 (Zero-Quota ESPN Engine)")
-		resp, err := c.httpClient.Do(req)
-		if err != nil {
-			cancel()
-			c.breaker.recordFailure(host, 0)
-			lastErr = err
-			continue
-		}
-		if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone {
-			_ = resp.Body.Close()
-			cancel()
-			return nil, fmt.Errorf("summary http %d: %w", resp.StatusCode, ErrNotFound)
-		}
-		if resp.StatusCode != http.StatusOK {
-			code := resp.StatusCode
-			_ = resp.Body.Close()
-			cancel()
-			c.breaker.recordFailure(host, code)
-			lastErr = fmt.Errorf("summary http %d", code)
-			continue
-		}
-		var doc rawEspnSummaryDoc
-		decodeErr := json.NewDecoder(io.LimitReader(resp.Body, maxESPNBodyBytes)).Decode(&doc)
-		_ = resp.Body.Close()
-		cancel()
-		if decodeErr != nil {
-			lastErr = decodeErr
 			continue
 		}
 		c.breaker.recordSuccess(host)
-		return &doc, nil
+		return doc, nil
 	}
 	return nil, lastErr
+}
+
+// fetchSummaryDocFromHost performs one summary request; circuit-breaker failures
+// are recorded here, successes by the caller.
+func (c *Client) fetchSummaryDocFromHost(ctx context.Context, host, slug string, matchID int64) (*rawEspnSummaryDoc, error) {
+	reqCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	url := fmt.Sprintf("%s/%s/summary?event=%d", strings.TrimRight(host, "/"), slug, matchID)
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "FootballClips-Go/1.0 (Zero-Quota ESPN Engine)")
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		c.breaker.recordFailure(host, 0)
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone {
+		return nil, fmt.Errorf("summary http %d: %w", resp.StatusCode, ErrNotFound)
+	}
+	if resp.StatusCode != http.StatusOK {
+		c.breaker.recordFailure(host, resp.StatusCode)
+		return nil, fmt.Errorf("summary http %d", resp.StatusCode)
+	}
+	var doc rawEspnSummaryDoc
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxESPNBodyBytes)).Decode(&doc); err != nil {
+		return nil, err
+	}
+	return &doc, nil
 }
 
 func (c *Client) fetchCorePlaysPages(ctx context.Context, slug string, matchID int64) []rawCorePlayItem {
@@ -226,7 +228,7 @@ func (c *Client) doCorePlaysReq(ctx context.Context, url string) (*rawCorePlaysP
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, nil
 	}

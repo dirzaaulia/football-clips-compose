@@ -40,9 +40,10 @@ func (s *Server) handleGetMatchTactics(w http.ResponseWriter, r *http.Request) {
 	}
 
 	cacheHeader := "public, max-age=3600, stale-while-revalidate=86400"
-	if tactics.Status == "IN_PLAY" || tactics.Status == "LIVE" || tactics.Status == "PAUSED" {
+	switch tactics.Status {
+	case "IN_PLAY", "LIVE", "PAUSED":
 		cacheHeader = "public, max-age=30, stale-while-revalidate=60"
-	} else if tactics.Status == "SCHEDULED" || tactics.Status == "TIMED" {
+	case "SCHEDULED", "TIMED":
 		cacheHeader = "public, max-age=180, stale-while-revalidate=600"
 	}
 	w.Header().Set("Cache-Control", cacheHeader)

@@ -81,13 +81,10 @@ func (r *Repository) GetMatchesForSync(ctx context.Context, start, end time.Time
 	return matches, nil
 }
 
-// UpsertMatches batch upserts matches into the database using pgx.Batch.
-func (r *Repository) UpsertMatches(ctx context.Context, matches []domain.Match) error {
-	if len(matches) == 0 {
-		return nil
-	}
-	batch := &pgx.Batch{}
-	query := `
+// upsertMatchSQL inserts or updates a match. It never regresses a FINISHED match
+// (status/score/clock), keeps known team names over TBD placeholders, and only
+// touches rows with season >= 2026 so archive seasons stay immutable.
+const upsertMatchSQL = `
 		INSERT INTO matches (
 			id, competition_id, competition_name, utc_date, status,
 			matchday, home_team_id, home_team_name, home_team_crest,
@@ -136,29 +133,27 @@ func (r *Repository) UpsertMatches(ctx context.Context, matches []domain.Match) 
 			updated_at = EXCLUDED.updated_at
 		WHERE matches.season >= 2026`
 
+// UpsertMatches batch upserts matches into the database using pgx.Batch.
+func (r *Repository) UpsertMatches(ctx context.Context, matches []domain.Match) error {
+	if len(matches) == 0 {
+		return nil
+	}
+	batch := &pgx.Batch{}
+	now := time.Now().UTC()
 	for _, m := range matches {
 		season := m.Season
 		if season <= 0 {
 			season = domain.ActiveSeason(m.UTCDate)
 		}
-		batch.Queue(query,
+		batch.Queue(upsertMatchSQL,
 			m.ID, m.CompetitionID, m.CompetitionName, m.UTCDate, m.Status,
 			m.Matchday, m.HomeTeamID, m.HomeTeamName, m.HomeTeamCrest,
 			m.AwayTeamID, m.AwayTeamName, m.AwayTeamCrest,
 			m.HomeScore, m.AwayScore, m.HomePenalties, m.AwayPenalties,
-			season, m.DisplayClock, time.Now().UTC(),
+			season, m.DisplayClock, now,
 		)
 	}
-
-	br := r.pool.SendBatch(ctx, batch)
-	defer br.Close()
-
-	for range matches {
-		if _, err := br.Exec(); err != nil {
-			return fmt.Errorf("batch upsert match: %w", err)
-		}
-	}
-	return nil
+	return r.execBatch(ctx, batch, "batch upsert match")
 }
 
 // GetActiveCompetitionIDs returns all active competition codes ordered by display_order.
@@ -247,4 +242,3 @@ func (r *Repository) GetStaleNonTerminalMatches(ctx context.Context, cutoff time
 	}
 	return results, rows.Err()
 }
-

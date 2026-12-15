@@ -84,7 +84,7 @@ function EditorialSpotlightRail({ articles }: { articles: EditorialArticle[] }) 
               <span>By {article.author.name}</span>
               <Link
                 href={`/articles/${article.slug}`}
-                className="font-bold text-[#DFFF00] hover:underline inline-flex items-center gap-0.5"
+                className="font-bold text-[#DFFF00] underline underline-offset-2 hover:text-white inline-flex items-center gap-0.5"
               >
                 Read breakdown &rarr;
               </Link>
@@ -151,13 +151,13 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
       />
       <div className="w-full bg-[#0D0E11] border-b border-white/5 py-1.5 px-3 sm:px-6 select-none">
-        <div className="max-w-[1600px] mx-auto flex items-center justify-between text-[11px] font-tech uppercase tracking-wider text-white/60">
+        <div className="max-w-[1600px] mx-auto flex items-center justify-between text-xs font-tech uppercase tracking-wider text-white/60">
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-[#DFFF00] animate-pulse" />
             <span className="text-white font-bold">Matchday Coverage</span>
             <span className="hidden md:inline text-white/65">• Official Match Highlights &amp; Reports</span>
           </div>
-          <Link href="/articles" className="text-[#DFFF00] hover:underline font-bold flex items-center gap-1">
+          <Link href="/articles" className="text-[#DFFF00] underline underline-offset-2 hover:text-white font-bold flex items-center gap-1">
             <span>Articles ({totalArticles})</span>
             <ChevronRight className="w-3 h-3" />
           </Link>

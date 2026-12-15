@@ -46,6 +46,10 @@ CREATE INDEX IF NOT EXISTS idx_affiliate_link_cache_expires_at
 ALTER TABLE public.affiliate_link_cache ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.affiliate_link_cache FROM web_anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.affiliate_link_cache TO fc_operations;
+DROP POLICY IF EXISTS "ops_all_affiliate_link_cache" ON public.affiliate_link_cache;
+CREATE POLICY "ops_all_affiliate_link_cache"
+    ON public.affiliate_link_cache FOR ALL TO fc_operations
+    USING (true) WITH CHECK (true);
 
 -- +goose Down
 DROP TABLE IF EXISTS public.affiliate_link_cache;

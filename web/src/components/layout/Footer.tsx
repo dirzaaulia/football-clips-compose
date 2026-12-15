@@ -95,7 +95,7 @@ export default function Footer() {
         {/* Bottom Bar: Copyright & Privacy */}
         <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#A1A1AA] font-tech">
           <p>© 2026 Football Highlights & Clips. All rights reserved.</p>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
             <Link href="/contact" className="hover:text-white transition-colors">Contact</Link>
             <span>•</span>
             <Link href="/info" className="hover:text-white transition-colors">Support Hub</Link>

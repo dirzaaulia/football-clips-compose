@@ -24,15 +24,15 @@ func (s *Server) handleOpenAPISpec(w http.ResponseWriter, r *http.Request) {
 		},
 		"security": []map[string]any{{"ApiKeyAuth": []string{}}},
 		"paths": map[string]any{
-			"/v1/competitions":        openAPIGet("List active competitions", nil),
-			"/v1/matches":             openAPIGet("List paginated matches & scores", []string{"competition", "status", "date_from", "date_to", "team_id", "has_highlight", "page", "per_page"}),
+			"/v1/competitions":         openAPIGet("List active competitions", nil),
+			"/v1/matches":              openAPIGet("List paginated matches & scores", []string{"competition", "status", "date_from", "date_to", "team_id", "has_highlight", "page", "per_page"}),
 			"/v1/matches/{id}":         openAPIGet("Get single match by ID", []string{"id"}),
 			"/v1/matches/{id}/tactics": openAPIPublicGet("Get tactical xG, formation & boxscore", []string{"id"}),
-			"/v1/standings":           openAPIGet("Get league standings", []string{"competition", "season"}),
-			"/v1/clubs":               openAPIGet("List supported clubs", []string{"competition", "q", "page", "per_page"}),
-			"/v1/highlights":          openAPIGet("List matches with official highlights", []string{"competition", "embeddable_only", "page", "per_page"}),
-			"/v1/shorts":              openAPIGet("List verified football shorts", []string{"competition", "page", "per_page"}),
-			"/v1/usage":               openAPIGet("Inspect your API key quota & 7-day usage", nil),
+			"/v1/standings":            openAPIGet("Get league standings", []string{"competition", "season"}),
+			"/v1/clubs":                openAPIGet("List supported clubs", []string{"competition", "q", "page", "per_page"}),
+			"/v1/highlights":           openAPIGet("List matches with official highlights", []string{"competition", "embeddable_only", "page", "per_page"}),
+			"/v1/shorts":               openAPIGet("List verified football shorts", []string{"competition", "page", "per_page"}),
+			"/v1/usage":                openAPIGet("Inspect your API key quota & 7-day usage", nil),
 		},
 	}
 	w.Header().Set("Cache-Control", "public, max-age=300")

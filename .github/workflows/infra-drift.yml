@@ -1,0 +1,91 @@
+name: Infrastructure Drift Check
+
+# Weekly check that the Firebase Android API key is still locked to the app. It only READS and
+# plans; nothing is changed automatically. Skips quietly until scripts/security/bootstrap-gcp.sh
+# has been run once and the three repository variables exist.
+on:
+  schedule:
+    - cron: "30 4 * * 2"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Apply the plan (re-lock the key) instead of only checking"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-drift
+  cancel-in-progress: false
+
+jobs:
+  drift:
+    name: Plan API key restriction
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      SHA1_LIST: ${{ vars.ANDROID_SHA1_FINGERPRINTS }}
+      PROJECT_ID: highlightdata
+      APPLY: ${{ inputs.apply }}
+      TOFU_VERSION: "1.10.6"
+      TOFU_SHA256: "15b7bed76420b50da3e121769c43341df8cd57d751ca14e6dbe9c850124c6dac"
+    steps:
+      - name: Check configuration
+        id: cfg
+        run: |
+          if [ -z "$WIF_PROVIDER" ] || [ -z "$SERVICE_ACCOUNT" ] || [ -z "$SHA1_LIST" ]; then
+            echo "Bootstrap not done yet (see docs/SECURITY_AUTOMATION.md). Skipping."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: steps.cfg.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+      - name: Sign in to Google Cloud without a stored key
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          curl -sSf -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=//iam.googleapis.com/${WIF_PROVIDER}" \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["value"])' > "${RUNNER_TEMP}/oidc.jwt"
+          gcloud iam workload-identity-pools create-cred-config "${WIF_PROVIDER}" \
+            --service-account="${SERVICE_ACCOUNT}" --credential-source-file="${RUNNER_TEMP}/oidc.jwt" \
+            --output-file="${RUNNER_TEMP}/gcp-cred.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=${RUNNER_TEMP}/gcp-cred.json" >> "$GITHUB_ENV"
+          echo "CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE=${RUNNER_TEMP}/gcp-cred.json" >> "$GITHUB_ENV"
+      - name: Install OpenTofu (checksum verified)
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          curl -sSfL -o "${RUNNER_TEMP}/tofu.zip" \
+            "https://github.com/opentofu/opentofu/releases/download/v${TOFU_VERSION}/tofu_${TOFU_VERSION}_linux_amd64.zip"
+          echo "${TOFU_SHA256}  ${RUNNER_TEMP}/tofu.zip" | sha256sum -c -
+          unzip -qo "${RUNNER_TEMP}/tofu.zip" tofu -d "${RUNNER_TEMP}/bin"
+          echo "${RUNNER_TEMP}/bin" >> "$GITHUB_PATH"
+      - name: Plan (fails when the key drifted)
+        if: steps.cfg.outputs.ready == 'true'
+        working-directory: infra/gcp
+        run: |
+          set -euo pipefail
+          KEY_UID="$(gcloud services api-keys list --project "$PROJECT_ID" \
+            --filter='displayName~"Android key"' --format='value(uid)' | head -n1)"
+          FPS="$(python3 -c 'import json,os; print(json.dumps([x for x in os.environ["SHA1_LIST"].split(",") if x]))')"
+          export TF_VAR_project_id="$PROJECT_ID" TF_VAR_key_uid="$KEY_UID" TF_VAR_android_sha1_fingerprints="$FPS"
+          tofu init -input=false -backend-config="bucket=${PROJECT_ID}-fc-tfstate"
+          tofu import -input=false google_apikeys_key.firebase_android "projects/${PROJECT_ID}/locations/global/keys/${KEY_UID}" || true
+          rc=0
+          tofu plan -input=false -detailed-exitcode -out=tfplan || rc=$?
+          if [ "$rc" = "2" ] && [ "$APPLY" = "true" ]; then
+            tofu apply -input=false tfplan
+          elif [ "$rc" != "0" ]; then
+            exit "$rc"
+          fi

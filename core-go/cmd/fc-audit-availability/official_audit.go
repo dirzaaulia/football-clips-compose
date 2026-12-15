@@ -44,12 +44,12 @@ func fetchVideoSnippetsMap(ctx context.Context, ytKey string, ids []string) (map
 			return out, calls, err
 		}
 		if resp.StatusCode != http.StatusOK {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			return out, calls, fmt.Errorf("videos.list snippet status %d", resp.StatusCode)
 		}
 		var payload ytSnippetBatchPayload
 		err = json.NewDecoder(resp.Body).Decode(&payload)
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if err != nil {
 			return out, calls, err
 		}

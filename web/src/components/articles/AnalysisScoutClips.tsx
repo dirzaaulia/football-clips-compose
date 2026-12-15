@@ -124,7 +124,7 @@ export default function AnalysisScoutClips({ match }: AnalysisScoutClipsProps) {
                         {ev.player || 'Match Event'}
                       </span>
                       <span
-                        className={`text-[9px] font-tech font-extrabold uppercase px-1.5 py-0.5 rounded border ${badge.color}`}
+                        className={`text-xs font-tech font-extrabold uppercase px-1.5 py-0.5 rounded border ${badge.color}`}
                       >
                         <span className="inline-flex items-center gap-1">
                           <BadgeIcon className="w-2.5 h-2.5" />
@@ -139,7 +139,7 @@ export default function AnalysisScoutClips({ match }: AnalysisScoutClipsProps) {
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto font-tech">
-                  <span className="text-[10px] uppercase text-white/40 bg-[#121316] px-2 py-1 rounded border border-white/5">
+                  <span className="text-xs uppercase text-white/40 bg-[#121316] px-2 py-1 rounded border border-white/5">
                     {ev.side ? `${ev.side.toUpperCase()} FLANK` : 'TRANSITION'}
                   </span>
                 </div>

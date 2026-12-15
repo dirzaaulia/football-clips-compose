@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Trophy, Calendar, BarChart3, ArrowRight } from 'lucide-react';
 import { database, MatchRecord, StandingRecord } from '@/lib/database';
-import { buildLeagueEditorialSummary } from '@/lib/hub-editorial';
+import { buildLeagueEditorialSummary, type LeagueEditorialSummary } from '@/lib/hub-editorial';
 import { ALL_SEO_COMPETITIONS, resolveSeoClubByName, resolveSeoLeague } from '@/lib/seo-catalog';
 import { SITE_URL } from '@/lib/site-config';
 
@@ -101,71 +101,89 @@ export default async function LeagueSeoPage({ params }: LeaguePageProps) {
         </div>
       </header>
 
-      <section className="rounded-2xl bg-[#121316] border border-white/10 p-5 sm:p-6 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-          <h2 className="font-scoreboard text-lg text-white uppercase tracking-wider">
-            Competition Overview &amp; Season Form
-          </h2>
-          {editorial.finishedCount > 0 && (
-            <span className="text-xs font-tech font-bold text-[#DFFF00] bg-[#DFFF00]/10 border border-[#DFFF00]/30 px-2.5 py-1 rounded-full">
-              {editorial.avgGoalsPerMatch} Goals / Match
-            </span>
-          )}
-        </div>
-        <div className="space-y-3 text-sm text-white/80 leading-relaxed">
-          {editorial.paragraphs.map((paragraph, idx) => (
-            <p key={idx}>{paragraph}</p>
-          ))}
-        </div>
-      </section>
+      <LeagueOverviewSection editorial={editorial} />
 
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 rounded-2xl bg-[#121316] border border-white/10 p-5 space-y-3">
-          <h2 className="font-scoreboard text-lg text-white uppercase tracking-wider">Recent Matches &amp; Highlights</h2>
-          {matches.length === 0 ? (
-            <p className="text-xs font-tech text-white/50">
-              Live match feed synchronizes continuously. Visit Fixtures or Highlights for the latest matchday slate.
-            </p>
-          ) : (
-            <ul className="divide-y divide-white/5">
-              {matches.map((m) => (
-                <li key={m.id} className="py-2.5 flex items-center justify-between gap-3 text-xs font-tech">
-                  <Link href={`/match/${m.id}`} className="text-white hover:text-[#DFFF00] font-semibold truncate">
-                    {m.home_team_name || m.home_team} {m.home_score ?? '-'} : {m.away_score ?? '-'} {m.away_team_name || m.away_team}
-                  </Link>
-                  <Link href={`/match/${m.id}`} className="inline-flex items-center gap-1 text-[#38BDF8] shrink-0 font-bold">
-                    Centre <ArrowRight className="w-3 h-3" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <LeagueRecentMatchesCard matches={matches} />
 
-        <div className="lg:col-span-5 rounded-2xl bg-[#121316] border border-white/10 p-5 space-y-3">
-          <h2 className="font-scoreboard text-lg text-white uppercase tracking-wider">Top Table Contenders</h2>
-          {standings.length === 0 ? (
-            <p className="text-xs font-tech text-white/50">
-              Table snapshot available on the Standings hub.
-            </p>
-          ) : (
-            <ul className="space-y-2 text-xs font-tech">
-              {standings.map((row) => {
-                const matched = resolveSeoClubByName(row.team_name);
-                const href = matched ? `/club/${matched.slug}` : `/?q=${encodeURIComponent(row.team_name)}`;
-                return (
-                  <li key={row.id} className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#0A0A0C] border border-white/5">
-                    <Link href={href} className="text-white hover:text-[#DFFF00] font-bold truncate">
-                      #{row.position} {row.team_name}
-                    </Link>
-                    <span className="text-[#DFFF00] font-mono font-bold">{row.points} pts</span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
+        <LeagueStandingsCard standings={standings} />
       </section>
     </div>
+  );
+}
+
+function LeagueStandingsCard({ standings }: { standings: StandingRecord[] }) {
+  return (
+    <div className="lg:col-span-5 rounded-2xl bg-[#121316] border border-white/10 p-5 space-y-3">
+      <h2 className="font-scoreboard text-lg text-white uppercase tracking-wider">Top Table Contenders</h2>
+      {standings.length === 0 ? (
+        <p className="text-xs font-tech text-white/50">
+          Table snapshot available on the Standings hub.
+        </p>
+      ) : (
+        <ul className="space-y-2 text-xs font-tech">
+          {standings.map((row) => {
+            const matched = resolveSeoClubByName(row.team_name);
+            const href = matched ? `/club/${matched.slug}` : `/?q=${encodeURIComponent(row.team_name)}`;
+            return (
+              <li key={row.id} className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#0A0A0C] border border-white/5">
+                <Link href={href} className="text-white hover:text-[#DFFF00] font-bold truncate">
+                  #{row.position} {row.team_name}
+                </Link>
+                <span className="text-[#DFFF00] font-mono font-bold">{row.points} pts</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function LeagueRecentMatchesCard({ matches }: { matches: MatchRecord[] }) {
+  return (
+    <div className="lg:col-span-7 rounded-2xl bg-[#121316] border border-white/10 p-5 space-y-3">
+      <h2 className="font-scoreboard text-lg text-white uppercase tracking-wider">Recent Matches &amp; Highlights</h2>
+      {matches.length === 0 ? (
+        <p className="text-xs font-tech text-white/50">
+          Live match feed synchronizes continuously. Visit Fixtures or Highlights for the latest matchday slate.
+        </p>
+      ) : (
+        <ul className="divide-y divide-white/5">
+          {matches.map((m) => (
+            <li key={m.id} className="py-2.5 flex items-center justify-between gap-3 text-xs font-tech">
+              <Link href={`/match/${m.id}`} className="text-white hover:text-[#DFFF00] font-semibold truncate">
+                {m.home_team_name || m.home_team} {m.home_score ?? '-'} : {m.away_score ?? '-'} {m.away_team_name || m.away_team}
+              </Link>
+              <Link href={`/match/${m.id}`} className="inline-flex items-center gap-1 text-[#38BDF8] shrink-0 font-bold">
+                Centre <ArrowRight className="w-3 h-3" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function LeagueOverviewSection({ editorial }: { editorial: LeagueEditorialSummary }) {
+  return (
+    <section className="rounded-2xl bg-[#121316] border border-white/10 p-5 sm:p-6 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+        <h2 className="font-scoreboard text-lg text-white uppercase tracking-wider">
+          Competition Overview &amp; Season Form
+        </h2>
+        {editorial.finishedCount > 0 && (
+          <span className="text-xs font-tech font-bold text-[#DFFF00] bg-[#DFFF00]/10 border border-[#DFFF00]/30 px-2.5 py-1 rounded-full">
+            {editorial.avgGoalsPerMatch} Goals / Match
+          </span>
+        )}
+      </div>
+      <div className="space-y-3 text-sm text-white/80 leading-relaxed">
+        {editorial.paragraphs.map((paragraph, idx) => (
+          <p key={idx}>{paragraph}</p>
+        ))}
+      </div>
+    </section>
   );
 }

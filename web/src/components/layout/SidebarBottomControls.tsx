@@ -51,7 +51,7 @@ export default function SidebarBottomControls({
         </div>
         {!isCollapsed && (
           <span
-            className={`text-[9px] font-tech font-black px-1.5 py-0.2 rounded shrink-0 ${
+            className={`text-xs font-tech font-black px-1.5 py-0.2 rounded shrink-0 ${
               isSpoilerFree ? 'bg-[#DFFF00]/25 text-[#DFFF00]' : 'bg-zinc-800 text-zinc-400'
             }`}
           >

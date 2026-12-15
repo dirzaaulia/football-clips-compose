@@ -109,19 +109,24 @@ func clearReportedSlots(
 			match.BackupRegionInfo = nil
 		}
 	}
-	if len(match.HighlightVideos) > 0 {
-		kept := make([]domain.VideoMetadata, 0, len(match.HighlightVideos))
-		for _, v := range match.HighlightVideos {
-			if _, bad := excluded[v.VideoID]; !bad {
-				kept = append(kept, v)
-			}
-		}
-		match.HighlightVideos = kept
-	}
+	match.HighlightVideos = withoutExcludedVideos(match.HighlightVideos, excluded)
 	if resetter, ok := repo.(highlightSlotResetter); ok && !isShadowRepo(repo) {
 		_ = resetter.ResetMatchHighlightSlots(ctx, match.ID, clearPrimary, clearBackup, excludedIDs)
 	}
 	return clearPrimary, clearBackup
+}
+
+func withoutExcludedVideos(videos []domain.VideoMetadata, excluded map[string]struct{}) []domain.VideoMetadata {
+	if len(videos) == 0 {
+		return videos
+	}
+	kept := make([]domain.VideoMetadata, 0, len(videos))
+	for _, v := range videos {
+		if _, bad := excluded[v.VideoID]; !bad {
+			kept = append(kept, v)
+		}
+	}
+	return kept
 }
 
 func isShadowRepo(_ any) bool { return false }

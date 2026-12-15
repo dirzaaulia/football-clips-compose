@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -69,32 +70,8 @@ func (s *Server) handlePublicMatches(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, http.StatusServiceUnavailable, "STORE_UNAVAILABLE", "commercial data store unavailable")
 		return
 	}
-	q := r.URL.Query()
 	page, perPage := parsePagination(r)
-	query := ports.CommercialMatchesQuery{
-		Competition: q.Get("competition"),
-		Status:      q.Get("status"),
-		Page:        page,
-		PerPage:     perPage,
-	}
-	if df := strings.TrimSpace(q.Get("date_from")); df != "" {
-		if t, err := time.Parse("2006-01-02", df); err == nil {
-			query.DateFrom = &t
-		}
-	}
-	if dt := strings.TrimSpace(q.Get("date_to")); dt != "" {
-		if t, err := time.Parse("2006-01-02", dt); err == nil {
-			end := t.Add(24*time.Hour - time.Second)
-			query.DateTo = &end
-		}
-	}
-	if tid, err := strconv.ParseInt(q.Get("team_id"), 10, 64); err == nil && tid > 0 {
-		query.TeamID = tid
-	}
-	if hl := strings.TrimSpace(q.Get("has_highlight")); hl != "" {
-		b := hl == "true" || hl == "1"
-		query.HasHighlight = &b
-	}
+	query := parseCommercialMatchesQuery(r.URL.Query(), page, perPage)
 	items, total, err := s.cfg.CommercialRepo.ListMatchesPublic(r.Context(), query)
 	if err != nil {
 		writeError(w, r, http.StatusInternalServerError, "QUERY_FAILED", "failed to load matches")
@@ -105,6 +82,32 @@ func (s *Server) handlePublicMatches(w http.ResponseWriter, r *http.Request) {
 		"data": items,
 		"meta": domain.APIPageMeta{Page: page, PerPage: perPage, Total: total, RequestID: reqID},
 	}, 20)
+}
+
+// parseCommercialMatchesQuery maps public query params to a repository query;
+// malformed optional filters are ignored rather than rejected.
+func parseCommercialMatchesQuery(q url.Values, page, perPage int) ports.CommercialMatchesQuery {
+	query := ports.CommercialMatchesQuery{
+		Competition: q.Get("competition"),
+		Status:      q.Get("status"),
+		Page:        page,
+		PerPage:     perPage,
+	}
+	if t, err := time.Parse("2006-01-02", strings.TrimSpace(q.Get("date_from"))); err == nil {
+		query.DateFrom = &t
+	}
+	if t, err := time.Parse("2006-01-02", strings.TrimSpace(q.Get("date_to"))); err == nil {
+		end := t.Add(24*time.Hour - time.Second)
+		query.DateTo = &end
+	}
+	if tid, err := strconv.ParseInt(q.Get("team_id"), 10, 64); err == nil && tid > 0 {
+		query.TeamID = tid
+	}
+	if hl := strings.TrimSpace(q.Get("has_highlight")); hl != "" {
+		b := hl == "true" || hl == "1"
+		query.HasHighlight = &b
+	}
+	return query
 }
 
 func (s *Server) handlePublicMatchByID(w http.ResponseWriter, r *http.Request) {

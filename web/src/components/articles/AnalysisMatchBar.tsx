@@ -36,7 +36,7 @@ export default function AnalysisMatchBar({
     <div className="w-full bg-[#1A1C22] rounded-2xl border border-white/10 p-4 sm:p-5 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
       {/* Current Match Headline */}
       <div className="flex flex-col gap-1 min-w-0">
-        <div className="flex items-center gap-2 text-[10px] font-tech text-[#DFFF00] uppercase tracking-widest font-bold">
+        <div className="flex items-center gap-2 text-xs font-tech text-[#DFFF00] uppercase tracking-widest font-bold">
           <Swords className="w-3.5 h-3.5" />
           <span>MATCH TACTICAL LAB • {current.competition_name || 'UEFA MATRIX'}</span>
           {isLive && (
@@ -56,7 +56,7 @@ export default function AnalysisMatchBar({
 
       {/* Quick Switch Pills */}
       <div className="flex flex-wrap items-center gap-2 shrink-0">
-        <span className="text-[10px] font-tech text-white/40 uppercase font-bold mr-1 hidden sm:inline">
+        <span className="text-xs font-tech text-white/60 uppercase font-bold mr-1 hidden sm:inline">
           Match Switch:
         </span>
         {matches.map((m) => {

@@ -61,7 +61,7 @@ export default function PlayerRadarSpiderChart({
           <Target className="w-3.5 h-3.5 text-[#DFFF00]" />
           Player Profile Polygon
         </span>
-        <div className="flex items-center gap-3 text-[10px] font-bold">
+        <div className="flex items-center gap-3 text-xs font-bold">
           <span className="text-[#DFFF00] flex items-center gap-1">
             <span className="w-2 h-2 rounded-full bg-[#DFFF00]" /> {playerA.name}
           </span>

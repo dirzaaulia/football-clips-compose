@@ -30,7 +30,7 @@ The node operates a unified Docker Compose multi-service topology alongside nati
    - Enforces `protect_archive_matches` immutability trigger preventing unintended retention deletion of historical archives.
    - Nightly database dumps via host backup script.
 5. **PostgREST Universal REST API (`jarvis-postgrest`)**:
-   - Direct, high-throughput REST API layer mirroring Supabase endpoints.
+   - Direct, high-throughput REST API layer (PostgREST) serving the public read endpoints behind Caddy.
    - Directly queried by Edge Reverse Proxy (`edge.fc.dirzaaulia.com`) for match, standing, fixture, and shorts queries.
    - Secured behind Caddy reverse proxy at `https://edge.fc.dirzaaulia.com`.
 7. **FileBrowser Quantum & Texture CDN (`jarvis-filebrowser`)**:

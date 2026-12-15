@@ -48,7 +48,7 @@ export function FixtureStatusBlock({
               <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
               <span>{isPaused ? 'HT' : match.display_clock || 'LIVE'}</span>
             </div>
-            <span className="font-tech text-[10px] text-white/50 uppercase mt-0.5">
+            <span className="font-tech text-xs text-white/50 uppercase mt-0.5">
               {isPaused ? 'Half Time' : '2nd Half'}
             </span>
           </>
@@ -57,7 +57,7 @@ export function FixtureStatusBlock({
             <span className="font-scoreboard text-lg text-white uppercase tracking-wider leading-none">
               FT
             </span>
-            <span className="font-tech text-[10px] text-white/50 uppercase mt-1">
+            <span className="font-tech text-xs text-white/50 uppercase mt-1">
               Full Time
             </span>
           </>
@@ -66,7 +66,7 @@ export function FixtureStatusBlock({
             <span className="font-tech text-sm font-bold text-[#DFFF00] uppercase tracking-wider leading-none">
               {matchTime}
             </span>
-            <span className="font-tech text-[10px] text-white/50 uppercase mt-1">
+            <span className="font-tech text-xs text-white/50 uppercase mt-1">
               Kickoff
             </span>
           </>
@@ -77,7 +77,7 @@ export function FixtureStatusBlock({
         <span className="font-tech text-xs font-bold uppercase tracking-widest text-[#DFFF00] truncate">
           {match.competition_name || 'Official Match'}
         </span>
-        <span className="font-tech text-[11px] text-white/50 truncate">
+        <span className="font-tech text-xs text-white/50 truncate">
           {match.stage || match.round_name || (isFinished ? 'Final Whistle' : 'Matchday')}
         </span>
       </div>
@@ -113,11 +113,11 @@ export function FixtureScoreboard({
             {homeName}
           </span>
           {!shouldHideScore && homeScorers ? (
-            <span className="font-tech text-[11px] text-white/50 truncate">
+            <span className="font-tech text-xs text-white/50 truncate">
               {homeScorers}
             </span>
           ) : (
-            <span className="font-tech text-[11px] text-white/40 truncate hidden sm:block">
+            <span className="font-tech text-xs text-white/40 truncate hidden sm:block">
               Home
             </span>
           )}
@@ -157,7 +157,7 @@ export function FixtureScoreboard({
             )}
           </div>
         )}
-        <span className="font-tech text-[10px] text-white/40 uppercase mt-1 tracking-wider">
+        <span className="font-tech text-xs text-white/40 uppercase mt-1 tracking-wider">
           {shouldHideScore ? 'Protected' : isLive ? 'Live' : isFinished ? 'Finished' : 'Pre-Match'}
         </span>
       </div>
@@ -176,11 +176,11 @@ export function FixtureScoreboard({
             {awayName}
           </span>
           {!shouldHideScore && awayScorers ? (
-            <span className="font-tech text-[11px] text-white/50 truncate">
+            <span className="font-tech text-xs text-white/50 truncate">
               {awayScorers}
             </span>
           ) : (
-            <span className="font-tech text-[11px] text-white/40 truncate hidden sm:block">
+            <span className="font-tech text-xs text-white/40 truncate hidden sm:block">
               Away
             </span>
           )}
@@ -208,14 +208,14 @@ export function FixtureSubBar({
   return (
     <div className="mt-1 pt-2 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-2 bg-[#0D0E11]/60 px-3 py-1.5 rounded-lg text-xs font-tech">
       <div className="flex items-center gap-2 w-full sm:w-auto truncate">
-        <span className="text-[#DFFF00] font-bold uppercase tracking-wider text-[10px]">
+        <span className="text-[#DFFF00] font-bold uppercase tracking-wider text-xs">
           {isLive ? 'Key Event:' : isFinished ? 'Match Recap:' : 'Preview:'}
         </span>
         <span className="text-white/70 truncate">{keyEventText}</span>
       </div>
 
       {hasPossession && (
-        <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end text-[11px] text-white/50">
+        <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end text-xs text-white/50">
           <span className="font-bold text-white/70">{homePoss}%</span>
           <div className="w-20 h-1.5 bg-white/10 rounded-full overflow-hidden flex">
             <div className="bg-[#DFFF00] h-full" style={{ width: `${homePoss}%` }} />

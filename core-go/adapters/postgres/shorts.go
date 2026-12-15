@@ -71,7 +71,7 @@ func (r *Repository) UpsertShorts(ctx context.Context, shorts []domain.FootballS
 	}
 
 	br := r.pool.SendBatch(ctx, batch)
-	defer br.Close()
+	defer func() { _ = br.Close() }()
 
 	for range shorts {
 		if _, err := br.Exec(); err != nil {

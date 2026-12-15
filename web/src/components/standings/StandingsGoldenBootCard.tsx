@@ -29,7 +29,7 @@ export default function StandingsGoldenBootCard() {
             Continental Top Scorers
           </h3>
         </div>
-        <span className="text-[10px] font-tech text-[#DFFF00] bg-[#DFFF00]/10 px-2.5 py-0.5 rounded-full border border-[#DFFF00]/30 font-bold uppercase">
+        <span className="text-xs font-tech text-[#DFFF00] bg-[#DFFF00]/10 px-2.5 py-0.5 rounded-full border border-[#DFFF00]/30 font-bold uppercase">
           Live Telemetry
         </span>
       </div>
@@ -45,7 +45,7 @@ export default function StandingsGoldenBootCard() {
                 <span className="font-tech text-xs sm:text-sm font-bold text-white leading-tight">
                   {s.name}
                 </span>
-                <span className="text-[11px] text-white/50">{s.club}</span>
+                <span className="text-xs text-white/50">{s.club}</span>
               </div>
             </div>
 
@@ -54,7 +54,7 @@ export default function StandingsGoldenBootCard() {
                 <span className="font-scoreboard text-base sm:text-lg text-[#DFFF00] leading-none">
                   {s.goals} G
                 </span>
-                <span className="text-[10px] font-tech text-white/40">
+                <span className="text-xs font-tech text-white/40">
                   {s.assists} A
                 </span>
               </div>

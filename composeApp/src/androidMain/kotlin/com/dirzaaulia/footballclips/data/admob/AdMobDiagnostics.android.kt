@@ -1,6 +1,5 @@
 package com.dirzaaulia.footballclips.data.admob
 
-import android.content.Context
 import android.util.Log
 import com.dirzaaulia.footballclips.data.analytics.AppAnalytics
 import com.dirzaaulia.footballclips.util.isProductionBuild

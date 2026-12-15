@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4.8.0
         with:
           distribution: "temurin"
@@ -28,6 +30,11 @@ jobs:
         env:
           GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: printf '%s' "$GOOGLE_SERVICES_B64" | base64 --decode > androidApp/google-services.json
+      - name: Enable KVM hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
       - name: Run instrumented UI smoke suite on Android 15 emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
@@ -35,7 +42,14 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_7
+          disable-animations: true
           script: ./gradlew :androidApp:connectedDebugAndroidTest --no-daemon
+      - name: Print failing test details
+        if: failure()
+        run: |
+          for f in androidApp/build/outputs/androidTest-results/connected/*/*.xml; do
+            [ -f "$f" ] && grep -E -A400 "<failure|<error" "$f" | head -400
+          done || true
       - name: Clean temporary Firebase config
         if: always()
         run: rm -f androidApp/google-services.json

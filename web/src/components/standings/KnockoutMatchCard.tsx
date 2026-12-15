@@ -76,7 +76,7 @@ export function KnockoutMatchCard({
             : 'border-white/10 hover:border-[#DFFF00]/40 shadow-sm'
       }`}
     >
-      <div className="flex items-center justify-between text-[10px] text-white/50 font-tech font-bold mb-2">
+      <div className="flex items-center justify-between text-xs text-white/50 font-tech font-bold mb-2">
         <span className="flex items-center gap-1">
           <Calendar className="w-3 h-3 text-[#DFFF00]" />
           {match.utc_date
@@ -121,7 +121,7 @@ export function KnockoutMatchCard({
         <button
           type="button"
           onClick={() => onPlay(match)}
-          className="mt-2.5 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-[11px] font-tech font-bold uppercase tracking-wider bg-[#DFFF00]/15 hover:bg-[#DFFF00] border border-[#DFFF00]/40 text-[#DFFF00] hover:text-[#0A0A0C] transition-all cursor-pointer shadow-sm"
+          className="mt-2.5 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-tech font-bold uppercase tracking-wider bg-[#DFFF00]/15 hover:bg-[#DFFF00] border border-[#DFFF00]/40 text-[#DFFF00] hover:text-[#0A0A0C] transition-all cursor-pointer shadow-sm"
         >
           <Play className="w-3 h-3 fill-current" />
           <span>Watch Highlights</span>

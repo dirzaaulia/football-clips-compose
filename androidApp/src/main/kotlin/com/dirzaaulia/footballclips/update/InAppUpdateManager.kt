@@ -125,20 +125,25 @@ class InAppUpdateManager(
         updateLauncher: ActivityResultLauncher<IntentSenderRequest>,
         onFlexibleDownloadComplete: (() -> Unit)?,
     ) {
-        if (metadata.availability != UpdateAvailability.UPDATE_AVAILABLE) return
-        val requestedType = resolveUpdateType(metadata.updatePriority, metadata.stalenessDays) ?: return
-        val effectiveType = when {
+        val effectiveType = effectiveUpdateType(metadata)
+        if (effectiveType != null && rawInfo != null) {
+            activeUpdateType = effectiveType
+            if (effectiveType == AppUpdateType.FLEXIBLE) {
+                registerFlexibleListener(onFlexibleDownloadComplete)
+            }
+            gateway.startUpdateFlow(rawInfo, effectiveType, updateLauncher)
+        }
+    }
+
+    private fun effectiveUpdateType(metadata: AppUpdateMetadata): Int? {
+        if (metadata.availability != UpdateAvailability.UPDATE_AVAILABLE) return null
+        val requestedType = resolveUpdateType(metadata.updatePriority, metadata.stalenessDays)
+        return when {
             requestedType == AppUpdateType.IMMEDIATE && metadata.isImmediateAllowed -> AppUpdateType.IMMEDIATE
             requestedType == AppUpdateType.FLEXIBLE && metadata.isFlexibleAllowed -> AppUpdateType.FLEXIBLE
             requestedType == AppUpdateType.IMMEDIATE && metadata.isFlexibleAllowed -> AppUpdateType.FLEXIBLE
-            else -> return
+            else -> null
         }
-        val info = rawInfo ?: return
-        activeUpdateType = effectiveType
-        if (effectiveType == AppUpdateType.FLEXIBLE) {
-            registerFlexibleListener(onFlexibleDownloadComplete)
-        }
-        gateway.startUpdateFlow(info, effectiveType, updateLauncher)
     }
 
     fun onResumeCheck(
@@ -191,11 +196,14 @@ class InAppUpdateManager(
 
     companion object {
         private const val ESCALATION_STALENESS_DAYS = 14
+        private const val PRIORITY_IMMEDIATE = 4
+        private const val PRIORITY_IMPORTANT = 3
+        private const val PRIORITY_STANDARD = 2
 
         fun resolveUpdateType(priority: Int, stalenessDays: Int?): Int? = when {
-            priority >= 4 -> AppUpdateType.IMMEDIATE
-            priority == 3 && (stalenessDays ?: 0) >= ESCALATION_STALENESS_DAYS -> AppUpdateType.IMMEDIATE
-            priority in 2..3 -> AppUpdateType.FLEXIBLE
+            priority >= PRIORITY_IMMEDIATE -> AppUpdateType.IMMEDIATE
+            priority == PRIORITY_IMPORTANT && (stalenessDays ?: 0) >= ESCALATION_STALENESS_DAYS -> AppUpdateType.IMMEDIATE
+            priority in PRIORITY_STANDARD..PRIORITY_IMPORTANT -> AppUpdateType.FLEXIBLE
             else -> null
         }
     }

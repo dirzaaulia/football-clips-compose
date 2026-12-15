@@ -39,13 +39,13 @@ export default function GlassLogoBadge({
           containerClassName="w-full h-full rounded-[inherit]"
           unoptimized
           fallbackIcon={
-            <span className="text-[10px] font-bold text-[#7098F8] select-none">
+            <span className="text-xs font-bold text-[#7098F8] select-none">
               {fallbackText || (alt ? alt.charAt(0) : '?')}
             </span>
           }
         />
       ) : (
-        <span className="text-[10px] font-bold text-[#7098F8] select-none">
+        <span className="text-xs font-bold text-[#7098F8] select-none">
           {fallbackText || (alt ? alt.charAt(0) : '?')}
         </span>
       )}

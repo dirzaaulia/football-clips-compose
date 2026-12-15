@@ -77,7 +77,7 @@ export default function TickerMarqueeRow({
             className="flex items-center gap-2 bg-[#121316] hover:bg-[#1A1C22] border border-white/10 hover:border-white/25 transition-all rounded-lg px-3 py-1 text-xs shrink-0 group select-none"
           >
             <span
-              className={`text-[11px] font-tech font-black tracking-tight shrink-0 uppercase ${
+              className={`text-xs font-tech font-black tracking-tight shrink-0 uppercase ${
                 isLive ? 'text-[#FF2E4D]' : isUpcoming ? 'text-[#DFFF00]' : 'text-white/70'
               }`}
             >
@@ -122,7 +122,7 @@ export default function TickerMarqueeRow({
             </div>
 
             {match.competition_id && (
-              <span className="text-[10px] font-tech font-bold text-white/60 uppercase ml-1">
+              <span className="text-xs font-tech font-bold text-white/60 uppercase ml-1">
                 {match.competition_id}
               </span>
             )}

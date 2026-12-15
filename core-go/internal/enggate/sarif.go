@@ -32,8 +32,8 @@ type sarifRule struct {
 }
 
 type sarifResult struct {
-	RuleID    string          `json:"ruleId"`
-	Level     string          `json:"level"`
+	RuleID    string           `json:"ruleId"`
+	Level     string           `json:"level"`
 	Message   sarifTextMessage `json:"message"`
 	Locations []sarifLocation  `json:"locations"`
 }
@@ -69,9 +69,9 @@ func FormatReport(r Report, format string) (string, error) {
 		return formatSARIF(r)
 	default:
 		var b strings.Builder
-		b.WriteString(fmt.Sprintf("eng-gate [%s]: scanned %d files, %d violation(s)\n", r.Project, r.FilesScanned, len(r.Violations)))
+		fmt.Fprintf(&b, "eng-gate [%s]: scanned %d files, %d violation(s)\n", r.Project, r.FilesScanned, len(r.Violations))
 		for _, v := range r.Violations {
-			b.WriteString(fmt.Sprintf("  [%s] %s:%d - %s\n", v.RuleID, v.File, v.Line, v.Message))
+			fmt.Fprintf(&b, "  [%s] %s:%d - %s\n", v.RuleID, v.File, v.Line, v.Message)
 		}
 		return b.String(), nil
 	}

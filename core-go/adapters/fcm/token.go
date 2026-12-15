@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -55,7 +56,7 @@ func NewTokenProvider(credentialsPath string) (*TokenProvider, error) {
 	if credentialsPath == "" {
 		return nil, errors.New("credentials path is empty")
 	}
-	data, err := os.ReadFile(credentialsPath)
+	data, err := os.ReadFile(filepath.Clean(credentialsPath))
 	if err != nil {
 		return nil, fmt.Errorf("read credentials: %w", err)
 	}
@@ -138,7 +139,7 @@ func (tp *TokenProvider) exchangeJWT(ctx context.Context, jwtStr string) (string
 	if err != nil {
 		return "", 0, fmt.Errorf("request token: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
 	if err != nil {

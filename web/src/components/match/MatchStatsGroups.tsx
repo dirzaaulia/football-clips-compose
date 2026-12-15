@@ -47,6 +47,35 @@ function formatStatDisplay(val: string, isPct?: boolean, key?: string): string {
   return `${Math.round(num <= 1.0 && num > 0 ? num * 100 : num)}%`;
 }
 
+interface XgSplitTileProps {
+  label: string;
+  home: number | string | null | undefined;
+  away: number | string | null | undefined;
+  separator?: string;
+  colors: { home: string; away: string };
+}
+
+/** One home-vs-away split tile; shows N/A when the upstream feed omits the metric for both sides. */
+function XgSplitTile({ label, home, away, separator = ':', colors }: XgSplitTileProps) {
+  const missing = home == null && away == null;
+  return (
+    <div className="rounded-lg bg-[#121316] border border-white/5 px-2 py-2">
+      <span className="text-white/65 block text-xs uppercase">{label}</span>
+      <span className="font-mono font-bold">
+        {missing ? (
+          <span className="text-white/60">N/A</span>
+        ) : (
+          <>
+            <span style={{ color: colors.home }}>{home ?? '-'}</span>
+            <span className="text-white/40 mx-1">{separator}</span>
+            <span style={{ color: colors.away }}>{away ?? '-'}</span>
+          </>
+        )}
+      </span>
+    </div>
+  );
+}
+
 export function HeroXgBanner({
   homeName,
   awayName,
@@ -64,6 +93,7 @@ export function HeroXgBanner({
 }) {
   const sum = xgSummary.home + xgSummary.away;
   const hPct = sum > 0 ? (xgSummary.home / sum) * 100 : 50;
+  const colors = { home: homeColor, away: awayColor };
   return (
     <div className="rounded-xl bg-[#0A0A0C] border border-white/10 p-4 space-y-3 font-tech">
       <div className="flex items-center justify-between text-xs uppercase tracking-wider text-white/75 font-bold">
@@ -81,36 +111,15 @@ export function HeroXgBanner({
         <div className="h-full transition-all duration-500" style={{ width: `${100 - hPct}%`, backgroundColor: awayColor }} />
       </div>
       <div className="grid grid-cols-3 gap-2 pt-1 text-center text-xs">
-        <div className="rounded-lg bg-[#121316] border border-white/5 px-2 py-2">
-          <span className="text-white/65 block text-xs uppercase">Shots On Target</span>
-          <span className="font-mono font-bold">
-            <span style={{ color: homeColor }}>{xgSummary.home_on_target ?? '-'}</span>
-            <span className="text-white/40 mx-1">:</span>
-            <span style={{ color: awayColor }}>{xgSummary.away_on_target ?? '-'}</span>
-          </span>
-        </div>
-        <div className="rounded-lg bg-[#121316] border border-white/5 px-2 py-2">
-          <span className="text-white/65 block text-xs uppercase">Big Chances</span>
-          <span className="font-mono font-bold">
-            <span style={{ color: homeColor }}>{xgSummary.home_big_chances ?? '-'}</span>
-            <span className="text-white/40 mx-1">:</span>
-            <span style={{ color: awayColor }}>{xgSummary.away_big_chances ?? '-'}</span>
-          </span>
-        </div>
-        <div className="rounded-lg bg-[#121316] border border-white/5 px-2 py-2">
-          <span className="text-white/65 block text-xs uppercase">Field Tilt</span>
-          <span className="font-mono font-bold">
-            {zoneControl?.available ? (
-              <>
-                <span style={{ color: homeColor }}>{Math.round(zoneControl.field_tilt_home_pct)}%</span>
-                <span className="text-white/40 mx-1">/</span>
-                <span style={{ color: awayColor }}>{Math.round(100 - zoneControl.field_tilt_home_pct)}%</span>
-              </>
-            ) : (
-              <span className="text-white/60">N/A</span>
-            )}
-          </span>
-        </div>
+        <XgSplitTile label="Shots On Target" home={xgSummary.home_on_target} away={xgSummary.away_on_target} colors={colors} />
+        <XgSplitTile label="Big Chances" home={xgSummary.home_big_chances} away={xgSummary.away_big_chances} colors={colors} />
+        <XgSplitTile
+          label="Field Tilt"
+          home={zoneControl?.available ? `${Math.round(zoneControl.field_tilt_home_pct)}%` : null}
+          away={zoneControl?.available ? `${Math.round(100 - zoneControl.field_tilt_home_pct)}%` : null}
+          separator="/"
+          colors={colors}
+        />
       </div>
     </div>
   );

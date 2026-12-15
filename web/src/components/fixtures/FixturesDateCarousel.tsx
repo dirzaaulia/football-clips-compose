@@ -11,29 +11,34 @@ interface FixturesDateCarouselProps {
   matchCountsByDate?: Record<string, { total: number; live: number; finished: number }>;
 }
 
+interface DayPillData {
+  iso: string;
+  isToday: boolean;
+  dayName: string;
+  dateLabel: string;
+}
+
+function buildDayStrip(selectedDate: string): DayPillData[] {
+  const base = new Date(selectedDate);
+  const todayIso = new Date().toISOString().split('T')[0];
+  return [-2, -1, 0, 1, 2].map((offset) => {
+    const d = new Date(base);
+    d.setDate(d.getDate() + offset);
+    const iso = d.toISOString().split('T')[0];
+    const isToday = iso === todayIso;
+    const dayName = isToday ? 'Today' : d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
+    const dateLabel = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    return { iso, isToday, dayName, dateLabel };
+  });
+}
+
 export default function FixturesDateCarousel({
   selectedDate,
   onSelectDate,
   onPrevDay,
   onNextDay,
 }: FixturesDateCarouselProps) {
-  const days = useMemo(() => {
-    const list = [];
-    const base = new Date(selectedDate);
-    const todayIso = new Date().toISOString().split('T')[0];
-    for (let i = -2; i <= 2; i++) {
-      const d = new Date(base);
-      d.setDate(d.getDate() + i);
-      const iso = d.toISOString().split('T')[0];
-      const isToday = iso === todayIso;
-      const dayName = isToday
-        ? 'Today'
-        : d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
-      const dateLabel = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-      list.push({ iso, isToday, dayName, dateLabel });
-    }
-    return list;
-  }, [selectedDate]);
+  const days = useMemo(() => buildDayStrip(selectedDate), [selectedDate]);
 
   const formattedHeader = useMemo(() => {
     return new Date(selectedDate).toLocaleDateString('en-GB', {
@@ -77,31 +82,29 @@ export default function FixturesDateCarousel({
 
       {/* Right: 5-Day Horizontal Pill Strip */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-        {days.map((d) => {
-          const isSelected = d.iso === selectedDate;
-          return (
-            <button
-              key={d.iso}
-              type="button"
-              onClick={() => onSelectDate(d.iso)}
-              className={`px-3.5 py-1.5 rounded-lg text-center min-w-[82px] transition-all cursor-pointer ${
-                isSelected
-                  ? 'bg-[#DFFF00] text-[#0A0A0C] font-bold shadow-[0_0_12px_rgba(223,255,0,0.25)]'
-                  : 'bg-[#0D0E11] hover:bg-[#292A2E] text-white/60 hover:text-white border border-white/5'
-              }`}
-            >
-              <span
-                className={`block text-[10px] font-tech uppercase tracking-wider ${
-                  isSelected ? 'text-[#0A0A0C]/80 font-extrabold' : 'text-white/45'
-                }`}
-              >
-                {d.dayName}
-              </span>
-              <span className="font-tech text-xs font-bold">{d.dateLabel}</span>
-            </button>
-          );
-        })}
+        {days.map((d) => (
+          <DayPill key={d.iso} day={d} isSelected={d.iso === selectedDate} onSelect={onSelectDate} />
+        ))}
       </div>
     </div>
+  );
+}
+
+function DayPill({ day, isSelected, onSelect }: { day: DayPillData; isSelected: boolean; onSelect: (iso: string) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(day.iso)}
+      className={`px-3.5 py-1.5 rounded-lg text-center min-w-[82px] transition-all cursor-pointer ${
+        isSelected
+          ? 'bg-[#DFFF00] text-[#0A0A0C] font-bold shadow-[0_0_12px_rgba(223,255,0,0.25)]'
+          : 'bg-[#0D0E11] hover:bg-[#292A2E] text-white/60 hover:text-white border border-white/5'
+      }`}
+    >
+      <span className={`block text-xs font-tech uppercase tracking-wider ${isSelected ? 'text-[#0A0A0C]/80 font-extrabold' : 'text-white/45'}`}>
+        {day.dayName}
+      </span>
+      <span className="font-tech text-xs font-bold">{day.dateLabel}</span>
+    </button>
   );
 }

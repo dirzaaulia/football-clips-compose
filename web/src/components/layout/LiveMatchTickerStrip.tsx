@@ -53,7 +53,7 @@ export default function LiveMatchTickerStrip({
                 className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#121316] hover:bg-[#1A1C22] border border-white/5 hover:border-white/20 transition-colors cursor-pointer group shrink-0"
               >
                 {/* Live Indicator or FT */}
-                <span className="inline-flex items-center gap-1 font-tech text-[10px] font-black uppercase text-[#FF2E4D]">
+                <span className="inline-flex items-center gap-1 font-tech text-xs font-black uppercase text-[#FF2E4D]">
                   {isLive ? (
                     <>
                       <span className="w-1.5 h-1.5 rounded-full bg-[#FF2E4D] animate-ping" />
@@ -71,7 +71,7 @@ export default function LiveMatchTickerStrip({
                 {/* Score Cell with Interactive Click-to-Unblur */}
                 <button
                   onClick={(e) => toggleUnblur(m.id, e)}
-                  className={`px-1.5 py-0.5 rounded bg-[#1A1C22] font-tech text-[11px] font-black transition-all ${
+                  className={`px-1.5 py-0.5 rounded bg-[#1A1C22] font-tech text-xs font-black transition-all ${
                     shouldBlur
                       ? 'filter blur-sm hover:blur-none text-[#DFFF00]'
                       : 'text-white'
@@ -85,7 +85,7 @@ export default function LiveMatchTickerStrip({
                   {awayCode}
                 </span>
 
-                <span className="font-tech text-[9px] text-white/40 uppercase ml-0.5">
+                <span className="font-tech text-xs text-white/40 uppercase ml-0.5">
                   {m.competition_id || 'MATCH'}
                 </span>
               </div>
@@ -97,7 +97,7 @@ export default function LiveMatchTickerStrip({
         <div className="flex items-center gap-3 shrink-0">
           <button
             onClick={toggleSpoilerFree}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded font-tech text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded font-tech text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
               isSpoilerFree
                 ? 'bg-[#DFFF00] text-[#0A0A0C] shadow-[0_0_8px_rgba(223,255,0,0.3)]'
                 : 'bg-[#1A1C22] text-white/70 hover:text-white border border-white/10'
@@ -116,7 +116,7 @@ export default function LiveMatchTickerStrip({
             )}
           </button>
 
-          <div className="hidden lg:flex items-center gap-1.5 font-tech text-[10px] text-white/50 uppercase tracking-wider">
+          <div className="hidden lg:flex items-center gap-1.5 font-tech text-xs text-white/50 uppercase tracking-wider">
             <CheckCircle2 className="w-3.5 h-3.5 text-[#38BDF8]" />
             <span>Feed: ESPN FC &amp; YT Compliant</span>
           </div>

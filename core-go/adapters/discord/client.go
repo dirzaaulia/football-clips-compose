@@ -96,7 +96,7 @@ func (c *Client) SendHighlightReport(ctx context.Context, report domain.Highligh
 	if err != nil {
 		return "", fmt.Errorf("send discord message: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	respBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -135,7 +135,7 @@ func (c *Client) EditInteractionMessage(ctx context.Context, appID, token string
 	if err != nil {
 		return fmt.Errorf("send interaction followup: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		respBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))

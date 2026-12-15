@@ -42,13 +42,8 @@ func runHighlightCycle(ctx context.Context, d *cycleDeps) {
 	if len(pending) == 0 {
 		d.pendingHl.Store(0)
 		d.lastHlSuccess.Store(time.Now().UTC().Unix())
-		if d.ytClient != nil {
-			budgets := domain.AllocateQuotaBudgets(d.ytClient.GetRemainingQuota())
-			if budgets.AllowArchiveBackfill && budgets.P3ArchiveMaxMatches > 0 {
-				if archiveLinked := runArchiveSurplusCycle(cycleCtx, d, budgets.P3ArchiveMaxMatches); archiveLinked > 0 && d.purge != nil {
-					d.purge.PurgeMatchesCache(cycleCtx)
-				}
-			}
+		if archiveLinked := runArchiveSurplusIfBudget(cycleCtx, d); archiveLinked > 0 && d.purge != nil {
+			d.purge.PurgeMatchesCache(cycleCtx)
 		}
 		return
 	}
@@ -58,13 +53,24 @@ func runHighlightCycle(ctx context.Context, d *cycleDeps) {
 			slog.Int("pending_matches", len(pending)),
 		)
 	}
-	sorted := domain.SortMatchesByPriority(pending, time.Now().UTC())
-	processed, linked := 0, 0
-	for _, m := range sorted {
-		if processed >= 30 || cycleCtx.Err() != nil {
+	processed, linked := processPendingHighlights(cycleCtx, d, pending)
+	if processed < highlightsPerCycle && cycleCtx.Err() == nil {
+		linked += runArchiveSurplusIfBudget(cycleCtx, d)
+	}
+	finishHighlightCycle(d, linked)
+}
+
+// highlightsPerCycle caps non-cooldown highlight searches per cycle.
+const highlightsPerCycle = 30
+
+// processPendingHighlights runs the highlight use case over pending matches in
+// priority order, each with its own timeout, until the per-cycle cap is hit.
+func processPendingHighlights(ctx context.Context, d *cycleDeps, pending []domain.Match) (processed, linked int) {
+	for _, m := range domain.SortMatchesByPriority(pending, time.Now().UTC()) {
+		if processed >= highlightsPerCycle || ctx.Err() != nil {
 			break
 		}
-		matchCtx, mCancel := context.WithTimeout(cycleCtx, 25*time.Second)
+		matchCtx, mCancel := context.WithTimeout(ctx, 25*time.Second)
 		trace, err := d.hlUC.Execute(matchCtx, m)
 		mCancel()
 		if err != nil {
@@ -78,12 +84,22 @@ func runHighlightCycle(ctx context.Context, d *cycleDeps) {
 			}
 		}
 	}
-	if processed < 30 && d.ytClient != nil && cycleCtx.Err() == nil {
-		budgets := domain.AllocateQuotaBudgets(d.ytClient.GetRemainingQuota())
-		if budgets.AllowArchiveBackfill && budgets.P3ArchiveMaxMatches > 0 {
-			linked += runArchiveSurplusCycle(cycleCtx, d, budgets.P3ArchiveMaxMatches)
-		}
+	return processed, linked
+}
+
+// runArchiveSurplusIfBudget spends surplus YouTube quota on archive backfill.
+func runArchiveSurplusIfBudget(ctx context.Context, d *cycleDeps) int {
+	if d.ytClient == nil {
+		return 0
 	}
+	budgets := domain.AllocateQuotaBudgets(d.ytClient.GetRemainingQuota())
+	if !budgets.AllowArchiveBackfill || budgets.P3ArchiveMaxMatches <= 0 {
+		return 0
+	}
+	return runArchiveSurplusCycle(ctx, d, budgets.P3ArchiveMaxMatches)
+}
+
+func finishHighlightCycle(d *cycleDeps, linked int) {
 	if linked > 0 {
 		d.lastHlSuccess.Store(time.Now().UTC().Unix())
 		if d.purge != nil {

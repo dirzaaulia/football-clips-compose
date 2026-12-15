@@ -5,6 +5,7 @@ import { hasAnalyticsConsent } from '@/lib/analytics';
 import { useProStatus } from '@/hooks/useProStatus';
 import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
 import { isWebAffiliateEnabled } from '@/lib/affiliate/amazon';
+import { ADSENSE_CLIENT_ID } from '@/lib/adsense';
 import AffiliateFallbackBanner from './AffiliateFallbackBanner';
 
 interface AdSenseBannerProps {
@@ -24,6 +25,22 @@ function subscribeConsent(callback: () => void) {
   };
 }
 
+/** Requests one ad fill once the slot is eligible; later re-renders never push again. */
+function useBannerFillRequest(active: boolean) {
+  const pushedRef = useRef(false);
+  useEffect(() => {
+    if (!active || pushedRef.current) return;
+    pushedRef.current = true;
+    try {
+      const win = window as unknown as { adsbygoogle?: unknown[] };
+      win.adsbygoogle = win.adsbygoogle || [];
+      win.adsbygoogle.push({});
+    } catch {
+      // Fallback handled via useAdBlockDetector
+    }
+  }, [active]);
+}
+
 export default function AdSenseBanner({
   slotId,
   format = 'auto',
@@ -37,21 +54,8 @@ export default function AdSenseBanner({
     () => hasAnalyticsConsent(),
     () => false,
   );
-  const pushedRef = useRef(false);
   const isEnabled = process.env.NEXT_PUBLIC_ADSENSE_ENABLED === 'true';
-  const clientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-6717632447198427';
-
-  useEffect(() => {
-    if (!isEnabled || isPro || isAdBlocked || !hasConsent || !slotId || pushedRef.current) return;
-    pushedRef.current = true;
-    try {
-      const win = window as unknown as { adsbygoogle?: unknown[] };
-      win.adsbygoogle = win.adsbygoogle || [];
-      win.adsbygoogle.push({});
-    } catch {
-      // Fallback handled via useAdBlockDetector
-    }
-  }, [isEnabled, isPro, isAdBlocked, hasConsent, slotId]);
+  useBannerFillRequest(isEnabled && !isPro && !isAdBlocked && hasConsent && Boolean(slotId));
 
   if (isPro) {
     return null;
@@ -74,7 +78,7 @@ export default function AdSenseBanner({
     >
       <ins
         className="adsbygoogle block w-full"
-        data-ad-client={clientId}
+        data-ad-client={ADSENSE_CLIENT_ID}
         data-ad-slot={slotId}
         data-ad-format={format}
         data-full-width-responsive="true"

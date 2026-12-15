@@ -124,7 +124,7 @@ export default function StandingsPlayerStatsTab({
         <div className="overflow-x-auto scrollbar-none">
           <table className="w-full text-left border-collapse min-w-[680px]">
             <thead>
-              <tr className="bg-[#292A2E]/70 border-b border-white/10 text-[11px] font-tech uppercase tracking-wider text-white/55">
+              <tr className="bg-[#292A2E]/70 border-b border-white/10 text-xs font-tech uppercase tracking-wider text-white/55">
                 <th className="py-3 pl-5 pr-2 w-14">Rank</th>
                 <th className="py-3 px-3">Player</th>
                 <th className="py-3 px-3">Club</th>
@@ -151,7 +151,7 @@ export default function StandingsPlayerStatsTab({
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-white">{row.name}</span>
                         {row.jersey && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-white/50 font-mono">
+                          <span className="text-xs px-1.5 py-0.5 rounded bg-white/5 text-white/50 font-mono">
                             #{row.jersey}
                           </span>
                         )}

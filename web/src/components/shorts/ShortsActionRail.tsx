@@ -27,7 +27,7 @@ export default function ShortsActionRail({
         <div className="p-3 rounded-full bg-black/60 backdrop-blur-md text-white border border-white/10 group-hover:bg-black/80 transition-colors">
           <Share2 className="w-5 h-5" />
         </div>
-        <span className="text-[11px] font-mono font-semibold text-white drop-shadow">
+        <span className="text-xs font-mono font-semibold text-white drop-shadow">
           Share
         </span>
       </button>
@@ -45,7 +45,7 @@ export default function ShortsActionRail({
             <Volume2 className="w-5 h-5 text-[#DFFF00]" />
           )}
         </div>
-        <span className="text-[11px] font-mono font-semibold text-white drop-shadow">
+        <span className="text-xs font-mono font-semibold text-white drop-shadow">
           {isMuted ? 'Muted' : 'Sound'}
         </span>
       </button>
@@ -61,7 +61,7 @@ export default function ShortsActionRail({
         <div className="p-3 rounded-full bg-red-600/80 backdrop-blur-md text-white border border-red-500/40 group-hover:bg-red-600 transition-colors shadow-[0_0_12px_rgba(239,68,68,0.3)]">
           <ExternalLink className="w-5 h-5" />
         </div>
-        <span className="text-[10px] font-mono font-bold text-white drop-shadow">
+        <span className="text-xs font-mono font-bold text-white drop-shadow">
           YouTube
         </span>
       </a>

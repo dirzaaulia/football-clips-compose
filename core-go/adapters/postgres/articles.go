@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -66,7 +67,7 @@ func (r *Repository) LastGeneratedArticleTime(ctx context.Context) (time.Time, e
 		ctx,
 		`SELECT published_at FROM public.editorial_articles WHERE source = 'ai_tactical_lab' ORDER BY published_at DESC LIMIT 1`,
 	).Scan(&ts)
-	if err == pgx.ErrNoRows {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return time.Time{}, nil
 	}
 	if err != nil {
