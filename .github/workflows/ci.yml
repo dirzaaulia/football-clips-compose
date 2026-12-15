@@ -127,6 +127,18 @@ jobs:
           npx playwright test --project=chromium-desktop --project=chromium-mobile
       - name: Run L4 Lighthouse CI Budgets
         run: npx --yes @lhci/cli@0.14.0 autorun --config=./lighthouserc.json
+      - name: Show failing Lighthouse audits
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, json
+          for f in sorted(glob.glob('.lighthouseci/lhr-*.json')):
+              j = json.load(open(f))
+              print(j['finalUrl'])
+              for cat, c in j['categories'].items():
+                  bad = [r['id'] for r in c['auditRefs'] if j['audits'][r['id']].get('score') not in (None, 1) and j['audits'][r['id']].get('scoreDisplayMode') not in ('informative', 'notApplicable', 'manual')]
+                  print('  ', cat, c['score'], bad)
+          PY
 
   android-kmp:
     name: L0-L4 Android/KMP Lint, Kover Coverage & Release Preflight

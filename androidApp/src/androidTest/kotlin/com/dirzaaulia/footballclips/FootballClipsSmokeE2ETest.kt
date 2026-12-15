@@ -52,10 +52,16 @@ class FootballClipsSmokeE2ETest {
         }
     }
 
-    // A tab label can also appear as a screen heading, so target the clickable navigation item.
-    private fun navTab(label: String): SemanticsNodeInteraction = composeRule
-        .onAllNodes(hasText(label) and hasClickAction())
-        .onFirst()
+    // A tab label can also appear as a heading or in a hidden layout variant, so pick the
+    // clickable node that is actually on screen.
+    private fun navTab(label: String): SemanticsNodeInteraction {
+        val matches = composeRule.onAllNodes(hasText(label) and hasClickAction())
+        val count = matches.fetchSemanticsNodes().size
+        return (0 until count)
+            .map { matches[it] }
+            .firstOrNull { runCatching { it.assertIsDisplayed() }.isSuccess }
+            ?: matches.onFirst()
+    }
 
     private fun assertUiHygieneInvariants() {
         composeRule.onAllNodes(
