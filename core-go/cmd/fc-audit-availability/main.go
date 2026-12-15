@@ -80,7 +80,7 @@ func parseAuditFlags() auditConfig {
 	quotaBudget := flag.Int("quota-budget", 30000, "Maximum YouTube API quota units for this run")
 	limit := flag.Int("limit", 0, "Optional cap on matches processed in backfill phase (0 = unlimited)")
 	dryRun := flag.Bool("dry-run", false, "Log actions without writing to PostgreSQL")
-	force := flag.Bool("force", false, "Re-check matches already stamped with backup_audited_at")
+	force := flag.Bool("force", false, "Re-check matches already stamped with backup_audited_at or marked terminal/exhausted (spends quota)")
 	backupsOnly := flag.Bool("backups-only", false, "Skip missing-primary rows and focus exclusively on complementary backups/upgrades")
 	flag.Parse()
 	return auditConfig{

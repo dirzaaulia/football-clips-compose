@@ -137,44 +137,34 @@ func collectComplementaryForSet(
 	candidates []domain.VideoCandidate,
 	needEmbed bool,
 ) []domain.VideoCandidate {
-	var embeddable, fallback []domain.VideoCandidate
+	eligible := make([]domain.VideoCandidate, 0, len(candidates))
 	for _, c := range candidates {
-		if c.VideoID == "" || c.VideoID == primaryID || c.Tier == 0 {
+		if c.VideoID == primaryID {
 			continue
 		}
 		if match.BackupHighlightVideoID != nil && c.VideoID == *match.BackupHighlightVideoID {
 			continue
 		}
-		cReg := buildCandidateRegion(c)
-		addsCoverage := domain.CountNewlyCoveredAcrossSet(existing, cReg) > 0
-		addsEmbed := needEmbed && c.IsEmbeddable
-		if !addsCoverage && !addsEmbed {
-			continue
-		}
-		if c.IsEmbeddable {
-			embeddable = append(embeddable, c)
-		} else if addsCoverage {
-			fallback = append(fallback, c)
-		}
+		eligible = append(eligible, c)
 	}
-	if len(embeddable) > 0 {
-		return embeddable
-	}
-	return fallback
+	return domain.RankComplementary(existing, eligible, needEmbed)
 }
 
+// selectBestBackup walks the ranked complementary candidates (best added coverage first) and returns
+// the first one the AI gateway accepts as the same match, so the best verified pair is linked.
 func (uc *FindHighlightUseCase) selectBestBackup(
 	ctx context.Context,
 	match domain.Match,
-	complementary []domain.VideoCandidate,
+	ranked []domain.VideoCandidate,
 ) *domain.VideoCandidate {
-	eval, err := uc.aiGateway.EvaluateCandidates(ctx, match, complementary)
-	if err != nil || eval == nil || eval.Verdict != "ACCEPTED" {
-		return nil
-	}
-	for i := range complementary {
-		if complementary[i].VideoID == eval.VideoID {
-			return &complementary[i]
+	const maxAIChecks = 3
+	for i := range ranked {
+		if i >= maxAIChecks {
+			break
+		}
+		eval, err := uc.aiGateway.EvaluateCandidates(ctx, match, ranked[i:i+1])
+		if err == nil && eval != nil && eval.Verdict == "ACCEPTED" {
+			return &ranked[i]
 		}
 	}
 	return nil

@@ -29,6 +29,7 @@ type Client struct {
 	requireWhitelist bool
 	officialMu       sync.RWMutex
 	officialChannels map[string]int
+	uploads          uploadsCache
 }
 
 var _ ports.HighlightDiscovery = (*Client)(nil)
@@ -111,7 +112,13 @@ func (c *Client) DiscoverCandidates(
 	if hasQualityRSSHighlight(discovered, match, c.taxonomy) {
 		return discovered, nil
 	}
-	if !c.canRunAPISearch(match) {
+	deep, allCovered := c.fetchDeepCandidates(ctx, match, channelIDs)
+	discovered = mergeUniqueCandidates(discovered, deep)
+	if hasQualityRSSHighlight(discovered, match, c.taxonomy) {
+		return discovered, nil
+	}
+	// Every official channel was scanned back past kickoff: a paid search.list cannot add an official video.
+	if allCovered || !c.canRunAPISearch(match) {
 		return discovered, nil
 	}
 	return c.runFallbackAPISearches(ctx, match, discovered), nil

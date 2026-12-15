@@ -110,6 +110,9 @@ func (m Match) NeedsHighlight(now ...time.Time) bool {
 			return false
 		}
 	}
+	if m.IsCoverageComplete() {
+		return false
+	}
 	if m.HighlightVideoID == nil || *m.HighlightVideoID == "" {
 		return true
 	}

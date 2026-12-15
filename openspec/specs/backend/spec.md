@@ -48,3 +48,11 @@ The highlight pipeline SHALL link only videos whose channel is in the official w
 - **WHEN** the only embeddable candidate for a match comes from a channel outside the whitelist
 - **THEN** it is not linked as primary or backup
 
+### Requirement: Best-Pair Country Coverage and Quota-Aware Cutoff
+The pipeline SHALL rank official complementary candidates by combined country coverage of primary + backup first (`domain.RankComplementary`), then embeddable, then official tier, then duration, and link the best AI-accepted candidate as the backup column. Country coverage has priority over embeddability; the optimum is >= 99% of countries with an embeddable video.
+A match with a linked primary that has no geo deficit and no embed deficit SHALL be terminal (`Match.IsCoverageComplete`) and MUST NOT be searched again. When no quality candidate is found via RSS, discovery SHALL scan every relevant official channel's uploads playlist (1 quota unit per 50 videos, cached per channel for 20 minutes, up to 4 pages) back past kickoff; when all channels were scanned that far, the paid `search.list` MUST NOT run because it cannot surface any additional official video. Audit and backfill tools MUST skip terminal or exhausted matches unless `--force` is given.
+
+#### Scenario: Channels fully scanned
+- **WHEN** every official channel of a match has been scanned back past its kickoff and no quality highlight exists
+- **THEN** no `search.list` call is made and the match stays on the staged cooldown schedule
+

@@ -18,6 +18,9 @@ func (r *auditRunner) runPhase2Backfill(ctx context.Context, rows []auditMatchRo
 		if needsReplace && r.cfg.backupsOnly {
 			continue
 		}
+		if !r.cfg.force && m.RegionInfo != nil && (m.RegionInfo.Terminal || m.RegionInfo.TargetMarketExhausted) {
+			continue
+		}
 		combined := 0.0
 		if !needsReplace && m.RegionInfo != nil {
 			combined = domain.CombinedWatchabilityPct(m.RegionInfo, m.BackupRegionInfo)
@@ -38,29 +41,12 @@ func (r *auditRunner) runPhase2Backfill(ctx context.Context, rows []auditMatchRo
 		}
 
 		processed++
-		channels, _ := r.repo.GetMatchChannels(ctx, m)
-		tiers, _ := r.repo.GetMatchChannelTiers(ctx, m)
-		cands, err := r.ytClient.DiscoverCandidates(ctx, m, channels)
-		if err != nil || len(cands) == 0 {
-			if !r.cfg.dryRun && !needsReplace {
-				_ = markBackupAudited(ctx, r.pool, m.ID)
-			}
-			continue
+		replaced, linked := r.processBackfillRow(ctx, m, needsReplace, combined)
+		if replaced {
+			primaryUpgraded++
 		}
-		cands, _ = r.ytClient.EnrichCandidateDetails(ctx, cands)
-		applyChannelTiers(cands, tiers)
-
-		if needsReplace {
-			if r.tryReplacePrimary(ctx, m, cands) {
-				primaryUpgraded++
-			}
-			continue
-		}
-
-		if r.tryUpgradeOrAttachBackup(ctx, m, cands, combined) {
+		if linked {
 			backupLinked++
-		} else if !r.cfg.dryRun {
-			_ = markBackupAudited(ctx, r.pool, m.ID)
 		}
 	}
 
@@ -226,4 +212,29 @@ func (r *auditRunner) persistBackfillBackupChoice(
 		slog.Float64("after_ww", domain.CombinedVideosWatchabilityPct(append(existing, bReg))),
 	)
 	return bReg
+}
+
+// processBackfillRow discovers official candidates for one match and replaces the primary or links a backup.
+func (r *auditRunner) processBackfillRow(ctx context.Context, m domain.Match, needsReplace bool, combined float64) (bool, bool) {
+	channels, _ := r.repo.GetMatchChannels(ctx, m)
+	tiers, _ := r.repo.GetMatchChannelTiers(ctx, m)
+	cands, err := r.ytClient.DiscoverCandidates(ctx, m, channels)
+	if err != nil || len(cands) == 0 {
+		if !r.cfg.dryRun && !needsReplace {
+			_ = markBackupAudited(ctx, r.pool, m.ID)
+		}
+		return false, false
+	}
+	cands, _ = r.ytClient.EnrichCandidateDetails(ctx, cands)
+	applyChannelTiers(cands, tiers)
+	if needsReplace {
+		return r.tryReplacePrimary(ctx, m, cands), false
+	}
+	if r.tryUpgradeOrAttachBackup(ctx, m, cands, combined) {
+		return false, true
+	}
+	if !r.cfg.dryRun {
+		_ = markBackupAudited(ctx, r.pool, m.ID)
+	}
+	return false, false
 }
