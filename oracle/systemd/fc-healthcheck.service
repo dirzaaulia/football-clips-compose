@@ -1,0 +1,8 @@
+[Unit]
+Description=FootballClips daemon health check with Discord alert
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+ExecStart=/opt/fc/oracle/fc_healthcheck.sh

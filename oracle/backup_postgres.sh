@@ -19,12 +19,7 @@ LATEST_LINK="${BACKUP_DIR}/footballclips_latest.sql.gz"
 LATEST_GLOBALS_LINK="${BACKUP_DIR}/footballclips_globals_latest.sql.gz"
 
 notify_discord() {
-    local status_msg="$1"
-    if [ -n "${DISCORD_OPS_WEBHOOK_URL:-}" ]; then
-        curl -fsS -H "Content-Type: application/json" \
-            -d "{\"content\":\"[Oracle Backup] ${status_msg}\"}" \
-            "${DISCORD_OPS_WEBHOOK_URL}" >/dev/null || true
-    fi
+    "$(dirname "$0")/fc_notify.sh" "[Oracle Backup] $1" || true
 }
 
 upload_target_and_sha() {

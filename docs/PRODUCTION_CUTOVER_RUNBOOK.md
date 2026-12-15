@@ -89,3 +89,17 @@ Scripts: [oracle/backup_postgres.sh](file:///d:/Android/Projects/FootballClips/o
    - **Daemon**: Repoint `/opt/fc/current` to prior `/opt/fc/releases/<sha>` directory and `sudo systemctl restart fc-daemon && curl -fsS http://127.0.0.1:8094/readyz`.
    - **Web**: Roll back active Firebase Hosting release in Firebase Console (`highlightdata`).
    - **Android**: Halt staged Play Console rollout and bump `VERSION_BUILD` forward for a hotfix bundle (`update_priority=5` for critical fixes).
+
+## Daily backup, offsite copy and alerts (current setup)
+
+- `fc-backup.timer` (03:00 UTC) runs `oracle/backup_postgres.sh`, then `oracle/verify_backup_restore.sh`
+  restores the dump into a throwaway Postgres container and checks matches, RLS and the `web_anon` role.
+- Dumps are copied to a private Backblaze B2 bucket (`B2_DB_BUCKET`, `B2_DB_KEY_ID`, `B2_DB_APPLICATION_KEY`
+  in `/home/ubuntu/jarvis/.env`). The bucket uses B2 server-side encryption (SSE-B2), so there is no key to
+  manage. Client-side `age` encryption stays off; set `BACKUP_AGE_RECIPIENT` only if you want it.
+- Alerts reach Discord through `oracle/fc_notify.sh`: `DISCORD_OPS_WEBHOOK_URL` if set, otherwise the
+  daemon's existing bot (`DISCORD_BOT_TOKEN` + `DISCORD_CHANNEL_ID` in `/opt/fc/.env`).
+- `fc-healthcheck.timer` runs every 5 minutes and messages Discord once when `fc-daemon` or `/readyz`
+  becomes unhealthy, and once when it recovers.
+- Install on the VM: copy `oracle/*.sh` to `/opt/fc/oracle/` and `oracle/systemd/*` to `/etc/systemd/system/`,
+  then `systemctl enable --now fc-backup.timer fc-healthcheck.timer`.
