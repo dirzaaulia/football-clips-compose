@@ -47,7 +47,8 @@ The infrastructure code lives in `infra/gcp/` (OpenTofu). The optional list of a
 - Done on 2026-12-15: `FC_INTERNAL_TOKEN` and legacy `SUPABASE_*` removed from the server env, Dependabot
   alerts and security updates, secret scanning with push protection, and branch protection for `main`
   (required checks, no force push, admins may bypass) are on.
-- Still manual: the Firebase key lock above, and keeping the `age`-free B2 backup bucket quota in view.
+- Done on 2026-12-16: the Android Firebase key is locked to `com.dirzaaulia.footballclips` with three SHA-1 fingerprints (upload, Play App Signing, debug) and still keeps its 27 API targets. The service account, workload identity pool and state bucket exist and the three GitHub variables are set. Google's usage check was skipped on purpose: the only recent traffic was one rejected Gemini call. Roll back with the snapshot of the old key settings or `gcloud services api-keys update <uid> --clear-restrictions`.
+- Still manual: keep an eye on the backup bucket quota.
 
 ## Re-recording Android screenshot baselines
 
