@@ -1,0 +1,7 @@
+key_uid    = "replace-with-key-id"
+project_id = "highlightdata"
+
+# keytool -list -v -keystore <upload keystore>   and   Play Console > App integrity > App signing
+android_sha1_fingerprints = [
+  "00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00", # replace: upload key SHA-1
+]

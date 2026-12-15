@@ -302,6 +302,7 @@ Applies strictly to both Web (Next.js OTT) and Android Native (CMP):
 - **Supply Chain, Operations & `$0` Observability**:
   - All GitHub Actions workflows (`.github/workflows/*.yml` and starter-pack templates) MUST pin third-party actions to full 40-char commit SHAs (`ENG009`).
   - Self-hosted Prometheus + Alertmanager (`oracle/prometheus.yml`, `oracle/monitoring/`), daily verified DR (`oracle/backup_postgres.sh` & `oracle/verify_backup_restore.sh`), `.github/workflows/synthetic-uptime.yml`, `load-tests/k6-read-smoke.js`, and `docs/PRODUCTION_CUTOVER_RUNBOOK.md` govern production readiness at `$0`.
+- **Security Automation**: secret scanning (`.gitleaks.toml`, `lefthook.yml`), workflow audit (zizmor), and the Firebase Android key lock (`infra/gcp/` OpenTofu, `scripts/security/bootstrap-gcp.sh`, `infra-drift.yml`, keyless Workload Identity Federation) are documented in `docs/SECURITY_AUTOMATION.md`. Never store a Google service-account key file; never add a Gitleaks allowlist commit without confirming the key is revoked.
 - **Office / New Repo Bootstrap**: Use `blueprint/starter-pack/init-blueprint.ps1` (Windows) or `init-blueprint.sh` (POSIX).
 
 
