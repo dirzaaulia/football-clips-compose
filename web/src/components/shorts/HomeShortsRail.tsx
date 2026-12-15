@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Zap, ArrowRight } from 'lucide-react';
 import { FootballShortRecord, getShorts } from '@/lib/shorts';
+import { formatCompactCount } from '@/lib/format';
 
 export default function HomeShortsRail() {
   const [shorts, setShorts] = useState<FootballShortRecord[]>([]);
@@ -50,7 +51,6 @@ export default function HomeShortsRail() {
           const thumbUrl =
             short.thumbnail_url ||
             `https://i.ytimg.com/vi/${short.youtube_video_id}/hqdefault.jpg`;
-          const loopsCount = (((short.like_count || 100) * 12 + 400) / 1000).toFixed(1);
 
           return (
             <Link
@@ -77,9 +77,11 @@ export default function HomeShortsRail() {
                   {short.title}
                 </h4>
 
-                <span className="font-tech text-xs font-bold text-white/80 block">
-                  {loopsCount}K loops
-                </span>
+                {short.like_count > 0 ? (
+                  <span className="font-tech text-xs font-bold text-white/80 block">
+                    {formatCompactCount(short.like_count)} likes
+                  </span>
+                ) : null}
               </div>
             </Link>
           );

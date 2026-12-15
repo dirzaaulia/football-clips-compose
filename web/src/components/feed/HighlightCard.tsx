@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import SpoilerThumbnailBox from '../player/SpoilerThumbnailBox';
 import { useSpoilerFree } from '@/hooks/useSpoilerFree';
 import GlassLogoBadge from '@/components/common/GlassLogoBadge';
+import { toDarkThemeLogo } from '@/lib/theme-logo';
 
 interface HighlightCardProps {
   match: MatchRecord;
@@ -128,7 +129,7 @@ export default function HighlightCard({ match, onPlay }: HighlightCardProps) {
           {/* Home Team (No ellipsis, soft-wrapped naturally) */}
           <div className="flex items-center gap-2 flex-1 min-w-0">
             <GlassLogoBadge
-              src={match.home_team_crest}
+              src={toDarkThemeLogo(match.home_team_crest)}
               alt={homeName}
               size={26}
               imageClassName="object-contain p-0.5"
@@ -171,7 +172,7 @@ export default function HighlightCard({ match, onPlay }: HighlightCardProps) {
               {awayName}
             </span>
             <GlassLogoBadge
-              src={match.away_team_crest}
+              src={toDarkThemeLogo(match.away_team_crest)}
               alt={awayName}
               size={26}
               imageClassName="object-contain p-0.5"

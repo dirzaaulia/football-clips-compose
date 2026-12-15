@@ -27,7 +27,7 @@ export async function GET() {
         const mapped = data.map((dto) => {
           const crest =
             dto.crest_url ||
-            (dto.team_id ? `https://a.espncdn.com/i/teamlogos/soccer/500/${dto.team_id}.png` : '');
+            (dto.team_id ? `https://a.espncdn.com/i/teamlogos/soccer/500-dark/${dto.team_id}.png` : '');
           const short = dto.short_name || dto.name.slice(0, 15);
           return {
             id: dto.id,

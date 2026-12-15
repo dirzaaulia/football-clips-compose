@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Image from 'next/image';
+import { toDarkThemeLogo } from '@/lib/theme-logo';
 import { useRouter } from 'next/navigation';
 import { Play, Bookmark, BookmarkCheck, Share2, Eye, EyeOff, Trophy } from 'lucide-react';
 import { MatchRecord } from '@/lib/database';
@@ -172,7 +173,7 @@ export default function HighlightGridCard({
             {match.home_team_crest ? (
               <div className="relative w-6 h-6 shrink-0">
                 <Image
-                  src={match.home_team_crest}
+                  src={toDarkThemeLogo(match.home_team_crest)}
                   alt={homeName}
                   fill
                   className="object-contain"
@@ -189,7 +190,7 @@ export default function HighlightGridCard({
             {match.away_team_crest ? (
               <div className="relative w-6 h-6 shrink-0">
                 <Image
-                  src={match.away_team_crest}
+                  src={toDarkThemeLogo(match.away_team_crest)}
                   alt={awayName}
                   fill
                   className="object-contain"

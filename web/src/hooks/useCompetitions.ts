@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { toDarkThemeLogo } from '@/lib/theme-logo';
 
 export interface Competition {
   name: string;
@@ -23,7 +24,7 @@ interface DynamicCompetitionDto {
   type?: 'league' | 'hybrid' | 'cup' | 'international';
 }
 
-const CACHE_KEY = 'fc_cached_dynamic_competitions_v6';
+const CACHE_KEY = 'fc_cached_dynamic_competitions_v7';
 
 export function useCompetitions() {
   const [competitions, setCompetitions] = useState<Competition[]>(() => {
@@ -99,7 +100,7 @@ export function useCompetitions() {
             leagueId: c.league_id,
             countryCode: c.country_code,
             competitionId: c.id,
-            logo: c.emblem_dark_url || c.emblem_url || '',
+            logo: toDarkThemeLogo(c.emblem_dark_url || c.emblem_url),
             type: c.type || 'league',
           })),
         ];
