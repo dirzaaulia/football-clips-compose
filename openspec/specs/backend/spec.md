@@ -40,3 +40,11 @@ Every Short persisted to `football_shorts` MUST pass all verification gates in `
 ### Requirement: Verified Daily Disaster Recovery & Atomic Rollback
 - Daily `03:00 UTC` systemd timer (`oracle/systemd/fc-backup.timer`) MUST execute `oracle/backup_postgres.sh` (gzipped DB + globals dumps with `.sha256` manifests, optional `age` encryption, and offsite replication via R2 / Backblaze B2 in `oracle/sync_backblaze.sh`) followed immediately by `oracle/verify_backup_restore.sh` restoring into an ephemeral `postgres:16.8-alpine` container and verifying `matches >= 1` and `pg_policies >= 1`.
 - Daemon deployments (`.github/workflows/oracle-deploy.yml`) MUST verify artifact SHA-256 checksums, apply `goose` migrations, atomically flip `/opt/fc/current`, and automatically roll back to the previous target if `/readyz` fails within 15s.
+
+### Requirement: Official-Channel-Only Highlight Linking
+The highlight pipeline SHALL link only videos whose channel is in the official whitelist (competition and backup channels, supported-club channels, active broadcasters). Unofficial channels MUST be rejected even when a match has a geo or embed deficit, is a cup match, or has no primary. Backups MUST come from a tiered official channel. When no official playable video exists the outcome SHALL be `[NOT FOUND]`. `ClearDeadMatchVideos` SHALL also drop the matching `highlight_videos` entries and SHALL only touch season >= 2026.
+
+#### Scenario: Unofficial channel with geo deficit
+- **WHEN** the only embeddable candidate for a match comes from a channel outside the whitelist
+- **THEN** it is not linked as primary or backup
+

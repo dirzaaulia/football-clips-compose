@@ -43,8 +43,19 @@ Lowest: ACL2 13%, IDN 14%, PPL 22%, UNL 36%, CNL 42%, SPL 48%, BL1 52%, PD 55%, 
 The 99% target is a combined primary + backup measure; competitions whose rights holder does not upload highlights
 to YouTube for a region have a documented ceiling and must not be filled with unofficial channels.
 
-## Next steps
-1. Deploy the pipeline fix (`acceptCandidateChannel` hard-rejects unofficial channels) with `oracle/deploy-local.sh`.
-2. Verify group 2 channel ids and insert them; confirm group 3 rights with the owner.
-3. Run `--phase official-audit --season 2026` for real (quota budget 3000), then `--phase backfill --backups-only`.
-4. Re-run the coverage query and update this report.
+## Execution result (2026-12-15)
+- Pipeline fix deployed (commits e9a27986, 577ee2fe): unofficial channels are rejected unconditionally, backups need a tiered official channel.
+- Migration `00017_official_channel_whitelist_additions.sql`: 18 clubs now use their own verified channel, and 25 verified official
+  channels were added as competition backups (CDR, SPL, ENG2, EFL, FAC, UNL, FRI). Whitelist size 471 -> 496.
+- Purge (season 2026 only): 209 primary and 34 backup videos from non-whitelisted channels removed, 33 resynced, then 30 official
+  backups linked by backfill. Match 401879205 now has an official backup (Tottenham Hotspur, embeddable) instead of Cric7 Cool.
+- 29 + 32 stale `highlight_videos` entries from clearly unofficial channels were removed (season 2026). German Football (DFB
+  broadcaster) and Layvtime entries were restored after being removed by mistake.
+- Matches without any video rose from 112 to about 300 of 1500 because videos from unofficial channels were removed; they are
+  now honest `[NOT FOUND]`, not pirate uploads.
+
+## Open items (need the owner)
+1. Confirm broadcaster rights for group 3 (beIN NZ/Australia/Indonesia, ge tv, Fanatiz, Bandsports, Esporte na Band, UOL, R7, Metropoles, Indosiar) before whitelisting.
+2. `supported_clubs` Necaxa uses channel `@Layvtime` (1.2M subscribers, Liga MX streaming). Confirm it is an official channel; Club Necaxa channels exist (UC9MFlukQZouuvQYCOFQZM_g, UC5AlVmH9bGg0DSmifC4GDhw).
+3. Barnsley, Newport, MK Dons, Bradford and Grimsby were added as FAC/EFL backups only (not supported clubs).
+4. The 99% worldwide target is measured per competition; recompute with a combined primary + backup measure after the next daemon cycles.
