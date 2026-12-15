@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { Trophy } from 'lucide-react';
 import { dedupeStandingsRows } from '@/components/standings/standingsHelper';
 import {
@@ -10,19 +11,21 @@ import {
   MatchRecord,
 } from '@/lib/database';
 import { fetchLeaguePlayerStats, LeagueStatsPayload } from '@/lib/free-stats';
-import KnockoutBracketView from '@/components/standings/KnockoutBracketView';
 import TopAdSenseLeaderboard from '@/components/ads/TopAdSenseLeaderboard';
 import StandingsTable from '@/components/standings/StandingsTable';
 import StandingsTableSkeleton from '@/components/standings/StandingsTableSkeleton';
-import StandingsPlayerStatsTab from '@/components/standings/StandingsPlayerStatsTab';
-import StandingsClubAnalyticsTab from '@/components/standings/StandingsClubAnalyticsTab';
-import StandingsBottomWidgets from '@/components/standings/StandingsBottomWidgets';
 import StandingsLegend from '@/components/standings/StandingsLegend';
 import SeasonSelector from '@/components/filter/SeasonSelector';
 import CustomDropdown from '@/components/common/CustomDropdown';
 import { useSeason } from '@/hooks/useSeason';
 import { useCompetitions } from '@/hooks/useCompetitions';
 import CompetitionLogo from '@/components/common/CompetitionLogo';
+
+// Secondary tabs and below-the-fold widgets load on demand to keep the first paint light.
+const KnockoutBracketView = dynamic(() => import('@/components/standings/KnockoutBracketView'), { ssr: false });
+const StandingsPlayerStatsTab = dynamic(() => import('@/components/standings/StandingsPlayerStatsTab'), { ssr: false });
+const StandingsClubAnalyticsTab = dynamic(() => import('@/components/standings/StandingsClubAnalyticsTab'), { ssr: false });
+const StandingsBottomWidgets = dynamic(() => import('@/components/standings/StandingsBottomWidgets'), { ssr: false });
 
 type StandingsViewTab = 'TABLE' | 'PLAYER_STATS' | 'CLUB_STATS' | 'BRACKETS';
 
