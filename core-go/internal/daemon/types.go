@@ -58,6 +58,7 @@ type cycleDeps struct {
 	nextSyncDeadline atomic.Int64
 	lastHlSuccess    atomic.Int64
 	pendingHl        atomic.Int64
+	lastCoverageWarn atomic.Int64
 	cycleRuns        atomic.Int64
 	cycleErrs        atomic.Int64
 }

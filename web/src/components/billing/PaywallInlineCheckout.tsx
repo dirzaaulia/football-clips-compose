@@ -11,6 +11,21 @@ interface PaywallInlineCheckoutProps {
   onSuccess: () => void;
 }
 
+/** True when the checkout iframe came back to our own site (exact host match, not a substring). */
+function isReturnUrl(href: string, currentHost: string): boolean {
+  try {
+    const { hostname, host } = new URL(href);
+    return (
+      hostname === 'dirzaaulia.com' ||
+      hostname.endsWith('.dirzaaulia.com') ||
+      hostname === 'localhost' ||
+      host === currentHost
+    );
+  } catch {
+    return false;
+  }
+}
+
 export default function PaywallInlineCheckout({
   userId,
   onBack,
@@ -24,12 +39,7 @@ export default function PaywallInlineCheckout({
     setIsLoading(false);
     try {
       const href = iframeRef.current?.contentWindow?.location?.href;
-      if (
-        href &&
-        (href.includes('dirzaaulia.com') ||
-          href.includes('localhost') ||
-          href.includes(window.location.host))
-      ) {
+      if (href && isReturnUrl(href, window.location.host)) {
         onSuccess();
       }
     } catch {
