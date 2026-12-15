@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Handle Deep Link if activity receives new intent
-        val matchId = extractMatchId(intent)
+        val matchId = DeepLinkMatchIdParser.parse(intent)
         if (matchId != null) {
             deepLinkMatchId = matchId
         }
