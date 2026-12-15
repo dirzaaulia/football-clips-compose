@@ -32,7 +32,8 @@ func IsSafeHighlightCandidate(match domain.Match, cand domain.VideoCandidate) bo
 		return false
 	}
 	tLower := strings.ToLower(cand.Title)
-	return !strings.Contains(tLower, "#shorts") && !strings.Contains(tLower, "/shorts") && !isPreMatchOrNonHighlight(tLower)
+	return !strings.Contains(tLower, "#shorts") && !strings.Contains(tLower, "/shorts") &&
+		!isPreMatchOrNonHighlight(tLower) && !domain.IsNonFootballTitle(cand.Title)
 }
 
 // IsValidHighlightCandidate checks whether a candidate satisfies all deterministic highlight gates.

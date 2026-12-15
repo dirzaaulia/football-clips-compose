@@ -78,7 +78,7 @@ func (r *Repository) GetAdminTelemetrySnapshot(ctx context.Context) (json.RawMes
 					'embed_false', COUNT(*) FILTER (WHERE highlight_video_id IS NOT NULL AND highlight_video_id != '' AND COALESCE((youtube_region_info->>'embeddable')::boolean, true) = false)::int
 				)
 				FROM public.matches
-				WHERE season >= 2026 AND status = 'FINISHED'
+				WHERE season >= public.active_season() AND status = 'FINISHED'
 			),
 			'coverage_2025', (
 				SELECT json_build_object(
@@ -86,7 +86,7 @@ func (r *Repository) GetAdminTelemetrySnapshot(ctx context.Context) (json.RawMes
 					'linked', COUNT(*) FILTER (WHERE highlight_video_id IS NOT NULL AND highlight_video_id != '')::int
 				)
 				FROM public.matches
-				WHERE season < 2026 AND status = 'FINISHED'
+				WHERE season < public.active_season() AND status = 'FINISHED'
 			)
 		)::jsonb`
 	if err := r.pool.QueryRow(ctx, query).Scan(&raw); err != nil {

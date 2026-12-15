@@ -122,7 +122,7 @@ func (c *Client) filterCandidates(videos []domain.VideoCandidate, match domain.M
 		if !teamMatchesTitle(tNorm, homeNorm) && !teamMatchesTitle(tNorm, awayNorm) {
 			continue
 		}
-		if c.taxonomy != nil && c.taxonomy.Evaluate(v.Title).IsNegative {
+		if domain.IsNonFootballTitle(v.Title) || (c.taxonomy != nil && c.taxonomy.Evaluate(v.Title).IsNegative) {
 			continue
 		}
 		if !c.acceptCandidateChannel(&v) {

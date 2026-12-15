@@ -57,6 +57,7 @@ type MatchWaterfallTrace struct {
 	LinkedVideoTitle      *string          `json:"linked_video_title,omitempty"`
 	GlobalWatchabilityPct float64          `json:"global_watchability_pct"`
 	QuotaUsed             int              `json:"quota_used"`
+	Reason                string           `json:"reason,omitempty"` // NO_CANDIDATES | REJECTED_AI | REJECTED_VALIDATION:<rule> | ERROR:<stage>
 }
 
 // IsOptimalHighlight returns true if a highlight satisfies maximum authority and global watchability.

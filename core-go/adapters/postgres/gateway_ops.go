@@ -146,14 +146,14 @@ func (r *Repository) OverrideMatchHighlight(ctx context.Context, matchID int64, 
 			    last_youtube_check = NULL,
 			    youtube_region_info = NULL,
 			    updated_at = NOW()
-			WHERE id = $1 AND season >= 2026`
+			WHERE id = $1 AND season >= public.active_season()`
 		args = []any{matchID}
 	} else {
 		query = `
 			UPDATE public.matches
 			SET highlight_video_id = $2,
 			    updated_at = NOW()
-			WHERE id = $1 AND season >= 2026`
+			WHERE id = $1 AND season >= public.active_season()`
 		args = []any{matchID, trimmed}
 	}
 	tag, err := r.pool.Exec(ctx, query, args...)

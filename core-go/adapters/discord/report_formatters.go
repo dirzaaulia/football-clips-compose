@@ -70,7 +70,7 @@ func formatSeasonBadge(season int) string {
 		return "Unknown Season"
 	}
 	span := fmt.Sprintf("%d/%02d", season, (season+1)%100)
-	if season < domain.CurrentActiveSeason {
+	if domain.IsArchiveSeason(season) {
 		return fmt.Sprintf("Historical Archive (%s)", span)
 	}
 	return fmt.Sprintf("Current Season (%s)", span)

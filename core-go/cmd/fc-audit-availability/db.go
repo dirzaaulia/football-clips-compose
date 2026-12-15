@@ -20,9 +20,9 @@ func loadAuditMatches(ctx context.Context, pool *pgxpool.Pool, seasonFilter stri
 	whereSeason := ""
 	switch seasonFilter {
 	case "2026":
-		whereSeason = "AND season >= 2026"
+		whereSeason = "AND season >= public.active_season()"
 	case "archive":
-		whereSeason = "AND season < 2026"
+		whereSeason = "AND season < public.active_season()"
 	}
 
 	query := fmt.Sprintf(`
@@ -35,13 +35,13 @@ func loadAuditMatches(ctx context.Context, pool *pgxpool.Pool, seasonFilter stri
 		WHERE status = 'FINISHED'
 		  AND (
 		      (highlight_video_id IS NOT NULL AND highlight_video_id != '')
-		      OR (season >= 2026 AND utc_date >= NOW() - INTERVAL '45 days'
+		      OR (season >= public.active_season() AND utc_date >= NOW() - INTERVAL '45 days'
 		          AND COALESCE(youtube_region_info->>'status', '') != 'UNAVAILABLE')
 		  )
 		  %s
 		ORDER BY
 		    CASE WHEN highlight_video_id IS NULL OR highlight_video_id = '' THEN 0 ELSE 1 END,
-		    CASE WHEN season >= 2026 THEN 0 ELSE 1 END,
+		    CASE WHEN season >= public.active_season() THEN 0 ELSE 1 END,
 		    utc_date DESC`, whereSeason)
 
 	rows, err := pool.Query(ctx, query)

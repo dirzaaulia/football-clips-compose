@@ -71,14 +71,22 @@ func (uc *FindHighlightUseCase) Execute(ctx context.Context, match domain.Match)
 	}
 	trace.Candidates = candidates
 	if len(candidates) == 0 {
+		trace.Reason = "NO_CANDIDATES"
 		return uc.handleNotFound(ctx, match, trace, start)
 	}
 
 	eval, err := uc.aiGateway.EvaluateCandidates(ctx, match, candidates)
 	if err != nil || eval == nil || eval.Verdict != "ACCEPTED" {
+		trace.Reason = rejectionReason(err)
+		uc.logRejection(match, trace)
 		return uc.handleNotFound(ctx, match, trace, start)
 	}
 	winningCand := findWinningCandidate(candidates, eval)
+	if rule := uc.gateViolation(match, winningCand, "PRIMARY"); rule != "" {
+		trace.Reason = "REJECTED_VALIDATION:" + rule
+		uc.logRejection(match, trace)
+		return uc.handleNotFound(ctx, match, trace, start)
+	}
 	return uc.handleEvaluation(ctx, match, eval, winningCand, candidates, trace, start)
 }
 
@@ -197,27 +205,6 @@ func (uc *FindHighlightUseCase) handleEvaluation(
 	uc.dispatchNotification(ctx, match, eval.VideoID, cand.Title)
 	_ = uc.matchRepo.SaveWaterfallTrace(ctx, *trace)
 	return trace, nil
-}
-
-func setTraceLinked(trace *domain.MatchWaterfallTrace, eval *domain.CandidateEvaluation, cand domain.VideoCandidate, start time.Time) {
-	trace.LinkedVideoTitle = &cand.Title
-	trace.LinkedVideoID = &eval.VideoID
-	trace.GlobalWatchabilityPct = cand.WatchabilityPct
-	trace.Outcome = "LINKED"
-	trace.DurationMs = time.Since(start).Milliseconds()
-}
-
-func buildVideoMetadata(videoID string, cand domain.VideoCandidate, role string, reg *domain.RegionInfo) domain.VideoMetadata {
-	return domain.VideoMetadata{
-		VideoID:           videoID,
-		Title:             cand.Title,
-		Channel:           cand.ChannelHandle,
-		ChannelHandle:     cand.ChannelHandle,
-		Source:            cand.Source,
-		Role:              role,
-		IsWorldwide:       !domain.HasBlockedCountries(reg),
-		YouTubeRegionInfo: reg,
-	}
 }
 
 func (uc *FindHighlightUseCase) tryUpgradeWithBackup(

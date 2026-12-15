@@ -178,7 +178,8 @@ func (c *Client) windowFallback(videos []domain.VideoCandidate, match domain.Mat
 		if v.PublishedAt == nil || v.PublishedAt.Before(from) || v.PublishedAt.After(to) {
 			continue
 		}
-		if c.taxonomy != nil && c.taxonomy.Evaluate(v.Title).IsNegative {
+		if domain.IsNonFootballTitle(v.Title) || domain.TitleScoreConflicts(v.Title, match.HomeScore, match.AwayScore) ||
+			(c.taxonomy != nil && c.taxonomy.Evaluate(v.Title).IsNegative) {
 			continue
 		}
 		if !c.acceptCandidateChannel(&v) {

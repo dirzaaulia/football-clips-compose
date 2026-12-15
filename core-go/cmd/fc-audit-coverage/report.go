@@ -1,0 +1,108 @@
+package main
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/dirzaaulia/footballclips/core-go/domain"
+)
+
+type compStats struct {
+	ID         string
+	Finished   int
+	Linked     int
+	Reach99    int
+	Embeddable int
+	SumPct     float64
+	Reasons    map[string]int
+}
+
+func hasVideo(m domain.Match) bool {
+	return m.HighlightVideoID != nil && *m.HighlightVideoID != ""
+}
+
+func aggregate(rows []coverageRow) []*compStats {
+	byComp := map[string]*compStats{}
+	for _, r := range rows {
+		s := byComp[r.Match.CompetitionID]
+		if s == nil {
+			s = &compStats{ID: r.Match.CompetitionID, Reasons: map[string]int{}}
+			byComp[r.Match.CompetitionID] = s
+		}
+		s.Finished++
+		if !hasVideo(r.Match) {
+			s.Reasons[r.Reason]++
+			continue
+		}
+		s.Linked++
+		pct := domain.CombinedWatchabilityPct(r.Match.RegionInfo, r.Match.BackupRegionInfo)
+		s.SumPct += pct
+		if pct >= 99.0 {
+			s.Reach99++
+		}
+		if !r.Match.HasEmbedDeficit() {
+			s.Embeddable++
+		}
+	}
+	out := make([]*compStats, 0, len(byComp))
+	for _, s := range byComp {
+		out = append(out, s)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Finished > out[j].Finished })
+	return out
+}
+
+func renderReport(season int, stats []*compStats) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "# Highlight Coverage Matrix (season %d)\n\nGenerated %s. Coverage = primary + backup union over 249 countries.\n\n",
+		season, time.Now().UTC().Format(time.RFC3339))
+	b.WriteString("| Competition | Finished | Linked | >=99% pair | Embeddable | Mean % | Missing (reason: count) |\n|---|---|---|---|---|---|---|\n")
+	for _, s := range stats {
+		mean := 0.0
+		if s.Linked > 0 {
+			mean = s.SumPct / float64(s.Linked)
+		}
+		fmt.Fprintf(&b, "| %s | %d | %d | %d | %d | %.1f | %s |\n", s.ID, s.Finished, s.Linked, s.Reach99, s.Embeddable, mean, formatReasons(s.Reasons))
+	}
+	return b.String()
+}
+
+func formatReasons(m map[string]int) string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	parts := make([]string, 0, len(keys))
+	for _, k := range keys {
+		parts = append(parts, fmt.Sprintf("%s: %d", k, m[k]))
+	}
+	return strings.Join(parts, ", ")
+}
+
+// countViolations counts linked matches that break the shared highlight criteria (structure + per-video rules).
+func countViolations(rows []coverageRow) int {
+	n := 0
+	for _, r := range rows {
+		if !hasVideo(r.Match) {
+			continue
+		}
+		bad := len(domain.CheckMatchLinks(r.Match)) > 0
+		for _, v := range r.Match.HighlightVideos {
+			tier := 0
+			if v.YouTubeRegionInfo != nil {
+				tier = v.YouTubeRegionInfo.Tier
+			}
+			lv := domain.LinkedVideo{VideoID: v.VideoID, Role: v.Role, Title: v.Title, Official: tier > 0, Tier: tier}
+			if len(domain.CheckLinkedVideo(r.Match, lv)) > 0 {
+				bad = true
+			}
+		}
+		if bad {
+			n++
+		}
+	}
+	return n
+}

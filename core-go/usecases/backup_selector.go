@@ -178,6 +178,9 @@ func (uc *FindHighlightUseCase) persistBackupHighlight(
 	primaryReg *domain.RegionInfo,
 	bestBackup domain.VideoCandidate,
 ) *domain.RegionInfo {
+	if rule := uc.gateViolation(match, bestBackup, "BACKUP"); rule != "" {
+		return match.BackupRegionInfo
+	}
 	backupReg := buildCandidateRegion(bestBackup)
 	backupMeta := buildVideoMetadata(bestBackup.VideoID, bestBackup, "BACKUP", backupReg)
 	if err := updater.UpdateMatchBackupHighlight(ctx, match.ID, bestBackup.VideoID, backupReg, backupMeta); err != nil {

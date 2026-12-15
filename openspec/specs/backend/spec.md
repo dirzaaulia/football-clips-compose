@@ -56,3 +56,16 @@ A match with a linked primary that has no geo deficit and no embed deficit SHALL
 - **WHEN** every official channel of a match has been scanned back past its kickoff and no quality highlight exists
 - **THEN** no `search.list` call is made and the match stays on the staged cooldown schedule
 
+### Requirement: Dynamic Active Season and Immutable Archive
+The active season SHALL come from one source, `public.app_config` key `active_season` exposed as SQL function `public.active_season()` and loaded into `domain.SetActiveSeason` at startup. Every season boundary in SQL and Go MUST use it instead of a literal year. Seasons before the active season are the immutable archive (the `protect_archive_matches` trigger blocks deletes and core-metadata changes) and MUST NOT be modified by pipelines, backfills or audits unless the owner explicitly requests a change or an archive audit. Rolling over to the next season SHALL only require updating the config row.
+
+#### Scenario: Season rollover
+- **WHEN** `active_season` is changed from 2026 to 2027
+- **THEN** all 2026 rows become archive without any code change
+
+### Requirement: Unified Team-Name Matching
+All title-to-team matching MUST use `domain.TeamMatchesTitle` (diacritic folding, transliteration folding such as Olympiakos/Olympiacos, alias table `domain/teamnames_data.go`, and `supported_clubs.short_name` aliases registered at startup). Titles about other sports MUST be rejected (`domain.IsNonFootballTitle`). Window-based candidates (official uploads after the final whistle whose title omits both team names) MUST NOT contradict the match scoreline (`domain.TitleScoreConflicts`).
+
+### Requirement: Linked Highlight Invariants, Write Gate and Rejection Trace
+`domain.CheckLinkedVideo` and `domain.CheckMatchLinks` are the single definition of the criteria a linked highlight must satisfy (official channel, published at or after kickoff+30m, duration 45..2400s, football title, team match unless a Tier 1 channel, no primary/backup duplication, consistent `highlight_videos`). Every primary and backup link MUST pass `CheckLinkedVideo` immediately before it is persisted; failures are logged as `[GATE_REJECTED]`. Every `[NOT FOUND]` waterfall trace MUST carry a structured `reason` (`NO_CANDIDATES`, `REJECTED_AI`, `REJECTED_VALIDATION:<rule>`, `ERROR:<stage>`). `fc-audit-coverage` reports per-competition pair coverage with these reasons and, with `--assert`, fails when a linked video breaks the criteria.
+

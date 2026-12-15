@@ -23,7 +23,7 @@ const pendingHighlightsSQL = `
 		      (youtube_region_info->>'terminal') IS DISTINCT FROM 'true'
 		      AND (youtube_region_info->>'status') IS DISTINCT FROM 'OPTIMAL_LINKED'
 		  ))
-		  AND season >= 2026
+		  AND season >= public.active_season()
 		  AND utc_date >= NOW() - INTERVAL '45 days'
 		  AND (
 		      (highlight_video_id IS NULL OR highlight_video_id = '')
@@ -179,12 +179,12 @@ type LinkedVideoRow struct {
 	BackupVideoID  string
 }
 
-// GetActiveLinkedVideos returns all season >= 2026 finished matches with a linked primary video.
+// GetActiveLinkedVideos returns all season >= public.active_season() finished matches with a linked primary video.
 func (r *Repository) GetActiveLinkedVideos(ctx context.Context) ([]LinkedVideoRow, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, COALESCE(highlight_video_id, ''), COALESCE(backup_highlight_video_id, '')
 		FROM matches
-		WHERE season >= 2026
+		WHERE season >= public.active_season()
 		  AND status = 'FINISHED'
 		  AND highlight_video_id IS NOT NULL
 		  AND highlight_video_id != ''
@@ -203,7 +203,7 @@ func (r *Repository) GetActiveLinkedVideos(ctx context.Context) ([]LinkedVideoRo
 	return out, nil
 }
 
-// ClearDeadMatchVideos clears deleted/taken-down YouTube video IDs on season >= 2026 matches.
+// ClearDeadMatchVideos clears deleted/taken-down YouTube video IDs on season >= public.active_season() matches.
 func (r *Repository) ClearDeadMatchVideos(ctx context.Context, matchID int64, clearPrimary, clearBackup bool) error {
 	_, err := r.pool.Exec(ctx, `
 		UPDATE matches
@@ -221,7 +221,7 @@ func (r *Repository) ClearDeadMatchVideos(ctx context.Context, matchID int64, cl
 		        ), '[]'::jsonb)
 		        ELSE highlight_videos END,
 		    updated_at = NOW()
-		WHERE id = $1 AND season >= 2026`,
+		WHERE id = $1 AND season >= public.active_season()`,
 		matchID, clearPrimary, clearBackup,
 	)
 	return err

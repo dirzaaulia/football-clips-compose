@@ -1,0 +1,146 @@
+package domain
+
+import (
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"unicode"
+)
+
+var textFolder = strings.NewReplacer(
+	"ø", "o", "æ", "ae", "å", "a",
+	"é", "e", "è", "e", "ê", "e", "ë", "e", "ě", "e",
+	"á", "a", "à", "a", "ã", "a", "â", "a", "ä", "a",
+	"í", "i", "ì", "i", "î", "i", "ï", "i", "ı", "i",
+	"ó", "o", "ò", "o", "õ", "o", "ô", "o", "ö", "o",
+	"ú", "u", "ù", "u", "û", "u", "ü", "u", "ů", "u",
+	"ñ", "n", "ń", "n", "ç", "c", "ć", "c", "č", "c",
+	"ş", "s", "š", "s", "ś", "s", "ß", "ss",
+	"ğ", "g", "ł", "l", "ž", "z", "ź", "z", "ż", "z",
+	"ř", "r", "đ", "d",
+)
+
+// translitFolder collapses common transliteration variants (Olympiacos/Olympiakos, Phoenix/Fenix).
+var translitFolder = strings.NewReplacer("ph", "f", "k", "c", "y", "i", "ck", "c")
+
+var (
+	aliasMu       sync.RWMutex
+	registeredAka = map[string][]string{}
+)
+
+// NormalizeTeamText lower-cases and folds diacritics so titles and team names compare consistently.
+func NormalizeTeamText(s string) string {
+	return textFolder.Replace(strings.ToLower(s))
+}
+
+// RegisterTeamAliases adds aliases (for example supported_clubs.short_name) for a team at runtime.
+func RegisterTeamAliases(team string, aliases ...string) {
+	key := NormalizeTeamText(team)
+	aliasMu.Lock()
+	defer aliasMu.Unlock()
+	for _, a := range aliases {
+		if n := NormalizeTeamText(strings.TrimSpace(a)); n != "" && n != key {
+			registeredAka[key] = append(registeredAka[key], n)
+		}
+	}
+}
+
+func aliasesFor(teamNorm string) []string {
+	aliasMu.RLock()
+	defer aliasMu.RUnlock()
+	out := append([]string(nil), teamAliasData[teamNorm]...)
+	return append(out, registeredAka[teamNorm]...)
+}
+
+// TeamMatchesTitle reports whether a video title refers to the team: full name, alias, or a distinctive
+// token, also after transliteration folding (so "Olympiakos" matches "Olympiacos").
+func TeamMatchesTitle(title, team string) bool {
+	t, tm := NormalizeTeamText(title), NormalizeTeamText(team)
+	return teamMatchesNorm(t, tm, tm, false) || teamMatchesNorm(translitFolder.Replace(t), translitFolder.Replace(tm), tm, true)
+}
+
+// teamMatchesNorm compares a title with a team; aliasKey is the unfolded team key used for alias lookup so a
+// folded key never silently falls back to the generic token rule.
+func teamMatchesNorm(title, team, aliasKey string, fold bool) bool {
+	if team == "" {
+		return false
+	}
+	if strings.Contains(title, team) {
+		return true
+	}
+	if aliases := aliasesFor(aliasKey); len(aliases) > 0 {
+		for _, a := range aliases {
+			if fold {
+				a = translitFolder.Replace(a)
+			}
+			if ContainsWordToken(title, a) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, w := range strings.FieldsFunc(team, func(r rune) bool { return r == ' ' || r == '-' || r == '/' || r == '.' }) {
+		w = strings.TrimFunc(w, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsNumber(r) })
+		if (len(w) >= 5 && strings.Contains(title, w)) || (len(w) >= 3 && len(w) < 5 && ContainsWordToken(title, w)) {
+			return true
+		}
+	}
+	return false
+}
+
+// ContainsWordToken reports whether token appears in text delimited by non-letters.
+func ContainsWordToken(text, token string) bool {
+	for idx := 0; idx < len(text); {
+		pos := strings.Index(text[idx:], token)
+		if pos < 0 {
+			return false
+		}
+		start, end := idx+pos, idx+pos+len(token)
+		leftOk := start == 0 || !unicode.IsLetter(rune(text[start-1]))
+		rightOk := end == len(text) || !unicode.IsLetter(rune(text[end]))
+		if leftOk && rightOk {
+			return true
+		}
+		idx = start + 1
+	}
+	return false
+}
+
+var otherSportTerms = []string{
+	"nba", "wnba", "nfl", "nhl", "mlb", "basketball", "baseball", "hockey", "rugby", "cricket", "tennis",
+	"ufc", "wwe", "formula 1", "motogp", "volleyball", "handball", "super bowl", "touchdown", "quarterback",
+}
+
+// IsNonFootballTitle flags titles about other sports so general-sports whitelisted channels cannot leak
+// basketball/NFL clips into a football match through a shared city or club name.
+func IsNonFootballTitle(title string) bool {
+	t := NormalizeTeamText(title)
+	for _, term := range otherSportTerms {
+		if ContainsWordToken(t, term) {
+			return true
+		}
+	}
+	return false
+}
+
+var titleScoreRx = regexp.MustCompile(`\b(\d{1,2})\s*[-:x–]\s*(\d{1,2})\b`)
+
+// TitleScoreConflicts reports whether a title states a scoreline that contradicts the match result in
+// both orientations. Titles without a scoreline never conflict.
+func TitleScoreConflicts(title string, home, away *int) bool {
+	if home == nil || away == nil {
+		return false
+	}
+	found := titleScoreRx.FindAllStringSubmatch(title, -1)
+	if len(found) == 0 {
+		return false
+	}
+	h, a := strconv.Itoa(*home), strconv.Itoa(*away)
+	for _, m := range found {
+		if (m[1] == h && m[2] == a) || (m[1] == a && m[2] == h) {
+			return false
+		}
+	}
+	return true
+}

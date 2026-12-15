@@ -36,6 +36,8 @@ func NewRepository(ctx context.Context, dsn string) (*Repository, error) {
 	if err := pool.Ping(ctx); err != nil {
 		return nil, fmt.Errorf("ping db: %w", err)
 	}
+	loadActiveSeason(ctx, pool)
+	loadClubAliases(ctx, pool)
 	return &Repository{pool: pool}, nil
 }
 
@@ -83,7 +85,7 @@ func (r *Repository) GetMatchesForSync(ctx context.Context, start, end time.Time
 
 // upsertMatchSQL inserts or updates a match. It never regresses a FINISHED match
 // (status/score/clock), keeps known team names over TBD placeholders, and only
-// touches rows with season >= 2026 so archive seasons stay immutable.
+// touches rows with season >= public.active_season() so archive seasons stay immutable.
 const upsertMatchSQL = `
 		INSERT INTO matches (
 			id, competition_id, competition_name, utc_date, status,
@@ -131,7 +133,7 @@ const upsertMatchSQL = `
 				ELSE EXCLUDED.display_clock
 			END,
 			updated_at = EXCLUDED.updated_at
-		WHERE matches.season >= 2026`
+		WHERE matches.season >= public.active_season()`
 
 // UpsertMatches batch upserts matches into the database using pgx.Batch.
 func (r *Repository) UpsertMatches(ctx context.Context, matches []domain.Match) error {
@@ -197,7 +199,7 @@ func (r *Repository) AutoFinishStaleMatches(ctx context.Context, cutoff time.Dur
 		SET status = 'FINISHED', updated_at = NOW()
 		WHERE status IN ('TIMED', 'IN_PLAY', 'PAUSED', 'SCHEDULED')
 		  AND utc_date < NOW() - ($1 * INTERVAL '1 second')
-		  AND season >= 2026`
+		  AND season >= public.active_season()`
 	tag, err := r.pool.Exec(ctx, query, secs)
 	if err != nil {
 		return 0, fmt.Errorf("auto-finish stale matches: %w", err)
@@ -219,7 +221,7 @@ func (r *Repository) GetStaleNonTerminalMatches(ctx context.Context, cutoff time
 		FROM matches
 		WHERE status IN ('TIMED', 'IN_PLAY', 'PAUSED', 'SCHEDULED')
 		  AND utc_date < NOW() - ($1 * INTERVAL '1 second')
-		  AND season >= 2026
+		  AND season >= public.active_season()
 		ORDER BY utc_date ASC
 		LIMIT 25`
 	rows, err := r.pool.Query(ctx, query, secs)

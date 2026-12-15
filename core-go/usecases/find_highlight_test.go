@@ -53,7 +53,7 @@ func TestFindHighlightShadowMode(t *testing.T) {
 	}
 
 	candidates := []domain.VideoCandidate{
-		{VideoID: "vid_arsenal_chelsea", Title: "Arsenal vs Chelsea Highlights"},
+		{VideoID: "vid_arsenal_chelsea", Title: "Arsenal vs Chelsea Highlights", Tier: 1},
 	}
 	eval := &domain.CandidateEvaluation{
 		VideoID:   "vid_arsenal_chelsea",
@@ -92,7 +92,7 @@ func TestFindHighlightActiveMode(t *testing.T) {
 	}
 
 	candidates := []domain.VideoCandidate{
-		{VideoID: "vid_liv_rm", Title: "Liverpool vs Real Madrid Highlights"},
+		{VideoID: "vid_liv_rm", Title: "Liverpool vs Real Madrid Highlights", Tier: 1},
 	}
 	eval := &domain.CandidateEvaluation{
 		VideoID:   "vid_liv_rm",

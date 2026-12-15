@@ -2,9 +2,6 @@ package domain
 
 import "time"
 
-// CurrentActiveSeason marks the active season boundary; older seasons are immutable historical archives.
-const CurrentActiveSeason = 2026
-
 // HighlightReport represents a user-submitted report enriched with match context.
 type HighlightReport struct {
 	ID                int64
@@ -47,5 +44,5 @@ type ReportVerification struct {
 
 // IsHistoricalArchive returns true when the report belongs to a pre-active archive season.
 func (r HighlightReport) IsHistoricalArchive() bool {
-	return r.Season > 0 && r.Season < CurrentActiveSeason
+	return r.Season > 0 && IsArchiveSeason(r.Season)
 }

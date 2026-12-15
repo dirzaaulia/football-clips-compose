@@ -8,7 +8,7 @@ import (
 )
 
 // archiveBackfillSQL selects archive/older finished matches eligible for backfill.
-// Read-only: archive rows (season < 2026) are never deleted here.
+// Read-only: archive rows (season < public.active_season()) are never deleted here.
 const archiveBackfillSQL = `
 		SELECT id, competition_id, competition_name, utc_date, status,
 		       home_team_name, away_team_name, home_score, away_score,
@@ -18,7 +18,7 @@ const archiveBackfillSQL = `
 		FROM matches
 		WHERE status = 'FINISHED'
 		  AND utc_date <= NOW()
-		  AND (season < 2026 OR utc_date < NOW() - INTERVAL '45 days')
+		  AND (season < public.active_season() OR utc_date < NOW() - INTERVAL '45 days')
 		  AND (youtube_region_info IS NULL OR (
 		      (youtube_region_info->>'terminal') IS DISTINCT FROM 'true'
 		      AND (youtube_region_info->>'status') IS DISTINCT FROM 'OPTIMAL_LINKED'
@@ -30,7 +30,7 @@ const archiveBackfillSQL = `
 		      OR COALESCE((youtube_region_info->>'watchability_pct')::float, 0.0) < 99.9
 		  )
 		ORDER BY
-		    CASE WHEN season >= 2026 THEN 0 ELSE 1 END ASC,
+		    CASE WHEN season >= public.active_season() THEN 0 ELSE 1 END ASC,
 		    CASE WHEN highlight_video_id IS NULL OR highlight_video_id = '' THEN 0 ELSE 1 END ASC,
 		    last_youtube_check ASC NULLS FIRST,
 		    utc_date DESC
