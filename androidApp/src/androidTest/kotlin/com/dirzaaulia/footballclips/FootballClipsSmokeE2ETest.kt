@@ -2,10 +2,14 @@ package com.dirzaaulia.footballclips
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -41,12 +45,17 @@ class FootballClipsSmokeE2ETest {
     }
 
     private fun navigatePrimaryTabs() {
-        composeRule.onNodeWithText("Highlights").assertIsDisplayed()
+        navTab("Highlights").assertIsDisplayed()
         listOf("Fixtures", "Shorts", "Standings").forEach { tab ->
-            composeRule.onNodeWithText(tab).assertIsDisplayed().performClick()
+            navTab(tab).assertIsDisplayed().performClick()
             composeRule.waitForIdle()
         }
     }
+
+    // A tab label can also appear as a screen heading, so target the clickable navigation item.
+    private fun navTab(label: String): SemanticsNodeInteraction = composeRule
+        .onAllNodes(hasText(label) and hasClickAction())
+        .onFirst()
 
     private fun assertUiHygieneInvariants() {
         composeRule.onAllNodes(
@@ -71,6 +80,6 @@ class FootballClipsSmokeE2ETest {
         composeRule.activityRule.scenario.recreate()
         composeRule.waitForIdle()
         dismissOnboardingIfPresent()
-        composeRule.onNodeWithText("Highlights").assertIsDisplayed()
+        navTab("Highlights").assertIsDisplayed()
     }
 }
