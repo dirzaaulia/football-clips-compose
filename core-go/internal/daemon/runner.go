@@ -123,8 +123,8 @@ func wireDependencies(
 		shortsUC:      usecases.NewIngestShortsUseCase(rssClient, repo, logger).WithProbe(shortsProbe).WithEnricher(ytClient),
 		editorial:     usecases.NewGenerateEditorialArticleUseCase(repo, aiClient, logger),
 		tacticsUC:     usecases.NewGetMatchTacticsUseCase(repo, espnClient, tacticsAI, logger),
-		fcmData:       fcmData,
-		fcmClient:     fcmClient,
+		quotaUC:       newQuotaReconciler(ytClient, repo, logger),
+		fcmData:       fcmData, fcmClient: fcmClient,
 		logger:        logger,
 	}
 

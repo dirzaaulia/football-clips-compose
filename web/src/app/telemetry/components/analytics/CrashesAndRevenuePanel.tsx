@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { Bug, DollarSign, Megaphone, AlertOctagon, CheckCircle2, Copy, Check, ChevronDown } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { AlertOctagon, CheckCircle2, Copy, Check, ChevronDown } from 'lucide-react';
 import { adminReadTable } from '@/lib/api-gateway';
-import { UserAnalyticsEvent } from '../../types';
 import { formatWibDateTime } from './analyticsHelper';
+import { SectionCard } from './SectionCard';
 
 interface CrashRow {
   id: number;
@@ -14,26 +14,6 @@ interface CrashRow {
   error_type: string;
   error_message: string;
   created_at: string;
-}
-
-interface CrashesAndRevenuePanelProps {
-  events: UserAnalyticsEvent[];
-}
-
-function summarizeEvents(events: UserAnalyticsEvent[]) {
-  let adFills = 0;
-  let adFails = 0;
-  let paywallViews = 0;
-  let purchases = 0;
-  let purchaseFails = 0;
-  for (const ev of events) {
-    if (ev.event_name === 'ad_filled_native' || ev.event_name === 'ad_impression') adFills++;
-    else if (ev.event_name === 'ad_load_failed') adFails++;
-    else if (ev.event_name === 'paywall_view') paywallViews++;
-    else if (['purchase_completed', 'rc_initial_purchase', 'rc_renewal'].includes(ev.event_name)) purchases++;
-    else if (ev.event_name === 'purchase_failed' || ev.event_name === 'rc_billing_issue') purchaseFails++;
-  }
-  return { adFills, adFails, paywallViews, purchases, purchaseFails };
 }
 
 function crashClipboardText(crash: CrashRow): string {
@@ -57,7 +37,7 @@ function CrashReportItem({ crash }: { crash: CrashRow }) {
   };
 
   return (
-    <div className="p-3 rounded-xl bg-[#0A0A0C] border border-[#FF2E4D]/25 space-y-2 text-xs font-tech">
+    <div className="p-3 rounded-xl bg-[#0A0A0C] border border-[#FF2E4D]/25 space-y-2 text-xs ">
       <div className="flex items-start justify-between gap-3">
         <button
           type="button"
@@ -77,7 +57,7 @@ function CrashReportItem({ crash }: { crash: CrashRow }) {
         </button>
       </div>
       {expanded && (
-        <pre className="p-3 rounded-lg bg-[#121316] border border-white/10 text-xs font-mono text-white/85 whitespace-pre-wrap break-all select-text overflow-x-auto">
+        <pre className="p-3 rounded-lg bg-[#121316] border border-white/10 font-mono text-xs text-white/85 whitespace-pre-wrap break-all select-text overflow-x-auto">
           {crash.error_message}
         </pre>
       )}
@@ -85,55 +65,34 @@ function CrashReportItem({ crash }: { crash: CrashRow }) {
   );
 }
 
-export function CrashesAndRevenuePanel({ events }: CrashesAndRevenuePanelProps) {
+export function CrashReportsPanel() {
   const [crashes, setCrashes] = useState<CrashRow[]>([]);
-  const [loadingCrashes, setLoadingCrashes] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     adminReadTable<CrashRow>('app_crashes', 15)
       .then((data) => { if (active && Array.isArray(data)) setCrashes(data); })
       .catch(() => {})
-      .finally(() => { if (active) setLoadingCrashes(false); });
+      .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
 
-  const summary = useMemo(() => summarizeEvents(events), [events]);
-
   return (
-    <div className="bg-[#121316] border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
-      <div className="border-b border-white/10 pb-3">
-        <h4 className="text-xs font-bold font-tech text-white uppercase tracking-wider">Monetization &amp; Crash Reports</h4>
-        <p className="text-xs text-white/55 font-tech">Subscriptions, ad performance, and recent app or web errors</p>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <MetricTile icon={<Megaphone className="w-3.5 h-3.5 text-[#38BDF8]" />} title="Ad Performance" value={`${summary.adFills.toLocaleString()} Fills`} sub={`${summary.adFails} load failures`} tone="text-[#38BDF8]" />
-        <MetricTile icon={<DollarSign className="w-3.5 h-3.5 text-[#DFFF00]" />} title="Subscriptions" value={`${summary.purchases} Verified`} sub={`${summary.paywallViews} views · ${summary.purchaseFails} errors`} tone="text-[#DFFF00]" />
-        <MetricTile icon={<Bug className="w-3.5 h-3.5 text-[#FF2E4D]" />} title="Crash Reports" value={`${crashes.length} Recent`} sub="Click any row to inspect & copy" tone="text-[#FF2E4D]" />
-      </div>
-      {loadingCrashes ? (
+    <SectionCard title="Crash reports" subtitle={`${crashes.length} recent app and web errors. Open a row to inspect and copy.`}>
+      {loading ? (
         <div className="h-16 rounded-xl bg-[#0A0A0C] border border-white/10 animate-pulse" />
       ) : crashes.length === 0 ? (
-        <div className="p-3 rounded-xl bg-[#DFFF00]/20 border border-[#DFFF00]/30 flex items-center gap-2 text-xs font-tech text-[#DFFF00]">
+        <div className="p-3 rounded-xl bg-[#DFFF00]/10 border border-[#DFFF00]/30 flex items-center gap-2 text-xs text-[#DFFF00]">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>Zero fatal crashes or unhandled client errors recorded.</span>
+          <span>No crashes or unhandled client errors recorded.</span>
         </div>
       ) : (
-        <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+        <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1">
           {crashes.map((c) => <CrashReportItem key={c.id} crash={c} />)}
         </div>
       )}
-    </div>
-  );
-}
-
-function MetricTile({ icon, title, value, sub, tone }: { icon: React.ReactNode; title: string; value: string; sub: string; tone: string }) {
-  return (
-    <div className="bg-[#0A0A0C] border border-white/10 rounded-xl p-3 space-y-1">
-      <p className="text-xs font-tech text-white/60 uppercase tracking-wider flex items-center gap-1.5">{icon} {title}</p>
-      <p className={`text-base font-bold font-tech ${tone}`}>{value}</p>
-      <p className="text-xs font-tech text-white/50">{sub}</p>
-    </div>
+    </SectionCard>
   );
 }
 

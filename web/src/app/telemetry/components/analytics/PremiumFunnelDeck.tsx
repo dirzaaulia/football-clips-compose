@@ -74,11 +74,11 @@ export function PremiumFunnelDeck({ events }: PremiumFunnelDeckProps) {
       <div className="flex items-center justify-between border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">
           <Crown className="w-4 h-4 text-[#F59E0B]" />
-          <h4 className="text-xs font-bold font-mono text-white uppercase tracking-wider">
+          <h4 className="text-sm font-semibold text-white">
             RevenueCat Premium Conversion Funnel
           </h4>
         </div>
-        <span className="text-xs font-mono px-2.5 py-0.5 rounded-md bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30 font-bold">
+        <span className="text-xs px-2.5 py-0.5 rounded-md bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30 font-bold">
           CVR: {stats.paywallViews > 0 ? `${stats.conversionPct}%` : 'Awaiting Prod Data'}
         </span>
       </div>
@@ -95,9 +95,9 @@ export function PremiumFunnelDeck({ events }: PremiumFunnelDeckProps) {
 
       {stats.sourceList.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="text-xs font-mono text-white/60 uppercase">Paywall Sources:</span>
+          <span className="text-xs text-white/60">Paywall Sources:</span>
           {stats.sourceList.map(([src, count]) => (
-            <span key={src} className="px-2.5 py-0.5 bg-[#0A0A0C] border border-white/10 rounded-md text-xs font-mono text-white/80">
+            <span key={src} className="px-2.5 py-0.5 bg-[#0A0A0C] border border-white/10 rounded-md text-xs text-white/80">
               {src}: <span className="text-[#38BDF8] font-bold">{count}</span>
             </span>
           ))}
@@ -110,10 +110,10 @@ export function PremiumFunnelDeck({ events }: PremiumFunnelDeckProps) {
 function FunnelTile({ label, value, icon, color }: { label: string; value: number; icon: React.ReactNode; color: string }) {
   return (
     <div className="bg-[#0A0A0C]/70 border border-white/10 rounded-xl p-3">
-      <p className="text-xs font-mono text-white/60 uppercase tracking-wider truncate">{label}</p>
+      <p className="text-xs text-white/60 truncate">{label}</p>
       <div className="flex items-center gap-1.5 mt-1">
         {icon}
-        <p className={`text-base font-bold font-mono ${color}`}>{value}</p>
+        <p className={`text-base font-bold ${color}`}>{value}</p>
       </div>
     </div>
   );

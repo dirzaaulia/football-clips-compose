@@ -7,10 +7,10 @@ import { formatEventNarrative } from './SessionEventFormatter';
 
 export function SessionPathwayPanel({ activeSession }: { activeSession: EnrichedSession | null }) {
   return (
-    <div className="md:col-span-7 bg-[#0A0A0C]/60 rounded-xl p-4 border border-white/10 space-y-4 max-h-[540px] overflow-y-auto">
+    <div className="lg:col-span-7 bg-[#0A0A0C]/60 rounded-xl p-4 border border-white/10 space-y-4 max-h-[560px] overflow-y-auto">
       {activeSession && (
         <div className="space-y-4">
-          <div className="p-3 rounded-lg bg-[#121316]/90 border border-white/10 space-y-2 text-xs font-mono">
+          <div className="p-3 rounded-lg bg-[#121316]/90 border border-white/10 space-y-2 text-xs ">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-white font-bold text-xs">
                 {activeSession.deviceName || 'Device'} ({activeSession.events.length} Actions · {formatDuration(activeSession.durationSec)})
@@ -42,11 +42,11 @@ export function SessionPathwayPanel({ activeSession }: { activeSession: Enriched
                   <div className="space-y-0.5">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xs font-bold text-white">{title}</p>
-                      <span className="text-xs font-mono text-white/45 shrink-0">
+                      <span className="text-xs text-white/45 shrink-0">
                         {formatWibDateTime(ev.created_at)}
                       </span>
                     </div>
-                    {subtitle && <p className="text-xs font-mono text-white/60">{subtitle}</p>}
+                    {subtitle && <p className="text-xs text-white/60">{subtitle}</p>}
                   </div>
                 </div>
               );

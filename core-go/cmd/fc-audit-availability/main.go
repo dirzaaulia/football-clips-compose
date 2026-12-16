@@ -10,6 +10,7 @@ import (
 	"github.com/dirzaaulia/footballclips/core-go/adapters/aigw"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/postgres"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/youtube"
+	"github.com/dirzaaulia/footballclips/core-go/internal/daemon"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -49,7 +50,7 @@ func main() {
 	tax := youtube.NewTaxonomyRegistry(logger)
 	_ = tax.LoadFromDB(ctx, repo)
 
-	ytClient := youtube.NewClient(ytKey, youtube.NewRSSClient(), tax).WithQuotaStore(repo)
+	ytClient := daemon.ReconcileQuotaOnce(ctx, youtube.NewClient(ytKey, youtube.NewRSSClient(), tax).WithQuotaStore(repo), repo, logger)
 	ytClient.SetIgnoreAgeGuard(true)
 	if wl, err := repo.GetAllOfficialChannelIDs(ctx); err == nil && len(wl) > 0 {
 		ytClient.SetOfficialChannels(wl)

@@ -117,3 +117,21 @@ func (r *Repository) PruneOldWorkerNoise(ctx context.Context) (int64, error) {
 	}
 	return total, nil
 }
+
+// SaveQuotaMetrics replaces only the quota block of the telemetry payload so other fields stay untouched.
+func (r *Repository) SaveQuotaMetrics(ctx context.Context, quota domain.QuotaMetrics) error {
+	raw, err := json.Marshal(quota)
+	if err != nil {
+		return fmt.Errorf("marshal quota metrics: %w", err)
+	}
+	_, err = r.pool.Exec(ctx, `
+		INSERT INTO telemetry_state (key, payload, updated_at)
+		VALUES ('telemetry', jsonb_build_object('quota', $1::jsonb), NOW())
+		ON CONFLICT (key) DO UPDATE SET
+			payload = jsonb_set(telemetry_state.payload, '{quota}', $1::jsonb, true),
+			updated_at = NOW()`, string(raw))
+	if err != nil {
+		return fmt.Errorf("save quota metrics: %w", err)
+	}
+	return nil
+}

@@ -106,11 +106,11 @@ export function AdMonetizationDeck({ events }: AdMonetizationDeckProps) {
       <div className="flex items-center justify-between border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">
           <DollarSign className="w-4 h-4 text-[#DFFF00]" />
-          <h4 className="text-xs font-bold font-mono text-white uppercase tracking-wider">
+          <h4 className="text-sm font-semibold text-white">
             AdMob Waterfall & Fill Telemetry (Prod Only)
           </h4>
         </div>
-        <span className="text-xs font-mono px-2.5 py-0.5 rounded-md bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30 font-bold">
+        <span className="text-xs px-2.5 py-0.5 rounded-md bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30 font-bold">
           Fill Rate: {metrics.totalAttempts > 0 ? `${metrics.fillRatePct}%` : 'Awaiting Prod Data'}
         </span>
       </div>
@@ -126,9 +126,9 @@ export function AdMonetizationDeck({ events }: AdMonetizationDeckProps) {
 
       {metrics.rows.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full text-left font-mono text-xs">
+          <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-white/10 text-white/60 text-xs uppercase">
+              <tr className="border-b border-white/10 text-white/60 text-xs">
                 <th className="py-2 pr-3">Placement</th>
                 <th className="py-2 px-2 text-right">Native</th>
                 <th className="py-2 px-2 text-right">Banner</th>
@@ -139,7 +139,7 @@ export function AdMonetizationDeck({ events }: AdMonetizationDeckProps) {
             <tbody className="divide-y divide-white/10">
               {metrics.rows.map((row) => (
                 <tr key={row.placement} className="text-white">
-                  <td className="py-2 pr-3 font-bold uppercase text-white/80">{row.placement}</td>
+                  <td className="py-2 pr-3 font-bold text-white/80">{row.placement}</td>
                   <td className="py-2 px-2 text-right text-[#DFFF00]">{row.nativeFills}</td>
                   <td className="py-2 px-2 text-right text-[#38BDF8]">{row.bannerFallbacks}</td>
                   <td className="py-2 px-2 text-right text-[#FF2E4D]">{row.noFills}</td>
@@ -153,15 +153,15 @@ export function AdMonetizationDeck({ events }: AdMonetizationDeckProps) {
 
       {metrics.errorRows.length > 0 && (
         <div className="pt-2 border-t border-white/10 space-y-2">
-          <p className="text-xs font-mono text-white/60 uppercase tracking-wider">Ad Error Breakdown</p>
+          <p className="text-xs text-white/60">Ad Error Breakdown</p>
           <div className="space-y-1.5">
             {metrics.errorRows.slice(0, 6).map((err) => (
-              <div key={err.key} className="flex items-center justify-between gap-2 text-xs font-mono bg-[#0A0A0C]/60 border border-white/10 rounded-lg px-3 py-1.5">
+              <div key={err.key} className="flex items-center justify-between gap-2 text-xs bg-[#0A0A0C]/60 border border-white/10 rounded-lg px-3 py-1.5">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className={`px-1.5 py-0.5 rounded text-xs font-bold ${err.errorType === 'NO_FILL' ? 'bg-[#FF2E4D]/15 text-[#FF2E4D]' : 'bg-[#F59E0B]/15 text-[#F59E0B]'}`}>
                     {err.errorType}
                   </span>
-                  <span className="text-white/80 uppercase">{err.format}/{err.placement}</span>
+                  <span className="text-white/80">{err.format}/{err.placement}</span>
                   <span className="text-white/45 truncate">{err.lastReason}</span>
                 </div>
                 <span className="text-white font-bold shrink-0">{err.count}x</span>
@@ -177,10 +177,10 @@ export function AdMonetizationDeck({ events }: AdMonetizationDeckProps) {
 function KpiCard({ label, value, icon, accentClass }: { label: string; value: number; icon: React.ReactNode; accentClass: string }) {
   return (
     <div className="bg-[#0A0A0C]/70 border border-white/10 rounded-xl p-3">
-      <p className="text-xs font-mono text-white/60 uppercase tracking-wider">{label}</p>
+      <p className="text-xs text-white/60">{label}</p>
       <div className="flex items-center gap-1.5 mt-1">
         {icon}
-        <p className={`text-base font-bold font-mono ${accentClass}`}>{value}</p>
+        <p className={`text-base font-bold ${accentClass}`}>{value}</p>
       </div>
     </div>
   );

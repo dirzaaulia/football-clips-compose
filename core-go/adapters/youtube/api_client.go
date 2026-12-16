@@ -23,6 +23,8 @@ type Client struct {
 	quotaMu          sync.Mutex
 	quotaUsedToday   int
 	quotaDateUTC     string
+	quotaSource      string
+	quotaSyncedAt    time.Time
 	dailyLimit       int
 	targetQuota      int
 	ignoreAgeGuard   bool

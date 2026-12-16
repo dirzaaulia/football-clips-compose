@@ -47,3 +47,20 @@ func (r *Repository) AddDailyQuota(ctx context.Context, quotaDate string, units 
 	}
 	return total, nil
 }
+
+// RaiseDailyQuota lifts a day's units to at least the given figure without ever lowering it.
+func (r *Repository) RaiseDailyQuota(ctx context.Context, quotaDate string, units int) error {
+	if r == nil || r.pool == nil || units <= 0 {
+		return nil
+	}
+	_, err := r.pool.Exec(ctx, `
+		INSERT INTO public.quota_usage_daily (quota_date, units_used, updated_at)
+		VALUES ($1::date, $2, NOW())
+		ON CONFLICT (quota_date) DO UPDATE SET
+			units_used = GREATEST(public.quota_usage_daily.units_used, EXCLUDED.units_used),
+			updated_at = NOW()`, quotaDate, units)
+	if err != nil {
+		return fmt.Errorf("raise daily quota %s: %w", quotaDate, err)
+	}
+	return nil
+}

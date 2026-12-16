@@ -159,23 +159,13 @@ func computeNextSyncInterval(ctx context.Context, d *cycleDeps, now time.Time, l
 
 func persistTelemetrySnapshot(ctx context.Context, d *cycleDeps, pipeline string, items, errs int) {
 	now := time.Now().UTC()
-	used := d.ytClient.GetQuotaUsed()
-	laLoc, err := time.LoadLocation("America/Los_Angeles")
-	if err != nil {
-		laLoc = time.FixedZone("PST", -8*3600)
-	}
-	nowPT := now.In(laLoc)
-	resetsAt := time.Date(nowPT.Year(), nowPT.Month(), nowPT.Day()+1, 0, 0, 0, 0, laLoc).UTC()
+	quota := currentQuotaMetrics(d, now)
 	payload := domain.CycleTelemetryPayload{
 		CycleID:   now.Format("20060102-150405"),
 		StartedAt: now,
 		EndedAt:   &now,
-		Quota: domain.QuotaMetrics{
-			UsedToday:      used,
-			DailyLimit:     60000,
-			PercentageUsed: float64(used) / 600.0,
-			ResetsAt:       &resetsAt,
-		},
+		Quota:     quota,
+
 		Pipelines: []domain.PipelineStatus{
 			{Name: pipeline, Status: "IDLE", LastRun: &now, ItemsProcessed: items, ErrorsCount: errs},
 		},

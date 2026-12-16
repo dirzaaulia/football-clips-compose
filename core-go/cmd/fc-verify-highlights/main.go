@@ -12,6 +12,7 @@ import (
 
 	"github.com/dirzaaulia/footballclips/core-go/adapters/postgres"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/youtube"
+	"github.com/dirzaaulia/footballclips/core-go/internal/daemon"
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
 
@@ -36,7 +37,7 @@ func run(out string) error {
 		return err
 	}
 	defer repo.Close()
-	yt := youtube.NewClient(os.Getenv("YOUTUBE_API_KEY"), youtube.NewRSSClient(), nil).WithQuotaStore(repo)
+	yt := daemon.ReconcileQuotaOnce(ctx, youtube.NewClient(os.Getenv("YOUTUBE_API_KEY"), youtube.NewRSSClient(), nil).WithQuotaStore(repo), repo, slog.Default())
 	wl, err := repo.GetAllOfficialChannelIDs(ctx)
 	if err != nil {
 		return err

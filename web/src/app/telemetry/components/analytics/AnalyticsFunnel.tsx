@@ -64,13 +64,13 @@ export function AnalyticsFunnel({ events, appSessions = [] }: AnalyticsFunnelPro
   }, [events, appSessions]);
 
   return (
-    <div className="bg-[#121316] border border-white/10 rounded-2xl p-5 space-y-4">
+    <div className="bg-[#121316] border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
       <div className="flex items-center justify-between">
         <div className="space-y-0.5">
-          <h4 className="text-xs font-bold font-mono text-white uppercase tracking-wider">
+          <h4 className="text-sm font-semibold text-white">
             Behavioral Conversion Funnel
           </h4>
-          <p className="text-xs text-white/60 font-mono">
+          <p className="text-xs text-white/60 ">
             User journey drop-off across key football engagement milestones
           </p>
         </div>
@@ -81,7 +81,7 @@ export function AnalyticsFunnel({ events, appSessions = [] }: AnalyticsFunnelPro
           const Icon = stage.icon;
           return (
             <div key={stage.name} className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs font-mono">
+              <div className="flex items-center justify-between text-xs ">
                 <div className="flex items-center gap-2">
                   <span className={`p-1 rounded-md border ${stage.color}`}>
                     <Icon className="w-3 h-3" />

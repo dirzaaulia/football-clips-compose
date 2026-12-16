@@ -49,6 +49,7 @@ type cycleDeps struct {
 	shortsUC         *usecases.IngestShortsUseCase
 	editorial        *usecases.GenerateEditorialArticleUseCase
 	tacticsUC        *usecases.GetMatchTacticsUseCase
+	quotaUC          *usecases.ReconcileQuotaUseCase
 	fcmData          *fcm.DataClient
 	fcmClient        *fcm.Client
 	logger           *slog.Logger

@@ -111,11 +111,11 @@ export function DeviceLocationTable({
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
             <MapPin className="w-4 h-4 text-[#38BDF8]" />
-            <h4 className="text-xs font-bold font-mono text-white uppercase tracking-wider">
+            <h4 className="text-sm font-semibold text-white">
               Connected Devices & Geographic Location
             </h4>
           </div>
-          <p className="text-xs text-white/60 font-mono">
+          <p className="text-xs text-white/60 ">
             {filteredRows.length} distinct devices tracked across Google Play Android & Web
           </p>
         </div>
@@ -127,14 +127,14 @@ export function DeviceLocationTable({
             placeholder="Search device, country, ID..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-[#0A0A0C] border border-white/10 rounded-lg pl-8 pr-3 py-1.5 text-xs font-mono text-white placeholder:text-white/40 focus:outline-none focus:border-[#38BDF8]/40"
+            className="w-full bg-[#0A0A0C] border border-white/10 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-[#38BDF8]/40"
           />
         </div>
       </div>
 
       <div className="overflow-x-auto border border-white/10 rounded-xl">
-        <table className="w-full text-left text-xs font-mono">
-          <thead className="bg-[#0A0A0C]/60 text-white/60 border-b border-white/10 text-xs uppercase tracking-wider">
+        <table className="w-full text-left text-xs ">
+          <thead className="bg-[#0A0A0C]/60 text-white/60 border-b border-white/10 text-xs">
             <tr>
               <th className="py-2.5 px-3">Device Model</th>
               <th className="py-2.5 px-3">Location</th>

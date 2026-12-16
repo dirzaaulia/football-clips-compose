@@ -10,6 +10,7 @@ import (
 type QuotaStore interface {
 	LoadDailyQuota(ctx context.Context, quotaDate string) (int, error)
 	AddDailyQuota(ctx context.Context, quotaDate string, units int) (int, error)
+	RaiseDailyQuota(ctx context.Context, quotaDate string, units int) error
 }
 
 // WithQuotaStore attaches persistent PostgreSQL quota accounting so restarts retain daily usage.
@@ -74,6 +75,29 @@ func (c *Client) GetRemainingQuota() int {
 	c.ensureCurrentQuotaDayLocked()
 	return c.dailyLimit - c.quotaUsedToday
 }
+
+// SyncQuotaFloor raises today's usage to units (never lowers it) and stamps the sync source.
+func (c *Client) SyncQuotaFloor(units int, source string) int {
+	c.quotaMu.Lock()
+	defer c.quotaMu.Unlock()
+	c.ensureCurrentQuotaDayLocked()
+	if units > c.quotaUsedToday {
+		c.quotaUsedToday = units
+	}
+	c.quotaSource = source
+	c.quotaSyncedAt = time.Now().UTC()
+	return c.quotaUsedToday
+}
+
+// QuotaSyncInfo returns where the usage figure last came from and when.
+func (c *Client) QuotaSyncInfo() (string, time.Time) {
+	c.quotaMu.Lock()
+	defer c.quotaMu.Unlock()
+	return c.quotaSource, c.quotaSyncedAt
+}
+
+// DailyLimit returns the configured daily quota ceiling.
+func (c *Client) DailyLimit() int { return c.dailyLimit }
 
 // RecordExternalQuota records quota units consumed by auxiliary services (e.g. dead video healer).
 func (c *Client) RecordExternalQuota(units int) {

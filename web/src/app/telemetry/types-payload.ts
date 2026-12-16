@@ -5,7 +5,14 @@ export interface QuotaStatus {
   pt_date: string;
   hours_until_reset: number;
   is_exhausted: boolean;
+  /** `cloud_monitoring` (Google's own count) or `daemon_counter` (fallback). */
   source?: string;
+  /** Absolute reset instant (UTC, RFC 3339). */
+  resets_at?: string;
+  /** search.list requests today; Google meters these in a separate daily bucket. */
+  search_hits?: number;
+  search_limit?: number;
+  synced_at?: string;
 }
 
 export interface PipelineInfo {
