@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyRound, Lock, Network, RefreshCw, ShieldCheck } from 'lucide-react';
+import { KeyRound, Lock, Network } from 'lucide-react';
 import { ensureGoogleGsiLoaded, GOOGLE_CLIENT_ID, signInWithGoogleIdToken } from '@/lib/auth';
 import { probeTailscaleAdminGateway } from '@/lib/tailscale-gateway';
 
@@ -75,103 +75,77 @@ export function TelemetryAuthGate({
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
   useGoogleAdminButton(googleBtnRef, onAuthenticated, setSignInError);
   const tailscale = useTailscaleConnect(onAuthenticated, setSignInError);
+  const busy = tailscale.isChecking || isRefreshing;
 
   return (
-    <div className="min-h-screen bg-[#0A0A0C] text-white flex items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-lg rounded-3xl bg-[#121316] border border-white/10 shadow-2xl p-6 sm:p-8 space-y-6">
-        <AuthGateIntro />
-        <AuthMethodGrid
-          checking={tailscale.isChecking}
-          busy={tailscale.isChecking || isRefreshing}
-          onTailscale={() => void tailscale.connect()}
-        />
-        {(authError || signInError) && (
-          <div className="rounded-xl bg-rose-950/40 border border-rose-800/50 px-3.5 py-2.5 text-xs text-rose-200 font-mono">
-            {signInError || authError}
-          </div>
-        )}
-        <AuthGateFooter buttonRef={googleBtnRef} isRefreshing={isRefreshing} onRetry={onAuthenticated} />
+    <div className="relative min-h-screen overflow-hidden bg-[#0A0A0C] text-white flex items-center justify-center p-4">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_35%,rgba(223,255,0,0.07),transparent_70%)]"
+      />
+      <div
+        className={`relative w-full max-w-sm overflow-hidden rounded-3xl bg-[#121316] border border-white/10 shadow-2xl p-7 space-y-6 ${busy ? 'opacity-80' : ''}`}
+      >
+        {busy && <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-[#DFFF00] to-transparent animate-pulse" />}
+        <GateMark />
+        <div ref={googleBtnRef} className="min-h-[44px] flex items-center justify-center" />
+        <MethodRow checking={tailscale.isChecking} busy={busy} onTailscale={() => void tailscale.connect()} />
+        <GateError message={signInError || authError} />
       </div>
     </div>
   );
 }
 
-function AuthGateIntro() {
+function GateMark() {
   return (
-    <div className="flex items-start gap-4">
-      <div className="w-12 h-12 rounded-2xl bg-[#DFFF00]/10 border border-[#DFFF00]/30 flex items-center justify-center shrink-0">
+    <div className="flex flex-col items-center gap-3 text-center">
+      <div className="w-14 h-14 rounded-full bg-[#DFFF00]/10 border border-[#DFFF00]/30 flex items-center justify-center shadow-[0_0_32px_rgba(223,255,0,0.18)]">
         <Lock className="w-6 h-6 text-[#DFFF00]" />
       </div>
-      <div className="space-y-1">
-        <p className="text-xs font-mono uppercase tracking-widest text-[#DFFF00]">
-          FC Operations
-        </p>
-        <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white">
-          Admin Telemetry Access
-        </h1>
-        <p className="text-xs sm:text-sm text-white/70 leading-relaxed">
-          Sign in via Cloudflare Zero Trust, connect over Tailscale mesh, or use an authorized Google Admin account.
-        </p>
+      <div>
+        <h1 className="text-xl font-black tracking-tight text-white">Telemetry</h1>
+        <p className="text-xs text-white/60">Owner only</p>
       </div>
     </div>
   );
 }
 
-function AuthMethodGrid({ checking, busy, onTailscale }: { checking: boolean; busy: boolean; onTailscale: () => void }) {
+function MethodRow({ checking, busy, onTailscale }: { checking: boolean; busy: boolean; onTailscale: () => void }) {
+  const base =
+    'min-h-12 flex items-center justify-center gap-2 rounded-xl bg-[#0A0A0C] border border-white/10 text-xs font-semibold text-white/80 hover:text-white hover:border-[#DFFF00]/40 transition-colors cursor-pointer';
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-      <a
-        href="https://fc.dirzaaulia.com/telemetry-login"
-        className="text-left rounded-xl bg-[#0A0A0C] border border-white/10 hover:border-amber-400/50 p-3.5 space-y-1 transition-colors block"
-      >
-        <div className="flex items-center gap-1.5 text-amber-400 font-semibold">
-          <KeyRound className="w-3.5 h-3.5 shrink-0" />
-          <span>CF Zero Trust</span>
-        </div>
-        <p className="text-xs text-white/65">Cloudflare Access OTP via fc.dirzaaulia.com</p>
-      </a>
-      <button
-        type="button"
-        onClick={onTailscale}
-        disabled={busy}
-        className="text-left rounded-xl bg-[#0A0A0C] border border-white/10 hover:border-emerald-400/50 p-3.5 space-y-1 transition-colors cursor-pointer disabled:opacity-60"
-      >
-        <div className="flex items-center gap-1.5 text-emerald-400 font-semibold">
-          <Network className="w-3.5 h-3.5 shrink-0" />
-          <span>{checking ? 'Connecting Tailscale...' : 'Connect via Tailscale'}</span>
-        </div>
-        <p className="text-xs text-white/65">Direct mesh auto-unlock via Oracle Tailnet</p>
-      </button>
-      <div className="rounded-xl bg-[#0A0A0C] border border-white/10 p-3.5 space-y-1">
-        <div className="flex items-center gap-1.5 text-sky-400 font-semibold">
-          <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-          <span>Google Admin</span>
-        </div>
-        <p className="text-xs text-white/65">Allowlisted owner session verification</p>
+    <div className="space-y-3">
+      <div className="flex items-center gap-3 text-xs text-white/40">
+        <span className="h-px flex-1 bg-white/10" />
+        <span>or</span>
+        <span className="h-px flex-1 bg-white/10" />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <a href="https://fc.dirzaaulia.com/telemetry-login" aria-label="Sign in with Cloudflare Access" title="Cloudflare Access" className={base}>
+          <KeyRound className="w-4 h-4 text-[#DFFF00]" />
+          <span>Cloudflare</span>
+        </a>
+        <button
+          type="button"
+          onClick={onTailscale}
+          disabled={busy}
+          aria-label="Connect with Tailscale"
+          title="Tailscale"
+          className={`${base} disabled:opacity-60`}
+        >
+          <Network className="w-4 h-4 text-[#38BDF8]" />
+          <span>{checking ? 'Connecting' : 'Tailscale'}</span>
+        </button>
       </div>
     </div>
   );
 }
 
-interface AuthGateFooterProps {
-  buttonRef: React.RefObject<HTMLDivElement | null>;
-  isRefreshing: boolean;
-  onRetry: () => void;
-}
-
-function AuthGateFooter({ buttonRef, isRefreshing, onRetry }: AuthGateFooterProps) {
+function GateError({ message }: { message: string | null }) {
+  if (!message) return null;
   return (
-    <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-white/10">
-      <div ref={buttonRef} className="min-h-[40px] flex items-center" />
-      <button
-        type="button"
-        onClick={onRetry}
-        disabled={isRefreshing}
-        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1A1C22] hover:bg-white/10 text-xs font-semibold text-white border border-white/15 transition-colors cursor-pointer disabled:opacity-50"
-      >
-        <RefreshCw className="w-3.5 h-3.5" />
-        <span>{isRefreshing ? 'Checking...' : 'Retry Session Check'}</span>
-      </button>
-    </div>
+    <p role="alert" className="rounded-xl bg-[#FF2E4D]/10 border border-[#FF2E4D]/30 px-3.5 py-2.5 text-xs text-[#FF8A9B] line-clamp-3">
+      {message}
+    </p>
   );
 }

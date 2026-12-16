@@ -45,14 +45,14 @@ export function WaterfallRunPills({
                 className={`px-2.5 py-1 rounded-full text-xs font-mono font-bold transition flex items-center gap-1.5 shrink-0 border ${
                   isSelected
                     ? isL
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50 shadow-sm'
+                      ? 'bg-[#DFFF00]/20 text-[#DFFF00] border-[#DFFF00]/50 shadow-sm'
                       : isCd
-                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-sm'
-                      : 'bg-rose-500/20 text-rose-300 border-rose-500/50 shadow-sm'
+                      ? 'bg-[#F59E0B]/20 text-[#F59E0B] border-[#F59E0B]/50 shadow-sm'
+                      : 'bg-[#FF2E4D]/20 text-[#FF2E4D] border-[#FF2E4D]/50 shadow-sm'
                     : 'bg-[#121316]/80 text-white/60 border-white/10 hover:text-white hover:bg-white/10'
                 }`}
               >
-                <span className={`w-1.5 h-1.5 rounded-full ${isL ? 'bg-emerald-400' : isCd ? 'bg-amber-400' : 'bg-rose-400'}`} />
+                <span className={`w-1.5 h-1.5 rounded-full ${isL ? 'bg-[#DFFF00]' : isCd ? 'bg-[#F59E0B]' : 'bg-[#FF2E4D]'}`} />
                 <span>{label}</span>
                 <span className="text-xs opacity-75">({c.status})</span>
               </button>
@@ -81,7 +81,7 @@ export function WaterfallRunPills({
               href={cycle.outcomeVideoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-2 py-1 rounded bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 border border-emerald-500/30 flex items-center gap-1 transition text-xs"
+              className="px-2 py-1 rounded bg-[#DFFF00]/10 text-[#DFFF00] hover:bg-[#DFFF00]/20 border border-[#DFFF00]/30 flex items-center gap-1 transition text-xs"
             >
               <ExternalLink className="w-3 h-3" />
               <span>Watch</span>

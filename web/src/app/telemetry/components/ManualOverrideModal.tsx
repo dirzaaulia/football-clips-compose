@@ -64,7 +64,7 @@ export function ManualOverrideModal({
       <div className="relative w-full max-w-md bg-[#121316] border border-white/10 rounded-2xl shadow-2xl p-6 space-y-4">
         <div className="flex items-center justify-between border-b border-white/10 pb-3">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center text-red-500">
+            <div className="w-8 h-8 rounded-lg bg-[#FF2E4D]/10 flex items-center justify-center text-[#FF2E4D]">
               <Video className="w-5 h-5" />
             </div>
             <div>
@@ -103,14 +103,14 @@ export function ManualOverrideModal({
           </div>
 
           {errorMsg && (
-            <div className="flex items-center gap-2 p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-mono">
+            <div className="flex items-center gap-2 p-2.5 rounded-lg bg-[#FF2E4D]/10 border border-[#FF2E4D]/30 text-[#FF2E4D] text-xs font-mono">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="flex items-center gap-2 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono">
+            <div className="flex items-center gap-2 p-2.5 rounded-lg bg-[#DFFF00]/10 border border-[#DFFF00]/30 text-[#DFFF00] text-xs font-mono">
               <Check className="w-4 h-4 shrink-0" />
               <span>{successMsg}</span>
             </div>

@@ -104,7 +104,7 @@ export function TaxonomyManagementModal({ isOpen, onClose }: TaxonomyManagementM
             <div>
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 Classification Taxonomy Registry
-                <span className="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#DFFF00]/10 text-[#DFFF00] border border-[#DFFF00]/20 uppercase">
                   Dynamic DB
                 </span>
               </h3>

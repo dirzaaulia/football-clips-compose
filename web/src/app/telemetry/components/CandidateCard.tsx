@@ -10,24 +10,24 @@ interface CandidateCardProps {
 
 export function CandidateCard({ verdict }: CandidateCardProps) {
   const isAccepted = verdict.isAccepted;
-  const borderColor = isAccepted ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-rose-500/30 bg-rose-950/15';
-  const badgeColor = isAccepted ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border-rose-500/30';
+  const borderColor = isAccepted ? 'border-[#DFFF00]/40 bg-[#DFFF00]/20' : 'border-[#FF2E4D]/30 bg-[#FF2E4D]/15';
+  const badgeColor = isAccepted ? 'bg-[#DFFF00]/20 text-[#DFFF00] border-[#DFFF00]/30' : 'bg-[#FF2E4D]/20 text-[#FF2E4D] border-[#FF2E4D]/30';
 
   const source = verdict.source ? verdict.source.toUpperCase() : 'RSS';
   let sourceBadge = (
-    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-sky-500/15 text-sky-400 border border-sky-500/30">
+    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/30">
       Zero-Quota RSS
     </span>
   );
   if (source.includes('WEBSUB')) {
     sourceBadge = (
-      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-purple-500/15 text-purple-400 border border-purple-500/30">
+      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/30">
         WebSub Push
       </span>
     );
   } else if (source.includes('API')) {
     sourceBadge = (
-      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-amber-500/15 text-amber-400 border border-amber-500/30">
+      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30">
         YouTube Data API
       </span>
     );
@@ -65,7 +65,7 @@ export function CandidateCard({ verdict }: CandidateCardProps) {
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-white/80 bg-[#1A1C22] hover:bg-white/15 hover:text-white border border-white/10 transition self-start sm:self-center shrink-0"
         >
-          <ExternalLink className="w-3.5 h-3.5 text-blue-400" />
+          <ExternalLink className="w-3.5 h-3.5 text-[#38BDF8]" />
           <span>Open Video</span>
         </a>
       )}

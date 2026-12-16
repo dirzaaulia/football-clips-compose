@@ -92,8 +92,8 @@ export function RegionalTargetMarketsDeck({ coveredMarkets, availability }: Regi
 
   if (isCleanUniversal && !showUniversalGrid) {
     return (
-      <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2 text-emerald-300 font-medium">
+      <div className="p-3 rounded-xl bg-[#DFFF00]/10 border border-[#DFFF00]/25 flex items-center justify-between gap-3 text-xs">
+        <div className="flex items-center gap-2 text-[#DFFF00] font-medium">
           <Globe className="w-3.5 h-3.5 shrink-0" />
           <span>All 40 Priority Markets &amp; 249/249 Global Regions Unrestricted (0 blocked)</span>
         </div>
@@ -137,13 +137,13 @@ export function RegionalTargetMarketsDeck({ coveredMarkets, availability }: Regi
         </div>
         <div className="flex items-center gap-3 text-xs font-mono text-white/60">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />Primary
+            <span className="w-2 h-2 rounded-full bg-[#DFFF00]" />Primary
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-cyan-400" />Backup
+            <span className="w-2 h-2 rounded-full bg-[#38BDF8]" />Backup
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-rose-400" />Blocked
+            <span className="w-2 h-2 rounded-full bg-[#FF2E4D]" />Blocked
           </span>
         </div>
       </div>
@@ -179,13 +179,13 @@ export function RegionalTargetMarketsDeck({ coveredMarkets, availability }: Regi
           const cardCls = m.status === 'PRIMARY'
             ? 'border-white/10 bg-[#121316]/70 text-white'
             : m.status === 'BACKUP'
-            ? 'border-cyan-500/40 bg-cyan-500/10 text-cyan-200'
-            : 'border-rose-500/40 bg-rose-950/30 text-rose-300';
+            ? 'border-[#38BDF8]/40 bg-[#38BDF8]/10 text-[#38BDF8]'
+            : 'border-[#FF2E4D]/40 bg-[#FF2E4D]/30 text-[#FF2E4D]';
           const dotCls = m.status === 'PRIMARY'
-            ? 'bg-emerald-400'
+            ? 'bg-[#DFFF00]'
             : m.status === 'BACKUP'
-            ? 'bg-cyan-400'
-            : 'bg-rose-400';
+            ? 'bg-[#38BDF8]'
+            : 'bg-[#FF2E4D]';
           const badge = m.status === 'BACKUP' ? 'BKP' : m.status === 'BLOCKED' ? 'BLK' : '';
 
           return (

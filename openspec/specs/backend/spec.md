@@ -80,3 +80,15 @@ Only `highlight_video_id` and `backup_highlight_video_id` reach the player, so c
 
 ### Requirement: Dated Highlight Verification Report
 `fc-verify-highlights` SHALL re-check every linked active-season highlight with live `videos.list` metadata against the shared invariants, exit non-zero on any violation, and write `docs/HIGHLIGHT_VERIFICATION.md` with the run date, result, per-competition coverage and the violation list. The report MUST be regenerated after each whitelist migration or backfill.
+
+### Requirement: Live Shorts Engagement Stats
+- `football_shorts.like_count`/`view_count` MUST come from `videos.list part=statistics,status`, refreshed every 6 hours for Shorts inside the 30-day retention window (`RefreshShortStats`, `[SHORTS_STATS_REFRESH]`), and stamped with `stats_updated_at`.
+- A hidden like count is stored as `NULL`, never `0`. Shorts YouTube no longer serves publicly are deleted.
+- Clients MUST show likes only when `like_count > 0` and `stats_updated_at` is under 24 hours old.
+
+### Requirement: Persistent YouTube Quota Accounting
+- Daily quota usage MUST persist in `public.quota_usage_daily` (Pacific day) so daemon restarts never reset it; persistence failures log `[QUOTA_PERSIST_ERROR]`.
+- Every CLI tool that calls the YouTube API MUST attach `WithQuotaStore` so its usage counts toward the same daily total.
+
+### Requirement: Anonymous Role Is Read-Only on Operational Tables
+`web_anon` MUST NOT hold INSERT/UPDATE/DELETE on matches, competitions, supported clubs, broadcasters, standings, shorts, articles, app config, taxonomy or telemetry tables; writes go through the Go API or daemon (`fc_operations`).

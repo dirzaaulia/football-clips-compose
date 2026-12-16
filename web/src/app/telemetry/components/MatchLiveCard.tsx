@@ -55,9 +55,9 @@ export function MatchLiveCard({ match }: MatchLiveCardProps) {
           <span
             className={`px-2 py-0.5 rounded font-mono text-xs font-bold uppercase tracking-wider ${
               isLive
-                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                ? 'bg-[#DFFF00]/20 text-[#DFFF00] border border-[#DFFF00]/30'
                 : isFinished
-                ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
+                ? 'bg-[#38BDF8]/20 text-[#38BDF8] border border-[#38BDF8]/30'
                 : 'bg-[#1A1C22] text-white/60 border border-white/10'
             }`}
           >
@@ -80,7 +80,7 @@ export function MatchLiveCard({ match }: MatchLiveCardProps) {
                 {match.homeScore ?? 0} - {match.awayScore ?? 0}
               </span>
               {match.clock && (
-                <p className="text-xs font-mono font-semibold text-emerald-400">{match.clock}</p>
+                <p className="text-xs font-mono font-semibold text-[#DFFF00]">{match.clock}</p>
               )}
             </div>
           )}
@@ -90,7 +90,7 @@ export function MatchLiveCard({ match }: MatchLiveCardProps) {
             title="Copy match JSON"
             className="p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 border border-white/10"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-[#DFFF00]" /> : <Copy className="w-3.5 h-3.5" />}
           </button>
 
           <div className="text-white/60">
@@ -118,17 +118,17 @@ export function MatchLiveCard({ match }: MatchLiveCardProps) {
               >
                 <div className="mt-0.5 shrink-0">
                   {isScore ? (
-                    <PlayCircle className="w-3.5 h-3.5 text-emerald-400" />
+                    <PlayCircle className="w-3.5 h-3.5 text-[#DFFF00]" />
                   ) : isCard ? (
-                    <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
+                    <ShieldAlert className="w-3.5 h-3.5 text-[#F59E0B]" />
                   ) : isSub ? (
-                    <ArrowLeftRight className="w-3.5 h-3.5 text-cyan-400" />
+                    <ArrowLeftRight className="w-3.5 h-3.5 text-[#38BDF8]" />
                   ) : isKickoff ? (
                     <Clock className="w-3.5 h-3.5 text-[#DFFF00]" />
                   ) : isFullTime ? (
-                    <CheckCircle className="w-3.5 h-3.5 text-purple-400" />
+                    <CheckCircle className="w-3.5 h-3.5 text-[#38BDF8]" />
                   ) : isProtected ? (
-                    <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#F59E0B]" />
                   ) : (
                     <Activity className="w-3.5 h-3.5 text-white/60" />
                   )}

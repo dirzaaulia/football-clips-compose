@@ -73,24 +73,24 @@ export function PremiumFunnelDeck({ events }: PremiumFunnelDeckProps) {
     <div className="bg-[#121316] border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
       <div className="flex items-center justify-between border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">
-          <Crown className="w-4 h-4 text-amber-400" />
+          <Crown className="w-4 h-4 text-[#F59E0B]" />
           <h4 className="text-xs font-bold font-mono text-white uppercase tracking-wider">
             RevenueCat Premium Conversion Funnel
           </h4>
         </div>
-        <span className="text-xs font-mono px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">
+        <span className="text-xs font-mono px-2.5 py-0.5 rounded-md bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30 font-bold">
           CVR: {stats.paywallViews > 0 ? `${stats.conversionPct}%` : 'Awaiting Prod Data'}
         </span>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-        <FunnelTile label="Paywall Views" value={stats.paywallViews} icon={<Eye className="w-3.5 h-3.5 text-cyan-400" />} color="text-cyan-400" />
+        <FunnelTile label="Paywall Views" value={stats.paywallViews} icon={<Eye className="w-3.5 h-3.5 text-[#38BDF8]" />} color="text-[#38BDF8]" />
         <FunnelTile label="Offerings OK" value={stats.offeringsLoaded} icon={<PackageCheck className="w-3.5 h-3.5 text-[#DFFF00]" />} color="text-[#DFFF00]" />
-        <FunnelTile label="Offerings Err" value={stats.offeringsFailed} icon={<AlertOctagon className="w-3.5 h-3.5 text-orange-400" />} color="text-orange-400" />
-        <FunnelTile label="Checkout Tap" value={stats.purchaseAttempted} icon={<ShoppingCart className="w-3.5 h-3.5 text-amber-400" />} color="text-amber-400" />
-        <FunnelTile label="Purchased" value={stats.purchaseCompleted} icon={<CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />} color="text-emerald-400" />
+        <FunnelTile label="Offerings Err" value={stats.offeringsFailed} icon={<AlertOctagon className="w-3.5 h-3.5 text-[#F59E0B]" />} color="text-[#F59E0B]" />
+        <FunnelTile label="Checkout Tap" value={stats.purchaseAttempted} icon={<ShoppingCart className="w-3.5 h-3.5 text-[#F59E0B]" />} color="text-[#F59E0B]" />
+        <FunnelTile label="Purchased" value={stats.purchaseCompleted} icon={<CheckCircle2 className="w-3.5 h-3.5 text-[#DFFF00]" />} color="text-[#DFFF00]" />
         <FunnelTile label="Cancelled" value={stats.purchaseCancelled} icon={<XCircle className="w-3.5 h-3.5 text-white/60" />} color="text-white/80" />
-        <FunnelTile label="Failed / Restore" value={stats.purchaseFailed + stats.restoreAttempted} icon={<RotateCcw className="w-3.5 h-3.5 text-rose-400" />} color="text-rose-400" />
+        <FunnelTile label="Failed / Restore" value={stats.purchaseFailed + stats.restoreAttempted} icon={<RotateCcw className="w-3.5 h-3.5 text-[#FF2E4D]" />} color="text-[#FF2E4D]" />
       </div>
 
       {stats.sourceList.length > 0 && (
@@ -98,7 +98,7 @@ export function PremiumFunnelDeck({ events }: PremiumFunnelDeckProps) {
           <span className="text-xs font-mono text-white/60 uppercase">Paywall Sources:</span>
           {stats.sourceList.map(([src, count]) => (
             <span key={src} className="px-2.5 py-0.5 bg-[#0A0A0C] border border-white/10 rounded-md text-xs font-mono text-white/80">
-              {src}: <span className="text-cyan-400 font-bold">{count}</span>
+              {src}: <span className="text-[#38BDF8] font-bold">{count}</span>
             </span>
           ))}
         </div>

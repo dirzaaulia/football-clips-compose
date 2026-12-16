@@ -65,7 +65,7 @@ export function CreateApiKeyModal({ isOpen, onClose, onCreated }: CreateApiKeyMo
       <div className="w-full max-w-md bg-[#121316] border border-white/10 rounded-2xl p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-white font-semibold">
-            <KeyRound className="w-4 h-4 text-emerald-400" />
+            <KeyRound className="w-4 h-4 text-[#DFFF00]" />
             <span>Issue Commercial API Key</span>
           </div>
           <button onClick={handleClose} className="text-white/60 hover:text-white"><X className="w-4 h-4" /></button>
@@ -85,20 +85,20 @@ function RawKeyReveal({ rawKey, onDone }: { rawKey: string; onDone: () => void }
   const [copied, setCopied] = useState(false);
   return (
     <div className="space-y-3">
-      <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5">
+      <p className="text-xs text-[#F59E0B] bg-[#F59E0B]/10 border border-[#F59E0B]/30 rounded-lg p-2.5">
         Copy this key now. For security, only the SHA-256 hash is stored and it cannot be shown again.
       </p>
       <div className="flex items-center gap-2 bg-[#0A0A0C] border border-white/10 rounded-lg p-2.5">
-        <code className="text-xs text-emerald-400 font-mono flex-1 break-all">{rawKey}</code>
+        <code className="text-xs text-[#DFFF00] font-mono flex-1 break-all">{rawKey}</code>
         <button
           onClick={() => { void navigator.clipboard.writeText(rawKey); setCopied(true); }}
           className="px-2.5 py-1 rounded bg-[#1A1C22] hover:bg-white/15 text-xs text-white flex items-center gap-1"
         >
-          {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+          {copied ? <Check className="w-3.5 h-3.5 text-[#DFFF00]" /> : <Copy className="w-3.5 h-3.5" />}
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <button onClick={onDone} className="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">
+      <button onClick={onDone} className="w-full py-2 rounded-lg bg-[#DFFF00] hover:bg-[#DFFF00]/85 text-[#0A0A0C] text-sm font-medium">
         Done
       </button>
     </div>
@@ -109,7 +109,7 @@ function CreateKeyForm({ fields, onSubmit }: { fields: CreateKeyFields; onSubmit
   const { ownerName, setOwnerName, ownerEmail, setOwnerEmail, planTier, setPlanTier, saving, err } = fields;
   return (
     <form onSubmit={onSubmit} className="space-y-3">
-      {err && <p className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg p-2">{err}</p>}
+      {err && <p className="text-xs text-[#FF2E4D] bg-[#FF2E4D]/10 border border-[#FF2E4D]/30 rounded-lg p-2">{err}</p>}
       <div>
         <label className="text-xs text-white/60">Buyer / Organization Name</label>
         <input
@@ -129,7 +129,7 @@ function CreateKeyForm({ fields, onSubmit }: { fields: CreateKeyFields; onSubmit
       <PlanTierSelect value={planTier} onChange={setPlanTier} />
       <button
         type="submit" disabled={saving}
-        className="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-sm font-medium"
+        className="w-full py-2 rounded-lg bg-[#DFFF00] hover:bg-[#DFFF00]/85 disabled:opacity-50 text-[#0A0A0C] text-sm font-medium"
       >
         {saving ? 'Generating...' : 'Generate API Key'}
       </button>

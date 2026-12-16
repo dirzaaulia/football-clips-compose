@@ -37,15 +37,15 @@ export function CandidatePreviewGrid({
                 </span>
                 <div className="flex items-center gap-1.5">
                   {c.source && (
-                    <span className="px-1.5 py-0.2 rounded text-xs font-semibold bg-[#1A1C22] text-cyan-300 border border-white/10">
+                    <span className="px-1.5 py-0.2 rounded text-xs font-semibold bg-[#1A1C22] text-[#38BDF8] border border-white/10">
                       {c.source === 'RSS' ? 'RSS' : c.source === 'API' ? 'YouTube API' : c.source === 'WEBSUB' ? 'WebSub' : c.source}
                     </span>
                   )}
                   <span
                     className={`inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-xs font-bold border ${
                       isGoodReach
-                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                        : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                        ? 'bg-[#DFFF00]/15 text-[#DFFF00] border-[#DFFF00]/30'
+                        : 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30'
                     }`}
                   >
                     <Globe className="w-2.5 h-2.5" />

@@ -49,13 +49,13 @@ export function LiveScoresPipelineView({ pipelineInfo, events }: LiveScoresPipel
         <div>
           <p className="text-xs font-mono text-white/60 uppercase tracking-wider">Engine Status</p>
           <div className="flex items-center gap-1.5 mt-1">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-[#DFFF00] animate-pulse" />
             <p className="text-sm font-bold text-white">{pipelineInfo?.status || 'Active'}</p>
           </div>
         </div>
         <div>
           <p className="text-xs font-mono text-white/60 uppercase tracking-wider">Live Ticker Cadence</p>
-          <p className="text-sm font-bold text-emerald-400 mt-1">60s (Semi-Live)</p>
+          <p className="text-sm font-bold text-[#DFFF00] mt-1">60s (Semi-Live)</p>
         </div>
         <div>
           <p className="text-xs font-mono text-white/60 uppercase tracking-wider">Fixture Sync Cadence</p>
@@ -74,7 +74,7 @@ export function LiveScoresPipelineView({ pipelineInfo, events }: LiveScoresPipel
           onClick={() => setSubTab('live')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-mono font-bold transition ${
             subTab === 'live'
-              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-sm'
+              ? 'bg-[#DFFF00]/20 text-[#DFFF00] border border-[#DFFF00]/40 shadow-sm'
               : 'text-white/60 hover:text-white hover:bg-[#1A1C22] border border-transparent'
           }`}
         >
@@ -105,7 +105,7 @@ export function LiveScoresPipelineView({ pipelineInfo, events }: LiveScoresPipel
                 onClick={() => setFilterType(ft)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition shrink-0 ${
                   filterType === ft
-                    ? 'bg-emerald-600 text-white shadow-sm'
+                    ? 'bg-[#DFFF00] text-[#0A0A0C] shadow-sm'
                     : 'bg-[#121316] text-white/60 hover:text-white hover:bg-white/10 border border-white/10'
                 }`}
               >

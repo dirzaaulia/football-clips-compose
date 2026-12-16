@@ -128,7 +128,7 @@ function NotificationKpis({ stats, metrics }: { stats: AudienceSummary; metrics:
       </div>
       <div className="bg-[#121316] border border-white/10 rounded-2xl p-4">
         <p className="text-xs font-tech text-white/60 uppercase tracking-wider">Goal Alerts</p>
-        <p className="text-xl font-bold font-tech text-emerald-400 mt-1">{metrics.goals}</p>
+        <p className="text-xl font-bold font-tech text-[#DFFF00] mt-1">{metrics.goals}</p>
       </div>
       <div className="bg-[#121316] border border-white/10 rounded-2xl p-4">
         <p className="text-xs font-tech text-white/60 uppercase tracking-wider">Match Events</p>

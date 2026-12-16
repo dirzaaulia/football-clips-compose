@@ -110,7 +110,7 @@ export function DeviceLocationTable({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-cyan-400" />
+            <MapPin className="w-4 h-4 text-[#38BDF8]" />
             <h4 className="text-xs font-bold font-mono text-white uppercase tracking-wider">
               Connected Devices & Geographic Location
             </h4>
@@ -127,7 +127,7 @@ export function DeviceLocationTable({
             placeholder="Search device, country, ID..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-[#0A0A0C] border border-white/10 rounded-lg pl-8 pr-3 py-1.5 text-xs font-mono text-white placeholder:text-white/40 focus:outline-none focus:border-cyan-500"
+            className="w-full bg-[#0A0A0C] border border-white/10 rounded-lg pl-8 pr-3 py-1.5 text-xs font-mono text-white placeholder:text-white/40 focus:outline-none focus:border-[#38BDF8]/40"
           />
         </div>
       </div>
@@ -154,12 +154,12 @@ export function DeviceLocationTable({
               filteredRows.slice(0, 30).map((r) => {
                 const regionCode = getCountryCodeLabel(r.country);
                 return (
-                  <tr key={r.deviceId} className={`hover:bg-white/10 transition ${r.isMe ? 'bg-cyan-950/20' : ''}`}>
+                  <tr key={r.deviceId} className={`hover:bg-white/10 transition ${r.isMe ? 'bg-[#38BDF8]/20' : ''}`}>
                     <td className="py-2 px-3">
                       <div className="flex items-center gap-1.5">
                         <span className="font-semibold text-white">{r.deviceName}</span>
                         {r.isMe && (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-xs bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-xs bg-[#38BDF8]/20 text-[#38BDF8] border border-[#38BDF8]/40">
                             <ShieldCheck className="w-2.5 h-2.5" /> YOU
                           </span>
                         )}
@@ -175,7 +175,7 @@ export function DeviceLocationTable({
                       </span>
                     </td>
                     <td className="py-2 px-3">
-                      <span className={`inline-flex items-center gap-1 text-xs font-bold ${r.platform === 'android' ? 'text-cyan-400' : 'text-[#DFFF00]'}`}>
+                      <span className={`inline-flex items-center gap-1 text-xs font-bold ${r.platform === 'android' ? 'text-[#38BDF8]' : 'text-[#DFFF00]'}`}>
                         {r.platform === 'android' ? <Smartphone className="w-3 h-3" /> : <Globe className="w-3 h-3" />}
                         {r.platform === 'android' ? 'Android' : 'Web'}
                       </span>

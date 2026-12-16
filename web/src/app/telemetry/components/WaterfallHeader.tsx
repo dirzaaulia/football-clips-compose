@@ -71,15 +71,15 @@ export function WaterfallHeader({
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {isReset ? (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/30">
               <Clock className="w-3 h-3" /> DUE NOW
             </span>
           ) : isLinked ? (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30">
               <CheckCircle className="w-3 h-3" /> LINKED
             </span>
           ) : isCooldown ? (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30">
               <Clock className="w-3 h-3" /> COOLDOWN
             </span>
           ) : (
@@ -121,8 +121,8 @@ export function WaterfallHeader({
             <span
               className={`px-1.5 py-0.5 rounded text-xs font-semibold border inline-flex items-center gap-1 ${
                 isWorldwideGood
-                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                  : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                  ? 'bg-[#DFFF00]/15 text-[#DFFF00] border-[#DFFF00]/30'
+                  : 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30'
               }`}
             >
               <Globe className="w-2.5 h-2.5 shrink-0" />
@@ -130,13 +130,13 @@ export function WaterfallHeader({
             </span>
           )}
           {isLinked && (waterfall.cumulativeAvailability?.videoBreakdowns?.length ?? 0) > 1 && (
-            <span className="px-1.5 py-0.5 rounded text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 inline-flex items-center gap-1">
+            <span className="px-1.5 py-0.5 rounded text-xs font-semibold bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/30 inline-flex items-center gap-1">
               <Layers className="w-2.5 h-2.5 shrink-0" />
               <span>+1 Backup</span>
             </span>
           )}
           {!isLinked && !isReset && (activeCycle.nextCycleEta || waterfall.nextCycleEta) && (
-            <span className="text-sky-400 text-xs flex items-center gap-1">
+            <span className="text-[#38BDF8] text-xs flex items-center gap-1">
               <Clock className="w-3 h-3" />
               <span>{activeCycle.nextCycleEta || waterfall.nextCycleEta}</span>
             </span>
@@ -149,12 +149,12 @@ export function WaterfallHeader({
             onClick={onReSearch}
             disabled={isReSearching}
             title="Reset highlight and re-queue search"
-            className="p-1 rounded text-white/60 hover:text-amber-300 hover:bg-amber-500/10 transition border border-white/10 disabled:opacity-50"
+            className="p-1 rounded text-white/60 hover:text-[#F59E0B] hover:bg-[#F59E0B]/10 transition border border-white/10 disabled:opacity-50"
           >
             {isReSearching ? (
-              <RotateCcw className="w-3.5 h-3.5 animate-pulse text-amber-400" />
+              <RotateCcw className="w-3.5 h-3.5 animate-pulse text-[#F59E0B]" />
             ) : isReset ? (
-              <Check className="w-3.5 h-3.5 text-emerald-400" />
+              <Check className="w-3.5 h-3.5 text-[#DFFF00]" />
             ) : (
               <RotateCcw className="w-3.5 h-3.5" />
             )}
@@ -165,7 +165,7 @@ export function WaterfallHeader({
             title="Copy match JSON"
             className="p-1 rounded text-white/60 hover:text-white hover:bg-white/10 transition border border-white/10"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-[#DFFF00]" /> : <Copy className="w-3.5 h-3.5" />}
           </button>
         </div>
       </div>

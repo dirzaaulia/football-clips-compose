@@ -94,7 +94,7 @@ export function CompetitionFixtureCard({ group }: CompetitionFixtureCardProps) {
             title="Copy competition fixtures JSON"
             className="p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 border border-white/10"
           >
-            {copiedComp ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            {copiedComp ? <Check className="w-3.5 h-3.5 text-[#DFFF00]" /> : <Copy className="w-3.5 h-3.5" />}
           </button>
 
           <div className="text-white/60">
@@ -133,7 +133,7 @@ export function CompetitionFixtureCard({ group }: CompetitionFixtureCardProps) {
                   className="p-1 rounded text-white/60 hover:text-white hover:bg-white/10"
                 >
                   {copiedFixtureId === fix.id ? (
-                    <Check className="w-3 h-3 text-emerald-400" />
+                    <Check className="w-3 h-3 text-[#DFFF00]" />
                   ) : (
                     <Copy className="w-3 h-3" />
                   )}

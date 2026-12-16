@@ -76,7 +76,7 @@ export function TelemetryHeaderSkeleton() {
     <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/10">
       <div>
         <div className="flex items-center gap-3">
-          <span className="flex h-3 w-3 rounded-full bg-emerald-500/50" />
+          <span className="flex h-3 w-3 rounded-full bg-[#DFFF00]/50" />
           <div className="w-48 h-6 bg-[#1A1C22] rounded" />
           <div className="w-36 h-5 bg-white/5 rounded" />
         </div>
@@ -121,14 +121,14 @@ export function QuotaGaugeCardSkeleton() {
 
 export function PipelineFlowGraphSkeleton() {
   return (
-    <div className="w-full h-64 sm:h-72 lg:h-80 bg-[#0B0F13] border border-white/10 rounded-2xl p-4 relative overflow-hidden shadow-xl flex items-center justify-between gap-4">
+    <div className="w-full h-64 sm:h-72 lg:h-80 bg-[#0A0A0C] border border-white/10 rounded-2xl p-4 relative overflow-hidden shadow-xl flex items-center justify-between gap-4">
       <div className="absolute top-3 left-4 flex items-center gap-2">
-        <span className="flex h-2 w-2 rounded-full bg-emerald-400/50" />
+        <span className="flex h-2 w-2 rounded-full bg-[#DFFF00]/50" />
         <div className="w-56 h-3 bg-[#1A1C22] rounded" />
       </div>
       <div className="w-full flex items-center justify-around gap-2 px-4 pt-6 overflow-x-auto no-scrollbar">
         {[1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="bg-[#161B22] border border-white/10 rounded-xl p-3 min-w-[150px] sm:min-w-[180px] space-y-2 shrink-0">
+          <div key={i} className="bg-[#1A1C22] border border-white/10 rounded-xl p-3 min-w-[150px] sm:min-w-[180px] space-y-2 shrink-0">
             <div className="flex items-center justify-between">
               <div className="w-14 h-3 bg-[#1A1C22] rounded" />
               <div className="w-12 h-3.5 bg-white/5 rounded" />

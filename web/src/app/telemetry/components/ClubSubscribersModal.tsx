@@ -25,7 +25,7 @@ function SubscriberRow({ dev }: { dev: ClubSubscriberDevice }) {
       <div className="min-w-0 space-y-1">
         <div className="flex items-center gap-2 flex-wrap">
           {dev.displayName || dev.email ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-semibold">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30 text-xs font-semibold">
               <Mail className="w-3 h-3 shrink-0" />
               {dev.displayName ? `${dev.displayName}${dev.email ? ` (${dev.email})` : ''}` : dev.email}
             </span>
@@ -35,9 +35,9 @@ function SubscriberRow({ dev }: { dev: ClubSubscriberDevice }) {
           </span>
           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#1A1C22] text-xs font-mono text-white/80">
             {dev.platform === 'web' ? (
-              <Globe className="w-3 h-3 text-sky-400" />
+              <Globe className="w-3 h-3 text-[#38BDF8]" />
             ) : (
-              <Smartphone className="w-3 h-3 text-emerald-400" />
+              <Smartphone className="w-3 h-3 text-[#DFFF00]" />
             )}
             {dev.platform}
             {dev.appVersion ? ` v${dev.appVersion}` : ''}
@@ -53,7 +53,7 @@ function SubscriberRow({ dev }: { dev: ClubSubscriberDevice }) {
             title="Copy device ID"
             className="p-1 rounded hover:bg-white/10 text-white/60 hover:text-white transition"
           >
-            {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+            {copied ? <Check className="w-3 h-3 text-[#DFFF00]" /> : <Copy className="w-3 h-3" />}
           </button>
         </div>
       </div>

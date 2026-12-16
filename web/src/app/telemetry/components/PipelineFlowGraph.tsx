@@ -34,7 +34,7 @@ function CustomPipelineNode({ data }: NodeProps<Node<PipelineNodeData>>) {
       </p>
       <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-xs font-tech text-white/60">
         <span>Metric</span>
-        <span className="text-emerald-400 font-bold">{data.metric}</span>
+        <span className="text-[#DFFF00] font-bold">{data.metric}</span>
       </div>
       <Handle type="source" position={Position.Right} className="w-2 h-2 !bg-[#DFFF00]" />
     </div>

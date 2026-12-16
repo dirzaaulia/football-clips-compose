@@ -65,8 +65,8 @@ export function TaxonomyTermsPane({
         <div
           className={`p-2 rounded-lg text-xs font-mono flex items-center gap-1.5 ${
             statusMsg.error
-              ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
-              : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+              ? 'bg-[#FF2E4D]/15 text-[#FF2E4D] border border-[#FF2E4D]/30'
+              : 'bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30'
           }`}
         >
           {statusMsg.error ? <AlertCircle className="w-3.5 h-3.5" /> : <Check className="w-3.5 h-3.5" />}
@@ -95,7 +95,7 @@ export function TaxonomyTermsPane({
                   <button
                     onClick={() => onRemoveTerm(term)}
                     title={`Remove "${term}"`}
-                    className="text-white/45 hover:text-rose-400 transition"
+                    className="text-white/45 hover:text-[#FF2E4D] transition"
                   >
                     <X className="w-3 h-3" />
                   </button>

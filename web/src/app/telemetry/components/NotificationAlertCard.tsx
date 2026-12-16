@@ -22,11 +22,11 @@ export function NotificationAlertCard({ notif, clubNamesById, copied, onCopy }: 
   const distinctUsers = notif.audience?.distinct_users ?? 0;
 
   const badgeClass = isGoal
-    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+    ? 'bg-[#DFFF00]/15 text-[#DFFF00] border-[#DFFF00]/30'
     : isKickoff
     ? 'bg-[#DFFF00]/12 text-[#DFFF00] border-[#DFFF00]/35'
     : isHighlight
-    ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+    ? 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30'
     : 'bg-white/15 text-white/80 border-white/10';
 
   const matchLabel =
@@ -43,7 +43,7 @@ export function NotificationAlertCard({ notif, clubNamesById, copied, onCopy }: 
             {et || 'ALERT'}
           </span>
           {notif.ok === false && (
-            <span className="px-2 py-0.5 rounded-full text-xs font-bold font-mono bg-rose-500/15 text-rose-400 border border-rose-500/30 shrink-0" title={notif.error}>
+            <span className="px-2 py-0.5 rounded-full text-xs font-bold font-mono bg-[#FF2E4D]/15 text-[#FF2E4D] border border-[#FF2E4D]/30 shrink-0" title={notif.error}>
               SEND FAILED
             </span>
           )}
@@ -62,7 +62,7 @@ export function NotificationAlertCard({ notif, clubNamesById, copied, onCopy }: 
             title="Copy FCM JSON"
             className="p-1 rounded-md text-white/60 hover:text-white hover:bg-white/10 border border-white/10"
           >
-            {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+            {copied ? <Check className="w-3 h-3 text-[#DFFF00]" /> : <Copy className="w-3 h-3" />}
           </button>
         </div>
       </div>
@@ -86,8 +86,8 @@ export function NotificationAlertCard({ notif, clubNamesById, copied, onCopy }: 
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <Smartphone className="w-3 h-3 text-emerald-400" />
-          <span className={totalDevices > 0 ? 'text-emerald-400 font-bold' : 'text-white/45 font-bold'}>
+          <Smartphone className="w-3 h-3 text-[#DFFF00]" />
+          <span className={totalDevices > 0 ? 'text-[#DFFF00] font-bold' : 'text-white/45 font-bold'}>
             {totalDevices} device{totalDevices === 1 ? '' : 's'}
           </span>
           {distinctUsers > 0 && (

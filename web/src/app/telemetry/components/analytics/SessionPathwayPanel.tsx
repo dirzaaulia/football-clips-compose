@@ -15,7 +15,7 @@ export function SessionPathwayPanel({ activeSession }: { activeSession: Enriched
               <span className="text-white font-bold text-xs">
                 {activeSession.deviceName || 'Device'} ({activeSession.events.length} Actions · {formatDuration(activeSession.durationSec)})
               </span>
-              <span className="text-cyan-400">{formatWibDateTime(activeSession.startTime)}</span>
+              <span className="text-[#38BDF8]">{formatWibDateTime(activeSession.startTime)}</span>
             </div>
             <div className="flex items-center gap-3 flex-wrap text-white/60">
               <span className="inline-flex items-center gap-1">
@@ -23,7 +23,7 @@ export function SessionPathwayPanel({ activeSession }: { activeSession: Enriched
               </span>
               {activeSession.appVersion && <span>v{activeSession.appVersion}</span>}
               {activeSession.country && (
-                <span className="inline-flex items-center gap-1 text-emerald-300">
+                <span className="inline-flex items-center gap-1 text-[#DFFF00]">
                   <MapPin className="w-3 h-3" /> {activeSession.country}
                   {activeSession.city ? `, ${activeSession.city}` : ''}
                 </span>

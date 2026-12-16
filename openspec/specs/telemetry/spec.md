@@ -23,3 +23,10 @@ Every match highlight discovery execution MUST emit and persist a structured wat
 - Alertmanager (`oracle/monitoring/alertmanager.yml` & `alert_rules.yml`) MUST route `FcDaemonDown`, `HighHttp5xxRate`, `PostgresDown`, `HighApiLatencyP95`, and `HighlightPipelineStalled` to `discord-ops` with `send_resolved: true`.
 - `.github/workflows/synthetic-uptime.yml` MUST probe public web, PostgREST `/competitions?limit=1`, Gateway `/livez`, `/readyz`, and `/v1/affiliate/offer?country=US` every 15 minutes.
 - `load-tests/k6-read-smoke.js` MUST enforce `http_req_duration p(95)<400` and `http_req_failed rate<0.01`.
+
+### Requirement: Telemetry UI Theme and Compact Controls
+- Every Telemetry screen MUST use the Obsidian palette via `app/telemetry/theme.ts` (ok = Volt, info = cyan, warn = amber, error = red); rainbow Tailwind palettes and off-token hex colors are forbidden.
+- Filters MUST NOT be horizontally scrolling chip rows: weeks use `WeekPicker` (dropdown with older/newer arrows; "All weeks" shows one compact row per week, one open at a time), platforms and verdicts use segmented controls.
+- The access gate is a minimal owner-only card (Google, Cloudflare, Tailscale) without explanatory copy.
+- WebSub pushes show the real channel name (event attribute or taxonomy lookup by channel id) and never a placeholder label.
+- Analytics KPIs render as `KpiTile`s fed by real metrics only; the quota card shows used, remaining and reset time (WIB).

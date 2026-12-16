@@ -73,14 +73,14 @@ export function TelemetryAdminAuthBanner({
   const googleBtnRef = useGoogleAdminButton(onAuthenticated, setSignInError);
 
   return (
-    <div className="p-3.5 rounded-xl bg-amber-950/40 border border-amber-700/50 text-amber-200 text-xs font-mono flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div className="p-3.5 rounded-xl bg-[#F59E0B]/40 border border-[#F59E0B]/50 text-[#F59E0B] text-xs font-mono flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div className="flex items-start sm:items-center gap-2.5">
-        <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
+        <ShieldAlert className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5 sm:mt-0" />
         <div className="space-y-0.5">
           <p>
             Admin Gateway session required ({authError}). Sign in with your authorized Google Admin account or Cloudflare Zero Trust Access.
           </p>
-          {signInError && <p className="text-rose-300">{signInError}</p>}
+          {signInError && <p className="text-[#FF2E4D]">{signInError}</p>}
         </div>
       </div>
       <div ref={googleBtnRef} className="shrink-0" />

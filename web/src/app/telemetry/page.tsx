@@ -73,7 +73,7 @@ export default function TelemetryPage() {
         />
 
         {state.rateLimitNotice && (
-          <div className="px-3.5 py-2.5 rounded-xl bg-amber-950/40 border border-amber-700/50 text-amber-200 text-xs font-mono">
+          <div className="px-3.5 py-2.5 rounded-xl bg-[#F59E0B]/40 border border-[#F59E0B]/50 text-[#F59E0B] text-xs font-mono">
             {state.rateLimitNotice}
           </div>
         )}
@@ -125,7 +125,7 @@ export default function TelemetryPage() {
             {activeTab === 'websub' && (
               <WebSubPipelineView
                 pipelineInfo={state.data?.pipelines?.websub}
-                events={state.data?.events || []}
+                events={state.data?.events || []} channelIdToName={state.channelLookup.channelIdToName}
               />
             )}
             {activeTab === 'notifications' && (

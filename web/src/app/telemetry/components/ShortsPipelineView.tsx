@@ -80,47 +80,47 @@ export function ShortsPipelineView({ dbShorts = [], events = [] }: ShortsPipelin
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl bg-[#0F172A] border border-white/10">
+        <div className="p-4 rounded-xl bg-[#121316] border border-white/10">
           <div className="flex items-center justify-between text-white/60 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Discovered Shorts</span>
-            <Film className="w-4 h-4 text-cyan-400" />
+            <Film className="w-4 h-4 text-[#38BDF8]" />
           </div>
           <div className="text-2xl font-bold text-white">{items.length}</div>
-          <div className="text-xs text-cyan-400 mt-1">0 YouTube API Quota Units Used</div>
+          <div className="text-xs text-[#38BDF8] mt-1">0 YouTube API Quota Units Used</div>
         </div>
 
-        <div className="p-4 rounded-xl bg-[#0F172A] border border-white/10">
+        <div className="p-4 rounded-xl bg-[#121316] border border-white/10">
           <div className="flex items-center justify-between text-white/60 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">AI Accepted</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <CheckCircle2 className="w-4 h-4 text-[#DFFF00]" />
           </div>
-          <div className="text-2xl font-bold text-emerald-400">{acceptedCount}</div>
+          <div className="text-2xl font-bold text-[#DFFF00]">{acceptedCount}</div>
           <div className="text-xs text-white/60 mt-1">Goals, Skills & Moments</div>
         </div>
 
-        <div className="p-4 rounded-xl bg-[#0F172A] border border-white/10">
+        <div className="p-4 rounded-xl bg-[#121316] border border-white/10">
           <div className="flex items-center justify-between text-white/60 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">AI Filtered (Spam)</span>
-            <XCircle className="w-4 h-4 text-rose-400" />
+            <XCircle className="w-4 h-4 text-[#FF2E4D]" />
           </div>
-          <div className="text-2xl font-bold text-rose-400">{rejectedCount}</div>
+          <div className="text-2xl font-bold text-[#FF2E4D]">{rejectedCount}</div>
           <div className="text-xs text-white/60 mt-1">Kits, Sponsors & Promos</div>
         </div>
 
-        <div className="p-4 rounded-xl bg-[#0F172A] border border-white/10">
+        <div className="p-4 rounded-xl bg-[#121316] border border-white/10">
           <div className="flex items-center justify-between text-white/60 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Retention Policy</span>
-            <ShieldCheck className="w-4 h-4 text-blue-400" />
+            <ShieldCheck className="w-4 h-4 text-[#38BDF8]" />
           </div>
           <div className="text-2xl font-bold text-white">45 Days</div>
-          <div className="text-xs text-emerald-400 mt-1">Auto-Prune Active (&lt; 3MB)</div>
+          <div className="text-xs text-[#DFFF00] mt-1">Auto-Prune Active (&lt; 3MB)</div>
         </div>
       </div>
 
-      <div className="rounded-xl bg-[#0F172A] border border-white/10 overflow-hidden">
+      <div className="rounded-xl bg-[#121316] border border-white/10 overflow-hidden">
         <div className="p-4 border-b border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-amber-400" />
+            <Sparkles className="w-4 h-4 text-[#F59E0B]" />
             <span className="text-sm font-bold text-white">AI Classification Waterfall Trace</span>
           </div>
           <span className="text-xs text-white/60">Oracle AI Gateway (ARM64) • Live Feed</span>
@@ -133,8 +133,8 @@ export function ShortsPipelineView({ dbShorts = [], events = [] }: ShortsPipelin
                 <div className="flex items-center gap-2">
                   <span className={`px-2 py-0.5 rounded text-xs font-bold ${
                     s.verdict === 'ACCEPTED'
-                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                      : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                      ? 'bg-[#DFFF00]/20 text-[#DFFF00] border border-[#DFFF00]/30'
+                      : 'bg-[#FF2E4D]/20 text-[#FF2E4D] border border-[#FF2E4D]/30'
                   }`}>
                     {s.verdict === 'ACCEPTED' ? `[AI_ACCEPTED] ${s.confidence}%` : `[AI_REJECTED] ${s.confidence}%`}
                   </span>

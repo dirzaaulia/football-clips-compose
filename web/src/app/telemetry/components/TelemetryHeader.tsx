@@ -99,7 +99,7 @@ export function TelemetryHeader({
           onClick={() => setAutoRefreshInterval(autoRefreshInterval === 0 ? 15 : 0)}
           className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-tech font-semibold bg-[#0A0A0C] hover:bg-white/10 text-white/80 border border-white/10 transition cursor-pointer"
         >
-          {autoRefreshInterval === 0 ? <Play className="w-3.5 h-3.5 text-[#DFFF00]" /> : <Pause className="w-3.5 h-3.5 text-amber-400" />}
+          {autoRefreshInterval === 0 ? <Play className="w-3.5 h-3.5 text-[#DFFF00]" /> : <Pause className="w-3.5 h-3.5 text-[#F59E0B]" />}
           <span>{autoRefreshInterval === 0 ? 'Auto Paused' : `Auto ${countdown}s`}</span>
         </button>
 
@@ -130,7 +130,7 @@ export function TelemetryHeader({
             type="button"
             onClick={onClearLogs}
             disabled={isClearingLogs}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-tech font-semibold bg-[#0A0A0C] hover:bg-rose-500/15 text-rose-300 border border-rose-500/30 transition disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-tech font-semibold bg-[#0A0A0C] hover:bg-[#FF2E4D]/15 text-[#FF2E4D] border border-[#FF2E4D]/30 transition disabled:opacity-50 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>{isClearingLogs ? 'Clearing...' : 'Clear'}</span>

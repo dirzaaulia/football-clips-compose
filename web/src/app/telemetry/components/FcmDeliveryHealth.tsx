@@ -23,8 +23,8 @@ function ServerDispatchCard({ rawTotal, rawOk, rawFailed }: { rawTotal: number; 
         <span className="text-xs font-tech text-white/50">Live Push Log</span>
       </div>
       <div className="grid grid-cols-3 gap-2.5 text-center">
-        <Stat label="Sent OK" value={String(rawOk)} tone="text-emerald-400" />
-        <Stat label="Failed" value={String(rawFailed)} tone={rawFailed > 0 ? 'text-rose-400' : 'text-white/70'} />
+        <Stat label="Sent OK" value={String(rawOk)} tone="text-[#DFFF00]" />
+        <Stat label="Failed" value={String(rawFailed)} tone={rawFailed > 0 ? 'text-[#FF2E4D]' : 'text-white/70'} />
         <Stat label="Success" value={rawTotal > 0 ? `${rate}%` : '-'} tone="text-[#DFFF00]" />
       </div>
     </div>
@@ -47,9 +47,9 @@ export function FcmDeliveryHealth({ days, rawTotal = 0, rawOk = 0, rawFailed = 0
         {activeDay ? (
           <div className="grid grid-cols-4 gap-2 text-center">
             <Stat label="Accepted" value={String(activeDay.accepted)} tone="text-white" />
-            <Stat label="Delivered" value={pct(activeDay.delivered_pct)} tone="text-emerald-400" />
-            <Stat label="Delayed" value={pct(activeDay.delayed_pct)} tone="text-amber-400" />
-            <Stat label="Dropped" value={pct(activeDay.dropped_pct)} tone="text-rose-400" />
+            <Stat label="Delivered" value={pct(activeDay.delivered_pct)} tone="text-[#DFFF00]" />
+            <Stat label="Delayed" value={pct(activeDay.delayed_pct)} tone="text-[#F59E0B]" />
+            <Stat label="Dropped" value={pct(activeDay.dropped_pct)} tone="text-[#FF2E4D]" />
           </div>
         ) : (
           <p className="text-xs font-tech text-white/55 leading-relaxed pt-1">

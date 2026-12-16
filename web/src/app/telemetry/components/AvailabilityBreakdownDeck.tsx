@@ -31,7 +31,7 @@ function SourceCard({ video }: { video: VideoRegionCoverage }) {
       className={`p-3 rounded-lg border space-y-1.5 text-xs font-mono ${
         isPrimary
           ? 'bg-[#121316]/80 border-white/10'
-          : 'bg-cyan-950/20 border-cyan-500/30'
+          : 'bg-[#38BDF8]/20 border-[#38BDF8]/30'
       }`}
     >
       <div className="flex items-center justify-between gap-2">
@@ -39,19 +39,19 @@ function SourceCard({ video }: { video: VideoRegionCoverage }) {
           className={`px-1.5 py-0.5 rounded text-xs font-bold border ${
             isPrimary
               ? 'bg-[#DFFF00]/12 text-[#DFFF00] border-[#DFFF00]/35'
-              : 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
+              : 'bg-[#38BDF8]/15 text-[#38BDF8] border-[#38BDF8]/30'
           }`}
         >
           {video.role}
         </span>
         {!isPrimary && (video.newlyUnlockedCount ?? 0) > 0 ? (
-          <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+          <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30">
             +{video.newlyUnlockedCount} unlocked
           </span>
         ) : (
           <span
             className={`font-bold text-xs ${
-              isGood ? 'text-emerald-300' : 'text-amber-300'
+              isGood ? 'text-[#DFFF00]' : 'text-[#F59E0B]'
             }`}
           >
             {video.percentage}% ({video.allowedCount}/249)
@@ -99,10 +99,10 @@ export function AvailabilityBreakdownDeck({ availability }: AvailabilityBreakdow
       {/* Total Cumulative Summary Header */}
       <div className="flex items-center justify-between gap-2 flex-wrap text-xs font-mono">
         <div className="flex items-center gap-2 text-white font-bold">
-          <Globe className="w-3.5 h-3.5 text-emerald-400" />
+          <Globe className="w-3.5 h-3.5 text-[#DFFF00]" />
           <span>TOTAL CUMULATIVE AVAILABILITY</span>
           {backup && (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-xs bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-xs bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/30">
               <Layers className="w-2.5 h-2.5" />
               <span>Primary + Backup</span>
             </span>
@@ -115,8 +115,8 @@ export function AvailabilityBreakdownDeck({ availability }: AvailabilityBreakdow
           <span
             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold border ${
               isFull
-                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                ? 'bg-[#DFFF00]/15 text-[#DFFF00] border-[#DFFF00]/30'
+                : 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30'
             }`}
           >
             {isFull ? <CheckCircle2 className="w-3 h-3" /> : <ShieldAlert className="w-3 h-3" />}
@@ -127,12 +127,12 @@ export function AvailabilityBreakdownDeck({ availability }: AvailabilityBreakdow
 
       {/* 3-Segment Progress Bar: Primary (Emerald) + Backup Delta (Cyan) + Blocked (Rose) */}
       <div className="w-full h-2 rounded-full bg-[#1A1C22] overflow-hidden flex">
-        <div className="h-full bg-emerald-400 transition-all" style={{ width: `${primaryWidth}%` }} />
+        <div className="h-full bg-[#DFFF00] transition-all" style={{ width: `${primaryWidth}%` }} />
         {backupDeltaWidth > 0 && (
-          <div className="h-full bg-cyan-400 transition-all" style={{ width: `${Math.max(1.5, backupDeltaWidth)}%` }} />
+          <div className="h-full bg-[#38BDF8] transition-all" style={{ width: `${Math.max(1.5, backupDeltaWidth)}%` }} />
         )}
         {blockedWidth > 0 && (
-          <div className="h-full bg-rose-500/75 transition-all" style={{ width: `${Math.max(1.5, blockedWidth)}%` }} />
+          <div className="h-full bg-[#FF2E4D]/75 transition-all" style={{ width: `${Math.max(1.5, blockedWidth)}%` }} />
         )}
       </div>
 
@@ -143,13 +143,13 @@ export function AvailabilityBreakdownDeck({ availability }: AvailabilityBreakdow
         {backup ? (
           <SourceCard video={backup} />
         ) : needsBackup ? (
-          <div className="p-3 rounded-lg bg-amber-950/15 border border-amber-500/30 border-dashed space-y-1.5 text-xs font-mono">
+          <div className="p-3 rounded-lg bg-[#F59E0B]/15 border border-[#F59E0B]/30 border-dashed space-y-1.5 text-xs font-mono">
             <div className="flex items-center justify-between gap-2">
-              <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30">
                 BACKUP
               </span>
               {availability.nextCheckEta && !availability.isExhausted && (
-                <span className="inline-flex items-center gap-1 text-sky-400 text-xs">
+                <span className="inline-flex items-center gap-1 text-[#38BDF8] text-xs">
                   <Clock className="w-3 h-3" />
                   <span>{availability.nextCheckEta}</span>
                 </span>

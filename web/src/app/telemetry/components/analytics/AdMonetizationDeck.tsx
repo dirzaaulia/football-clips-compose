@@ -105,22 +105,22 @@ export function AdMonetizationDeck({ events }: AdMonetizationDeckProps) {
     <div className="bg-[#121316] border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
       <div className="flex items-center justify-between border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">
-          <DollarSign className="w-4 h-4 text-lime-400" />
+          <DollarSign className="w-4 h-4 text-[#DFFF00]" />
           <h4 className="text-xs font-bold font-mono text-white uppercase tracking-wider">
             AdMob Waterfall & Fill Telemetry (Prod Only)
           </h4>
         </div>
-        <span className="text-xs font-mono px-2.5 py-0.5 rounded-md bg-lime-500/15 text-lime-300 border border-lime-500/30 font-bold">
+        <span className="text-xs font-mono px-2.5 py-0.5 rounded-md bg-[#DFFF00]/15 text-[#DFFF00] border border-[#DFFF00]/30 font-bold">
           Fill Rate: {metrics.totalAttempts > 0 ? `${metrics.fillRatePct}%` : 'Awaiting Prod Data'}
         </span>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
-        <KpiCard label="Native Fills" value={metrics.nativeFills} icon={<CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />} accentClass="text-emerald-400" />
-        <KpiCard label="Banner Fallbacks" value={metrics.bannerFallbacks} icon={<Layers className="w-3.5 h-3.5 text-cyan-400" />} accentClass="text-cyan-400" />
-        <KpiCard label="True NO_FILL" value={metrics.noFills} icon={<AlertTriangle className="w-3.5 h-3.5 text-rose-400" />} accentClass="text-rose-400" />
-        <KpiCard label="Network/SDK Err" value={metrics.loadErrors} icon={<WifiOff className="w-3.5 h-3.5 text-orange-400" />} accentClass="text-orange-400" />
-        <KpiCard label="Interstitials" value={metrics.interstitials} icon={<Zap className="w-3.5 h-3.5 text-amber-400" />} accentClass="text-amber-400" />
+        <KpiCard label="Native Fills" value={metrics.nativeFills} icon={<CheckCircle2 className="w-3.5 h-3.5 text-[#DFFF00]" />} accentClass="text-[#DFFF00]" />
+        <KpiCard label="Banner Fallbacks" value={metrics.bannerFallbacks} icon={<Layers className="w-3.5 h-3.5 text-[#38BDF8]" />} accentClass="text-[#38BDF8]" />
+        <KpiCard label="True NO_FILL" value={metrics.noFills} icon={<AlertTriangle className="w-3.5 h-3.5 text-[#FF2E4D]" />} accentClass="text-[#FF2E4D]" />
+        <KpiCard label="Network/SDK Err" value={metrics.loadErrors} icon={<WifiOff className="w-3.5 h-3.5 text-[#F59E0B]" />} accentClass="text-[#F59E0B]" />
+        <KpiCard label="Interstitials" value={metrics.interstitials} icon={<Zap className="w-3.5 h-3.5 text-[#F59E0B]" />} accentClass="text-[#F59E0B]" />
         <KpiCard label="App Open" value={metrics.appOpens} icon={<Smartphone className="w-3.5 h-3.5 text-[#DFFF00]" />} accentClass="text-[#DFFF00]" />
       </div>
 
@@ -140,10 +140,10 @@ export function AdMonetizationDeck({ events }: AdMonetizationDeckProps) {
               {metrics.rows.map((row) => (
                 <tr key={row.placement} className="text-white">
                   <td className="py-2 pr-3 font-bold uppercase text-white/80">{row.placement}</td>
-                  <td className="py-2 px-2 text-right text-emerald-400">{row.nativeFills}</td>
-                  <td className="py-2 px-2 text-right text-cyan-400">{row.bannerFallbacks}</td>
-                  <td className="py-2 px-2 text-right text-rose-400">{row.noFills}</td>
-                  <td className="py-2 pl-2 text-right text-orange-400">{row.loadErrors}</td>
+                  <td className="py-2 px-2 text-right text-[#DFFF00]">{row.nativeFills}</td>
+                  <td className="py-2 px-2 text-right text-[#38BDF8]">{row.bannerFallbacks}</td>
+                  <td className="py-2 px-2 text-right text-[#FF2E4D]">{row.noFills}</td>
+                  <td className="py-2 pl-2 text-right text-[#F59E0B]">{row.loadErrors}</td>
                 </tr>
               ))}
             </tbody>
@@ -158,7 +158,7 @@ export function AdMonetizationDeck({ events }: AdMonetizationDeckProps) {
             {metrics.errorRows.slice(0, 6).map((err) => (
               <div key={err.key} className="flex items-center justify-between gap-2 text-xs font-mono bg-[#0A0A0C]/60 border border-white/10 rounded-lg px-3 py-1.5">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className={`px-1.5 py-0.5 rounded text-xs font-bold ${err.errorType === 'NO_FILL' ? 'bg-rose-500/15 text-rose-400' : 'bg-orange-500/15 text-orange-400'}`}>
+                  <span className={`px-1.5 py-0.5 rounded text-xs font-bold ${err.errorType === 'NO_FILL' ? 'bg-[#FF2E4D]/15 text-[#FF2E4D]' : 'bg-[#F59E0B]/15 text-[#F59E0B]'}`}>
                     {err.errorType}
                   </span>
                   <span className="text-white/80 uppercase">{err.format}/{err.placement}</span>

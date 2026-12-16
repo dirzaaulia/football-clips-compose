@@ -63,7 +63,7 @@ export function ApiKeysPipelineView() {
   return (
     <div className="space-y-5">
       <ApiKeysHeader onIssue={() => setIsModalOpen(true)} />
-      {err && <div className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl p-3">{err}</div>}
+      {err && <div className="text-xs text-[#FF2E4D] bg-[#FF2E4D]/10 border border-[#FF2E4D]/30 rounded-xl p-3">{err}</div>}
       <ApiKeysTable keys={keys} loading={loading} onToggle={toggleStatus} onDelete={handleDelete} />
       <AbuseAnomalyFeed abuses={abuses} />
       <CreateApiKeyModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onCreated={() => void loadData()} />
@@ -76,7 +76,7 @@ function ApiKeysHeader({ onIssue }: { onIssue: () => void }) {
     <div className="bg-[#121316]/90 border border-white/10 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 className="text-lg font-bold text-white flex items-center gap-2">
-          <KeyRound className="w-5 h-5 text-emerald-400" />
+          <KeyRound className="w-5 h-5 text-[#DFFF00]" />
           Commercial Data API Keys &amp; Abuse Guard
         </h2>
         <p className="text-xs text-white/60 mt-0.5">
@@ -94,7 +94,7 @@ function ApiKeysHeader({ onIssue }: { onIssue: () => void }) {
         </a>
         <button
           onClick={onIssue}
-          className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white flex items-center gap-1.5"
+          className="px-3.5 py-2 rounded-xl bg-[#DFFF00] hover:bg-[#DFFF00]/85 text-xs font-semibold text-[#0A0A0C] flex items-center gap-1.5"
         >
           <Plus className="w-4 h-4" /> Issue API Key
         </button>
@@ -160,22 +160,22 @@ function ApiKeyRow({ k, onToggle, onDelete }: { k: ApiKeyItem } & Pick<ApiKeysTa
           <span className="text-white/45">/ {k.daily_quota.toLocaleString()}</span>
         </div>
         <div className="h-1.5 bg-[#1A1C22] rounded-full overflow-hidden">
-          <div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} />
+          <div className="h-full bg-[#DFFF00]" style={{ width: `${pct}%` }} />
         </div>
       </td>
       <td className="px-4 py-3">
         <span className={`px-2 py-0.5 rounded text-xs font-semibold ${
-          k.status === 'ACTIVE' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
+          k.status === 'ACTIVE' ? 'bg-[#DFFF00]/20 text-[#DFFF00]' : 'bg-[#FF2E4D]/20 text-[#FF2E4D]'
         }`}>
           {k.status}
         </span>
-        {k.suspend_reason && <div className="text-xs text-rose-400 mt-0.5">{k.suspend_reason}</div>}
+        {k.suspend_reason && <div className="text-xs text-[#FF2E4D] mt-0.5">{k.suspend_reason}</div>}
       </td>
       <td className="px-4 py-3 text-right space-x-1.5">
         <button onClick={() => void onToggle(k)} title={k.status === 'ACTIVE' ? 'Suspend' : 'Reactivate'} className="p-1.5 rounded bg-[#1A1C22] hover:bg-white/15 text-white">
-          {k.status === 'ACTIVE' ? <PauseCircle className="w-3.5 h-3.5 text-amber-400" /> : <PlayCircle className="w-3.5 h-3.5 text-emerald-400" />}
+          {k.status === 'ACTIVE' ? <PauseCircle className="w-3.5 h-3.5 text-[#F59E0B]" /> : <PlayCircle className="w-3.5 h-3.5 text-[#DFFF00]" />}
         </button>
-        <button onClick={() => void onDelete(k.id)} title="Delete Key" className="p-1.5 rounded bg-[#1A1C22] hover:bg-rose-900/60 text-rose-400">
+        <button onClick={() => void onDelete(k.id)} title="Delete Key" className="p-1.5 rounded bg-[#1A1C22] hover:bg-[#FF2E4D]/60 text-[#FF2E4D]">
           <Trash2 className="w-3.5 h-3.5" />
         </button>
       </td>
@@ -187,7 +187,7 @@ function AbuseAnomalyFeed({ abuses }: { abuses: ApiAbuseItem[] }) {
   return (
     <div className="bg-[#121316]/90 border border-white/10 rounded-2xl p-5 space-y-3">
       <div className="flex items-center gap-2 text-sm font-semibold text-white">
-        <ShieldAlert className="w-4 h-4 text-rose-400" />
+        <ShieldAlert className="w-4 h-4 text-[#FF2E4D]" />
         Cheat &amp; Abuse Anomaly Feed ({abuses.length})
       </div>
       {abuses.length === 0 ? (
@@ -197,11 +197,11 @@ function AbuseAnomalyFeed({ abuses }: { abuses: ApiAbuseItem[] }) {
           {abuses.map((a) => (
             <div key={a.id} className="p-3 rounded-xl bg-[#0A0A0C]/70 border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div>
-                <span className="font-mono text-rose-400 font-semibold">{a.rule_code}</span>
+                <span className="font-mono text-[#FF2E4D] font-semibold">{a.rule_code}</span>
                 <span className="text-white/60 ml-2">{a.owner_name} ({a.key_prefix}...)</span>
                 <div className="text-xs text-white/45 mt-0.5">{JSON.stringify(a.details)}</div>
               </div>
-              <span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-semibold">{a.action_taken}</span>
+              <span className="px-2 py-0.5 rounded bg-[#FF2E4D]/20 text-[#FF2E4D] font-semibold">{a.action_taken}</span>
             </div>
           ))}
         </div>

@@ -1,18 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  CheckCircle,
-  XCircle,
-  Zap,
-  ExternalLink,
-  ShieldCheck,
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  Video,
-  Radio,
-} from 'lucide-react';
+import { CheckCircle, ChevronDown, ChevronUp, ExternalLink, XCircle, Zap } from 'lucide-react';
+import { TONE_CLASS, Tone, toneForLevel } from '../theme';
 
 export interface UnifiedWebSubPush {
   videoId: string;
@@ -20,157 +10,73 @@ export interface UnifiedWebSubPush {
   channel: string;
   verdict: 'LINKED' | 'REJECTED' | 'PUSH';
   reason?: string;
-  matchLabel?: string;
-  competitionName?: string;
-  evaluator?: string;
-  publishedAt?: string;
   timestamp: string;
-  steps: {
-    name: string;
-    level: string;
-    text: string;
-    time?: string;
-  }[];
+  steps: { name: string; level: string; text: string; time?: string }[];
 }
 
-interface WebSubPushCardProps {
-  push: UnifiedWebSubPush;
+const VERDICT_TONE: Record<UnifiedWebSubPush['verdict'], Tone> = { LINKED: 'ok', REJECTED: 'error', PUSH: 'info' };
+const VERDICT_ICON = { LINKED: CheckCircle, REJECTED: XCircle, PUSH: Zap } as const;
+
+function formatWib(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${d.toLocaleString('en-GB', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })} WIB`;
 }
 
-function formatWibDate(isoStr?: string): string {
-  if (!isoStr) return '—';
-  try {
-    const d = new Date(isoStr);
-    return d.toLocaleString('en-GB', {
-      timeZone: 'Asia/Jakarta',
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    }) + ' WIB';
-  } catch {
-    return isoStr;
-  }
-}
-
-export function WebSubPushCard({ push }: WebSubPushCardProps) {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const isLink = push.verdict === 'LINKED';
-  const isReject = push.verdict === 'REJECTED';
-
+function StepTrace({ steps }: { steps: UnifiedWebSubPush['steps'] }) {
   return (
-    <div className="bg-[#121316]/90 border border-white/10 rounded-xl overflow-hidden hover:border-white/25 transition">
-      {/* Top Header */}
-      <div className="p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span
-              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold font-mono ${
-                isLink
-                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                  : isReject
-                  ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
-                  : 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/30'
-              }`}
-            >
-              {isLink ? <CheckCircle className="w-3.5 h-3.5" /> : isReject ? <XCircle className="w-3.5 h-3.5" /> : <Zap className="w-3.5 h-3.5" />}
-              {push.verdict}
-            </span>
-
-            {/* Official Channel Handle Badge */}
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#1A1C22] text-white border border-white/10 text-xs font-mono font-semibold">
-              <Video className="w-3.5 h-3.5 text-red-500" />
-              <span>{push.channel.startsWith('@') ? push.channel : `@${push.channel}`}</span>
-            </span>
-
-            {push.evaluator && (
-              <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#DFFF00]/10 text-[#DFFF00] border border-[#DFFF00]/35">
-                {push.evaluator}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1.5 text-white/60 text-xs font-mono">
-            <Clock className="w-3.5 h-3.5 text-white/45" />
-            <span>{formatWibDate(push.timestamp)}</span>
-          </div>
+    <div className="bg-[#0A0A0C] border-t border-white/10 p-3 space-y-1.5 text-xs">
+      {steps.map((st, i) => (
+        <div key={i} className="flex items-start gap-2 py-1 border-b border-white/5 last:border-0">
+          <span className={`px-1.5 rounded shrink-0 font-bold ${TONE_CLASS[toneForLevel(st.level)].badge}`}>{st.name}</span>
+          <span className="text-white/80 flex-1">{st.text}</span>
+          {st.time && <span className="text-white/50 shrink-0">{st.time}</span>}
         </div>
+      ))}
+    </div>
+  );
+}
 
-        {/* Video Title */}
-        <div>
-          <h4 className="text-sm font-bold text-white leading-snug">{push.title}</h4>
-          {push.matchLabel && (
-            <div className="flex items-center gap-1.5 mt-1.5 text-xs text-[#DFFF00] font-mono">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#DFFF00] shrink-0" />
-              <span>Matched Fixture: {push.matchLabel}</span>
-              {push.competitionName && <span className="text-white/45 font-normal">({push.competitionName})</span>}
-            </div>
-          )}
-          {push.reason && (
-            <p className={`text-xs font-mono mt-1 ${isLink ? 'text-emerald-400/90' : isReject ? 'text-rose-400/90' : 'text-white/60'}`}>
-              {isLink ? 'Verification Rationale: ' : isReject ? 'Rejection Reason: ' : 'Evaluation: '}
-              {push.reason}
-            </p>
-          )}
+export function WebSubPushCard({ push }: { push: UnifiedWebSubPush }) {
+  const [open, setOpen] = useState(false);
+  const tone = TONE_CLASS[VERDICT_TONE[push.verdict]];
+  const Icon = VERDICT_ICON[push.verdict];
+  return (
+    <div className="bg-[#121316] border border-white/10 rounded-xl overflow-hidden">
+      <div className="p-4 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${tone.badge}`}>
+            <Icon className="w-3.5 h-3.5" />
+            {push.verdict}
+          </span>
+          <span className="text-xs text-white/60">{formatWib(push.timestamp)}</span>
         </div>
-
-        {/* Footer Actions */}
-        <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs font-mono">
-          <div className="flex items-center gap-2">
-            <span className="text-white/45">Video ID: {push.videoId}</span>
-            {push.steps.length > 0 && (
-              <button
-                onClick={() => setIsExpanded((prev) => !prev)}
-                className="inline-flex items-center gap-1 text-white/60 hover:text-white py-0.5 px-1.5 rounded bg-white/5 hover:bg-white/10 transition"
-              >
-                <span>{isExpanded ? 'Hide Trace' : `Trace (${push.steps.length})`}</span>
-                {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-              </button>
-            )}
-          </div>
-
-          {push.videoId && (
-            <a
-              href={`https://youtu.be/${push.videoId}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-cyan-400 hover:text-cyan-300"
-            >
-              <span>Watch on YouTube</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          )}
+        <h4 className="text-sm font-bold text-white leading-snug">{push.title}</h4>
+        {push.channel && <p className="text-xs text-white/70">{push.channel}</p>}
+        {push.reason && <p className={`text-xs ${tone.text}`}>{push.reason}</p>}
+        <div className="flex items-center justify-between pt-1">
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            className="inline-flex items-center gap-1 min-h-10 text-xs text-white/60 hover:text-white cursor-pointer"
+          >
+            <span>{push.steps.length} steps</span>
+            {open ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+          </button>
+          <a
+            href={`https://youtu.be/${push.videoId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open on YouTube"
+            className="inline-flex items-center gap-1 min-h-10 text-xs text-[#38BDF8] hover:underline"
+          >
+            <span>YouTube</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
         </div>
       </div>
-
-      {/* Expandable Step Trace */}
-      {isExpanded && push.steps.length > 0 && (
-        <div className="bg-[#0A0A0C]/70 border-t border-white/10 p-3 space-y-1.5 font-mono text-xs">
-          <div className="text-xs uppercase text-white/45 font-bold tracking-wider mb-2 flex items-center gap-1.5">
-            <Radio className="w-3 h-3 text-cyan-400" />
-            <span>Diagnostic Execution Waterfall</span>
-          </div>
-          {push.steps.map((st, i) => (
-            <div key={i} className="flex items-start gap-2 text-xs py-1 border-b border-white/10 last:border-0">
-              <span className={`px-1.5 py-0.2 rounded text-xs shrink-0 font-bold ${
-                st.level === 'SUCCESS'
-                  ? 'bg-emerald-500/15 text-emerald-400'
-                  : st.level === 'WARN'
-                  ? 'bg-amber-500/15 text-amber-400'
-                  : st.level === 'ERROR'
-                  ? 'bg-rose-500/15 text-rose-400'
-                  : 'bg-[#1A1C22] text-white/80'
-              }`}>
-                {st.name}
-              </span>
-              <span className="text-white/80 flex-1">{st.text}</span>
-              {st.time && <span className="text-white/45 text-xs shrink-0">{st.time}</span>}
-            </div>
-          ))}
-        </div>
-      )}
+      {open && push.steps.length > 0 && <StepTrace steps={push.steps} />}
     </div>
   );
 }

@@ -86,16 +86,16 @@ export default function AnalysisScoutClips({ match }: AnalysisScoutClipsProps) {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none font-tech text-xs">
+      <div role="tablist" className="grid grid-cols-5 gap-1 p-1 rounded-xl bg-[#0A0A0C] border border-white/10 font-tech text-xs">
         {(['ALL', 'GOALS', 'SHOTS', 'CARDS', 'SUBS'] as EventFilter[]).map((tab) => (
           <button
             key={tab}
             type="button"
             onClick={() => setFilter(tab)}
-            className={`px-2.5 py-1 rounded-md uppercase font-bold transition-colors cursor-pointer ${
+            role="tab" aria-selected={filter === tab} className={`min-h-10 rounded-lg uppercase font-bold transition-colors cursor-pointer ${
               filter === tab
                 ? 'bg-[#DFFF00] text-[#0A0A0C]'
-                : 'bg-[#121316] text-white/60 hover:text-white border border-white/5'
+                : 'text-white/60 hover:text-white hover:bg-white/5'
             }`}
           >
             {tab}

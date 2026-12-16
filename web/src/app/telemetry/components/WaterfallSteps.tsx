@@ -52,7 +52,7 @@ export function WaterfallSteps({
         {/* Step 1: Official Channels Searched */}
         <div className="text-xs space-y-1.5">
           <p className="font-semibold text-white uppercase tracking-wide text-xs flex items-center gap-1.5 font-mono">
-            <span className="w-5 h-5 rounded-full bg-blue-950 border border-blue-500/40 inline-flex items-center justify-center text-xs text-blue-400 font-bold">
+            <span className="w-5 h-5 rounded-full bg-[#38BDF8]/10 border border-[#38BDF8]/40 inline-flex items-center justify-center text-xs text-[#38BDF8] font-bold">
               1
             </span>
             <span>Official Channels Checked ({cycle.step1Channels.length})</span>
@@ -90,7 +90,7 @@ export function WaterfallSteps({
         {/* Step 3: AI Evaluation Verdicts */}
         <div className="text-xs space-y-1.5 pt-2 border-t border-white/10">
           <p className="font-semibold text-white uppercase tracking-wide text-xs flex items-center gap-1.5 font-mono">
-            <span className="w-5 h-5 rounded-full bg-emerald-950 border border-emerald-500/40 inline-flex items-center justify-center text-xs text-emerald-400 font-bold">
+            <span className="w-5 h-5 rounded-full bg-[#DFFF00]/10 border border-[#DFFF00]/40 inline-flex items-center justify-center text-xs text-[#DFFF00] font-bold">
               3
             </span>
             <span>AI Evaluation Verdicts ({cycle.step3Verdicts.length})</span>
@@ -109,7 +109,7 @@ export function WaterfallSteps({
         {/* Step 4: Outcome & Regional Availability */}
         <div className="text-xs space-y-1.5 pt-2 border-t border-white/10">
           <p className="font-semibold text-white uppercase tracking-wide text-xs flex items-center gap-1.5 font-mono">
-            <span className="w-5 h-5 rounded-full bg-amber-950 border border-amber-500/40 inline-flex items-center justify-center text-xs text-amber-400 font-bold">
+            <span className="w-5 h-5 rounded-full bg-[#F59E0B]/10 border border-[#F59E0B]/40 inline-flex items-center justify-center text-xs text-[#F59E0B] font-bold">
               4
             </span>
             <span>Cycle Outcome & Regional Availability</span>
@@ -121,10 +121,10 @@ export function WaterfallSteps({
               <span
                 className={`px-2 py-0.5 rounded font-bold border text-xs ${
                   isLinked
-                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                    ? 'bg-[#DFFF00]/20 text-[#DFFF00] border-[#DFFF00]/40'
                     : isCooldown
-                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                    : 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                    ? 'bg-[#F59E0B]/20 text-[#F59E0B] border-[#F59E0B]/40'
+                    : 'bg-[#FF2E4D]/20 text-[#FF2E4D] border-[#FF2E4D]/40'
                 }`}
               >
                 {cycle.status}
@@ -146,8 +146,8 @@ export function WaterfallSteps({
           )}
 
           {isCooldown && (
-            <div className="bg-amber-950/20 border border-amber-800/40 rounded-lg p-2.5 flex items-center gap-2 text-xs text-amber-300">
-              <ShieldAlert className="w-4 h-4 shrink-0 text-amber-400" />
+            <div className="bg-[#F59E0B]/20 border border-[#F59E0B]/40 rounded-lg p-2.5 flex items-center gap-2 text-xs text-[#F59E0B]">
+              <ShieldAlert className="w-4 h-4 shrink-0 text-[#F59E0B]" />
               <span>Cooldown guardrail active — next check scheduled automatically</span>
             </div>
           )}

@@ -1,111 +1,59 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { adminRenewWebSub } from '@/lib/api-gateway';
 import { PipelineInfo, TelemetryEvent } from '../types';
-import { WebSubPushCard, UnifiedWebSubPush } from './WebSubPushCard';
+import { TONE_CLASS } from '../theme';
+import { WebSubPushCard } from './WebSubPushCard';
+import { buildWebSubPushes } from './websubPushes';
 
 interface WebSubPipelineViewProps {
   pipelineInfo?: PipelineInfo;
   events: TelemetryEvent[];
+  channelIdToName?: Record<string, string>;
 }
 
-export function WebSubPipelineView({ pipelineInfo, events }: WebSubPipelineViewProps) {
+const FILTERS = ['ALL', 'LINKED', 'REJECTED', 'PUSH'] as const;
+const NO_NAMES: Record<string, string> = {};
+
+function FilterSwitch({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div role="tablist" className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#121316] border border-white/10">
+      {FILTERS.map((ft) => (
+        <button
+          key={ft}
+          type="button"
+          role="tab"
+          aria-selected={value === ft}
+          onClick={() => onChange(ft)}
+          className={`min-h-10 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+            value === ft ? 'bg-[#DFFF00] text-black' : 'text-white/65 hover:text-white hover:bg-white/5'
+          }`}
+        >
+          {ft}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function WebSubPipelineView({ pipelineInfo, events, channelIdToName = NO_NAMES }: WebSubPipelineViewProps) {
   const [filterType, setFilterType] = useState<string>('ALL');
   const [isRenewing, setIsRenewing] = useState(false);
   const [renewMessage, setRenewMessage] = useState<string | null>(null);
+  const pushes = useMemo(() => buildWebSubPushes(events, channelIdToName), [events, channelIdToName]);
+  const shown = filterType === 'ALL' ? pushes : pushes.filter((p) => p.verdict === filterType);
+  const channelCount = Object.keys(channelIdToName).length;
+  const online = (pipelineInfo?.status || 'Online').toString();
 
-  const unifiedPushes = useMemo(() => {
-    // 1. Filter out all RENEWAL & challenge logs completely
-    const validEvents = events.filter((ev) => {
-      const txt = (ev.event_text || '').toLowerCase();
-      if (txt.includes('renewal') || txt.includes('hub.challenge') || txt.includes('handshake')) {
-        return false;
-      }
-      const p = (ev.pipeline || '').toLowerCase();
-      const s = (ev.subsystem || '').toLowerCase();
-      return p.includes('websub') || s.includes('websub') || txt.includes('websub');
-    });
-
-    // 2. Group by videoId into Unified Diagnostic Cards
-    const pushMap = new Map<string, UnifiedWebSubPush>();
-
-    for (const ev of validEvents) {
-      const txt = ev.event_text || '';
-      const attrs = ev.attributes || {};
-      const vidMatch = txt.match(/youtu\.be\/([a-zA-Z0-9_-]{11})|\(([a-zA-Z0-9_-]{11})\)/);
-      const videoId = (attrs.video_id as string) || (vidMatch ? vidMatch[1] || vidMatch[2] : '');
-      if (!videoId) continue;
-
-      const title = (attrs.title as string) || (txt.match(/'([^']+)'/)?.[1] || 'YouTube Video');
-      const channel = (attrs.channel as string) || (txt.match(/channel:?\s*(@?[a-zA-Z0-9_-]+)/i)?.[1] || 'YouTube Hub');
-      const isLinked = txt.includes('LINKED') || attrs.verdict === 'LINKED';
-      const isReject = txt.includes('REJECT') || txt.includes('UNMATCHED') || txt.includes('GEO BLOCKED') || attrs.verdict === 'REJECTED';
-      const reason = (attrs.reason as string) || (txt.includes('rejected:') ? txt.split('rejected:')[1].trim() : undefined);
-      const matchLabel = attrs.home_team && attrs.away_team ? `${attrs.home_team} vs ${attrs.away_team}` : undefined;
-      const comp = (attrs.competition_name as string) || undefined;
-      const evaluator = (attrs.evaluator as string) || undefined;
-      const pubAt = (attrs.published_at as string) || undefined;
-      const stepName = attrs.step || (isLinked ? 'RESULT' : isReject ? 'REJECT' : 'PUSH');
-
-      const existing = pushMap.get(videoId);
-      if (!existing) {
-        pushMap.set(videoId, {
-          videoId,
-          title,
-          channel,
-          verdict: isLinked ? 'LINKED' : isReject ? 'REJECTED' : 'PUSH',
-          reason,
-          matchLabel,
-          competitionName: comp,
-          evaluator,
-          publishedAt: pubAt,
-          timestamp: ev.created_at || new Date().toISOString(),
-          steps: [{
-            name: String(stepName),
-            level: ev.level || 'INFO',
-            text: txt,
-            time: ev.created_at ? new Date(ev.created_at).toLocaleTimeString() : undefined,
-          }],
-        });
-      } else {
-        if (isLinked) existing.verdict = 'LINKED';
-        else if (isReject && existing.verdict !== 'LINKED') existing.verdict = 'REJECTED';
-
-        if (reason) existing.reason = reason;
-        if (matchLabel) existing.matchLabel = matchLabel;
-        if (comp) existing.competitionName = comp;
-        if (evaluator) existing.evaluator = evaluator;
-        if (pubAt) existing.publishedAt = pubAt;
-
-        existing.steps.push({
-          name: String(stepName),
-          level: ev.level || 'INFO',
-          text: txt,
-          time: ev.created_at ? new Date(ev.created_at).toLocaleTimeString() : undefined,
-        });
-      }
-    }
-
-    return Array.from(pushMap.values()).sort(
-      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-    );
-  }, [events]);
-
-  const filteredPushes = useMemo(() => {
-    if (filterType === 'ALL') return unifiedPushes;
-    return unifiedPushes.filter((p) => p.verdict === filterType);
-  }, [unifiedPushes, filterType]);
-
-  const handleRenewSubscriptions = async () => {
+  const renew = async () => {
     setIsRenewing(true);
-    setRenewMessage(null);
     try {
       await adminRenewWebSub();
-      setRenewMessage('WebSub renewal dispatched via Go API Gateway for active channels.');
+      setRenewMessage('Renewal sent');
     } catch (e) {
-      setRenewMessage(`Renewal failed: ${e instanceof Error ? e.message : 'Network error'}`);
+      setRenewMessage(`Renewal failed: ${e instanceof Error ? e.message : 'network error'}`);
     } finally {
       setIsRenewing(false);
       setTimeout(() => setRenewMessage(null), 5000);
@@ -113,85 +61,32 @@ export function WebSubPipelineView({ pipelineInfo, events }: WebSubPipelineViewP
   };
 
   return (
-    <div className="space-y-5">
-      {/* Gateway Status Banner */}
-      <div className="bg-[#121316] border border-white/10 rounded-2xl p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping" />
-              <h3 className="text-sm font-bold text-white uppercase tracking-wide font-mono">
-                YouTube WebSub Instant Push Gateway
-              </h3>
-            </div>
-            <p className="text-xs text-white/60">
-              Direct Google PubSubHubbub receiver delivering highlights within 100ms of upload.
-            </p>
-          </div>
-
-          <button
-            onClick={handleRenewSubscriptions}
-            disabled={isRenewing}
-            className="inline-flex items-center gap-2 px-3.5 py-2 bg-cyan-600/20 text-cyan-400 hover:bg-cyan-600/30 border border-cyan-500/30 rounded-xl text-xs font-semibold font-mono transition shrink-0 disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRenewing ? 'animate-pulse' : ''}`} />
-            <span>{isRenewing ? 'Renewing...' : 'Renew All 168 Channel Leases'}</span>
-          </button>
-        </div>
-
-        {renewMessage && (
-          <div className="p-3 bg-cyan-950/40 border border-cyan-800/60 rounded-xl text-xs font-mono text-cyan-300">
-            {renewMessage}
-          </div>
-        )}
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 border-t border-white/10">
-          <div>
-            <p className="text-xs font-mono text-white/60 uppercase tracking-wider">Gateway Status</p>
-            <p className="text-sm font-bold text-emerald-400 mt-1">{pipelineInfo?.status || 'Online'}</p>
-          </div>
-          <div>
-            <p className="text-xs font-mono text-white/60 uppercase tracking-wider">Lease Cadence</p>
-            <p className="text-sm font-bold text-white mt-1">72 Hours</p>
-          </div>
-          <div>
-            <p className="text-xs font-mono text-white/60 uppercase tracking-wider">Tracked Channels</p>
-            <p className="text-sm font-bold text-cyan-400 mt-1">168 Club & League Hubs</p>
-          </div>
-          <div>
-            <p className="text-xs font-mono text-white/60 uppercase tracking-wider">Unified Uploads</p>
-            <p className="text-sm font-bold text-[#DFFF00] mt-1">{unifiedPushes.length} Videos</p>
-          </div>
-        </div>
+    <div className="space-y-4">
+      <div className="flex items-center gap-3 rounded-2xl bg-[#121316] border border-white/10 px-4 min-h-14">
+        <span className={`w-2 h-2 rounded-full ${TONE_CLASS.ok.dot}`} />
+        <span className="text-sm font-bold text-white">{online}</span>
+        {channelCount > 0 && <span className="text-xs text-white/60">{channelCount} channels</span>}
+        <span className="text-xs text-white/60">{pushes.length} videos</span>
+        {renewMessage && <span className="text-xs text-white/70 truncate">{renewMessage}</span>}
+        <button
+          type="button"
+          onClick={renew}
+          disabled={isRenewing}
+          aria-label="Renew channel subscriptions"
+          title="Renew subscriptions"
+          className="ml-auto w-12 min-h-12 grid place-items-center rounded-xl bg-[#0A0A0C] border border-white/10 text-[#DFFF00] hover:border-[#DFFF00]/40 disabled:opacity-50 cursor-pointer"
+        >
+          <RefreshCw className={`w-4 h-4 ${isRenewing ? 'animate-pulse' : ''}`} />
+        </button>
       </div>
-
-      {/* Filter Chips: No RENEWAL noise */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {['ALL', 'LINKED', 'REJECTED', 'PUSH'].map((ft) => (
-          <button
-            key={ft}
-            onClick={() => setFilterType(ft)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition shrink-0 ${
-              filterType === ft
-                ? 'bg-cyan-600 text-white shadow-sm'
-                : 'bg-[#121316] text-white/60 hover:text-white hover:bg-white/10 border border-white/10'
-            }`}
-          >
-            {ft}
-          </button>
-        ))}
-      </div>
-
-      {/* Unified Push Cards Stream */}
+      <FilterSwitch value={filterType} onChange={setFilterType} />
       <div className="space-y-3">
-        {filteredPushes.length === 0 ? (
-          <div className="p-12 text-center text-white/45 font-mono text-sm bg-[#121316]/40 rounded-xl border border-white/10">
-            No incoming WebSub video webhook notifications in current cycle buffer.
+        {shown.length === 0 ? (
+          <div className="p-10 text-center text-white/55 text-sm bg-[#121316] rounded-2xl border border-white/10">
+            No pushes in the current buffer.
           </div>
         ) : (
-          filteredPushes.map((push) => (
-            <WebSubPushCard key={push.videoId} push={push} />
-          ))
+          shown.map((push) => <WebSubPushCard key={push.videoId} push={push} />)
         )}
       </div>
     </div>

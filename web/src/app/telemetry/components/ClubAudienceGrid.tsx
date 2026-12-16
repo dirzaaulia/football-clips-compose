@@ -44,7 +44,7 @@ function ClubCard({ club, rank, max, onSelect }: ClubCardProps) {
           </p>
         </div>
         <div className="text-right shrink-0">
-          <p className="text-xl font-bold font-mono text-cyan-400 leading-none">{club.count}</p>
+          <p className="text-xl font-bold font-mono text-[#38BDF8] leading-none">{club.count}</p>
           <p className="text-xs font-mono text-white/45">device{club.count === 1 ? '' : 's'}</p>
         </div>
       </div>
@@ -53,8 +53,8 @@ function ClubCard({ club, rank, max, onSelect }: ClubCardProps) {
       </div>
       <div className="flex items-center justify-between text-xs font-mono text-white/60">
         <span className="inline-flex items-center gap-3">
-          <span className="inline-flex items-center gap-1"><Smartphone className="w-3 h-3 text-emerald-400" />{club.android}</span>
-          <span className="inline-flex items-center gap-1"><Globe className="w-3 h-3 text-sky-400" />{club.web}</span>
+          <span className="inline-flex items-center gap-1"><Smartphone className="w-3 h-3 text-[#DFFF00]" />{club.android}</span>
+          <span className="inline-flex items-center gap-1"><Globe className="w-3 h-3 text-[#38BDF8]" />{club.web}</span>
         </span>
         {club.lastFollowed ? <span className="text-white/45">{formatWibDateTime(club.lastFollowed)}</span> : null}
       </div>

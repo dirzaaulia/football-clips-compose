@@ -57,7 +57,7 @@ function CrashReportItem({ crash }: { crash: CrashRow }) {
   };
 
   return (
-    <div className="p-3 rounded-xl bg-[#0A0A0C] border border-rose-500/25 space-y-2 text-xs font-tech">
+    <div className="p-3 rounded-xl bg-[#0A0A0C] border border-[#FF2E4D]/25 space-y-2 text-xs font-tech">
       <div className="flex items-start justify-between gap-3">
         <button
           type="button"
@@ -108,13 +108,13 @@ export function CrashesAndRevenuePanel({ events }: CrashesAndRevenuePanelProps) 
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <MetricTile icon={<Megaphone className="w-3.5 h-3.5 text-[#38BDF8]" />} title="Ad Performance" value={`${summary.adFills.toLocaleString()} Fills`} sub={`${summary.adFails} load failures`} tone="text-[#38BDF8]" />
-        <MetricTile icon={<DollarSign className="w-3.5 h-3.5 text-emerald-400" />} title="Subscriptions" value={`${summary.purchases} Verified`} sub={`${summary.paywallViews} views · ${summary.purchaseFails} errors`} tone="text-emerald-300" />
-        <MetricTile icon={<Bug className="w-3.5 h-3.5 text-rose-400" />} title="Crash Reports" value={`${crashes.length} Recent`} sub="Click any row to inspect & copy" tone="text-rose-300" />
+        <MetricTile icon={<DollarSign className="w-3.5 h-3.5 text-[#DFFF00]" />} title="Subscriptions" value={`${summary.purchases} Verified`} sub={`${summary.paywallViews} views · ${summary.purchaseFails} errors`} tone="text-[#DFFF00]" />
+        <MetricTile icon={<Bug className="w-3.5 h-3.5 text-[#FF2E4D]" />} title="Crash Reports" value={`${crashes.length} Recent`} sub="Click any row to inspect & copy" tone="text-[#FF2E4D]" />
       </div>
       {loadingCrashes ? (
         <div className="h-16 rounded-xl bg-[#0A0A0C] border border-white/10 animate-pulse" />
       ) : crashes.length === 0 ? (
-        <div className="p-3 rounded-xl bg-emerald-950/20 border border-emerald-500/30 flex items-center gap-2 text-xs font-tech text-emerald-300">
+        <div className="p-3 rounded-xl bg-[#DFFF00]/20 border border-[#DFFF00]/30 flex items-center gap-2 text-xs font-tech text-[#DFFF00]">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>Zero fatal crashes or unhandled client errors recorded.</span>
         </div>
@@ -140,10 +140,10 @@ function MetricTile({ icon, title, value, sub, tone }: { icon: React.ReactNode; 
 function CrashSummary({ crash, expanded }: { crash: CrashRow; expanded: boolean }) {
   return (
     <>
-      <AlertOctagon className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+      <AlertOctagon className="w-4 h-4 text-[#FF2E4D] shrink-0 mt-0.5" />
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-bold text-rose-300">{crash.error_type}</span>
+          <span className="font-bold text-[#FF2E4D]">{crash.error_type}</span>
           <span className="px-2 py-0.5 rounded bg-white/10 text-white/80 text-xs">{crash.platform}</span>
           {crash.app_version && <span className="text-white/50">v{crash.app_version}</span>}
           <span className="text-white/45">{formatWibDateTime(crash.created_at)}</span>

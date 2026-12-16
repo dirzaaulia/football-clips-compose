@@ -12,9 +12,9 @@ interface SessionJourneyExplorerProps {
 }
 
 function outcomeBadge(s: EnrichedSession) {
-  if (s.hasVideoPlay) return { label: 'Video Played', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
-  if (s.hasYouTubeTap) return { label: 'YouTube', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' };
-  if (s.hasMatchClick) return { label: 'Match Click', cls: 'bg-purple-500/15 text-purple-300 border-purple-500/30' };
+  if (s.hasVideoPlay) return { label: 'Video Played', cls: 'bg-[#DFFF00]/15 text-[#DFFF00] border-[#DFFF00]/30' };
+  if (s.hasYouTubeTap) return { label: 'YouTube', cls: 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30' };
+  if (s.hasMatchClick) return { label: 'Match Click', cls: 'bg-[#38BDF8]/15 text-[#38BDF8] border-[#38BDF8]/30' };
   if (s.isHeartbeatOnly) return { label: 'Heartbeat', cls: 'bg-[#1A1C22] text-white/60 border-white/10' };
   return { label: s.isBounce ? '1-Step' : 'Browsed', cls: 'bg-[#DFFF00]/12 text-[#DFFF00] border-[#DFFF00]/35' };
 }
@@ -90,13 +90,13 @@ export function SessionJourneyExplorer({
             onClick={onToggleHeartbeats}
             className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold border transition ${
               includeHeartbeats
-                ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
+                ? 'bg-[#38BDF8]/15 text-[#38BDF8] border-[#38BDF8]/40'
                 : 'bg-[#0A0A0C] text-white/60 border-white/10 hover:text-white'
             }`}
           >
             {includeHeartbeats ? 'Showing Heartbeats' : 'Events Only'}
           </button>
-          <span className="text-xs font-mono text-cyan-400 font-semibold">
+          <span className="text-xs font-mono text-[#38BDF8] font-semibold">
             {filteredSessions.length.toLocaleString()} Sessions
           </span>
         </div>
@@ -113,7 +113,7 @@ export function SessionJourneyExplorer({
               setVisibleLimit(30);
             }}
             placeholder="Search device ID, model, country, match, video ID..."
-            className="w-full bg-[#0A0A0C] border border-white/10 rounded-lg pl-8 pr-3 py-1.5 text-xs font-mono text-white placeholder:text-white/40 focus:outline-none focus:border-cyan-500"
+            className="w-full bg-[#0A0A0C] border border-white/10 rounded-lg pl-8 pr-3 py-1.5 text-xs font-mono text-white placeholder:text-white/40 focus:outline-none focus:border-[#38BDF8]/40"
           />
         </div>
         <div className="flex items-center gap-1.5 overflow-x-auto">
@@ -126,7 +126,7 @@ export function SessionJourneyExplorer({
                 setVisibleLimit(30);
               }}
               className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold transition shrink-0 ${
-                dateRange === r ? 'bg-cyan-600 text-white' : 'bg-[#0A0A0C] text-white/60 border border-white/10 hover:text-white'
+                dateRange === r ? 'bg-[#38BDF8] text-[#0A0A0C]' : 'bg-[#0A0A0C] text-white/60 border border-white/10 hover:text-white'
               }`}
             >
               {r === 'all' ? 'All Time' : r.toUpperCase()}
@@ -138,7 +138,7 @@ export function SessionJourneyExplorer({
               setCountryFilter(e.target.value);
               setVisibleLimit(30);
             }}
-            className="bg-[#0A0A0C] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-cyan-500"
+            className="bg-[#0A0A0C] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-[#38BDF8]/40"
           >
             <option value="ALL">All Countries</option>
             {countries.map((c) => (
@@ -168,13 +168,13 @@ export function SessionJourneyExplorer({
                   onClick={() => setSelectedSessionId(s.sessionId)}
                   className={`w-full text-left p-3 rounded-xl border transition space-y-1.5 ${
                     isSelected
-                      ? 'bg-cyan-500/10 border-cyan-500/40 shadow-sm'
+                      ? 'bg-[#38BDF8]/10 border-[#38BDF8]/40 shadow-sm'
                       : 'bg-[#0A0A0C]/50 border-white/10 hover:bg-white/10'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <div className="flex items-center gap-1.5">
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-mono font-bold ${isAndroid ? 'bg-cyan-500/20 text-cyan-400' : 'bg-[#DFFF00]/12 text-[#DFFF00]'}`}>
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-mono font-bold ${isAndroid ? 'bg-[#38BDF8]/20 text-[#38BDF8]' : 'bg-[#DFFF00]/12 text-[#DFFF00]'}`}>
                         {isAndroid ? <Smartphone className="w-3 h-3" /> : <Globe className="w-3 h-3" />}
                         {s.platform}
                       </span>
@@ -200,7 +200,7 @@ export function SessionJourneyExplorer({
               <button
                 type="button"
                 onClick={() => setVisibleLimit((prev) => prev + 30)}
-                className="w-full py-2 rounded-lg bg-[#0A0A0C] hover:bg-white/10 border border-white/10 text-xs font-mono text-cyan-400 font-semibold flex items-center justify-center gap-1.5 transition"
+                className="w-full py-2 rounded-lg bg-[#0A0A0C] hover:bg-white/10 border border-white/10 text-xs font-mono text-[#38BDF8] font-semibold flex items-center justify-center gap-1.5 transition"
               >
                 <ChevronDown className="w-3.5 h-3.5" />
                 <span>Load More ({filteredSessions.length - visibleLimit} remaining)</span>

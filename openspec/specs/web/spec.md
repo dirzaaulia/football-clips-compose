@@ -37,3 +37,8 @@ Highlight card thumbnails SHALL show the video the player will start with: the p
 - **WHEN** the primary video is not embeddable and a playable backup exists
 - **THEN** the card thumbnail uses the backup video id
 
+
+### Requirement: Compact Pickers and Clean Standings Rows
+- The Analysis Hub match switcher is a single picker (`AnalysisMatchBar` with previous/next and a grouped list) instead of one pill per match; its event filter is a fixed segmented control. No horizontal scrolling filter rows.
+- Standings rows show only the club name; zone colour is conveyed by the left border and position badge, and the legend uses short labels without rank ranges.
+- Short cards show likes only when `like_count > 0` and `stats_updated_at` is under 24 hours old (`hasFreshLikes`).
