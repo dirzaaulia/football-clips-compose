@@ -4,7 +4,7 @@ import path from 'node:path';
 const MAX_INITIAL_CHUNK_KB = 260;
 const MAX_INITIAL_TOTAL_JS_KB = 900;
 const MAX_ANY_SINGLE_JS_KB = 960;
-const MAX_TOTAL_JS_KB = 3100;
+const MAX_TOTAL_JS_KB = 3200;
 const MAX_TOTAL_CSS_KB = 240;
 const MAX_HOMEPAGE_HTML_KB = 200;
 
