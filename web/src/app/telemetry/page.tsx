@@ -1,16 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import dynamic from 'next/dynamic';
 import type { TelemetryTab } from './types';
 import { TelemetryAuthGate } from './components/TelemetryAuthGate';
 import { useTelemetryDashboard } from './hooks/useTelemetryDashboard';
-import { CoverageMetricsDeck } from './components/CoverageMetricsDeck';
+import { HighlightsTab } from './components/HighlightsTab';
+import { TelemetryTopPanels } from './components/TelemetryTopPanels';
 import { TelemetryHeader } from './components/TelemetryHeader';
-import { QuotaGaugeCard } from './components/QuotaGaugeCard';
 import { WaterfallCard } from './components/WaterfallCard';
 import { GroupedWaterfallsView } from './components/GroupedWaterfallsView';
-const PipelineFlowGraph = dynamic(() => import('./components/PipelineFlowGraph'), { ssr: false });
 import { TelemetryNavigationRail } from './components/TelemetryNavigationRail';
 import { LiveScoresPipelineView } from './components/LiveScoresPipelineView';
 import { WebSubPipelineView } from './components/WebSubPipelineView';
@@ -18,7 +16,6 @@ import { NotificationsPipelineView } from './components/NotificationsPipelineVie
 import { AnalyticsPipelineView } from './components/AnalyticsPipelineView';
 import { ApiKeysPipelineView } from './components/ApiKeysPipelineView';
 import { ShortsPipelineView } from './components/ShortsPipelineView';
-import { TelemetryFilterBar } from './components/TelemetryFilterBar';
 import { TaxonomyManagementModal } from './components/TaxonomyManagementModal';
 import TelemetrySkeleton, {
   WaterfallGroupedSkeleton,
@@ -78,39 +75,25 @@ export default function TelemetryPage() {
           </div>
         )}
 
-        {state.data?.quota && <QuotaGaugeCard quota={state.data.quota} />}
+        <TelemetryTopPanels
+          quota={state.data?.quota}
+          showFlow={activeTab === 'highlights'}
+          onNodeClick={(key) => state.setSearchQuery((prev) => (prev === key ? '' : key))}
+        />
 
         <div className="flex flex-col lg:flex-row items-start gap-6">
           <TelemetryNavigationRail activeTab={activeTab} onTabChange={setActiveTab} />
 
           <div className="flex-1 min-w-0 w-full space-y-5">
             {activeTab === 'highlights' && (
-              <>
-                <CoverageMetricsDeck
-                  metrics={state.coverageMetrics}
-                  activeFilter={state.statusFilter}
-                  onSelectFilter={state.setStatusFilter}
-                  seasonFilter={state.seasonFilter}
-                  onSeasonChange={state.handleSeasonChange}
-                  isLoadingSeason={state.isSeasonLoading}
-                />
-
-                <PipelineFlowGraph
-                  todayQuotaUsage={state.data?.quota?.hits_today ?? 0}
-                  onNodeClick={(key) => state.setSearchQuery((prev) => (prev === key ? '' : key))}
-                />
-
-                <TelemetryFilterBar
-                  searchQuery={state.searchQuery}
-                  onSearchChange={state.setSearchQuery}
-                  viewMode={viewMode}
-                  onViewModeChange={setViewMode}
-                  statusFilter={state.statusFilter}
-                  onStatusFilterChange={state.setStatusFilter}
-                />
-
-                <WaterfallTraceList state={state} viewMode={viewMode} loading={state.isLoading || state.isSeasonLoading} />
-              </>
+              <HighlightsTab
+                state={state}
+                viewMode={viewMode}
+                onViewModeChange={setViewMode}
+                renderList={(weekKey) => (
+                  <WaterfallTraceList state={state} viewMode={viewMode} weekKey={weekKey} loading={state.isLoading || state.isSeasonLoading} />
+                )}
+              />
             )}
 
             {activeTab === 'fixtures' && (
@@ -161,10 +144,11 @@ export default function TelemetryPage() {
 interface WaterfallTraceListProps {
   state: DashboardState;
   viewMode: 'grouped' | 'flat';
+  weekKey: string;
   loading: boolean;
 }
 
-function WaterfallTraceList({ state, viewMode, loading }: WaterfallTraceListProps) {
+function WaterfallTraceList({ state, viewMode, weekKey, loading }: WaterfallTraceListProps) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between text-xs text-white/60 px-1 font-mono">
@@ -179,6 +163,7 @@ function WaterfallTraceList({ state, viewMode, loading }: WaterfallTraceListProp
       ) : viewMode === 'grouped' ? (
         <GroupedWaterfallsView
           groups={state.groupedWaterfalls}
+          activeKey={weekKey}
           channelLookup={state.channelLookup}
           onOverrideSuccess={state.fetchTelemetry}
         />

@@ -26,7 +26,7 @@ Every match highlight discovery execution MUST emit and persist a structured wat
 
 ### Requirement: Telemetry UI Theme and Compact Controls
 - Every Telemetry screen MUST use the Obsidian palette via `app/telemetry/theme.ts` (ok = Volt, info = cyan, warn = amber, error = red); rainbow Tailwind palettes and off-token hex colors are forbidden.
-- Filters MUST NOT be horizontally scrolling chip rows: weeks use `WeekPicker` (dropdown with older/newer arrows; "All weeks" shows one compact row per week, one open at a time), platforms and verdicts use segmented controls.
+- The pipeline flow graph sits directly under the quota card; the week picker lives inside the single merged filter bar (search, view, week, status). Filters MUST NOT be horizontally scrolling chip rows: weeks use `WeekPicker` (dropdown with older/newer arrows; "All weeks" shows one compact row per week, one open at a time), platforms and verdicts use segmented controls.
 - The access gate is a minimal owner-only card (Google, Cloudflare, Tailscale) without explanatory copy.
 - WebSub pushes show the real channel name (event attribute or taxonomy lookup by channel id) and never a placeholder label.
 - Analytics KPIs render as `KpiTile`s fed by real metrics only; the quota card shows used, remaining and reset time (WIB).

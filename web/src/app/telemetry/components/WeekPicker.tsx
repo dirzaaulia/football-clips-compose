@@ -62,7 +62,7 @@ export function WeekPicker({ groups, activeKey, onSelect }: WeekPickerProps) {
   const canNewer = idx > 0;
   const canOlder = idx >= 0 && idx < groups.length - 1;
   return (
-    <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-[#121316] p-2">
+    <div className="flex items-center gap-2">
       <NavButton dir="newer" disabled={!canNewer} onClick={() => onSelect(groups[idx - 1].monthWeekKey)} />
       <PickerPopover
         ariaLabel="Select week"

@@ -1,21 +1,21 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { ChevronsUpDown } from 'lucide-react';
 import { WeekCompetitionGroup } from '../types';
 import { ChannelLookupMap } from '../mapperHelper';
-import { WeekPicker } from './WeekPicker';
 import { WeekSummaryRow } from './WeekSummaryRow';
 import { CompetitionAccordion } from './CompetitionAccordion';
 import { coverageTone, summarizeWeekCoverage } from './weekCoverage';
 
 interface GroupedWaterfallsViewProps {
   groups: WeekCompetitionGroup[];
+  activeKey: string;
   channelLookup?: ChannelLookupMap;
   onOverrideSuccess?: () => void;
 }
 
-type WeekBodyProps = Omit<GroupedWaterfallsViewProps, 'groups'> & {
+type WeekBodyProps = Omit<GroupedWaterfallsViewProps, 'groups' | 'activeKey'> & {
   group: WeekCompetitionGroup;
   expandedComps: Set<string>;
   onToggleComp: (key: string) => void;
@@ -112,15 +112,9 @@ function AllWeeksList({ groups, openWeek, setOpenWeek, bodyProps }: AllWeeksList
   );
 }
 
-export function GroupedWaterfallsView({ groups, channelLookup, onOverrideSuccess }: GroupedWaterfallsViewProps) {
-  const [selectedWeekKey, setSelectedWeekKey] = useState<string>(() => groups[0]?.monthWeekKey ?? 'ALL');
+export function GroupedWaterfallsView({ groups, activeKey, channelLookup, onOverrideSuccess }: GroupedWaterfallsViewProps) {
   const [openWeek, setOpenWeek] = useState<string | null>(null);
   const { expandedComps, toggleComp, toggleAll } = useExpandedComps();
-
-  const activeKey = useMemo(() => {
-    if (selectedWeekKey === 'ALL' || groups.some((g) => g.monthWeekKey === selectedWeekKey)) return selectedWeekKey;
-    return groups[0]?.monthWeekKey ?? 'ALL';
-  }, [groups, selectedWeekKey]);
 
   if (groups.length === 0) {
     return (
@@ -137,7 +131,6 @@ export function GroupedWaterfallsView({ groups, channelLookup, onOverrideSuccess
 
   return (
     <div className="space-y-3">
-      <WeekPicker groups={groups} activeKey={activeKey} onSelect={setSelectedWeekKey} />
       {selected ? (
         <>
           <SelectedWeekHeader group={selected} allOpen={allOpen} onToggleAll={() => toggleAll(selected, allOpen)} />
