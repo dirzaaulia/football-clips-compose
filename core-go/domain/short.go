@@ -20,3 +20,10 @@ type FootballShort struct {
 	PublishedAt     time.Time `json:"published_at"`
 	CreatedAt       time.Time `json:"created_at"`
 }
+
+// ShortStats is the live engagement snapshot of a published Short; Likes is nil when the channel hides them.
+type ShortStats struct {
+	Likes      *int64
+	Views      int64
+	Embeddable bool
+}

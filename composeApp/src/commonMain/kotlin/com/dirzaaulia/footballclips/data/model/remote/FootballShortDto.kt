@@ -15,7 +15,7 @@ data class FootballShortDto(
     @SerialName("category") val category: String = "GOALS_SKILLS",
     @SerialName("thumbnail_url") val thumbnailUrl: String,
     @SerialName("duration_seconds") val durationSeconds: Int = 45,
-    @SerialName("like_count") val likeCount: Int = 0,
+    @SerialName("like_count") val likeCount: Int? = null,
     @SerialName("is_featured") val isFeatured: Boolean = false,
     @SerialName("published_at") val publishedAt: String,
 )
@@ -31,7 +31,7 @@ fun FootballShortDto.toDomain(): FootballShort {
         category = category,
         thumbnailUrl = thumbnailUrl,
         durationSeconds = durationSeconds,
-        likeCount = likeCount,
+        likeCount = likeCount ?: 0,
         isFeatured = isFeatured,
         publishedAt = publishedAt,
     )

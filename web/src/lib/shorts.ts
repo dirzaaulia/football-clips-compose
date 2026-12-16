@@ -11,7 +11,9 @@ export interface FootballShortRecord {
   category: string;
   thumbnail_url: string;
   duration_seconds: number;
-  like_count: number;
+  like_count: number | null;
+  view_count?: number | null;
+  stats_updated_at?: string | null;
   is_featured: boolean;
   published_at: string;
   created_at?: string;

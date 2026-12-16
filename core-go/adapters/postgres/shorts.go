@@ -39,6 +39,22 @@ func (r *Repository) GetExistingShortVideoIDs(ctx context.Context, limit int) (m
 	return existing, nil
 }
 
+const upsertShortSQL = `
+	INSERT INTO football_shorts (
+		youtube_video_id, title, channel_id, channel_name, club_id,
+		category, thumbnail_url, duration_seconds, like_count,
+		hype_score, is_featured, published_at, created_at, stats_updated_at
+	) VALUES (
+		$1, $2, $3, $4, $5,
+		$6, $7, $8, $9,
+		$10, $11, $12, $13, $13
+	)
+	ON CONFLICT (youtube_video_id) DO UPDATE SET
+		hype_score = EXCLUDED.hype_score,
+		is_featured = EXCLUDED.is_featured,
+		like_count = EXCLUDED.like_count,
+		stats_updated_at = EXCLUDED.stats_updated_at`
+
 // UpsertShorts inserts new vertical short clips into football_shorts table.
 func (r *Repository) UpsertShorts(ctx context.Context, shorts []domain.FootballShort) error {
 	if len(shorts) == 0 {
@@ -46,24 +62,10 @@ func (r *Repository) UpsertShorts(ctx context.Context, shorts []domain.FootballS
 	}
 
 	batch := &pgx.Batch{}
-	query := `
-		INSERT INTO football_shorts (
-			youtube_video_id, title, channel_id, channel_name, club_id,
-			category, thumbnail_url, duration_seconds, like_count,
-			hype_score, is_featured, published_at, created_at
-		) VALUES (
-			$1, $2, $3, $4, $5,
-			$6, $7, $8, $9,
-			$10, $11, $12, $13
-		)
-		ON CONFLICT (youtube_video_id) DO UPDATE SET
-			hype_score = EXCLUDED.hype_score,
-			is_featured = EXCLUDED.is_featured,
-			like_count = EXCLUDED.like_count`
 
 	now := time.Now().UTC()
 	for _, s := range shorts {
-		batch.Queue(query,
+		batch.Queue(upsertShortSQL,
 			s.YouTubeVideoID, s.Title, s.ChannelID, s.ChannelName, s.ClubID,
 			s.Category, s.ThumbnailURL, s.DurationSeconds, s.LikeCount,
 			s.HypeScore, s.IsFeatured, s.PublishedAt, now,

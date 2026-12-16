@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { FootballShortRecord } from '@/lib/shorts';
 import { formatCompactCount } from '@/lib/format';
+import { hasFreshLikes } from '@/lib/shortStats';
 
 export default function HomeShortRailCard({ short }: { short: FootballShortRecord }) {
   const thumbUrl =
@@ -32,9 +33,9 @@ export default function HomeShortRailCard({ short }: { short: FootballShortRecor
           {short.title}
         </h4>
 
-        {short.like_count > 0 ? (
+        {hasFreshLikes(short) ? (
           <span className="font-tech text-xs font-bold text-white/80 block">
-            {formatCompactCount(short.like_count)} likes
+            {formatCompactCount(short.like_count ?? 0)} likes
           </span>
         ) : null}
       </div>

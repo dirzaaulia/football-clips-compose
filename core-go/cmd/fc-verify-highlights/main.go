@@ -36,7 +36,7 @@ func run(out string) error {
 		return err
 	}
 	defer repo.Close()
-	yt := youtube.NewClient(os.Getenv("YOUTUBE_API_KEY"), youtube.NewRSSClient(), nil)
+	yt := youtube.NewClient(os.Getenv("YOUTUBE_API_KEY"), youtube.NewRSSClient(), nil).WithQuotaStore(repo)
 	wl, err := repo.GetAllOfficialChannelIDs(ctx)
 	if err != nil {
 		return err

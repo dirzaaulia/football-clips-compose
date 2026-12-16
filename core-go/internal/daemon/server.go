@@ -167,6 +167,7 @@ func startSchedulers(ctx context.Context, wg *sync.WaitGroup, deps *cycleDeps, h
 		}
 	})
 	startSingleflightTicker(ctx, wg, 30*time.Minute, true, func() { runShortsCycle(ctx, deps) })
+	startSingleflightTicker(ctx, wg, 6*time.Hour, true, func() { runShortStatsRefresh(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 6*time.Hour, true, func() {
 		runStandingsCycle(ctx, deps, standingsComps)
 		runTelemetryPrune(ctx, deps)

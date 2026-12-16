@@ -2,6 +2,7 @@ package youtube
 
 import (
 	"context"
+	"log/slog"
 	"time"
 )
 
@@ -94,11 +95,14 @@ func (c *Client) recordQuota(units int) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	if persisted, err := store.AddDailyQuota(ctx, dateUTC, units); err == nil {
-		c.quotaMu.Lock()
-		if c.quotaDateUTC == dateUTC && persisted > c.quotaUsedToday {
-			c.quotaUsedToday = persisted
-		}
-		c.quotaMu.Unlock()
+	persisted, err := store.AddDailyQuota(ctx, dateUTC, units)
+	if err != nil {
+		slog.Warn("[QUOTA_PERSIST_ERROR] daily quota not stored", slog.String("err", err.Error()))
+		return
 	}
+	c.quotaMu.Lock()
+	if c.quotaDateUTC == dateUTC && persisted > c.quotaUsedToday {
+		c.quotaUsedToday = persisted
+	}
+	c.quotaMu.Unlock()
 }

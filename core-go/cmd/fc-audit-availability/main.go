@@ -49,7 +49,7 @@ func main() {
 	tax := youtube.NewTaxonomyRegistry(logger)
 	_ = tax.LoadFromDB(ctx, repo)
 
-	ytClient := youtube.NewClient(ytKey, youtube.NewRSSClient(), tax)
+	ytClient := youtube.NewClient(ytKey, youtube.NewRSSClient(), tax).WithQuotaStore(repo)
 	ytClient.SetIgnoreAgeGuard(true)
 	if wl, err := repo.GetAllOfficialChannelIDs(ctx); err == nil && len(wl) > 0 {
 		ytClient.SetOfficialChannels(wl)
