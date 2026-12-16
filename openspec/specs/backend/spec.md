@@ -78,3 +78,5 @@ Only `highlight_video_id` and `backup_highlight_video_id` reach the player, so c
 ### Requirement: Audit Auto-Repair of the Active Season
 `[DAILY_AUDIT]` SHALL repair what it proves wrong on the active season (disable with `AUDIT_AUTOREPAIR=false`, at most 300 per run): videos violating official-channel, publish-time, duration, football-title or team-match rules are unlinked so the pipeline re-searches, primary==backup drops the backup, and `highlight_videos` is re-synced to the linked columns. Archive seasons are never repaired.
 
+### Requirement: Dated Highlight Verification Report
+`fc-verify-highlights` SHALL re-check every linked active-season highlight with live `videos.list` metadata against the shared invariants, exit non-zero on any violation, and write `docs/HIGHLIGHT_VERIFICATION.md` with the run date, result, per-competition coverage and the violation list. The report MUST be regenerated after each whitelist migration or backfill.
