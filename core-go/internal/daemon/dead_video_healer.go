@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -52,17 +53,33 @@ func runDeadVideoHealer(ctx context.Context, d *cycleDeps) {
 		return
 	}
 
-	healedPrimary, healedBackup := clearDeadVideos(healCtx, d, rows, alive)
-	if (healedPrimary > 0 || healedBackup > 0) && d.purge != nil {
-		d.purge.PurgeMatchesCache(healCtx)
-	}
+	applyVideoStates(healCtx, d, rows, alive, slog.Int("videos_checked", len(allIDs)), slog.Int("quota_units", calls))
+}
 
-	d.logger.Info("[DEAD_VIDEO_HEALER_OK]",
-		slog.Int("videos_checked", len(allIDs)),
-		slog.Int("quota_units", calls),
+// applyVideoStates repairs linked matches from what YouTube reports now: dead videos are cleared, orphan backups
+// promoted and new restrictions stored.
+func applyVideoStates(
+	ctx context.Context,
+	d *cycleDeps,
+	rows []postgres.LinkedVideoRow,
+	alive map[string]videoState,
+	scanned ...any,
+) {
+	healedPrimary, healedBackup := clearDeadVideos(ctx, d, rows, alive)
+	promoted, err := d.repo.PromoteOrphanBackups(ctx)
+	if err != nil {
+		d.logger.Warn("[DEAD_VIDEO_HEALER_WARN]", slog.String("err", err.Error()))
+	}
+	restricted := refreshRestrictions(ctx, d, alive)
+	if (healedPrimary > 0 || healedBackup > 0 || promoted > 0 || restricted > 0) && d.purge != nil {
+		d.purge.PurgeMatchesCache(ctx)
+	}
+	d.logger.Info("[DEAD_VIDEO_HEALER_OK]", append(scanned,
 		slog.Int("healed_primary", healedPrimary),
 		slog.Int("healed_backup", healedBackup),
-	)
+		slog.Int64("promoted_backup", promoted),
+		slog.Int64("region_updated", restricted),
+	)...)
 }
 
 // uniqueLinkedVideoIDs returns primary and backup IDs, de-duplicated, in row order.
@@ -84,10 +101,12 @@ func uniqueLinkedVideoIDs(rows []postgres.LinkedVideoRow) []string {
 }
 
 // clearDeadVideos unlinks videos the API no longer returns and counts the heals.
-func clearDeadVideos(ctx context.Context, d *cycleDeps, rows []postgres.LinkedVideoRow, alive map[string]bool) (healedPrimary, healedBackup int) {
+func clearDeadVideos(ctx context.Context, d *cycleDeps, rows []postgres.LinkedVideoRow, alive map[string]videoState) (healedPrimary, healedBackup int) {
 	for _, r := range rows {
-		deadP := r.PrimaryVideoID != "" && !alive[r.PrimaryVideoID]
-		deadB := r.BackupVideoID != "" && !alive[r.BackupVideoID]
+		_, liveP := alive[r.PrimaryVideoID]
+		_, liveB := alive[r.BackupVideoID]
+		deadP := r.PrimaryVideoID != "" && !liveP
+		deadB := r.BackupVideoID != "" && !liveB
 		if !deadP && !deadB {
 			continue
 		}
@@ -103,9 +122,9 @@ func clearDeadVideos(ctx context.Context, d *cycleDeps, rows []postgres.LinkedVi
 	return healedPrimary, healedBackup
 }
 
-func fetchAliveVideoIDs(ctx context.Context, apiKey string, ids []string) (map[string]bool, int, error) {
+func fetchAliveVideoIDs(ctx context.Context, apiKey string, ids []string) (map[string]videoState, int, error) {
 	client := &http.Client{Timeout: 15 * time.Second}
-	alive := make(map[string]bool, len(ids))
+	alive := make(map[string]videoState, len(ids))
 	calls := 0
 	for start := 0; start < len(ids); start += 50 {
 		end := min(start+50, len(ids))
@@ -116,17 +135,17 @@ func fetchAliveVideoIDs(ctx context.Context, apiKey string, ids []string) (map[s
 		if err != nil {
 			return alive, calls, err
 		}
-		for _, id := range found {
-			alive[id] = true
+		for id, state := range found {
+			alive[id] = state
 		}
 	}
 	return alive, calls, nil
 }
 
-// fetchAliveBatch calls videos.list (1 quota unit) for up to 50 IDs and returns
-// those still available. called reports whether a request reached the API.
-func fetchAliveBatch(ctx context.Context, client *http.Client, apiKey string, batch []string) (found []string, called bool, err error) {
-	q := url.Values{"part": {"id"}, "id": {strings.Join(batch, ",")}, "key": {apiKey}}
+// fetchAliveBatch calls videos.list (1 quota unit) for up to 50 IDs and returns the state of those still
+// available. called reports whether a request reached the API.
+func fetchAliveBatch(ctx context.Context, client *http.Client, apiKey string, batch []string) (found map[string]videoState, called bool, err error) {
+	q := url.Values{"part": {"contentDetails,status"}, "id": {strings.Join(batch, ",")}, "key": {apiKey}}
 	u := "https://www.googleapis.com/youtube/v3/videos?" + q.Encode()
 	// Fixed Google host; only escaped query values vary, so this cannot be redirected.
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil) //nolint:gosec // G704: fixed host
@@ -141,16 +160,32 @@ func fetchAliveBatch(ctx context.Context, client *http.Client, apiKey string, ba
 	if resp.StatusCode != http.StatusOK {
 		return nil, true, fmt.Errorf("videos.list status %d", resp.StatusCode)
 	}
+	found, err = decodeVideoStates(resp.Body)
+	return found, true, err
+}
+
+func decodeVideoStates(body io.Reader) (map[string]videoState, error) {
 	var payload struct {
 		Items []struct {
-			ID string `json:"id"`
+			ID             string `json:"id"`
+			ContentDetails struct {
+				RegionRestriction struct {
+					Allowed []string `json:"allowed"`
+					Blocked []string `json:"blocked"`
+				} `json:"regionRestriction"`
+			} `json:"contentDetails"`
+			Status struct {
+				Embeddable bool `json:"embeddable"`
+			} `json:"status"`
 		} `json:"items"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
-		return nil, true, err
+	if err := json.NewDecoder(body).Decode(&payload); err != nil {
+		return nil, err
 	}
+	out := make(map[string]videoState, len(payload.Items))
 	for _, it := range payload.Items {
-		found = append(found, it.ID)
+		rr := it.ContentDetails.RegionRestriction
+		out[it.ID] = videoState{Allowed: rr.Allowed, Blocked: rr.Blocked, Embeddable: it.Status.Embeddable}
 	}
-	return found, true, nil
+	return out, nil
 }

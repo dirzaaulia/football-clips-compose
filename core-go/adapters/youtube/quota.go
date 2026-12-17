@@ -45,7 +45,7 @@ func (c *Client) ensureCurrentQuotaDayLocked() {
 		return
 	}
 	c.quotaDateUTC = today
-	c.quotaUsedToday = 0
+	c.quotaUsedToday, c.searchUsed = 0, 0
 	if c.quotaStore == nil {
 		return
 	}

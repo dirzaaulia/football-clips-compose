@@ -73,21 +73,13 @@ func (m Match) HasGeoDeficit() bool {
 	return false
 }
 
-// HasEmbedDeficit returns true if a linked match lacks a confirmed embeddable video.
-func (m Match) HasEmbedDeficit() bool {
-	if m.HighlightVideoID == nil || *m.HighlightVideoID == "" {
-		return false
-	}
-	return m.RegionInfo == nil || m.RegionInfo.Embeddable == nil || !*m.RegionInfo.Embeddable
-}
-
 // NeedsAuthorityUpgrade returns true if a linked match is using a Tier 0 third-party fallback
 // within the 72h official upload window and should check zero-quota RSS for a Tier 1 upgrade.
 func (m Match) NeedsAuthorityUpgrade(now time.Time) bool {
 	if m.HighlightVideoID == nil || *m.HighlightVideoID == "" || m.RegionInfo == nil || m.UTCDate.IsZero() {
 		return false
 	}
-	if m.RegionInfo.Terminal || (m.RegionInfo.Status == "OPTIMAL_LINKED" && !m.HasEmbedDeficit()) || m.RegionInfo.Tier != 0 {
+	if m.RegionInfo.Terminal || m.RegionInfo.Status == "OPTIMAL_LINKED" || m.RegionInfo.Tier != 0 {
 		return false
 	}
 	if now.Sub(m.UTCDate).Hours() >= 72.0 {
@@ -97,7 +89,7 @@ func (m Match) NeedsAuthorityUpgrade(now time.Time) bool {
 }
 
 // NeedsHighlight returns true if match is finished, not terminal or optimal, and either has no highlight,
-// has a geo/embed deficit (<99.9% WW or non-embeddable) within 14d (8-sweep cap after 72h and outside the priority weeks), or needs Tier 0 -> Tier 1 upgrade.
+// has a geo deficit (<99.9% WW) within 14d (8-sweep cap after 72h and outside the priority weeks), or needs Tier 0 -> Tier 1 upgrade.
 func (m Match) NeedsHighlight(now ...time.Time) bool {
 	if !m.IsFinished() {
 		return false
@@ -106,7 +98,7 @@ func (m Match) NeedsHighlight(now ...time.Time) bool {
 		if m.RegionInfo.Terminal || m.RegionInfo.TargetMarketExhausted {
 			return false
 		}
-		if m.RegionInfo.Status == "OPTIMAL_LINKED" && !m.HasEmbedDeficit() && !m.HasGeoDeficit() {
+		if m.RegionInfo.Status == "OPTIMAL_LINKED" && !m.HasGeoDeficit() {
 			return false
 		}
 	}
@@ -121,7 +113,7 @@ func (m Match) NeedsHighlight(now ...time.Time) bool {
 		curTime = now[0]
 	}
 	if curTime.Sub(m.UTCDate).Hours() < 336.0 { // < 14 days
-		if !SweepCapReached(m, curTime) && (m.HasGeoDeficit() || m.HasEmbedDeficit() || m.NeedsAuthorityUpgrade(curTime)) {
+		if !SweepCapReached(m, curTime) && (m.HasGeoDeficit() || m.NeedsAuthorityUpgrade(curTime)) {
 			return true
 		}
 	}

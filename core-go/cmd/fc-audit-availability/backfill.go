@@ -25,7 +25,7 @@ func (r *auditRunner) runPhase2Backfill(ctx context.Context, rows []auditMatchRo
 		if !needsReplace && m.RegionInfo != nil {
 			combined = domain.CombinedWatchabilityPct(m.RegionInfo, m.BackupRegionInfo)
 		}
-		if !needsReplace && combined >= 99.9 && !m.HasEmbedDeficit() {
+		if !needsReplace && combined >= 99.9 {
 			continue
 		}
 		if !needsReplace && row.HasAuditStamp && !r.cfg.force {

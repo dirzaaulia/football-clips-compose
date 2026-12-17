@@ -211,7 +211,7 @@ func (uc *FindHighlightUseCase) discoverWithMode(
 	now interface{ IsZero() bool },
 ) ([]domain.VideoCandidate, error) {
 	_ = now
-	if match.HighlightVideoID != nil && *match.HighlightVideoID != "" && !match.HasGeoDeficit() && !match.HasEmbedDeficit() {
+	if match.HighlightVideoID != nil && *match.HighlightVideoID != "" && !match.HasGeoDeficit() {
 		if rssDisc, ok := uc.discovery.(rssOnlyDiscoverer); ok {
 			return rssDisc.DiscoverRSSOnly(ctx, match, filterTier1Channels(channels, tiers))
 		}

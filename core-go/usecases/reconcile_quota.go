@@ -21,6 +21,10 @@ type quotaGauge interface {
 	SyncQuotaFloor(units int, source string) int
 }
 
+type searchGauge interface {
+	SyncSearchUsage(used, limit int)
+}
+
 type quotaSnapshotFetcher interface {
 	FetchSnapshot(ctx context.Context, since time.Time) (domain.QuotaSnapshot, error)
 }
@@ -61,6 +65,9 @@ func (uc *ReconcileQuotaUseCase) Execute(ctx context.Context) (int, string, erro
 	uc.mu.Lock()
 	uc.latest = snap
 	uc.mu.Unlock()
+	if searches, ok := uc.gauge.(searchGauge); ok {
+		searches.SyncSearchUsage(snap.Searches, snap.SearchLimit)
+	}
 	google := snap.Units
 	applied := uc.gauge.SyncQuotaFloor(google, QuotaSourceGoogle)
 	if err := uc.store.RaiseDailyQuota(ctx, day.Date, applied); err != nil {

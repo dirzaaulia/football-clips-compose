@@ -40,7 +40,7 @@ func hasExactTwoTeamMatch(videos []domain.VideoCandidate, match domain.Match) bo
 }
 
 func (c *Client) canRunAPISearch(match domain.Match) bool {
-	if c.apiKey == "" || c.GetRemainingQuota() < 100 {
+	if c.apiKey == "" || !c.CanSearch() {
 		return false
 	}
 	if c.ignoreAgeGuard {
@@ -48,8 +48,8 @@ func (c *Client) canRunAPISearch(match domain.Match) bool {
 	}
 	ageHours := time.Since(match.UTCDate).Hours()
 	isMissingOrSubOptimal := match.HighlightVideoID == nil || *match.HighlightVideoID == "" ||
-		match.HasGeoDeficit() || match.HasEmbedDeficit()
-	if isMissingOrSubOptimal && c.GetRemainingQuota() >= domain.QuotaSafetyFloor+200 {
+		match.HasGeoDeficit()
+	if isMissingOrSubOptimal {
 		return ageHours <= 1080.0
 	}
 	return ageHours <= 336.0
@@ -71,7 +71,7 @@ func (c *Client) searchAPI(ctx context.Context, query string) ([]domain.VideoCan
 		return nil, redactAPIKeyError("execute youtube search", err, c.apiKey)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	c.recordQuota(100)
+	c.recordSearch()
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("youtube search failed with status %d", resp.StatusCode)

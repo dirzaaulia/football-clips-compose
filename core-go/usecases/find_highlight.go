@@ -220,7 +220,7 @@ func (uc *FindHighlightUseCase) tryUpgradeWithBackup(
 	if trace != nil && combinedWW > trace.GlobalWatchabilityPct {
 		trace.GlobalWatchabilityPct = combinedWW
 	}
-	if firstBackup != nil && hasAnyEmbeddableRegion(allRegions) && combinedWW >= 99.9 {
+	if firstBackup != nil && combinedWW >= 99.9 {
 		reg.Terminal = true
 		reg.Status = "OPTIMAL_LINKED"
 		reg.Reason = "Combined Primary + Backup covers 100% of regions"

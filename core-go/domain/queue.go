@@ -21,21 +21,16 @@ func SweepCapReached(m Match, now time.Time) bool {
 	return now.Sub(m.UTCDate) >= sweepGracePeriod && !IsPriorityWeek(m.UTCDate, now)
 }
 
-// MeetsPairTarget reports whether primary plus backup reach the worldwide target with an embeddable video.
+// MeetsPairTarget reports whether primary plus backup reach the worldwide target. Embeddability is not required.
 func MeetsPairTarget(m Match) bool {
 	if !hasPrimary(m) || m.RegionInfo == nil {
 		return false
 	}
-	return CombinedWatchabilityPct(m.RegionInfo, m.BackupRegionInfo) >= pairTargetPct &&
-		(isEmbeddableRegion(m.RegionInfo) || isEmbeddableRegion(m.BackupRegionInfo))
+	return CombinedWatchabilityPct(m.RegionInfo, m.BackupRegionInfo) >= pairTargetPct
 }
 
 func hasPrimary(m Match) bool {
 	return m.HighlightVideoID != nil && *m.HighlightVideoID != ""
-}
-
-func isEmbeddableRegion(r *RegionInfo) bool {
-	return r != nil && r.Embeddable != nil && *r.Embeddable
 }
 
 // IsHighlightDue is the single queue rule: the match still needs work and its cooldown expired.

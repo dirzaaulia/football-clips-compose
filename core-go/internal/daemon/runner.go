@@ -125,7 +125,7 @@ func wireDependencies(
 		tacticsUC:     usecases.NewGetMatchTacticsUseCase(repo, espnClient, tacticsAI, logger),
 		quotaUC:       newQuotaReconciler(ytClient, repo, logger),
 		fcmData:       fcmData, fcmClient: fcmClient,
-		logger:        logger,
+		logger: logger,
 	}
 
 	websubH := newWebSubHandler(ctx, deps, hlLock, hlDirty, isShadow)

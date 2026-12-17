@@ -9,7 +9,7 @@ import (
 
 type playlistItemsPayload struct {
 	NextPageToken string `json:"nextPageToken"`
-	Items []struct {
+	Items         []struct {
 		Snippet struct {
 			Title        string `json:"title"`
 			ChannelTitle string `json:"channelTitle"`

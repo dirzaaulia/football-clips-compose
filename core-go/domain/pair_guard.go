@@ -28,3 +28,7 @@ func ShouldDemotePrimary(m Match, newID string, newReg *RegionInfo) bool {
 	}
 	return withOld > CombinedWatchabilityPct(newReg, m.BackupRegionInfo)+pairTolerance
 }
+
+func isEmbeddableRegion(r *RegionInfo) bool {
+	return r != nil && r.Embeddable != nil && *r.Embeddable
+}

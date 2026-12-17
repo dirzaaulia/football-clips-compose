@@ -136,8 +136,8 @@ func TestResyncMatch_AppliesBroadcasterCountriesAndPairsBackupTo100WW(t *testing
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if repo.updatedVideoID != "usVid" || repo.updatedBackup != "rowVid" {
-		t.Fatalf("expected primary=usVid & backup=rowVid, got primary=%s backup=%s", repo.updatedVideoID, repo.updatedBackup)
+	if repo.updatedVideoID != "rowVid" || repo.updatedBackup != "usVid" {
+		t.Fatalf("expected primary=rowVid & backup=usVid, got primary=%s backup=%s", repo.updatedVideoID, repo.updatedBackup)
 	}
 	if trace.GlobalWatchabilityPct < 99.9 {
 		t.Fatalf("expected 100%% combined WW after backup pairing, got %.1f", trace.GlobalWatchabilityPct)

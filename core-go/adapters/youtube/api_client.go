@@ -22,6 +22,8 @@ type Client struct {
 	quotaStore       QuotaStore
 	quotaMu          sync.Mutex
 	quotaUsedToday   int
+	searchUsed       int
+	searchLimit      int
 	quotaDateUTC     string
 	quotaSource      string
 	quotaSyncedAt    time.Time
@@ -153,7 +155,7 @@ func (c *Client) runFallbackAPISearches(
 	} else {
 		discovered = append(discovered, c.filterCandidates(apiCandidates, match)...)
 	}
-	if !hasExactTwoTeamMatch(discovered, match) && c.GetRemainingQuota() >= 100 {
+	if !hasExactTwoTeamMatch(discovered, match) && c.CanSearch() {
 		localKeyword := localizedHighlightKeyword(match.CompetitionID)
 		localQuery := fmt.Sprintf("%s vs %s %s", homeQ, awayQ, localKeyword)
 		if localCandidates, err := c.searchAPI(ctx, localQuery); err != nil {
@@ -162,7 +164,7 @@ func (c *Client) runFallbackAPISearches(
 			discovered = append(discovered, c.filterCandidates(localCandidates, match)...)
 		}
 	}
-	if !hasExactTwoTeamMatch(discovered, match) && c.GetRemainingQuota() >= domain.QuotaSafetyFloor+200 {
+	if !hasExactTwoTeamMatch(discovered, match) && c.CanSearch() {
 		noVsQuery := fmt.Sprintf("%s %s highlights goals", homeQ, awayQ)
 		if noVsCandidates, err := c.searchAPI(ctx, noVsQuery); err != nil {
 			slog.Warn("[YT_SEARCH_ERR]", slog.String("query", noVsQuery), slog.String("err", err.Error()))

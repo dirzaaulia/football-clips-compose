@@ -137,7 +137,7 @@ Applies strictly to **`composeApp` / `androidApp` (Android Native)** and **`web`
   - Weekly finished-match highlight coverage dropping below `80%` triggers an explicit daemon warning (`[COVERAGE_ALERT]`).
 - **Sync Intervals & YouTube Quota Tiering**:
   - Live matches: 1 minute (60s) tick for semi-live score and status updates, executed exclusively on Oracle VM (`footballclips-operations`). Cloud Run `fc-worker-sync` remains paused to eliminate dual-writer race conditions.
-  - YouTube Data API v3 Approved Quota: **60,000 units/day** (target daily consumption: **54,000 units/day**). The `QuotaMaximizer` actively maintains healthy utilization for official queries (`search.list` & `videos.list`) to protect Google Cloud quota standing.
+  - YouTube Data API v3 quota: Google meters two separate daily buckets for this project, 60,000 default units and 50,000 `search.list` calls (1 each, since June 2026). Usage and limits are read from Cloud Monitoring / Service Usage; never estimate them, and never repeat a search for a video that has not been uploaded.
   - Kickoff within 45 minutes: 30 minutes.
   - Standard idle / off-peak: 2 hours.
   - YouTube Highlight Scraping: Runs only after match status is `FINISHED` under 4-tier quota guardrails (Tier 1: 30m, Tier 2: 2h, Tier 3: 6h, Tier 4: 24h).

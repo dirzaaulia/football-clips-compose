@@ -110,12 +110,12 @@ func getPriorityRank(m Match, now time.Time) int {
 		return 3 // P4: Older missing (>14 days)
 	}
 
-	// Has video: check watchability (blocked lists or whitelist restrictions) and embeddability
-	if m.HasGeoDeficit() || m.HasEmbedDeficit() {
+	// Has video: check watchability (blocked lists or whitelist restrictions)
+	if m.HasGeoDeficit() {
 		if ageHours < 336.0 {
-			return 1 // P2: Recent match with Geo or Embed Deficit (<14 days)
+			return 1 // P2: Recent match with Geo Deficit (<14 days)
 		}
-		return 2 // P3: Older Geo/Embed Deficit
+		return 2 // P3: Older Geo Deficit
 	}
 	return 4 // P5: Satisfied
 }

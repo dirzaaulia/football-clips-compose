@@ -43,7 +43,7 @@ func aggregate(rows []coverageRow) []*compStats {
 		if pct >= 99.0 {
 			s.Reach99++
 		}
-		if !r.Match.HasEmbedDeficit() {
+		if reg := r.Match.RegionInfo; reg != nil && reg.Embeddable != nil && *reg.Embeddable {
 			s.Embeddable++
 		}
 	}

@@ -159,10 +159,10 @@ func RankComplementary(existing []*RegionInfo, cands []VideoCandidate, needEmbed
 }
 
 // IsCoverageComplete is the COMPLETE terminal state: the linked primary (+ backup) already covers
-// >= 99.9% of countries and a confirmed embeddable video exists, so no further search can improve it.
+// >= 99.9% of countries, so no further search is needed. Embeddability is a bonus and never keeps a match open.
 func (m Match) IsCoverageComplete() bool {
 	if m.HighlightVideoID == nil || *m.HighlightVideoID == "" || m.RegionInfo == nil {
 		return false
 	}
-	return !m.HasGeoDeficit() && !m.HasEmbedDeficit()
+	return !m.HasGeoDeficit()
 }

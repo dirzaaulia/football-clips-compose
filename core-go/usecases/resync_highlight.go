@@ -44,12 +44,11 @@ func (uc *FindHighlightUseCase) ResyncMatch(
 		return uc.handleResyncEmpty(ctx, match, clearPrimary, clearBackup, trace, start)
 	}
 
-	eval, err := uc.aiGateway.EvaluateCandidates(ctx, match, candidates)
-	if err != nil || eval == nil || eval.Verdict != "ACCEPTED" {
+	eval, winningCand, reason := uc.selectPrimary(ctx, match, candidates)
+	if eval == nil {
+		trace.Reason = reason
 		return uc.handleResyncEmpty(ctx, match, clearPrimary, clearBackup, trace, start)
 	}
-
-	winningCand := findWinningCandidate(candidates, eval)
 	return uc.handleEvaluation(ctx, match, eval, winningCand, candidates, trace, start)
 }
 

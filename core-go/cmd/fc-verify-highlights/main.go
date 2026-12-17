@@ -12,8 +12,8 @@ import (
 
 	"github.com/dirzaaulia/footballclips/core-go/adapters/postgres"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/youtube"
-	"github.com/dirzaaulia/footballclips/core-go/internal/daemon"
 	"github.com/dirzaaulia/footballclips/core-go/domain"
+	"github.com/dirzaaulia/footballclips/core-go/internal/daemon"
 )
 
 func main() {

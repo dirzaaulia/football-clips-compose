@@ -24,7 +24,12 @@ func (r *Repository) UpdateMatchHighlight(ctx context.Context, matchID int64, vi
 		SET highlight_video_id = $1,
 		    last_youtube_check = NOW(),
 		    youtube_region_info = $2::jsonb,
-		    highlight_videos = CASE WHEN $3::jsonb IS NOT NULL THEN $3::jsonb ELSE highlight_videos END,
+		    highlight_videos = CASE
+		        WHEN $3::jsonb IS NULL THEN highlight_videos
+		        WHEN $5 OR jsonb_typeof(highlight_videos) IS DISTINCT FROM 'array' THEN $3::jsonb
+		        ELSE $3::jsonb || COALESCE((SELECT jsonb_agg(e) FROM jsonb_array_elements(highlight_videos) e
+		            WHERE e->>'video_id' = backup_highlight_video_id AND e->>'video_id' <> $1), '[]'::jsonb)
+		    END,
 		    backup_highlight_video_id = CASE WHEN $5 THEN NULL ELSE backup_highlight_video_id END,
 		    backup_youtube_region_info = CASE WHEN $5 THEN NULL ELSE backup_youtube_region_info END,
 		    updated_at = NOW()

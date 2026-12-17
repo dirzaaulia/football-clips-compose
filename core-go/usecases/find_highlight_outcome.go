@@ -25,7 +25,7 @@ func (uc *FindHighlightUseCase) retainCurrentHighlight(
 	if len(extraRegions) > 0 && len(extraRegions[0]) > 0 {
 		regions = extraRegions[0]
 	}
-	if hasAnyEmbeddableRegion(regions) && domain.CombinedVideosWatchabilityPct(regions) >= 99.9 {
+	if domain.CombinedVideosWatchabilityPct(regions) >= 99.9 {
 		reg.Terminal = true
 		reg.Status = "OPTIMAL_LINKED"
 		reg.Reason = "Combined Primary + Backup covers 100% of regions"

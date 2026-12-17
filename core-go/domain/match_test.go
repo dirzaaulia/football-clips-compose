@@ -54,8 +54,8 @@ func TestMatchLifecycle(t *testing.T) {
 	embFalse := false
 	m.RegionInfo = &domain.RegionInfo{Embeddable: &embFalse, WatchabilityPct: 100.0}
 	m.UTCDate = time.Now().UTC().Add(-2 * time.Hour)
-	if !m.NeedsHighlight() {
-		t.Errorf("finished match with non-embeddable highlight should need upgrade")
+	if m.NeedsHighlight() {
+		t.Errorf("a worldwide highlight is complete even when it cannot be embedded")
 	}
 }
 

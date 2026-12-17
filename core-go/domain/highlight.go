@@ -67,7 +67,7 @@ func IsOptimalHighlight(cand VideoCandidate) bool {
 		Blocked:         cand.BlockedCountries,
 		WatchabilityPct: cand.WatchabilityPct,
 	}
-	return cand.Tier == 1 && cand.IsEmbeddable && cand.DurationSeconds >= 180 && !HasBlockedCountries(reg)
+	return cand.Tier == 1 && cand.DurationSeconds >= 180 && !HasBlockedCountries(reg)
 }
 
 // IsBetterHighlight evaluates if a new candidate is objectively superior to current linked highlight.

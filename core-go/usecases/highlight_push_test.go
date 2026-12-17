@@ -10,7 +10,9 @@ import (
 
 type pushRecorder struct{ sent int }
 
-func (p *pushRecorder) NotifyMatchEvent(context.Context, domain.Match, string, int, int) error { return nil }
+func (p *pushRecorder) NotifyMatchEvent(context.Context, domain.Match, string, int, int) error {
+	return nil
+}
 
 func (p *pushRecorder) NotifyHighlightLinked(context.Context, domain.Match, string, string, int, int) error {
 	p.sent++
