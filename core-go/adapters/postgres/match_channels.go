@@ -2,7 +2,6 @@ package postgres
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
@@ -79,29 +78,4 @@ func (r *Repository) queryChannelTiers(ctx context.Context, sql string, args ...
 		tiers[cid] = tier
 	}
 	return tiers, rows.Err()
-}
-
-// GetMatchChannelAllowedCountries returns the known regional rights of broadcasters for a match's competition.
-func (r *Repository) GetMatchChannelAllowedCountries(ctx context.Context, match domain.Match) (map[string][]string, error) {
-	if match.CompetitionID == "" {
-		return nil, nil
-	}
-	rows, err := r.pool.Query(ctx, `SELECT a.channel_id, a.allowed_countries::text`+matchAssignments+`
-		AND jsonb_array_length(a.allowed_countries) > 0`, matchArgs(match)...)
-	if err != nil {
-		return nil, fmt.Errorf("query broadcaster countries: %w", err)
-	}
-	defer rows.Close()
-	out := make(map[string][]string)
-	for rows.Next() {
-		var cid, raw string
-		if err := rows.Scan(&cid, &raw); err != nil {
-			return nil, fmt.Errorf("scan broadcaster countries: %w", err)
-		}
-		var countries []string
-		if err := json.Unmarshal([]byte(raw), &countries); err == nil && len(countries) > 0 {
-			out[cid] = countries
-		}
-	}
-	return out, rows.Err()
 }

@@ -37,4 +37,11 @@ func (r *report) inspect(ctx context.Context, m domain.Match) {
 		}
 		fmt.Printf("best primary=%s backup=%s coverage=%.2f\n", pair.Primary.VideoID, backup, pair.CoveragePct)
 	}
+	if !r.apply {
+		return
+	}
+	trace, err := r.uc.ResyncMatch(ctx, m, nil)
+	if trace != nil {
+		fmt.Printf("resync outcome=%s reason=%s err=%v\n", trace.Outcome, trace.Reason, err)
+	}
 }

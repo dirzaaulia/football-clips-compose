@@ -52,6 +52,9 @@ func (r *report) visit(ctx context.Context, m domain.Match) {
 	s.unmetWithCatalog++
 	if r.project(ctx, m, cataloged) >= 99.0 {
 		s.projected++
+		if r.verbose {
+			fmt.Printf("PROJECTED %s %d %s - %s\n", m.CompetitionID, m.ID, m.HomeTeamName, m.AwayTeamName)
+		}
 	}
 	if r.apply {
 		if trace, err := r.uc.ResyncMatch(ctx, m, nil); err == nil && trace.LinkedVideoID != nil {

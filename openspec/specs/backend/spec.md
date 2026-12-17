@@ -130,3 +130,10 @@ Competition feeds, official channels, per-season channel assignments and team al
 - **WHEN** an assignment ends at one season and another starts at the next
 - **THEN** each match uses the channels of its own season
 
+
+### Requirement: YouTube Is The Only Source Of Country Limits
+The pipeline SHALL take country restrictions only from YouTube `contentDetails.regionRestriction`. A video without a restriction SHALL be stored as available worldwide; broadcaster rights recorded on a channel assignment SHALL NOT narrow it.
+
+#### Scenario: Unrestricted broadcaster upload
+- **WHEN** an official broadcaster video has no `regionRestriction`
+- **THEN** its stored watchability is 100%

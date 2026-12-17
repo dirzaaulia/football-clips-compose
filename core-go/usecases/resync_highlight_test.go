@@ -44,7 +44,6 @@ type stubMatchRepo struct {
 	updatedMatchID int64
 	updatedVideoID string
 	updatedBackup  string
-	broadcasterMap map[string][]string
 	excludedIDs    []string
 	resetCalled    bool
 	resetPrimary   bool
@@ -80,9 +79,6 @@ func (s *stubMatchRepo) GetMatchChannels(context.Context, domain.Match) ([]strin
 func (s *stubMatchRepo) GetActiveCompetitionIDs(context.Context) ([]string, error) {
 	return nil, nil
 }
-func (s *stubMatchRepo) GetMatchChannelAllowedCountries(context.Context, domain.Match) (map[string][]string, error) {
-	return s.broadcasterMap, nil
-}
 func (s *stubMatchRepo) GetExcludedVideoIDsForMatch(context.Context, int64) ([]string, error) {
 	return s.excludedIDs, nil
 }
@@ -115,20 +111,15 @@ func TestResyncMatch_AllowsArchiveHighlightRepair(t *testing.T) {
 	}
 }
 
-func TestResyncMatch_AppliesBroadcasterCountriesAndPairsBackupTo100WW(t *testing.T) {
-	chUS := "ch-us"
-	chUK := "ch-uk"
+// A video YouTube reports without a region restriction plays everywhere, whoever the broadcaster is.
+func TestResyncMatch_TrustsYouTubeRestrictionsOverBroadcasterRights(t *testing.T) {
 	disc := &stubDiscovery{
 		candidates: []domain.VideoCandidate{
-			{VideoID: "usVid", ChannelID: &chUS, Title: "Arsenal vs Chelsea Highlights", Tier: 1, IsEmbeddable: true},
-			{VideoID: "rowVid", ChannelID: &chUK, Title: "Arsenal vs Chelsea Extended", BlockedCountries: []string{"US"}, Tier: 2, IsEmbeddable: true},
+			{VideoID: "openVid", Title: "Arsenal vs Chelsea Highlights", Tier: 1, IsEmbeddable: true, WatchabilityPct: 100},
+			{VideoID: "rowVid", Title: "Arsenal vs Chelsea Extended", BlockedCountries: []string{"US"}, Tier: 2, IsEmbeddable: true},
 		},
 	}
-	repo := &stubMatchRepo{
-		broadcasterMap: map[string][]string{
-			"ch-us": {"US"},
-		},
-	}
+	repo := &stubMatchRepo{}
 	uc := NewFindHighlightUseCase(disc, &stubAIGateway{}, repo, nil, false)
 	trace, err := uc.ResyncMatch(context.Background(), domain.Match{
 		ID: 9010, HomeTeamName: "Arsenal", AwayTeamName: "Chelsea", Season: 2026, Status: "FINISHED",
@@ -136,11 +127,8 @@ func TestResyncMatch_AppliesBroadcasterCountriesAndPairsBackupTo100WW(t *testing
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if repo.updatedVideoID != "rowVid" || repo.updatedBackup != "usVid" {
-		t.Fatalf("expected primary=rowVid & backup=usVid, got primary=%s backup=%s", repo.updatedVideoID, repo.updatedBackup)
-	}
-	if trace.GlobalWatchabilityPct < 99.9 {
-		t.Fatalf("expected 100%% combined WW after backup pairing, got %.1f", trace.GlobalWatchabilityPct)
+	if repo.updatedVideoID != "openVid" || trace.GlobalWatchabilityPct < 99.9 {
+		t.Fatalf("expected openVid at 100%%, got %s at %.1f", repo.updatedVideoID, trace.GlobalWatchabilityPct)
 	}
 }
 

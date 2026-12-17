@@ -22,7 +22,11 @@ func main() {
 	verbose := flag.Bool("missed", false, "list linked videos that title matching does not recognize")
 	only := flag.Int64("match", 0, "print the cataloged candidates of one match and exit")
 	flag.Parse()
-	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))
+	level := slog.LevelWarn
+	if *only != 0 {
+		level = slog.LevelInfo
+	}
+	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
 	slog.SetDefault(logger)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Hour)
 	defer cancel()

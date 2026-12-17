@@ -125,35 +125,10 @@ func (uc *FindHighlightUseCase) discoverAndEnrich(
 	if len(candidates) > 0 {
 		candidates, _ = uc.discovery.EnrichCandidateDetails(ctx, candidates)
 		applyChannelTiers(candidates, channelTiers)
-		uc.applyBroadcasterCountries(ctx, match, candidates)
 		candidates = uc.filterPlayableEmbeds(ctx, candidates)
 	}
 	allExcluded := uc.resolveExcludedVideoIDs(ctx, match.ID, extraExcluded)
 	return filterExcludedCandidates(candidates, allExcluded), nil
-}
-
-type broadcasterCountriesProvider interface {
-	GetMatchChannelAllowedCountries(ctx context.Context, match domain.Match) (map[string][]string, error)
-}
-
-func (uc *FindHighlightUseCase) applyBroadcasterCountries(ctx context.Context, match domain.Match, candidates []domain.VideoCandidate) {
-	bp, ok := uc.matchRepo.(broadcasterCountriesProvider)
-	if !ok {
-		return
-	}
-	countriesMap, err := bp.GetMatchChannelAllowedCountries(ctx, match)
-	if err != nil || len(countriesMap) == 0 {
-		return
-	}
-	for i := range candidates {
-		if candidates[i].ChannelID == nil || len(candidates[i].AllowedCountries) > 0 || len(candidates[i].BlockedCountries) > 0 {
-			continue
-		}
-		if allowed, exists := countriesMap[*candidates[i].ChannelID]; exists && len(allowed) > 0 {
-			candidates[i].AllowedCountries = allowed
-			candidates[i].WatchabilityPct = domain.CalculateWorldwideWatchability(&domain.RegionInfo{Allowed: allowed})
-		}
-	}
 }
 
 func (uc *FindHighlightUseCase) handleEvaluation(

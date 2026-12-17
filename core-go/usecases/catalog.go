@@ -74,7 +74,6 @@ func (uc *FindHighlightUseCase) catalogSuffices(
 	if err != nil {
 		return false
 	}
-	uc.applyBroadcasterCountries(ctx, match, enriched)
 	pair, ok := domain.BestPair(EligibleCandidates(match, enriched, "PRIMARY"))
 	return ok && pair.CoveragePct >= 99.0
 }

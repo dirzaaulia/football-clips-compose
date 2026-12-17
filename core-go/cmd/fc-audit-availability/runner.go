@@ -99,11 +99,9 @@ func (r *auditRunner) runPhase1Audit(ctx context.Context, rows []auditMatchRow) 
 		return fmt.Errorf("phase1 videos.list: %w", err)
 	}
 	probeEmbedAvailability(ctx, liveMap)
-	compAllowed := r.loadCompetitionBroadcasterCountries(ctx, rows)
 
 	var stats auditCounters
 	for i := range rows {
-		applyBroadcasterFallbackToRow(rows[i].Match, liveMap, compAllowed)
 		newPReg, newBReg, ok := applyMatchAuditRow(&rows[i], liveMap, &stats)
 		if !ok || r.cfg.dryRun {
 			continue
