@@ -154,7 +154,7 @@ func collectComplementaryForSet(
 		}
 		eligible = append(eligible, c)
 	}
-	return domain.RankComplementary(existing, eligible, needEmbed)
+	return domain.RankComplementary(existing, EligibleCandidates(match, eligible, "BACKUP"), needEmbed)
 }
 
 // selectBestBackup walks the ranked complementary candidates (best added coverage first) and returns
@@ -164,7 +164,7 @@ func (uc *FindHighlightUseCase) selectBestBackup(
 	match domain.Match,
 	ranked []domain.VideoCandidate,
 ) *domain.VideoCandidate {
-	const maxAIChecks = 3
+	const maxAIChecks = 6
 	for i := range ranked {
 		if i >= maxAIChecks {
 			break

@@ -91,7 +91,7 @@ func (r *report) project(ctx context.Context, m domain.Match, cataloged []domain
 	if err != nil {
 		return 0
 	}
-	pair, ok := domain.BestPair(enriched)
+	pair, ok := domain.BestPair(usecases.EligibleCandidates(m, enriched, "PRIMARY"))
 	coverage := domain.CombinedWatchabilityPct(m.RegionInfo, m.BackupRegionInfo)
 	if ok && pair.CoveragePct > coverage {
 		return pair.CoveragePct

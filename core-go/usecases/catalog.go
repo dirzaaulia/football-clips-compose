@@ -75,8 +75,8 @@ func (uc *FindHighlightUseCase) catalogSuffices(
 		return false
 	}
 	uc.applyBroadcasterCountries(ctx, match, enriched)
-	pair, ok := domain.BestPair(enriched)
-	return ok && pair.CoveragePct >= 99.0 && pair.Primary.DurationSeconds >= 45
+	pair, ok := domain.BestPair(EligibleCandidates(match, enriched, "PRIMARY"))
+	return ok && pair.CoveragePct >= 99.0
 }
 
 // gatherCandidates reads the catalog first and only asks YouTube when it cannot reach the worldwide target.
