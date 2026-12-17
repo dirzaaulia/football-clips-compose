@@ -21,13 +21,13 @@ func (r *Repository) ReplaceMatchBackupHighlight(
 	metaJSON, _ := json.Marshal(backupMeta)
 	_, err := r.pool.Exec(ctx, `
 		UPDATE matches
-		SET backup_highlight_video_id = $1,
+		SET backup_highlight_video_id = $1::text,
 		    backup_youtube_region_info = $2::jsonb,
 		    highlight_videos = COALESCE((
 		        SELECT jsonb_agg(e) FROM jsonb_array_elements(
 		            CASE WHEN jsonb_typeof(highlight_videos) = 'array' THEN highlight_videos ELSE '[]'::jsonb END) e
 		        WHERE e->>'role' IS DISTINCT FROM 'BACKUP'
-		          AND e->>'video_id' IS DISTINCT FROM $1
+		          AND e->>'video_id' IS DISTINCT FROM $1::text
 		          AND e->>'video_id' IS DISTINCT FROM backup_highlight_video_id
 		    ), '[]'::jsonb) || jsonb_build_array($3::jsonb),
 		    updated_at = NOW()

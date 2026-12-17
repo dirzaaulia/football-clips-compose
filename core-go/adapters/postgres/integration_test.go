@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/dirzaaulia/footballclips/core-go/domain"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -163,6 +164,10 @@ func verifyHighlightPushLock(ctx context.Context, t *testing.T, repo *Repository
 	exec(`UPDATE public.matches SET highlight_video_id = 'repaired' WHERE id = 202603`)
 	if claim(202603) {
 		t.Fatal("a repaired match must never be announced")
+	}
+	meta := domain.VideoMetadata{VideoID: "spare", Role: "BACKUP"}
+	if err := repo.ReplaceMatchBackupHighlight(ctx, 202602, "spare", &domain.RegionInfo{}, meta); err != nil {
+		t.Fatalf("replace backup highlight: %v", err)
 	}
 }
 
