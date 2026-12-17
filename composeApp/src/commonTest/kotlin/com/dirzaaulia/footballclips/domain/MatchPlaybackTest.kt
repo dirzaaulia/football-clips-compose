@@ -30,4 +30,16 @@ class MatchPlaybackTest {
         assertEquals("P", resolvePlayableVideoId("P", null, "ID", noEmbed, null))
         assertEquals("P", resolvePlayableVideoId("P", "B", "ID", gbOnly, gbOnly))
     }
+
+    @Test
+    fun coversEveryEmbedCombination() {
+        assertEquals("P", resolvePlayableVideoId("P", "B", "ID", worldwide, noEmbed))
+        assertEquals("P", resolvePlayableVideoId("P", "B", "ID", noEmbed, noEmbed))
+    }
+
+    @Test
+    fun neverPicksAVideoBlockedInTheCountry() {
+        assertEquals("P", resolvePlayableVideoId("P", "B", "ID", noEmbed, gbOnly))
+        assertEquals("B", resolvePlayableVideoId("P", "B", "ID", gbOnly, noEmbed))
+    }
 }

@@ -68,3 +68,21 @@ describe('isHighlightWatchable', () => {
     expect(isHighlightWatchable(base, null)).toBe(true);
   });
 });
+
+describe('country aware pick', () => {
+  const pick = (primary: RegionRestriction, backup: RegionRestriction) =>
+    resolveCardVideoId(
+      { highlight_video_id: 'P', backup_highlight_video_id: 'B', youtube_region_info: primary, backup_youtube_region_info: backup },
+      'ID',
+    );
+
+  it('covers every embed combination', () => {
+    expect(pick(worldwide, noEmbed)).toBe('P');
+    expect(pick(noEmbed, noEmbed)).toBe('P');
+  });
+
+  it('never picks a video blocked in the country', () => {
+    expect(pick(noEmbed, gbOnly)).toBe('P');
+    expect(pick(gbOnly, noEmbed)).toBe('B');
+  });
+});
