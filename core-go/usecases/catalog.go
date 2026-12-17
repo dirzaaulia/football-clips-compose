@@ -37,11 +37,28 @@ func (uc *FindHighlightUseCase) CatalogCandidates(
 	}
 	both := make([]domain.VideoCandidate, 0, 8)
 	for _, v := range videos {
-		if domain.TeamMatchesTitle(v.Title, match.HomeTeamName) && domain.TeamMatchesTitle(v.Title, match.AwayTeamName) {
+		if namesMatch(v, match) {
 			both = append(both, v)
 		}
 	}
 	return filter.FilterCandidates(both, match)
+}
+
+// clubChannelWindow limits opponent-only titles to the days right after the match.
+const clubChannelWindow = 72 * time.Hour
+
+// namesMatch requires both teams in the title. A club's own channel may name only the opponent.
+func namesMatch(v domain.VideoCandidate, match domain.Match) bool {
+	home := domain.TeamMatchesTitle(v.Title, match.HomeTeamName)
+	away := domain.TeamMatchesTitle(v.Title, match.AwayTeamName)
+	if home && away {
+		return true
+	}
+	if v.PublishedAt == nil || v.PublishedAt.Sub(match.UTCDate) > clubChannelWindow {
+		return false
+	}
+	return (away && domain.TeamMatchesTitle(v.ChannelHandle, match.HomeTeamName)) ||
+		(home && domain.TeamMatchesTitle(v.ChannelHandle, match.AwayTeamName))
 }
 
 // catalogSuffices reports whether cataloged videos already reach the worldwide target, so no remote search runs.

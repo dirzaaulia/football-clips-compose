@@ -111,3 +111,20 @@ func (r *Repository) CatalogTitle(ctx context.Context, videoID string) (string, 
 	}
 	return title, nil
 }
+
+// CatalogVideo returns one cataloged upload.
+func (r *Repository) CatalogVideo(ctx context.Context, videoID string) (domain.VideoCandidate, error) {
+	var channelID, title, channel string
+	var published time.Time
+	err := r.pool.QueryRow(ctx, `
+		SELECT v.channel_id, v.title, v.published_at, COALESCE(c.title, '')
+		FROM official_videos v LEFT JOIN official_channels c ON c.channel_id = v.channel_id
+		WHERE v.video_id = $1`, videoID).Scan(&channelID, &title, &published, &channel)
+	if err != nil {
+		return domain.VideoCandidate{}, fmt.Errorf("query catalog video: %w", err)
+	}
+	return domain.VideoCandidate{
+		VideoID: videoID, ChannelID: &channelID, Title: title, PublishedAt: &published,
+		ChannelTitle: &channel, ChannelHandle: channel,
+	}, nil
+}

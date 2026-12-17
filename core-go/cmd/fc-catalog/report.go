@@ -41,7 +41,7 @@ func (r *report) visit(ctx context.Context, m domain.Match) {
 		return
 	}
 	cataloged := r.uc.CatalogCandidates(ctx, m, channels)
-	r.checkRecall(ctx, m, s, cataloged)
+	r.checkRecall(ctx, m, s, channels, cataloged)
 	if domain.MeetsPairTarget(m) {
 		s.met++
 		return
@@ -61,7 +61,10 @@ func (r *report) visit(ctx context.Context, m domain.Match) {
 }
 
 // checkRecall tests title matching against videos already linked: of those in the catalog, how many match again.
-func (r *report) checkRecall(ctx context.Context, m domain.Match, s *leagueStats, cataloged []domain.VideoCandidate) {
+func (r *report) checkRecall(
+	ctx context.Context, m domain.Match, s *leagueStats,
+	channels []string, cataloged []domain.VideoCandidate,
+) {
 	if m.HighlightVideoID == nil || *m.HighlightVideoID == "" {
 		return
 	}
@@ -77,7 +80,8 @@ func (r *report) checkRecall(ctx context.Context, m domain.Match, s *leagueStats
 		}
 	}
 	if r.verbose {
-		fmt.Printf("MISSED %s | %s - %s | %s\n", m.CompetitionID, m.HomeTeamName, m.AwayTeamName, title)
+		fmt.Printf("MISSED %s | %s - %s | %s | %s\n", m.CompetitionID, m.HomeTeamName, m.AwayTeamName,
+			title, r.why(ctx, m, channels))
 	}
 }
 

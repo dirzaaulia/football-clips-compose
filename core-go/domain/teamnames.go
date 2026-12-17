@@ -31,7 +31,7 @@ var (
 
 // NormalizeTeamText lower-cases and folds diacritics so titles and team names compare consistently.
 func NormalizeTeamText(s string) string {
-	return textFolder.Replace(strings.ToLower(s))
+	return textFolder.Replace(strings.ToLower(strings.ReplaceAll(s, "•", ". ")))
 }
 
 // RegisterTeamAliases adds aliases (for example supported_clubs.short_name) for a team at runtime.
@@ -46,11 +46,17 @@ func RegisterTeamAliases(team string, aliases ...string) {
 	}
 }
 
-func aliasesFor(teamNorm string) []string {
+// aliasesFor returns the curated aliases, which are exclusive, and the runtime ones, which only add.
+func aliasesFor(teamNorm string) (curated, added []string) {
 	aliasMu.RLock()
 	defer aliasMu.RUnlock()
-	out := append([]string(nil), teamAliasData[teamNorm]...)
-	return append(out, registeredAka[teamNorm]...)
+	return append([]string(nil), teamAliasData[teamNorm]...), append([]string(nil), registeredAka[teamNorm]...)
+}
+
+// genericTeamWords are shared by many clubs, so on their own they identify none.
+var genericTeamWords = map[string]bool{
+	"real": true, "united": true, "city": true, "club": true, "sporting": true, "athletic": true,
+	"atletico": true, "deportivo": true, "racing": true, "town": true, "rovers": true, "wanderers": true,
 }
 
 // TeamMatchesTitle reports whether a video title refers to the team: full name, alias, or a distinctive
@@ -69,19 +75,34 @@ func teamMatchesNorm(title, team, aliasKey string, fold bool) bool {
 	if strings.Contains(title, team) {
 		return true
 	}
-	if aliases := aliasesFor(aliasKey); len(aliases) > 0 {
-		for _, a := range aliases {
-			if fold {
-				a = translitFolder.Replace(a)
-			}
-			if ContainsWordToken(title, a) {
-				return true
-			}
-		}
+	curated, added := aliasesFor(aliasKey)
+	if containsAlias(title, append(curated, added...), fold) {
+		return true
+	}
+	if len(curated) > 0 {
 		return false
 	}
+	return containsDistinctiveWord(title, team)
+}
+
+func containsAlias(title string, aliases []string, fold bool) bool {
+	for _, a := range aliases {
+		if fold {
+			a = translitFolder.Replace(a)
+		}
+		if ContainsWordToken(title, a) {
+			return true
+		}
+	}
+	return false
+}
+
+func containsDistinctiveWord(title, team string) bool {
 	for _, w := range strings.FieldsFunc(team, func(r rune) bool { return r == ' ' || r == '-' || r == '/' || r == '.' }) {
 		w = strings.TrimFunc(w, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsNumber(r) })
+		if genericTeamWords[w] {
+			continue
+		}
 		if (len(w) >= 5 && strings.Contains(title, w)) || (len(w) >= 3 && len(w) < 5 && ContainsWordToken(title, w)) {
 			return true
 		}
