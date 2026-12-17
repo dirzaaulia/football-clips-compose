@@ -87,6 +87,7 @@ func newWebSubHandler(ctx context.Context, deps *cycleDeps, hlLock, hlDirty *ato
 			TraceID:   &n.VideoID,
 			Message:   "WebSub push received [" + n.ChannelID + "]: '" + n.Title + "' (" + n.VideoID + ")",
 		})
+		catalogPushedVideo(ctx, deps, n)
 		searchPushedMatch(ctx, deps, pushed, n)
 		if hlLock.CompareAndSwap(false, true) {
 			defer hlLock.Store(false)
@@ -177,6 +178,7 @@ func startSchedulers(ctx context.Context, wg *sync.WaitGroup, deps *cycleDeps, h
 	startSingleflightTicker(ctx, wg, 24*time.Hour, false, func() { runDeadVideoHealer(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 24*time.Hour, true, func() { runDailyHighlightAudit(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 24*time.Hour, true, func() { runChannelHealth(ctx, deps) })
+	startSingleflightTicker(ctx, wg, 6*time.Hour, true, func() { runCatalogScan(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 15*time.Minute, false, func() { refreshOfficialWhitelist(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 72*time.Hour, true, func() { _, _ = renewWebSubLeases(ctx, deps) })
 }

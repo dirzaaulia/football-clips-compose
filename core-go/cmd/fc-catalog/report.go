@@ -1,0 +1,120 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"sort"
+
+	"github.com/dirzaaulia/footballclips/core-go/adapters/postgres"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/youtube"
+	"github.com/dirzaaulia/footballclips/core-go/domain"
+	"github.com/dirzaaulia/footballclips/core-go/usecases"
+)
+
+type leagueStats struct {
+	finished, linked, met, unmetWithCatalog, projected, applied int
+	linkedInCatalog, recognized                                 int
+}
+
+type report struct {
+	repo    *postgres.Repository
+	yt      *youtube.Client
+	uc      *usecases.FindHighlightUseCase
+	apply   bool
+	verbose bool
+	leagues map[string]*leagueStats
+}
+
+// visit counts one match and, when it misses the target, projects or applies what the catalog offers.
+func (r *report) visit(ctx context.Context, m domain.Match) {
+	s := r.leagues[m.CompetitionID]
+	if s == nil {
+		s = &leagueStats{}
+		r.leagues[m.CompetitionID] = s
+	}
+	s.finished++
+	if m.HighlightVideoID != nil && *m.HighlightVideoID != "" {
+		s.linked++
+	}
+	channels, err := r.repo.GetMatchChannels(ctx, m)
+	if err != nil {
+		return
+	}
+	cataloged := r.uc.CatalogCandidates(ctx, m, channels)
+	r.checkRecall(ctx, m, s, cataloged)
+	if domain.MeetsPairTarget(m) {
+		s.met++
+		return
+	}
+	if len(cataloged) == 0 {
+		return
+	}
+	s.unmetWithCatalog++
+	if r.project(ctx, m, cataloged) >= 99.0 {
+		s.projected++
+	}
+	if r.apply {
+		if trace, err := r.uc.ResyncMatch(ctx, m, nil); err == nil && trace.LinkedVideoID != nil {
+			s.applied++
+		}
+	}
+}
+
+// checkRecall tests title matching against videos already linked: of those in the catalog, how many match again.
+func (r *report) checkRecall(ctx context.Context, m domain.Match, s *leagueStats, cataloged []domain.VideoCandidate) {
+	if m.HighlightVideoID == nil || *m.HighlightVideoID == "" {
+		return
+	}
+	title, err := r.repo.CatalogTitle(ctx, *m.HighlightVideoID)
+	if err != nil || title == "" {
+		return
+	}
+	s.linkedInCatalog++
+	for _, v := range cataloged {
+		if v.VideoID == *m.HighlightVideoID {
+			s.recognized++
+			return
+		}
+	}
+	if r.verbose {
+		fmt.Printf("MISSED %s | %s - %s | %s\n", m.CompetitionID, m.HomeTeamName, m.AwayTeamName, title)
+	}
+}
+
+// project returns the coverage of the best pair from the linked videos plus the cataloged ones.
+func (r *report) project(ctx context.Context, m domain.Match, cataloged []domain.VideoCandidate) float64 {
+	enriched, err := r.yt.EnrichCandidateDetails(ctx, cataloged)
+	if err != nil {
+		return 0
+	}
+	pair, ok := domain.BestPair(enriched)
+	coverage := domain.CombinedWatchabilityPct(m.RegionInfo, m.BackupRegionInfo)
+	if ok && pair.CoveragePct > coverage {
+		return pair.CoveragePct
+	}
+	return coverage
+}
+
+func (r *report) print() {
+	codes := make([]string, 0, len(r.leagues))
+	for code := range r.leagues {
+		codes = append(codes, code)
+	}
+	sort.Strings(codes)
+	fmt.Println("comp finished linked met>=99 unmet_with_video projected>=99 applied linked_in_catalog recognized")
+	total := leagueStats{}
+	for _, code := range codes {
+		s := r.leagues[code]
+		fmt.Println(code, s.finished, s.linked, s.met, s.unmetWithCatalog, s.projected, s.applied, s.linkedInCatalog, s.recognized)
+		total.finished += s.finished
+		total.linked += s.linked
+		total.met += s.met
+		total.unmetWithCatalog += s.unmetWithCatalog
+		total.projected += s.projected
+		total.applied += s.applied
+		total.linkedInCatalog += s.linkedInCatalog
+		total.recognized += s.recognized
+	}
+	fmt.Println("TOTAL", total.finished, total.linked, total.met, total.unmetWithCatalog, total.projected, total.applied,
+		total.linkedInCatalog, total.recognized)
+}

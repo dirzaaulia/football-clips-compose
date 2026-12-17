@@ -1,0 +1,63 @@
+// Command fc-catalog reports, per league, what the official video catalog can add to unfinished highlights,
+// and links it with -apply. It never configures FCM, so it cannot notify anyone.
+package main
+
+import (
+	"context"
+	"flag"
+	"log/slog"
+	"os"
+	"time"
+
+	"github.com/dirzaaulia/footballclips/core-go/adapters/aigw"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/postgres"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/youtube"
+	"github.com/dirzaaulia/footballclips/core-go/internal/daemon"
+	"github.com/dirzaaulia/footballclips/core-go/usecases"
+)
+
+func main() {
+	apply := flag.Bool("apply", false, "link videos instead of only reporting")
+	comp := flag.String("comp", "", "limit to one competition code")
+	verbose := flag.Bool("missed", false, "list linked videos that title matching does not recognize")
+	flag.Parse()
+	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))
+	slog.SetDefault(logger)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Hour)
+	defer cancel()
+	if err := run(ctx, logger, *apply, *verbose, *comp); err != nil {
+		logger.Error("[CATALOG_FAILED]", slog.String("err", err.Error()))
+		os.Exit(1)
+	}
+}
+
+func run(ctx context.Context, logger *slog.Logger, apply, verbose bool, comp string) error {
+	repo, err := postgres.NewRepository(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		return err
+	}
+	defer repo.Close()
+	tax := youtube.NewTaxonomyRegistry(logger)
+	_ = tax.LoadFromDB(ctx, repo)
+	client := youtube.NewClient(os.Getenv("YOUTUBE_API_KEY"), youtube.NewRSSClient(), tax).WithQuotaStore(repo)
+	yt := daemon.ReconcileQuotaOnce(ctx, client, repo, logger)
+	whitelist, err := repo.GetAllOfficialChannelIDs(ctx)
+	if err != nil {
+		return err
+	}
+	yt.SetOfficialChannels(whitelist)
+	ai := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))
+	uc := usecases.NewFindHighlightUseCase(yt, ai, repo, logger, false)
+	matches, err := repo.GetSeasonFinishedMatches(ctx)
+	if err != nil {
+		return err
+	}
+	r := &report{repo: repo, yt: yt, uc: uc, apply: apply, verbose: verbose, leagues: map[string]*leagueStats{}}
+	for _, m := range matches {
+		if comp == "" || m.CompetitionID == comp {
+			r.visit(ctx, m)
+		}
+	}
+	r.print()
+	return nil
+}

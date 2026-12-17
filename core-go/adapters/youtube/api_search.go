@@ -46,14 +46,21 @@ func (c *Client) canRunAPISearch(match domain.Match) bool {
 	if c.ignoreAgeGuard {
 		return true
 	}
-	ageHours := time.Since(match.UTCDate).Hours()
-	isMissingOrSubOptimal := match.HighlightVideoID == nil || *match.HighlightVideoID == "" ||
-		match.HasGeoDeficit()
-	if isMissingOrSubOptimal {
-		return ageHours <= 1080.0
+	if match.HighlightVideoID != nil && *match.HighlightVideoID != "" {
+		return false // later uploads reach the catalog through WebSub and playlist reads
 	}
-	return ageHours <= 336.0
+	sweeps := 0
+	if match.RegionInfo != nil {
+		sweeps = match.RegionInfo.SweepCount
+	}
+	return (sweeps == firstSearchSweep || sweeps == lastSearchSweep) && time.Since(match.UTCDate).Hours() <= 1080.0
 }
+
+// A missing highlight is searched twice at most: once early and once after later sweeps found nothing.
+const (
+	firstSearchSweep = 1
+	lastSearchSweep  = 5
+)
 
 func (c *Client) searchAPI(ctx context.Context, query string) ([]domain.VideoCandidate, error) {
 	endpoint := fmt.Sprintf(

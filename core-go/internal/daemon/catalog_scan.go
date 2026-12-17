@@ -1,0 +1,81 @@
+package daemon
+
+import (
+	"context"
+	"log/slog"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/dirzaaulia/footballclips/core-go/adapters/websub"
+	"github.com/dirzaaulia/footballclips/core-go/domain"
+)
+
+const catalogScanWorkers = 6
+
+// runCatalogScan reads new uploads of every official channel into the catalog. A channel never scanned before
+// is read back to the start of the season.
+func runCatalogScan(ctx context.Context, d *cycleDeps) {
+	if d.ytClient == nil {
+		return
+	}
+	scanCtx, cancel := context.WithTimeout(ctx, 30*time.Minute)
+	defer cancel()
+	states, err := d.repo.ChannelScanStates(scanCtx)
+	if err != nil {
+		d.logger.Warn("[CATALOG_SCAN_WARN]", slog.String("err", err.Error()))
+		return
+	}
+	seasonStart, err := d.repo.SeasonStart(scanCtx)
+	if err != nil {
+		d.logger.Warn("[CATALOG_SCAN_WARN]", slog.String("err", err.Error()))
+		return
+	}
+	var videos, failed atomic.Int64
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, catalogScanWorkers)
+	for channelID, through := range states {
+		if through.IsZero() {
+			through = seasonStart
+		}
+		wg.Add(1)
+		sem <- struct{}{}
+		go func() {
+			defer func() { <-sem; wg.Done() }()
+			n, err := scanChannel(scanCtx, d, channelID, through.Add(-time.Hour))
+			if err != nil {
+				failed.Add(1)
+				d.logger.Debug("[CATALOG_SCAN_SKIP]", slog.String("channel_id", channelID), slog.String("err", err.Error()))
+				return
+			}
+			videos.Add(int64(n))
+		}()
+	}
+	wg.Wait()
+	d.logger.Info("[CATALOG_SCAN_OK]", slog.Int("channels", len(states)),
+		slog.Int64("videos", videos.Load()), slog.Int64("failed", failed.Load()))
+}
+
+func scanChannel(ctx context.Context, d *cycleDeps, channelID string, since time.Time) (int, error) {
+	startedAt := time.Now().UTC()
+	videos, err := d.ytClient.ListUploadsSince(ctx, channelID, since)
+	if err != nil {
+		return 0, err
+	}
+	if err := d.repo.SaveCatalogVideos(ctx, videos); err != nil {
+		return 0, err
+	}
+	return len(videos), d.repo.MarkChannelScanned(ctx, channelID, startedAt)
+}
+
+// catalogPushedVideo records a WebSub upload, so matching sees it before the next playlist read.
+func catalogPushedVideo(ctx context.Context, d *cycleDeps, n websub.Notification) {
+	published := n.Published
+	if published.IsZero() {
+		published = time.Now().UTC()
+	}
+	video := domain.VideoCandidate{VideoID: n.VideoID, ChannelID: &n.ChannelID, Title: n.Title, PublishedAt: &published}
+	if err := d.repo.SaveCatalogVideos(ctx, []domain.VideoCandidate{video}); err != nil {
+		d.logger.Warn("[CATALOG_SCAN_WARN]", slog.String("err", err.Error()))
+	}
+}

@@ -118,13 +118,7 @@ func (uc *FindHighlightUseCase) discoverAndEnrich(
 	if tp, ok := uc.matchRepo.(tieredChannelProvider); ok {
 		channelTiers, _ = tp.GetMatchChannelTiers(ctx, match)
 	}
-	var candidates []domain.VideoCandidate
-	var err error
-	if forceFullDiscovery {
-		candidates, err = uc.discovery.DiscoverCandidates(ctx, match, channels)
-	} else {
-		candidates, err = uc.discoverWithMode(ctx, match, channels, channelTiers, start)
-	}
+	candidates, err := uc.gatherCandidates(ctx, match, channels, channelTiers, start, forceFullDiscovery)
 	if err != nil {
 		return nil, err
 	}

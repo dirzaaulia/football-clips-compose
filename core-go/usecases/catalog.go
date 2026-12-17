@@ -1,0 +1,106 @@
+package usecases
+
+import (
+	"context"
+	"log/slog"
+	"time"
+
+	"github.com/dirzaaulia/footballclips/core-go/domain"
+)
+
+// catalogWindow is how long after kickoff an official highlight may be published.
+const catalogWindow = 14 * 24 * time.Hour
+
+type videoCatalog interface {
+	CatalogVideos(ctx context.Context, channelIDs []string, from, to time.Time) ([]domain.VideoCandidate, error)
+}
+
+type candidateFilter interface {
+	FilterCandidates(videos []domain.VideoCandidate, match domain.Match) []domain.VideoCandidate
+}
+
+// CatalogCandidates returns cataloged official videos whose title names both teams of the match.
+func (uc *FindHighlightUseCase) CatalogCandidates(
+	ctx context.Context,
+	match domain.Match,
+	channels []string,
+) []domain.VideoCandidate {
+	catalog, hasCatalog := uc.matchRepo.(videoCatalog)
+	filter, hasFilter := uc.discovery.(candidateFilter)
+	if !hasCatalog || !hasFilter || len(channels) == 0 || match.UTCDate.IsZero() {
+		return nil
+	}
+	videos, err := catalog.CatalogVideos(ctx, channels, match.UTCDate, match.UTCDate.Add(catalogWindow))
+	if err != nil {
+		uc.logger.Warn("[CATALOG_WARN]", slog.Int64("match_id", match.ID), slog.String("err", err.Error()))
+		return nil
+	}
+	both := make([]domain.VideoCandidate, 0, 8)
+	for _, v := range videos {
+		if domain.TeamMatchesTitle(v.Title, match.HomeTeamName) && domain.TeamMatchesTitle(v.Title, match.AwayTeamName) {
+			both = append(both, v)
+		}
+	}
+	return filter.FilterCandidates(both, match)
+}
+
+// catalogSuffices reports whether cataloged videos already reach the worldwide target, so no remote search runs.
+func (uc *FindHighlightUseCase) catalogSuffices(
+	ctx context.Context,
+	match domain.Match,
+	cataloged []domain.VideoCandidate,
+) bool {
+	if len(cataloged) == 0 {
+		return false
+	}
+	enriched, err := uc.discovery.EnrichCandidateDetails(ctx, cataloged)
+	if err != nil {
+		return false
+	}
+	uc.applyBroadcasterCountries(ctx, match, enriched)
+	pair, ok := domain.BestPair(enriched)
+	return ok && pair.CoveragePct >= 99.0 && pair.Primary.DurationSeconds >= 45
+}
+
+// gatherCandidates reads the catalog first and only asks YouTube when it cannot reach the worldwide target.
+func (uc *FindHighlightUseCase) gatherCandidates(
+	ctx context.Context,
+	match domain.Match,
+	channels []string,
+	tiers map[string]int,
+	start time.Time,
+	forceFull bool,
+) ([]domain.VideoCandidate, error) {
+	cataloged := uc.CatalogCandidates(ctx, match, channels)
+	if uc.catalogSuffices(ctx, match, cataloged) {
+		return cataloged, nil
+	}
+	var remote []domain.VideoCandidate
+	var err error
+	if forceFull {
+		remote, err = uc.discovery.DiscoverCandidates(ctx, match, channels)
+	} else {
+		remote, err = uc.discoverWithMode(ctx, match, channels, tiers, start)
+	}
+	if err != nil {
+		if len(cataloged) > 0 {
+			return cataloged, nil
+		}
+		return nil, err
+	}
+	return mergeCandidates(cataloged, remote), nil
+}
+
+func mergeCandidates(first, second []domain.VideoCandidate) []domain.VideoCandidate {
+	seen := make(map[string]struct{}, len(first))
+	out := append([]domain.VideoCandidate(nil), first...)
+	for _, v := range first {
+		seen[v.VideoID] = struct{}{}
+	}
+	for _, v := range second {
+		if _, ok := seen[v.VideoID]; !ok {
+			out = append(out, v)
+		}
+	}
+	return out
+}
