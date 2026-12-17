@@ -138,7 +138,7 @@ func RankComplementary(existing []*RegionInfo, cands []VideoCandidate, needEmbed
 			continue
 		}
 		reg := candidateRegion(c)
-		if CountNewlyCoveredAcrossSet(existing, reg) == 0 && !(needEmbed && c.IsEmbeddable) {
+		if CountNewlyCoveredAcrossSet(existing, reg) == 0 && (!needEmbed || !c.IsEmbeddable) {
 			continue
 		}
 		withCand := append(append([]*RegionInfo{}, existing...), reg)

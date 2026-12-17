@@ -9,16 +9,17 @@ import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
 object NativeAdSlotStore {
     private const val MAX_SLOTS = 8
     private const val EXPIRATION_MS = 60 * 60 * 1000L
+    private const val LOAD_FACTOR = 0.75f
 
     private class Entry(val ad: NativeAd, val storedAt: Long = System.currentTimeMillis())
 
-    private val slots = LinkedHashMap<String, Entry>(MAX_SLOTS, 0.75f, true)
+    private val slots = LinkedHashMap<String, Entry>(MAX_SLOTS, LOAD_FACTOR, true)
 
     fun get(slotKey: String): NativeAd? {
-        val entry = slots[slotKey] ?: return null
-        if (System.currentTimeMillis() - entry.storedAt < EXPIRATION_MS) return entry.ad
-        remove(slotKey)
-        return null
+        val entry = slots[slotKey]
+        val fresh = entry?.takeIf { System.currentTimeMillis() - it.storedAt < EXPIRATION_MS }
+        if (entry != null && fresh == null) remove(slotKey)
+        return fresh?.ad
     }
 
     fun put(slotKey: String, ad: NativeAd) {

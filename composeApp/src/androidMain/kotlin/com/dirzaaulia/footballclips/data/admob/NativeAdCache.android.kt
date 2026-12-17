@@ -39,10 +39,28 @@ fun formatAdError(adError: LoadAdError, adType: String = "NATIVE"): String {
     """.trimIndent()
 }
 
+/** 60s circuit breaker per ad unit after a NO_FILL. */
+private class NoFillCooldown {
+    private val until = ConcurrentHashMap<String, Long>()
+
+    fun isActive(adUnitId: String): Boolean = System.currentTimeMillis() < (until[adUnitId] ?: 0L)
+
+    fun mark(adUnitId: String) {
+        until[adUnitId] = System.currentTimeMillis() + DURATION_MS
+    }
+
+    fun reset(adUnitId: String) {
+        until.remove(adUnitId)
+    }
+
+    private companion object {
+        const val DURATION_MS = 60 * 1000L
+    }
+}
+
 object NativeAdCache {
     private const val MAX_CACHE_SIZE = 2
     private const val CACHE_EXPIRATION_MS = 60 * 60 * 1000L // 1 hour
-    private const val NO_FILL_COOLDOWN_MS = 60 * 1000L // 60s circuit breaker on NO_FILL
 
     private class CachedNativeAd(
         val ad: NativeAd,
@@ -52,17 +70,8 @@ object NativeAdCache {
     }
 
     private val cache = ConcurrentHashMap<String, Queue<CachedNativeAd>>()
-    private val noFillCooldownUntil = ConcurrentHashMap<String, Long>()
+    private val noFill = NoFillCooldown()
     private val preloading = ConcurrentHashMap.newKeySet<String>()
-
-    private fun isInCooldown(adUnitId: String): Boolean {
-        val until = noFillCooldownUntil[adUnitId] ?: return false
-        return System.currentTimeMillis() < until
-    }
-
-    private fun markNoFillCooldown(adUnitId: String) {
-        noFillCooldownUntil[adUnitId] = System.currentTimeMillis() + NO_FILL_COOLDOWN_MS
-    }
 
     fun getAd(adUnitId: String): NativeAd? {
         val queue = cache[adUnitId] ?: return null
@@ -96,7 +105,7 @@ object NativeAdCache {
             clear()
             return
         }
-        if (isInCooldown(adUnitId)) {
+        if (noFill.isActive(adUnitId)) {
             Log.d(TAG_NATIVE, "PRELOAD SKIPPED: Native unit in 60s NO_FILL cooldown")
             return
         }
@@ -127,7 +136,7 @@ object NativeAdCache {
     private fun preloadCallback(adUnitId: String) = object : NativeAdLoaderCallback {
         override fun onNativeAdLoaded(nativeAd: NativeAd) {
             Log.d(TAG_NATIVE, "PRELOAD SUCCESS: NativeAd '${nativeAd.headline}' pre-fetched into pool")
-            noFillCooldownUntil.remove(adUnitId)
+            noFill.reset(adUnitId)
             GlobalContext.getOrNull()?.runCatching { get<AdBlockerDetector>() }?.getOrNull()?.recordAdLoaded()
             putAd(adUnitId, nativeAd)
         }
@@ -136,7 +145,7 @@ object NativeAdCache {
             preloading.remove(adUnitId)
             Log.e(TAG_NATIVE, formatAdError(adError, "NATIVE PRELOAD"))
             if (adError.code == LoadAdError.ErrorCode.NO_FILL) {
-                markNoFillCooldown(adUnitId)
+                noFill.mark(adUnitId)
             } else if (adError.code == LoadAdError.ErrorCode.NETWORK_ERROR) {
                 GlobalContext.getOrNull()?.runCatching { get<AdBlockerDetector>() }?.getOrNull()?.recordAdNetworkFailure()
             }
@@ -170,7 +179,7 @@ object NativeAdCache {
             return
         }
 
-        if (isInCooldown(adUnitId)) {
+        if (noFill.isActive(adUnitId)) {
             Log.d(TAG_NATIVE, "FETCH BYPASSED: Native unit in NO_FILL cooldown, routing $placement to Banner fallback")
             onAdFailed("NO_FILL_COOLDOWN")
             return
@@ -195,7 +204,7 @@ object NativeAdCache {
             NativeAdLoader.load(request, 1, object : NativeAdLoaderCallback {
                 override fun onNativeAdLoaded(nativeAd: NativeAd) {
                     Log.d(TAG_NATIVE, "DIRECT NATIVE LOAD SUCCESS: NativeAd '${nativeAd.headline}' loaded")
-                    noFillCooldownUntil.remove(adUnitId)
+                    noFill.reset(adUnitId)
                     GlobalContext.getOrNull()?.runCatching { get<AdBlockerDetector>() }?.getOrNull()?.recordAdLoaded()
                     AdMobDiagnostics.recordNativeFill(placement)
                     onAdLoaded(nativeAd)
@@ -204,7 +213,7 @@ object NativeAdCache {
                 override fun onAdFailedToLoad(adError: LoadAdError) {
                     Log.e(TAG_NATIVE, formatAdError(adError, "DIRECT NATIVE LOAD ($adUnitId)"))
                     if (adError.code == LoadAdError.ErrorCode.NO_FILL) {
-                        markNoFillCooldown(adUnitId)
+                        noFill.mark(adUnitId)
                     } else if (adError.code == LoadAdError.ErrorCode.NETWORK_ERROR) {
                         GlobalContext.getOrNull()?.runCatching { get<AdBlockerDetector>() }?.getOrNull()?.recordAdNetworkFailure()
                     }

@@ -37,7 +37,7 @@ func run(base, out string, budget int) error {
 		fmt.Print(report)
 		return nil
 	}
-	if err := os.WriteFile(out, []byte(report), 0o644); err != nil {
+	if err := os.WriteFile(out, []byte(report), 0o600); err != nil {
 		return fmt.Errorf("write report: %w", err)
 	}
 	return nil

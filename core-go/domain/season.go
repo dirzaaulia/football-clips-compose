@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"math"
 	"os"
 	"strconv"
 	"strings"
@@ -14,7 +15,7 @@ var configuredSeason atomic.Int32
 
 // SetActiveSeason pins the active season loaded from public.app_config (single source of truth shared with SQL).
 func SetActiveSeason(season int) {
-	if season >= archiveCutoffSeason {
+	if season >= archiveCutoffSeason && season <= math.MaxInt32 {
 		configuredSeason.Store(int32(season))
 	}
 }

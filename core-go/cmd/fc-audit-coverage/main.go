@@ -48,7 +48,7 @@ func run(out string, assert bool) error {
 	report := renderReport(season, aggregate(rows))
 	if out == "" {
 		fmt.Print(report)
-	} else if err := os.WriteFile(out, []byte(report), 0o644); err != nil {
+	} else if err := os.WriteFile(out, []byte(report), 0o600); err != nil {
 		return fmt.Errorf("write report: %w", err)
 	}
 	if assert && countViolations(rows) > 0 {

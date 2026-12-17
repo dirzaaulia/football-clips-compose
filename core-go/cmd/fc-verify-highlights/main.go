@@ -47,7 +47,7 @@ func run(out string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(out, []byte(renderReport(audit, len(wl), units, time.Now().UTC())), 0o644); err != nil {
+	if err := os.WriteFile(out, []byte(renderReport(audit, len(wl), units, time.Now().UTC())), 0o600); err != nil {
 		return err
 	}
 	slog.Info("verification report written", slog.String("path", out), slog.Int("violations", len(audit.Violations)))

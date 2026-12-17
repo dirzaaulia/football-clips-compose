@@ -48,13 +48,6 @@ func cleanQueryTeamName(name string) string {
 	return strings.ReplaceAll(norm, "-", " ")
 }
 
-// splitTeamTokens splits a normalized team name on whitespace, hyphens, and slashes.
-func splitTeamTokens(teamNorm string) []string {
-	return strings.FieldsFunc(teamNorm, func(r rune) bool {
-		return r == ' ' || r == '-' || r == '/' || r == '.'
-	})
-}
-
 // teamMatchesTitle checks whether a team matches a normalized video title using aliases and hyphen-safe tokens.
 func teamMatchesTitle(titleNorm, teamNorm string) bool {
 	return domain.TeamMatchesTitle(titleNorm, teamNorm)

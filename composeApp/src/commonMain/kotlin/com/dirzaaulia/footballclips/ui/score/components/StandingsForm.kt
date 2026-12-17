@@ -24,6 +24,10 @@ import androidx.compose.ui.unit.sp
 private val LETTER_GAP = 3.dp
 private val DOT_SIZE = 6.dp
 private val DOT_GAP = 2.dp
+private const val WIN_ARGB = 0xFF34C759
+private const val LOSS_ARGB = 0xFFFF3B30
+private const val DRAW_ARGB = 0xFF8E8E93
+private const val FORM_LENGTH = 5
 
 internal fun parseFormOutcomes(form: String?): List<String> =
     form.orEmpty().replace(",", " ")
@@ -32,12 +36,12 @@ internal fun parseFormOutcomes(form: String?): List<String> =
         .flatMap { token -> if (token.length > 1 && token.all { it in "WDLwdl" }) token.map { it.toString() } else listOf(token) }
         .map { it.uppercase().trim() }
         .filter { it in listOf("W", "D", "L") }
-        .takeLast(5)
+        .takeLast(FORM_LENGTH)
 
 private fun outcomeColor(outcome: String): Color = when (outcome) {
-    "W" -> Color(0xFF34C759)
-    "L" -> Color(0xFFFF3B30)
-    else -> Color(0xFF8E8E93)
+    "W" -> Color(WIN_ARGB)
+    "L" -> Color(LOSS_ARGB)
+    else -> Color(DRAW_ARGB)
 }
 
 private fun outcomeWord(outcome: String): String = when (outcome) {
