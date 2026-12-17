@@ -39,6 +39,10 @@ func TestPostgresMigrationsSecurityLockdownAndTransactions(t *testing.T) {
 func applyAllTopLevelMigrations(ctx context.Context, t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
 	migDir := filepath.Join("..", "..", "..", "oracle", "migrations")
+	// Goose creates its version table before the first migration; 00027 revokes writes on it.
+	if _, err := pool.Exec(ctx, "CREATE TABLE IF NOT EXISTS public.goose_db_version (id serial PRIMARY KEY)"); err != nil {
+		t.Fatalf("create goose version table: %v", err)
+	}
 	entries, err := os.ReadDir(migDir)
 	if err != nil {
 		t.Fatalf("read migrations dir: %v", err)
