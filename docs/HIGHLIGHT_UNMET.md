@@ -1,6 +1,6 @@
 # Matches below the 99% country target
 
-Snapshot 2026-12-17 (UTC), active season, finished matches: 232.
+Snapshot 2026-12-17 (UTC), active season. Finished matches below target: 232.
 
 Reasons: no matching official video; only clips or full matches; candidates rejected by the checks; geo restricted (countries that neither primary nor backup can play in).
 
