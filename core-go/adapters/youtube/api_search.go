@@ -119,6 +119,11 @@ func mapSearchItems(payload youtubeSearchPayload) []domain.VideoCandidate {
 	return candidates
 }
 
+// RejectsTitle reports whether the title rules refuse a video as a match highlight.
+func (c *Client) RejectsTitle(title string) bool {
+	return domain.IsNonFootballTitle(title) || (c.taxonomy != nil && c.taxonomy.Evaluate(title).IsNegative)
+}
+
 func (c *Client) filterCandidates(videos []domain.VideoCandidate, match domain.Match) []domain.VideoCandidate {
 	homeNorm := normalizeText(match.HomeTeamName)
 	awayNorm := normalizeText(match.AwayTeamName)
@@ -129,7 +134,7 @@ func (c *Client) filterCandidates(videos []domain.VideoCandidate, match domain.M
 		if !teamMatchesTitle(tNorm, homeNorm) && !teamMatchesTitle(tNorm, awayNorm) {
 			continue
 		}
-		if domain.IsNonFootballTitle(v.Title) || (c.taxonomy != nil && c.taxonomy.Evaluate(v.Title).IsNegative) {
+		if c.RejectsTitle(v.Title) {
 			continue
 		}
 		if !c.acceptCandidateChannel(&v) {

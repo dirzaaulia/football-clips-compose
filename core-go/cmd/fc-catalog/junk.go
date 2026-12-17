@@ -15,7 +15,7 @@ func (r *report) junkLinks(ctx context.Context, m domain.Match) []string {
 			continue
 		}
 		title, err := r.repo.CatalogTitle(ctx, *id)
-		if err != nil || title == "" || !domain.IsNonFootballTitle(title) {
+		if err != nil || title == "" || !r.yt.RejectsTitle(title) {
 			continue
 		}
 		fmt.Printf("JUNK %s %d %s | %s\n", m.CompetitionID, m.ID, *id, title)
