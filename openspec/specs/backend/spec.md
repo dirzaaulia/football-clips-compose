@@ -108,3 +108,18 @@ A pushed upload whose title contains "highlight" and both team names of an unmet
 
 ### Requirement: One Highlight Push per Match
 The "Highlights Ready" push SHALL be sent only when a match gets its first highlight; replacing or upgrading the video sends nothing.
+
+### Requirement: Highlight Coverage Is The Product Priority
+The pipeline SHALL rank country coverage before embeddability and source quality, and SHALL treat a match as complete when primary plus backup are watchable in at least 99 percent of countries.
+
+#### Scenario: Wider non-embeddable pair beats a narrower embeddable one
+- **WHEN** one official pair covers more countries than another
+- **THEN** the wider pair is kept even if it cannot be embedded
+
+### Requirement: Highlight Push Lock
+A highlight push SHALL be sent at most once per match, only for a match that kicked off within 48 hours, and only from the live pipeline. Any later change to a linked video, including audits, repairs and manual SQL, SHALL NOT produce a push.
+
+#### Scenario: Repaired match is linked again
+- **WHEN** an audit unlinks a video and the pipeline links another one
+- **THEN** no push is sent
+

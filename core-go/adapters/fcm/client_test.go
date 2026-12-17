@@ -100,7 +100,7 @@ func TestClient_TopicDispatch(t *testing.T) {
 	if atomic.LoadInt32(&tokenCalls) == 0 {
 		t.Fatalf("expected token endpoint to be called at least once")
 	}
-	if atomic.LoadInt32(&fcmCalls) != 3 {
-		t.Fatalf("expected 3 fcm topic calls (home, away, match), got %d", atomic.LoadInt32(&fcmCalls))
+	if atomic.LoadInt32(&fcmCalls) != 1 {
+		t.Fatalf("expected one condition message for all followers, got %d", atomic.LoadInt32(&fcmCalls))
 	}
 }

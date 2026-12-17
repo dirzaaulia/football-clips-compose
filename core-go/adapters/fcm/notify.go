@@ -3,6 +3,7 @@ package fcm
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
@@ -30,9 +31,7 @@ func (c *Client) NotifyMatchEvent(ctx context.Context, match domain.Match, event
 		"away_id":    fmt.Sprintf("%d", awayClubID),
 		"score":      fmt.Sprintf("%d - %d", hScore, aScore),
 	}
-	for _, topic := range buildMatchTopics(match.ID, homeClubID, awayClubID) {
-		_ = c.SendTopic(ctx, topic, title, body, data)
-	}
+	_ = c.SendTopic(ctx, matchTarget(match.ID, homeClubID, awayClubID), title, body, data)
 	return nil
 }
 
@@ -57,9 +56,7 @@ func (c *Client) NotifyHighlightLinked(ctx context.Context, match domain.Match, 
 		"home_id":          fmt.Sprintf("%d", homeClubID),
 		"away_id":          fmt.Sprintf("%d", awayClubID),
 	}
-	for _, topic := range buildMatchTopics(match.ID, homeClubID, awayClubID) {
-		_ = c.SendTopic(ctx, topic, notifTitle, body, data)
-	}
+	_ = c.SendTopic(ctx, matchTarget(match.ID, homeClubID, awayClubID), notifTitle, body, data)
 	return nil
 }
 
@@ -95,3 +92,19 @@ func buildMatchTopics(matchID int64, homeClubID, awayClubID int) []string {
 	}
 	return append(topics, fmt.Sprintf("match_%d", matchID))
 }
+
+// matchTarget addresses every follower in one FCM condition, so someone following both clubs and the match
+// receives a single message.
+func matchTarget(matchID int64, homeClubID, awayClubID int) string {
+	topics := buildMatchTopics(matchID, homeClubID, awayClubID)
+	if len(topics) == 1 {
+		return topics[0]
+	}
+	parts := make([]string, len(topics))
+	for i, t := range topics {
+		parts[i] = fmt.Sprintf("'%s' in topics", t)
+	}
+	return strings.Join(parts, " || ")
+}
+
+func isCondition(target string) bool { return strings.Contains(target, " in topics") }

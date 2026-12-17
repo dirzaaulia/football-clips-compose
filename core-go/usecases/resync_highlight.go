@@ -24,6 +24,7 @@ func (uc *FindHighlightUseCase) ResyncMatch(
 	match domain.Match,
 	excludedIDs []string,
 ) (*domain.MatchWaterfallTrace, error) {
+	ctx = withoutPush(ctx)
 	start := time.Now().UTC()
 	trace := initWaterfallTrace(match, start)
 

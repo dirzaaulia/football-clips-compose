@@ -121,8 +121,14 @@ Applies strictly to **`composeApp` / `androidApp` (Android Native)** and **`web`
     3. `[AI EVAL]` / `[AI_ACCEPTED]`: AI reranking evaluation of candidates using Oracle VM AI Gateway (`jarvis-gateway:8080` / Ollama ARM64).
     4. `[FALLBACK SELECT]` / `[DETERMINISTIC_FALLBACK]`: Title regex ranking if the AI Gateway is busy or unreachable.
     5. `[LINKED]` or `[NOT FOUND]`: Final YouTube video ID linked and saved to PostgreSQL, or marked as unavailable.
+- **Highlight MVP Priority (top product rule)**:
+  - Highlights are the MVP. Every highlight (primary + backup) MUST be watchable in **>=99% of countries**.
+  - Embeddability is a bonus only; a non-embeddable official video is valid.
+  - To the user: NEVER serve a video blocked in their country; among watchable videos prefer the embeddable one; otherwise open it on YouTube.
+  - Audits, repairs, backfills and re-syncs MUST NOT send push notifications. Highlight pushes come only from a genuinely new live-pipeline find.
+  - Official channels, competitions and team aliases belong in PostgreSQL per season, never hardcoded.
 - **Embeddable Rules (Highlights vs Shorts)**:
-  - **Match Highlights**: Soft Preference (`+25.0` score bonus for `IsEmbeddable == true`; `filterPlayableEmbeds` demotes unplayable `/embed/` to `false` without hard-rejecting 100% worldwide official highlights; `IsOptimalHighlight` requires `IsEmbeddable`; `IsBetterHighlight` upgrades non-embeddable to embeddable at comparable WW reach).
+  - **Match Highlights**: Soft Preference only (country coverage ranks first, embeddability breaks ties; `filterPlayableEmbeds` demotes unplayable `/embed/` to `false` without rejecting the video).
   - **YouTube Shorts**: Strict 100% Embeddable Hard Gate (`shorts_embeddability.go` rejects any Short where `!IsEmbeddable`, `/embed/` probe fails, `WatchabilityPct < 50%`, or `DurationSeconds > 180s`).
 - **YouTube Highlight Pipeline Integrity & Coverage Invariant (MVP Core)**:
   - Every active competition in `public.competitions` MUST have verified official primary/backup channels AND mapped rights-holder broadcasters in `public.broadcasters` (never restrict `broadcasters.competitions` to international breaks only).

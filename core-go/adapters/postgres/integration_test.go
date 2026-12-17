@@ -34,6 +34,7 @@ func TestPostgresMigrationsSecurityLockdownAndTransactions(t *testing.T) {
 	verifyArchiveImmutability(ctx, t, pool)
 	verifyWebAnonLeastPrivilege(ctx, t, pool)
 	verifyRepositoryTransactions(ctx, t, &Repository{pool: pool})
+	verifyHighlightPushLock(ctx, t, &Repository{pool: pool})
 }
 
 func applyAllTopLevelMigrations(ctx context.Context, t *testing.T, pool *pgxpool.Pool) {
@@ -132,6 +133,36 @@ func verifyRepositoryTransactions(ctx context.Context, t *testing.T, repo *Repos
 	summary, err := repo.CastMatchPollVote(ctx, 202601, "hash_1", "home")
 	if err != nil || summary.HomeVotes < 1 {
 		t.Fatalf("CastMatchPollVote failed: %+v err=%v", summary, err)
+	}
+}
+
+// verifyHighlightPushLock proves a match is announced once, and that repairing a linked video never re-arms it.
+func verifyHighlightPushLock(ctx context.Context, t *testing.T, repo *Repository) {
+	t.Helper()
+	exec := func(sql string) {
+		if _, err := repo.pool.Exec(ctx, sql); err != nil {
+			t.Fatalf("push lock setup: %v", err)
+		}
+	}
+	claim := func(id int64) bool {
+		ok, err := repo.ClaimHighlightPush(ctx, id)
+		if err != nil {
+			t.Fatalf("claim: %v", err)
+		}
+		return ok
+	}
+	for _, id := range []string{"202602", "202603"} {
+		exec(`INSERT INTO public.matches (id, competition_id, competition_name, utc_date, status, home_team_name, away_team_name, season)
+			VALUES (` + id + `, 'PL', 'Premier League', NOW() - INTERVAL '2 hours', 'FINISHED', 'A', 'B', public.active_season())`)
+		exec(`UPDATE public.matches SET highlight_video_id = 'first' WHERE id = ` + id)
+	}
+	if !claim(202602) || claim(202602) {
+		t.Fatal("a fresh first link must be claimable exactly once")
+	}
+	exec(`UPDATE public.matches SET highlight_video_id = NULL WHERE id = 202603`)
+	exec(`UPDATE public.matches SET highlight_video_id = 'repaired' WHERE id = 202603`)
+	if claim(202603) {
+		t.Fatal("a repaired match must never be announced")
 	}
 }
 

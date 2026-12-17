@@ -36,7 +36,10 @@ func (f fakeFetcher) FetchSnapshot(context.Context, time.Time) (domain.QuotaSnap
 
 type fakeStore struct{ raised int }
 
-func (s *fakeStore) RaiseDailyQuota(_ context.Context, _ string, u int) error { s.raised = u; return nil }
+func (s *fakeStore) RaiseDailyQuota(_ context.Context, _ string, u int) error {
+	s.raised = u
+	return nil
+}
 
 func TestReconcileQuota(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))

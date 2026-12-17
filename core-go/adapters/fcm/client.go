@@ -22,7 +22,8 @@ type fcmMessageEnvelope struct {
 }
 
 type fcmTopicMessage struct {
-	Topic        string                 `json:"topic"`
+	Topic        string                 `json:"topic,omitempty"`
+	Condition    string                 `json:"condition,omitempty"`
 	Notification *fcmNotificationConfig `json:"notification,omitempty"`
 	Data         map[string]string      `json:"data,omitempty"`
 	Android      fcmAndroidConfig       `json:"android"`
@@ -147,11 +148,15 @@ func marshalFCMMessage(topic, title, body string, data map[string]string) ([]byt
 	payload["body"] = body
 
 	msg := fcmTopicMessage{
-		Topic: topic,
-		Data:  payload,
+		Data: payload,
 		Android: fcmAndroidConfig{
 			Priority: "high",
 		},
+	}
+	if isCondition(topic) {
+		msg.Condition = topic
+	} else {
+		msg.Topic = topic
 	}
 	if link := payload["url"]; link != "" {
 		msg.Webpush = &fcmWebpushConfig{

@@ -42,3 +42,11 @@ Highlight lists SHALL show a match only when its primary or backup video can pla
 #### Scenario: Primary blocked, no usable backup
 - **WHEN** the viewer's country is excluded by the primary and there is no playable backup
 - **THEN** the match does not appear in the Highlights list
+
+### Requirement: Country-Aware Video Choice
+The player SHALL never select a video blocked in the user's country and SHALL prefer an embeddable video among those allowed, falling back to opening YouTube.
+
+#### Scenario: Primary blocked and backup allowed
+- **WHEN** the primary video is blocked for the user's country and the backup is allowed
+- **THEN** the backup is played
+

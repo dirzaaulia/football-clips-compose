@@ -34,10 +34,10 @@ func ids(matches []Match) []int64 {
 
 func TestSelectDueHighlightsSkipsDeadEntriesAndPutsNewestWeekFirst(t *testing.T) {
 	matches := []Match{
-		queueMatch(1, 20*24, "old", ukOnly(3)),  // linked older than 14d: can never be processed
-		queueMatch(2, 25*24, "", nil),           // old, still unlinked
+		queueMatch(1, 20*24, "old", ukOnly(3)),      // linked older than 14d: can never be processed
+		queueMatch(2, 25*24, "", nil),               // old, still unlinked
 		queueMatch(401932187, 16, "sky", ukOnly(9)), // this week, geo locked, sweeps used up early
-		queueMatch(3, 30, "", nil),              // this week, unlinked
+		queueMatch(3, 30, "", nil),                  // this week, unlinked
 	}
 	got := ids(SelectDueHighlights(matches, queueNow, 200))
 	want := []int64{3, 401932187, 2}
