@@ -42,9 +42,19 @@ func (r *report) visit(ctx context.Context, m domain.Match) {
 	}
 	cataloged := r.uc.CatalogCandidates(ctx, m, channels)
 	r.checkRecall(ctx, m, s, channels, cataloged)
+	if bad := r.junkLinks(ctx, m); len(bad) > 0 {
+		if r.apply {
+			r.replaceJunk(ctx, m, bad)
+		}
+		return
+	}
 	if domain.MeetsPairTarget(m) {
 		s.met++
 		return
+	}
+	if r.verbose {
+		fmt.Printf("UNMET %s %d %d %d\n", m.CompetitionID, m.ID, len(cataloged),
+			len(usecases.EligibleCandidates(m, cataloged, "PRIMARY")))
 	}
 	if len(cataloged) == 0 {
 		return
