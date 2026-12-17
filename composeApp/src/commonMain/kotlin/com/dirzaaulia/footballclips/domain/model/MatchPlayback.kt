@@ -40,3 +40,11 @@ fun Match.playableVideoId(userCountry: String? = currentUserCountry()): String? 
         backupRegionInfo = backupYoutubeRegionInfo,
     )
 }
+
+/** Whether the primary or the backup highlight can play in the user's country. Unknown country counts as yes. */
+fun Match.isWatchableIn(userCountry: String? = currentUserCountry()): Boolean {
+    val primaryAllowed = youtubeRegionInfo?.isSupportedIn(userCountry) ?: true
+    if (primaryAllowed) return true
+    val hasBackup = !backupHighlightVideoId.isNullOrBlank() && backupHighlightVideoId != highlightVideoId
+    return hasBackup && (backupYoutubeRegionInfo?.isSupportedIn(userCountry) ?: true)
+}

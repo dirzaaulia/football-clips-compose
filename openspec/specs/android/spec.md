@@ -35,3 +35,10 @@ Highlight card thumbnails SHALL show the video the player will start with: the p
 
 - Standings rows never ellipsize the team name (it scrolls slowly when too wide) and never clip the last-five form: letter badges when they fit, colored dots otherwise.
 - House ad slots take turns (followed club, another club, Pro) so neighbouring slots differ. A native ad is kept per list slot and reused on scroll-back; a cancelled banner request is not a failed fill.
+
+### Requirement: Region Locked Highlights Are Hidden
+Highlight lists SHALL show a match only when its primary or backup video can play in the viewer's country; an unknown country shows everything. Fixtures, standings and match pages are unchanged.
+
+#### Scenario: Primary blocked, no usable backup
+- **WHEN** the viewer's country is excluded by the primary and there is no playable backup
+- **THEN** the match does not appear in the Highlights list

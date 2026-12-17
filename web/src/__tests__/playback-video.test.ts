@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveCardVideoId } from '@/lib/playback-video';
+import { isHighlightWatchable, resolveCardVideoId } from '@/lib/playback-video';
 import type { RegionRestriction } from '@/lib/database';
 
 const worldwide: RegionRestriction = { embeddable: true };
@@ -50,5 +50,21 @@ describe('resolveCardVideoId', () => {
   it('falls back to the external id and null', () => {
     expect(resolveCardVideoId({ external_video_id: 'E' }, null)).toBe('E');
     expect(resolveCardVideoId({}, null)).toBeNull();
+  });
+});
+
+describe('isHighlightWatchable', () => {
+  const ukOnly = { allowed: ['GB', 'IE'] };
+  const base = { highlight_video_id: 'sky', youtube_region_info: ukOnly };
+
+  it('hides a locked highlight without a usable backup', () => {
+    expect(isHighlightWatchable(base, 'ID')).toBe(false);
+    expect(isHighlightWatchable({ ...base, backup_highlight_video_id: 'b', backup_youtube_region_info: ukOnly }, 'ID')).toBe(false);
+  });
+
+  it('keeps it when the backup plays, the country is allowed, or unknown', () => {
+    expect(isHighlightWatchable({ ...base, backup_highlight_video_id: 'club' }, 'ID')).toBe(true);
+    expect(isHighlightWatchable(base, 'GB')).toBe(true);
+    expect(isHighlightWatchable(base, null)).toBe(true);
   });
 });

@@ -18,7 +18,7 @@ func TestCombinedPrimaryPlusBackupPromotesOptimalLinked(t *testing.T) {
 		Embeddable:      &embTrue,
 		WatchabilityPct: 100.0,
 	}
-	regions := collectExistingRegions(primary, backup, nil)
+	regions := collectExistingRegions(primary, backup)
 	if !hasAnyEmbeddableRegion(regions) {
 		t.Fatal("expected backup embeddable=true to satisfy hasAnyEmbeddableRegion")
 	}

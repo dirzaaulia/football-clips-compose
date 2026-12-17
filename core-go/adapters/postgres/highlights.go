@@ -8,62 +8,6 @@ import (
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
 
-// pendingHighlightsSQL selects current-season finished matches needing a first
-// highlight or an upgrade sweep.
-const pendingHighlightsSQL = `
-		SELECT id, competition_id, competition_name, utc_date, status,
-		       home_team_name, away_team_name, home_score, away_score,
-		       season, updated_at, home_team_id, away_team_id,
-		       last_youtube_check, youtube_region_info, highlight_video_id,
-		       backup_highlight_video_id, backup_youtube_region_info
-		FROM matches
-		WHERE status = 'FINISHED'
-		  AND utc_date <= NOW()
-		  AND (youtube_region_info IS NULL OR (
-		      (youtube_region_info->>'terminal') IS DISTINCT FROM 'true'
-		      AND (youtube_region_info->>'status') IS DISTINCT FROM 'OPTIMAL_LINKED'
-		  ))
-		  AND season >= public.active_season()
-		  AND utc_date >= NOW() - INTERVAL '45 days'
-		  AND (
-		      (highlight_video_id IS NULL OR highlight_video_id = '')
-		      OR (
-		          utc_date >= NOW() - INTERVAL '45 days'
-		          AND COALESCE((youtube_region_info->>'sweep_count')::int, 0) < 8
-		          AND (youtube_region_info->>'target_market_exhausted') IS DISTINCT FROM 'true'
-		          AND (
-		              jsonb_array_length(COALESCE(youtube_region_info->'allowed', '[]'::jsonb)) BETWEEN 1 AND 248
-		              OR jsonb_array_length(COALESCE(youtube_region_info->'blocked', '[]'::jsonb)) > 0
-		              OR COALESCE((youtube_region_info->>'watchability_pct')::float, 0.0) < 99.9
-		              OR COALESCE((youtube_region_info->>'embeddable')::boolean, false) = false
-		              OR (utc_date >= NOW() - INTERVAL '72 hours' AND COALESCE((youtube_region_info->>'tier')::int, 0) = 0)
-		          )
-		      )
-		  )
-		ORDER BY
-		    CASE
-		        WHEN (highlight_video_id IS NULL OR highlight_video_id = '') AND last_youtube_check IS NULL THEN 0
-		        WHEN highlight_video_id IS NULL OR highlight_video_id = '' THEN 1
-		        ELSE 2
-		    END ASC,
-		    last_youtube_check ASC NULLS FIRST,
-		    utc_date DESC
-		LIMIT $1`
-
-// GetPendingHighlights returns finished matches needing a highlight video.
-func (r *Repository) GetPendingHighlights(ctx context.Context, limit int) ([]domain.Match, error) {
-	rows, err := r.pool.Query(ctx, pendingHighlightsSQL, limit)
-	if err != nil {
-		return nil, fmt.Errorf("query pending highlights: %w", err)
-	}
-	defer rows.Close()
-	matches, err := scanHighlightCandidates(rows)
-	if err != nil {
-		return nil, fmt.Errorf("pending highlights: %w", err)
-	}
-	return matches, nil
-}
-
 // UpdateMatchHighlight updates the linked YouTube highlight video ID for a match.
 func (r *Repository) UpdateMatchHighlight(ctx context.Context, matchID int64, videoID string, reg *domain.RegionInfo, videoMeta ...domain.VideoMetadata) error {
 	var regJSON []byte

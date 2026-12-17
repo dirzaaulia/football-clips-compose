@@ -22,6 +22,7 @@ import { useVideoPlayer } from '@/hooks/useVideoPlayer';
 import { useMerchandisePreference } from '@/hooks/useMerchandisePreference';
 import { trackScreenView, trackSessionStart } from '@/lib/analytics';
 import { hasConsentDecision } from '@/lib/consent';
+import { useWatchableHighlights } from '@/lib/playback-video';
 import { isWebAffiliateEnabled } from '@/lib/affiliate/amazon';
 
 interface HomeInteractiveFeedProps {
@@ -75,10 +76,11 @@ export default function HomeInteractiveFeed({
   const isDefaultFeed = selectedComp === 'ALL' && selectedSeason === 2026 && !searchQuery.trim();
   const catalog = useInfiniteHighlights(selectedComp, selectedSeason, 20, searchQuery, dynamicCompIds);
 
-  const matches = useMemo(
+  const loaded = useMemo(
     () => (catalog.highlights.length > 0 ? catalog.highlights : isDefaultFeed ? initialMatches : []),
     [catalog.highlights, isDefaultFeed, initialMatches],
   );
+  const matches = useWatchableHighlights(loaded);
 
   const isFeedLoading = (catalog.isLoading || catalog.isFetching) && matches.length === 0;
   const loading = { initial: isFeedLoading, more: catalog.isLoadingMore, hasMore: catalog.hasMore };
@@ -114,11 +116,8 @@ export default function HomeInteractiveFeed({
 
   const activeFilterCount = (searchQuery ? 1 : 0) + selectedCountries.length + selectedLeagues.length;
 
-  const heroCandidateMatches = useMemo(() => {
-    if (initialMatches.length > 0) return initialMatches;
-    if (recentMatches && recentMatches.length > 0) return recentMatches;
-    return matches;
-  }, [initialMatches, recentMatches, matches]);
+  const heroPool = initialMatches.length > 0 ? initialMatches : recentMatches?.length ? recentMatches : matches;
+  const heroCandidateMatches = useWatchableHighlights(heroPool);
 
   return (
     <div className="w-full">

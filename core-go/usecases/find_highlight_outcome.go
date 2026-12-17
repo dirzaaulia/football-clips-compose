@@ -21,7 +21,7 @@ func (uc *FindHighlightUseCase) retainCurrentHighlight(
 		reg = &domain.RegionInfo{}
 	}
 	reg.SweepCount = sweepCount
-	regions := collectExistingRegions(reg, match.BackupRegionInfo, match.HighlightVideos)
+	regions := collectExistingRegions(reg, match.BackupRegionInfo)
 	if len(extraRegions) > 0 && len(extraRegions[0]) > 0 {
 		regions = extraRegions[0]
 	}

@@ -75,15 +75,9 @@ func (uc *FindHighlightUseCase) Execute(ctx context.Context, match domain.Match)
 		return uc.handleNotFound(ctx, match, trace, start)
 	}
 
-	eval, err := uc.aiGateway.EvaluateCandidates(ctx, match, candidates)
-	if err != nil || eval == nil || eval.Verdict != "ACCEPTED" {
-		trace.Reason = rejectionReason(err)
-		uc.logRejection(match, trace)
-		return uc.handleNotFound(ctx, match, trace, start)
-	}
-	winningCand := findWinningCandidate(candidates, eval)
-	if rule := uc.gateViolation(match, winningCand, "PRIMARY"); rule != "" {
-		trace.Reason = "REJECTED_VALIDATION:" + rule
+	eval, winningCand, reason := uc.selectPrimary(ctx, match, candidates)
+	if eval == nil {
+		trace.Reason = reason
 		uc.logRejection(match, trace)
 		return uc.handleNotFound(ctx, match, trace, start)
 	}
@@ -178,7 +172,7 @@ func (uc *FindHighlightUseCase) handleEvaluation(
 	start time.Time,
 ) (*domain.MatchWaterfallTrace, error) {
 	if match.HighlightVideoID != nil && *match.HighlightVideoID != "" {
-		better, reason := domain.IsBetterHighlight(cand, match)
+		better, reason := upgradeVerdict(match, cand)
 		if !better {
 			trace.Outcome = "RETAINED_SUPERIOR"
 			trace.DurationMs = time.Since(start).Milliseconds()
@@ -200,6 +194,7 @@ func (uc *FindHighlightUseCase) handleEvaluation(
 	if err := uc.matchRepo.UpdateMatchHighlight(ctx, match.ID, eval.VideoID, reg, videoMeta); err != nil {
 		return trace, fmt.Errorf("link match highlight: %w", err)
 	}
+	match = uc.demoteOldPrimary(ctx, match, eval.VideoID, reg)
 	uc.tryUpgradeWithBackup(ctx, match, eval.VideoID, reg, cand.Tier, allCandidates, trace)
 	trace.DurationMs = time.Since(start).Milliseconds()
 	uc.dispatchNotification(ctx, match, eval.VideoID, cand.Title)

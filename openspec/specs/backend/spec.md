@@ -92,3 +92,16 @@ Only `highlight_video_id` and `backup_highlight_video_id` reach the player, so c
 
 ### Requirement: Anonymous Role Is Read-Only on Operational Tables
 `web_anon` MUST NOT hold INSERT/UPDATE/DELETE on matches, competitions, supported clubs, broadcasters, standings, shorts, articles, app config, taxonomy or telemetry tables; writes go through the Go API or daemon (`fc_operations`).
+
+### Requirement: Highlight Queue Eligibility and Weekly Priority
+The pipeline SHALL use one eligibility rule (`domain.IsHighlightDue`) for the queue: the match needs work, its cooldown expired, and primary plus backup do not yet reach 99% of countries with an embeddable video. Due matches are ordered newest telemetry week first (days 1-7, 8-14, 15-21, 22-28, 29-end), then missing link, country gap, upgrade. The 8-sweep cap SHALL NOT apply within 72 hours of kickoff or to the running and previous week. Each cycle logs `[WEEK_COVERAGE]` for those two weeks.
+
+#### Scenario: Recent geo locked match
+- **WHEN** a match of the running week has only a region locked primary
+- **THEN** it is queued ahead of older weeks, and entries that can never be processed take no queue slot
+
+### Requirement: Candidate Verification and Pair Safety
+Primary candidates SHALL be verified one by one, widest coverage first, so one rejection does not end the search. A replacement SHALL NOT reduce the countries covered by primary plus backup; the old primary moves to the backup column when it complements better. Completion is computed from those two columns only.
+
+### Requirement: Targeted WebSub Recheck
+A pushed upload whose title contains "highlight" and both team names of an unmet match younger than 72 hours SHALL trigger that match immediately, ignoring its cooldown, at most once per video.

@@ -49,6 +49,7 @@ func runHighlightCycle(ctx context.Context, d *cycleDeps) {
 		return
 	}
 	d.pendingHl.Store(int64(len(pending)))
+	logWeekCoverage(cycleCtx, d)
 	if len(pending) >= 20 && shouldWarnCoverage(d, time.Now()) {
 		d.logger.Warn("[COVERAGE_ALERT] High unlinked/non-perfect backlog detected",
 			slog.Int("pending_matches", len(pending)),
@@ -67,7 +68,7 @@ const highlightsPerCycle = 30
 // processPendingHighlights runs the highlight use case over pending matches in
 // priority order, each with its own timeout, until the per-cycle cap is hit.
 func processPendingHighlights(ctx context.Context, d *cycleDeps, pending []domain.Match) (processed, linked int) {
-	for _, m := range domain.SortMatchesByPriority(pending, time.Now().UTC()) {
+	for _, m := range pending {
 		if processed >= highlightsPerCycle || ctx.Err() != nil {
 			break
 		}

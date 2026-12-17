@@ -3,6 +3,8 @@ package com.dirzaaulia.footballclips.ui.home
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
 import com.dirzaaulia.footballclips.data.model.uniqueId
 import com.dirzaaulia.footballclips.domain.model.Match
+import com.dirzaaulia.footballclips.domain.model.currentUserCountry
+import com.dirzaaulia.footballclips.domain.model.isWatchableIn
 import com.dirzaaulia.footballclips.util.normalizeLeagueName
 
 internal fun findVideoById(
@@ -23,6 +25,7 @@ internal fun calculateRelatedHighlights(
     val competitionId = oracleItem?.match?.competitionId
 
     val related = oracleMatches
+        .filter { it.isWatchableIn() }
         .filter { match ->
             "match-${match.id}" != selectedItemUniqueId && (
                 competitionId == null ||
@@ -43,7 +46,9 @@ internal fun filterHighlights(
     searchQuery: String,
 ): List<HighlightUiItem> {
     val queryLower = searchQuery.trim().lowercase()
+    val userCountry = currentUserCountry()
     return oracleMatches
+        .filter { it.isWatchableIn(userCountry) }
         .filter { match ->
             val matchNorm = match.competitionName.normalizeLeagueName()
             val matchesLeague = selectedLeagues.isEmpty() ||

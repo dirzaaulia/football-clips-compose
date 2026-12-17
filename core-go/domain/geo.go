@@ -221,6 +221,10 @@ func CheckMatchTargetMarketCutoff(m Match, now time.Time, sweepCount int) (bool,
 		return false, fmt.Sprintf("Active grace period: age %.1fd (<3.0d), sweeps %d (protected from exhaustion)", ageDays, sweepCount)
 	}
 
+	if IsPriorityWeek(m.UTCDate, now) {
+		return false, fmt.Sprintf("Priority week: sweeps %d (protected from exhaustion)", sweepCount)
+	}
+
 	// Between 3 and 14 days, require at least 8 sweeps before considering exhausted
 	if ageDays < 14.0 && sweepCount < 8 {
 		return false, fmt.Sprintf("Active Tier 1: age %.1fd (<14d), sweeps %d/8", ageDays, sweepCount)

@@ -97,7 +97,7 @@ func (m Match) NeedsAuthorityUpgrade(now time.Time) bool {
 }
 
 // NeedsHighlight returns true if match is finished, not terminal or optimal, and either has no highlight,
-// has a geo/embed deficit (<99.9% WW or non-embeddable) within 14d (max 8 sweeps), or needs Tier 0 -> Tier 1 upgrade.
+// has a geo/embed deficit (<99.9% WW or non-embeddable) within 14d (8-sweep cap after 72h and outside the priority weeks), or needs Tier 0 -> Tier 1 upgrade.
 func (m Match) NeedsHighlight(now ...time.Time) bool {
 	if !m.IsFinished() {
 		return false
@@ -121,11 +121,7 @@ func (m Match) NeedsHighlight(now ...time.Time) bool {
 		curTime = now[0]
 	}
 	if curTime.Sub(m.UTCDate).Hours() < 336.0 { // < 14 days
-		sweepCount := 0
-		if m.RegionInfo != nil {
-			sweepCount = m.RegionInfo.SweepCount
-		}
-		if sweepCount < 8 && (m.HasGeoDeficit() || m.HasEmbedDeficit() || m.NeedsAuthorityUpgrade(curTime)) {
+		if !SweepCapReached(m, curTime) && (m.HasGeoDeficit() || m.HasEmbedDeficit() || m.NeedsAuthorityUpgrade(curTime)) {
 			return true
 		}
 	}

@@ -80,13 +80,13 @@ func (uc *FindHighlightUseCase) tryLinkComplementaryBackup(
 ) ([]*domain.RegionInfo, *domain.RegionInfo) {
 	backupReg := match.BackupRegionInfo
 	if primaryReg == nil || uc.isShadowMode {
-		return collectExistingRegions(primaryReg, backupReg, nil), backupReg
+		return collectExistingRegions(primaryReg, backupReg), backupReg
 	}
 	if upgraded, ok := uc.tryUpgradeBackupPair(ctx, match, primaryID, primaryReg, candidates); ok {
 		backupReg = upgraded
 		match.BackupRegionInfo = upgraded
 	}
-	existing := collectExistingRegions(primaryReg, backupReg, nil)
+	existing := collectExistingRegions(primaryReg, backupReg)
 	if backupReg == nil {
 		if linked := uc.linkFirstBackup(ctx, match, primaryID, primaryReg, existing, candidates); linked != nil {
 			backupReg = linked
@@ -128,15 +128,11 @@ func hasAnyEmbeddableRegion(regions []*domain.RegionInfo) bool {
 	return false
 }
 
-func collectExistingRegions(primary, backup *domain.RegionInfo, videos []domain.VideoMetadata) []*domain.RegionInfo {
+// collectExistingRegions returns the regions of the two columns that reach the player.
+func collectExistingRegions(primary, backup *domain.RegionInfo) []*domain.RegionInfo {
 	out := []*domain.RegionInfo{primary}
 	if backup != nil {
 		out = append(out, backup)
-	}
-	for _, v := range videos {
-		if v.YouTubeRegionInfo != nil {
-			out = append(out, v.YouTubeRegionInfo)
-		}
 	}
 	return out
 }

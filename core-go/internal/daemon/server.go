@@ -72,6 +72,7 @@ func startGatewayServer(
 }
 
 func newWebSubHandler(ctx context.Context, deps *cycleDeps, hlLock, hlDirty *atomic.Bool, isShadow bool) *websub.Handler {
+	pushed := &sync.Map{}
 	return websub.NewHandler(deps.logger, func(n websub.Notification) {
 		deps.logger.Info("[WEBSUB_PUSH_TRIGGER] Instant match highlight sweep",
 			slog.String("video_id", n.VideoID),
@@ -86,6 +87,7 @@ func newWebSubHandler(ctx context.Context, deps *cycleDeps, hlLock, hlDirty *ato
 			TraceID:   &n.VideoID,
 			Message:   "WebSub push received [" + n.ChannelID + "]: '" + n.Title + "' (" + n.VideoID + ")",
 		})
+		searchPushedMatch(ctx, deps, pushed, n)
 		if hlLock.CompareAndSwap(false, true) {
 			defer hlLock.Store(false)
 			runHighlightCycle(ctx, deps)

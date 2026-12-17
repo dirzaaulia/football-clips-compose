@@ -42,3 +42,10 @@ Highlight card thumbnails SHALL show the video the player will start with: the p
 - The Analysis Hub match switcher is a single picker (`AnalysisMatchBar` with previous/next and a grouped list) instead of one pill per match; its event filter is a fixed segmented control. No horizontal scrolling filter rows.
 - Standings rows show only the club name; zone colour is conveyed by the left border and position badge, and the legend uses short labels without rank ranges.
 - Short cards show likes only when `like_count > 0` and `stats_updated_at` is under 24 hours old (`hasFreshLikes`).
+
+### Requirement: Region Locked Highlights Are Hidden
+Highlight lists SHALL show a match only when its primary or backup video can play in the viewer's country; an unknown country shows everything. Fixtures, standings and match pages are unchanged.
+
+#### Scenario: Primary blocked, no usable backup
+- **WHEN** the viewer's country is excluded by the primary and there is no playable backup
+- **THEN** the match does not appear in the Highlights list

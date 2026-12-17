@@ -7,12 +7,15 @@ import com.dirzaaulia.footballclips.data.model.remote.BigLeague
 import com.dirzaaulia.footballclips.data.model.uniqueId
 import com.dirzaaulia.footballclips.data.repository.OracleVmRepository
 import com.dirzaaulia.footballclips.domain.model.Match
+import com.dirzaaulia.footballclips.domain.model.isWatchableIn
 import com.dirzaaulia.footballclips.domain.model.toMatch
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+
+private const val MAX_HIDDEN_PAGES = 3
 
 internal suspend fun fetchOracleMatches(
     oracleVmRepository: OracleVmRepository,
@@ -80,9 +83,11 @@ internal suspend fun HomeViewModel.fetchRelatedHighlights(compId: String?, curre
         season = selectedSeason.value,
     )
     if (h is NetworkResult.Success) {
-        val fetched = h.data.map {
-            HighlightUiItem.OracleMatch(it.toMatch(oracleVmRepository.getCompetitionEmblem(it.competitionId)))
-        }.filter { it.uniqueId != currentItemUniqueId }
+        val fetched = h.data
+            .map { it.toMatch(oracleVmRepository.getCompetitionEmblem(it.competitionId)) }
+            .filter { it.isWatchableIn() }
+            .map { HighlightUiItem.OracleMatch(it) }
+            .filter { it.uniqueId != currentItemUniqueId }
         _relatedHighlights.value = (_relatedHighlights.value + fetched).distinctBy { it.uniqueId }.take(20)
     }
 }
@@ -90,6 +95,7 @@ internal suspend fun HomeViewModel.fetchRelatedHighlights(compId: String?, curre
 internal suspend fun HomeViewModel.getOracleHighlights(
     isRefresh: Boolean = true,
     season: Int = selectedSeason.value,
+    emptyPagesLeft: Int = MAX_HIDDEN_PAGES,
 ) {
     if (!isRefresh && !hasMoreOracle) return
     if (oracleVmRepository.competitions.value.isEmpty()) oracleVmRepository.refreshCompetitions()
@@ -104,7 +110,14 @@ internal suspend fun HomeViewModel.getOracleHighlights(
         query = searchQuery,
     )
     when (fetchResult) {
-        is NetworkResult.Success -> applyOracleHighlightsSuccess(isRefresh, requestOffset, fetchResult.data.first, fetchResult.data.second)
+        is NetworkResult.Success -> {
+            val (matches, hasMore) = fetchResult.data
+            applyOracleHighlightsSuccess(isRefresh, requestOffset, matches, hasMore)
+            // A page hidden entirely by region locks must not leave the list empty or stuck.
+            if (emptyPagesLeft > 0 && hasMoreOracle && matches.none { it.isWatchableIn() }) {
+                getOracleHighlights(isRefresh = false, season = season, emptyPagesLeft = emptyPagesLeft - 1)
+            }
+        }
         is NetworkResult.Error -> {
             if (!isRefresh) hasMoreOracle = false
             handleNetworkError(isRefresh = isRefresh, message = fetchResult.message)
