@@ -67,3 +67,11 @@ func upgradeVerdict(match domain.Match, cand domain.VideoCandidate) (bool, strin
 	}
 	return better, reason
 }
+
+// notifyFirstLink pushes only for a match's first highlight: an upgrade must not notify followers again.
+func (uc *FindHighlightUseCase) notifyFirstLink(ctx context.Context, match domain.Match, videoID, title string) {
+	if match.HighlightVideoID != nil && *match.HighlightVideoID != "" {
+		return
+	}
+	uc.dispatchNotification(ctx, match, videoID, title)
+}

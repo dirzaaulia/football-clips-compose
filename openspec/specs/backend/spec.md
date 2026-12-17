@@ -105,3 +105,6 @@ Primary candidates SHALL be verified one by one, widest coverage first, so one r
 
 ### Requirement: Targeted WebSub Recheck
 A pushed upload whose title contains "highlight" and both team names of an unmet match younger than 72 hours SHALL trigger that match immediately, ignoring its cooldown, at most once per video.
+
+### Requirement: One Highlight Push per Match
+The "Highlights Ready" push SHALL be sent only when a match gets its first highlight; replacing or upgrading the video sends nothing.

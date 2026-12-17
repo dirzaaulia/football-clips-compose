@@ -197,7 +197,7 @@ func (uc *FindHighlightUseCase) handleEvaluation(
 	match = uc.demoteOldPrimary(ctx, match, eval.VideoID, reg)
 	uc.tryUpgradeWithBackup(ctx, match, eval.VideoID, reg, cand.Tier, allCandidates, trace)
 	trace.DurationMs = time.Since(start).Milliseconds()
-	uc.dispatchNotification(ctx, match, eval.VideoID, cand.Title)
+	uc.notifyFirstLink(ctx, match, eval.VideoID, cand.Title)
 	_ = uc.matchRepo.SaveWaterfallTrace(ctx, *trace)
 	return trace, nil
 }
