@@ -25,13 +25,25 @@ type report struct {
 	leagues map[string]*leagueStats
 }
 
-// visit counts one match and, when it misses the target, projects or applies what the catalog offers.
-func (r *report) visit(ctx context.Context, m domain.Match) {
-	s := r.leagues[m.CompetitionID]
+func (r *report) stats(code string) *leagueStats {
+	s := r.leagues[code]
 	if s == nil {
 		s = &leagueStats{}
-		r.leagues[m.CompetitionID] = s
+		r.leagues[code] = s
 	}
+	return s
+}
+
+func (r *report) printUnmet(m domain.Match, cataloged []domain.VideoCandidate) {
+	if r.verbose {
+		fmt.Printf("UNMET %s %d %d %d\n", m.CompetitionID, m.ID, len(cataloged),
+			len(usecases.EligibleCandidates(m, cataloged, "PRIMARY")))
+	}
+}
+
+// visit counts one match and, when it misses the target, projects or applies what the catalog offers.
+func (r *report) visit(ctx context.Context, m domain.Match) {
+	s := r.stats(m.CompetitionID)
 	s.finished++
 	if m.HighlightVideoID != nil && *m.HighlightVideoID != "" {
 		s.linked++
@@ -52,10 +64,7 @@ func (r *report) visit(ctx context.Context, m domain.Match) {
 		s.met++
 		return
 	}
-	if r.verbose {
-		fmt.Printf("UNMET %s %d %d %d\n", m.CompetitionID, m.ID, len(cataloged),
-			len(usecases.EligibleCandidates(m, cataloged, "PRIMARY")))
-	}
+	r.printUnmet(m, cataloged)
 	if len(cataloged) == 0 {
 		return
 	}
