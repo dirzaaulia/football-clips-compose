@@ -1,17 +1,12 @@
 package com.dirzaaulia.footballclips.ui.score.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -19,13 +14,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 @Composable
 fun StandingsTableHeader(
@@ -118,49 +110,3 @@ private fun StandingsHeaderCell(
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     )
 }
-
-@Composable
-fun FormBadges(form: String?, modifier: Modifier = Modifier) {
-    if (form.isNullOrBlank()) return
-    val outcomes = form.replace(",", " ")
-        .split(" ")
-        .filter { it.isNotBlank() }
-        .flatMap { token -> if (token.length > 1 && token.all { it in "WDLwdl" }) token.map { it.toString() } else listOf(token) }
-        .map { it.uppercase().trim() }
-        .filter { it in listOf("W", "D", "L") }
-        .takeLast(5)
-
-    if (outcomes.isEmpty()) return
-
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        outcomes.forEach { outcome ->
-            val (bgColor, text) = when (outcome) {
-                "W" -> Color(0xFF34C759) to "W"
-                "D" -> Color(0xFF8E8E93) to "D"
-                "L" -> Color(0xFFFF3B30) to "L"
-                else -> Color.Transparent to outcome
-            }
-            Box(
-                modifier = Modifier
-                    .size(16.dp)
-                    .clip(CircleShape)
-                    .background(bgColor),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = text,
-                    color = Color.White,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Black,
-                    lineHeight = 11.sp
-                )
-            }
-        }
-    }
-}
-
-

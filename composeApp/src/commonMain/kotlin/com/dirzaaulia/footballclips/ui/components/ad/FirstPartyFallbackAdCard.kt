@@ -25,6 +25,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,7 +41,9 @@ import com.dirzaaulia.footballclips.data.affiliate.AffiliateOfferDto
 import com.dirzaaulia.footballclips.data.affiliate.AffiliateOfferRepository
 import com.dirzaaulia.footballclips.data.affiliate.AffiliateSlotSequence
 import com.dirzaaulia.footballclips.data.affiliate.AmazonUrlBuilder
+import com.dirzaaulia.footballclips.data.affiliate.HouseSlot
 import com.dirzaaulia.footballclips.data.affiliate.PriorityAffiliateClub
+import com.dirzaaulia.footballclips.data.affiliate.resolveHouseSlot
 import com.dirzaaulia.footballclips.data.affiliate.resolvePriorityAffiliateClub
 import com.dirzaaulia.footballclips.data.local.PreferenceManager
 import com.dirzaaulia.footballclips.data.repository.OracleVmRepository
@@ -72,21 +75,27 @@ fun FirstPartyFallbackAdCard(
     val favoriteClubIds by (prefs?.favoriteClubs ?: remember { MutableStateFlow(emptySet()) }).collectAsState(initial = emptySet())
     val supportedClubs by (vmRepo?.supportedClubs ?: remember { MutableStateFlow(emptyList()) }).collectAsState(initial = emptyList())
 
-    val effectiveSeed = remember(slotSeed) { slotSeed ?: AffiliateSlotSequence.nextSlotSeed() }
-    val priorityClub = remember(club, favoriteClubIds, supportedClubs, effectiveSeed, isMyClubPreview) {
-        val resolved = resolvePriorityAffiliateClub(club, favoriteClubIds, supportedClubs, effectiveSeed)
-        if (isMyClubPreview) resolved.copy(isMyClub = true) else resolved
+    val effectiveSeed = rememberSaveable(slotSeed) { slotSeed ?: AffiliateSlotSequence.nextSlotSeed() }
+    val slot = remember(club, favoriteClubIds, supportedClubs, effectiveSeed, isMyClubPreview) {
+        val resolved = if (club.isNullOrBlank()) {
+            resolveHouseSlot(favoriteClubIds, supportedClubs, effectiveSeed)
+        } else {
+            HouseSlot(resolvePriorityAffiliateClub(club, favoriteClubIds, supportedClubs, effectiveSeed), isProPromo = false)
+        }
+        if (isMyClubPreview) resolved.copy(club = resolved.club.copy(isMyClub = true)) else resolved
     }
-    val initialOffer = remember(priorityClub, isMerchandiseEnabled) {
-        buildFallbackInitialOffer(priorityClub = priorityClub, optOut = !isMerchandiseEnabled)
+    val priorityClub = slot.club
+    val showPro = !isMerchandiseEnabled || slot.isProPromo
+    val initialOffer = remember(priorityClub, showPro) {
+        buildFallbackInitialOffer(priorityClub = priorityClub, optOut = showPro)
     }
-    val offer by produceState(initialValue = initialOffer, priorityClub, competition, isMerchandiseEnabled) {
-        value = repo?.getOffer(club = priorityClub.name, comp = competition, optOut = !isMerchandiseEnabled) ?: initialOffer
+    val offer by produceState(initialValue = initialOffer, priorityClub, competition, showPro) {
+        value = repo?.getOffer(club = priorityClub.name, comp = competition, optOut = showPro) ?: initialOffer
     }
     FallbackImmersiveSurface(
         priorityClub = priorityClub,
         offer = offer,
-        isOptOut = !isMerchandiseEnabled,
+        isOptOut = showPro,
         onOpen = { uriHandler.openUri(offer.destinationUrl) },
         modifier = modifier,
     )

@@ -158,25 +158,31 @@ private fun loadBannerIntoAdView(
         val request = BannerAdRequest.Builder(adUnitId, adSize).build()
         val sizeLabel = if (adSize == AdSize.MEDIUM_RECTANGLE) "300x250" else "adaptive"
         Log.d(TAG, "FALLBACK BANNER REQUEST ($sizeLabel) for $placement: $adUnitId")
-        adView.loadAd(
-            request,
-            object : AdLoadCallback<BannerAd> {
-                override fun onAdLoaded(ad: BannerAd) {
-                    Log.d(TAG, "FALLBACK BANNER LOADED ($sizeLabel) for $placement")
-                    detector?.recordAdLoaded()
-                    AdMobDiagnostics.recordBannerFallback(placement, sizeLabel)
-                    onAdLoaded()
-                }
+        adView.loadAd(request, bannerCallback(adUnitId, placement, sizeLabel, detector, onAdLoaded, onAdFailed))
+    }
+}
 
-                override fun onAdFailedToLoad(adError: LoadAdError) {
-                    Log.e(TAG, formatAdError(adError, "BANNER FALLBACK ($placement)"))
-                    if (adError.code == LoadAdError.ErrorCode.NETWORK_ERROR) {
-                        detector?.recordAdNetworkFailure()
-                    }
-                    AdMobDiagnostics.recordAdLoadFailure("banner_fallback", placement, adUnitId, adError.code, adError.message)
-                    onAdFailed(adError.message)
-                }
-            },
-        )
+private fun bannerCallback(
+    adUnitId: String,
+    placement: String,
+    sizeLabel: String,
+    detector: AdBlockerDetector?,
+    onAdLoaded: () -> Unit,
+    onAdFailed: (String) -> Unit,
+) = object : AdLoadCallback<BannerAd> {
+    override fun onAdLoaded(ad: BannerAd) {
+        Log.d(TAG, "FALLBACK BANNER LOADED ($sizeLabel) for $placement")
+        detector?.recordAdLoaded()
+        AdMobDiagnostics.recordBannerFallback(placement, sizeLabel)
+        onAdLoaded()
+    }
+
+    override fun onAdFailedToLoad(adError: LoadAdError) {
+        // We destroyed the view ourselves (scrolled away or resized): not a failed fill.
+        if (adError.code == LoadAdError.ErrorCode.CANCELLED) return
+        Log.e(TAG, formatAdError(adError, "BANNER FALLBACK ($placement)"))
+        if (adError.code == LoadAdError.ErrorCode.NETWORK_ERROR) detector?.recordAdNetworkFailure()
+        AdMobDiagnostics.recordAdLoadFailure("banner_fallback", placement, adUnitId, adError.code, adError.message)
+        onAdFailed(adError.message)
     }
 }

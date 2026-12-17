@@ -32,3 +32,6 @@ Highlight card thumbnails SHALL show the video the player will start with: the p
 - **WHEN** the primary video is not embeddable and a playable backup exists
 - **THEN** the card thumbnail uses the backup video id
 
+
+- Standings rows never ellipsize the team name (it scrolls slowly when too wide) and never clip the last-five form: letter badges when they fit, colored dots otherwise.
+- House ad slots take turns (followed club, another club, Pro) so neighbouring slots differ. A native ad is kept per list slot and reused on scroll-back; a cancelled banner request is not a failed fill.

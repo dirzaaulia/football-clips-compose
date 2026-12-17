@@ -64,6 +64,43 @@ internal fun resolvePriorityAffiliateClub(
     )
 }
 
+/** One first-party slot: which club to show, or the Pro upsell instead of a club. */
+internal data class HouseSlot(
+    val club: PriorityAffiliateClub,
+    val isProPromo: Boolean,
+)
+
+private const val HOUSE_ROTATION = 3
+
+/** Neighbouring slots take turns (followed club, another club, Pro) so they never look identical. */
+internal fun resolveHouseSlot(
+    favoriteClubIds: Set<String>,
+    supportedClubs: List<SupportedClub>,
+    slotSeed: Int,
+): HouseSlot {
+    val turn = slotSeed.mod(HOUSE_ROTATION)
+    val round = slotSeed.floorDiv(HOUSE_ROTATION)
+    val followed = if (turn == 0 && favoriteClubIds.isNotEmpty()) {
+        resolveFavoriteAffiliateClub(favoriteClubIds, supportedClubs, round)
+    } else {
+        null
+    }
+    val club = followed ?: popularClubNotFollowed(favoriteClubIds, supportedClubs, round * 2 + turn)
+    return HouseSlot(club = club, isProPromo = turn == HOUSE_ROTATION - 1)
+}
+
+private fun popularClubNotFollowed(
+    favoriteClubIds: Set<String>,
+    supportedClubs: List<SupportedClub>,
+    index: Int,
+): PriorityAffiliateClub {
+    val pool = POPULAR_FALLBACK_CLUBS.filterNot { name ->
+        val match = findClubByToken(name, supportedClubs)
+        if (match != null) isClubFavorited(match, favoriteClubIds) else favoriteClubIds.any { it.equals(name, ignoreCase = true) }
+    }.ifEmpty { POPULAR_FALLBACK_CLUBS }
+    return resolvePriorityAffiliateClub(pool[index.mod(pool.size)], emptySet(), supportedClubs)
+}
+
 private fun resolveFavoriteAffiliateClub(
     favoriteClubIds: Set<String>,
     supportedClubs: List<SupportedClub>,

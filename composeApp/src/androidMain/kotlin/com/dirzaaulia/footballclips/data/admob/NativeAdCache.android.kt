@@ -53,6 +53,7 @@ object NativeAdCache {
 
     private val cache = ConcurrentHashMap<String, Queue<CachedNativeAd>>()
     private val noFillCooldownUntil = ConcurrentHashMap<String, Long>()
+    private val preloading = ConcurrentHashMap.newKeySet<String>()
 
     private fun isInCooldown(adUnitId: String): Boolean {
         val until = noFillCooldownUntil[adUnitId] ?: return false
@@ -106,36 +107,45 @@ object NativeAdCache {
                 Log.d(TAG_NATIVE, "PRELOAD SKIPPED: Cache pool already full (${queue.size}/$MAX_CACHE_SIZE)")
                 return@runWhenInitialized
             }
+            if (!preloading.add(adUnitId)) return@runWhenInitialized
 
-            Log.d(TAG_NATIVE, "PRELOADING ADS: Requesting $needed native ads for $adUnitId (Current pool: ${queue.size}/$MAX_CACHE_SIZE)")
-            val types = listOf(NativeAd.NativeAdType.NATIVE)
-            val request = NativeAdRequest.Builder(adUnitId, types).build()
-            try {
-                NativeAdLoader.load(request, needed, object : NativeAdLoaderCallback {
-                    override fun onNativeAdLoaded(nativeAd: NativeAd) {
-                        Log.d(TAG_NATIVE, "PRELOAD SUCCESS: NativeAd '${nativeAd.headline}' pre-fetched into pool")
-                        noFillCooldownUntil.remove(adUnitId)
-                        GlobalContext.getOrNull()?.runCatching { get<AdBlockerDetector>() }?.getOrNull()?.recordAdLoaded()
-                        putAd(adUnitId, nativeAd)
-                    }
+            requestPreload(adUnitId, needed)
+        }
+    }
 
-                    override fun onAdFailedToLoad(adError: LoadAdError) {
-                        Log.e(TAG_NATIVE, formatAdError(adError, "NATIVE PRELOAD"))
-                        if (adError.code == LoadAdError.ErrorCode.NO_FILL) {
-                            markNoFillCooldown(adUnitId)
-                        } else if (adError.code == LoadAdError.ErrorCode.NETWORK_ERROR) {
-                            GlobalContext.getOrNull()?.runCatching { get<AdBlockerDetector>() }?.getOrNull()?.recordAdNetworkFailure()
-                        }
-                        AdMobDiagnostics.recordAdLoadFailure("native", "preload", adUnitId, adError.code, adError.message)
-                    }
+    private fun requestPreload(adUnitId: String, needed: Int) {
+        Log.d(TAG_NATIVE, "PRELOADING ADS: Requesting $needed native ads for $adUnitId")
+        val request = NativeAdRequest.Builder(adUnitId, listOf(NativeAd.NativeAdType.NATIVE)).build()
+        try {
+            NativeAdLoader.load(request, needed, preloadCallback(adUnitId))
+        } catch (t: Throwable) {
+            preloading.remove(adUnitId)
+            Log.e(TAG_NATIVE, "PRELOAD EXCEPTION: ${t.message}", t)
+        }
+    }
 
-                    override fun onAdLoadingCompleted() {
-                        Log.d(TAG_NATIVE, "PRELOAD BATCH COMPLETED: Pool size is now ${cache[adUnitId]?.size ?: 0}/$MAX_CACHE_SIZE")
-                    }
-                })
-            } catch (t: Throwable) {
-                Log.e(TAG_NATIVE, "PRELOAD EXCEPTION: ${t.message}", t)
+    private fun preloadCallback(adUnitId: String) = object : NativeAdLoaderCallback {
+        override fun onNativeAdLoaded(nativeAd: NativeAd) {
+            Log.d(TAG_NATIVE, "PRELOAD SUCCESS: NativeAd '${nativeAd.headline}' pre-fetched into pool")
+            noFillCooldownUntil.remove(adUnitId)
+            GlobalContext.getOrNull()?.runCatching { get<AdBlockerDetector>() }?.getOrNull()?.recordAdLoaded()
+            putAd(adUnitId, nativeAd)
+        }
+
+        override fun onAdFailedToLoad(adError: LoadAdError) {
+            preloading.remove(adUnitId)
+            Log.e(TAG_NATIVE, formatAdError(adError, "NATIVE PRELOAD"))
+            if (adError.code == LoadAdError.ErrorCode.NO_FILL) {
+                markNoFillCooldown(adUnitId)
+            } else if (adError.code == LoadAdError.ErrorCode.NETWORK_ERROR) {
+                GlobalContext.getOrNull()?.runCatching { get<AdBlockerDetector>() }?.getOrNull()?.recordAdNetworkFailure()
             }
+            AdMobDiagnostics.recordAdLoadFailure("native", "preload", adUnitId, adError.code, adError.message)
+        }
+
+        override fun onAdLoadingCompleted() {
+            preloading.remove(adUnitId)
+            Log.d(TAG_NATIVE, "PRELOAD BATCH COMPLETED: Pool size is now ${cache[adUnitId]?.size ?: 0}/$MAX_CACHE_SIZE")
         }
     }
 
@@ -209,7 +219,10 @@ object NativeAdCache {
         }
     }
 
-    fun clearAll() = clear()
+    fun clearAll() {
+        NativeAdSlotStore.clear()
+        clear()
+    }
 
     fun clear() {
         cache.values.forEach { queue ->
@@ -218,6 +231,7 @@ object NativeAdCache {
             }
         }
         cache.clear()
+        preloading.clear()
         Log.d(TAG_NATIVE, "CACHE CLEARED: All cached NativeAds destroyed")
     }
 }

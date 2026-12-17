@@ -55,4 +55,20 @@ class AffiliateClubSelectorTest {
         assertEquals(first + 1, second)
         assertEquals(second + 1, third)
     }
+
+    @Test
+    fun `adjacent house slots differ even with a single followed club`() {
+        val slots = (0 until 6).map { resolveHouseSlot(setOf("359"), sampleClubs, it) }
+        val looks = slots.map { if (it.isProPromo) "pro" else it.club.name }
+        looks.zipWithNext().forEach { (a, b) -> assertNotEquals(a, b) }
+        assertEquals(listOf("Arsenal", "pro"), listOf(looks[0], looks[2]))
+        assertFalse(slots[1].club.isMyClub)
+    }
+
+    @Test
+    fun `house slots without followed clubs use different clubs and a Pro turn`() {
+        val slots = (0 until 6).map { resolveHouseSlot(emptySet(), sampleClubs, it) }
+        assertEquals(4, slots.filterNot { it.isProPromo }.map { it.club.name }.toSet().size)
+        assertEquals(listOf(2, 5), slots.indices.filter { slots[it].isProPromo })
+    }
 }

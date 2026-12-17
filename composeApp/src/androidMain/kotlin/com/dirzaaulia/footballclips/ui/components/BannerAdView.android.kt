@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -15,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dirzaaulia.footballclips.data.admob.AdBlockerDetector
 import com.dirzaaulia.footballclips.data.admob.ConsentController
 import com.dirzaaulia.footballclips.data.admob.NativeAdCache
+import com.dirzaaulia.footballclips.data.admob.NativeAdSlotStore
 import com.dirzaaulia.footballclips.data.constants.AdConfiguration
 import com.dirzaaulia.footballclips.ui.home.findActivity
 import com.dirzaaulia.footballclips.util.ActivityHolder
@@ -24,6 +26,7 @@ import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.koin.core.context.GlobalContext
+import java.util.UUID
 
 @Composable
 actual fun BannerAdView(
@@ -35,12 +38,10 @@ actual fun BannerAdView(
     val context = LocalContext.current
     val activity = context.findActivity() ?: ActivityHolder.currentActivity
     val canRequestAds by ConsentController.canRequestAds.collectAsStateWithLifecycle()
-    val detector = remember {
-        GlobalContext.getOrNull()?.runCatching { get<AdBlockerDetector>() }?.getOrNull()
-    }
+    val detector = remember { GlobalContext.getOrNull()?.runCatching { get<AdBlockerDetector>() }?.getOrNull() }
     val adBlocked by (detector?.isAdBlocked ?: remember { MutableStateFlow(false) })
         .collectAsStateWithLifecycle()
-    var nativeAdState by remember { mutableStateOf<NativeAd?>(null) }
+    val slot = rememberAdSlot()
     var useBannerFallback by remember { mutableStateOf(false) }
     var useFirstPartyFallback by remember { mutableStateOf(false) }
 
@@ -50,11 +51,12 @@ actual fun BannerAdView(
         adBlocked = adBlocked,
         detector = detector,
         appContext = activity?.applicationContext ?: context.applicationContext,
-        onClearNativeAd = {
-            nativeAdState?.destroy()
-            nativeAdState = null
+        slotKey = slot.key,
+        onClearNativeAd = slot::clear,
+        onNativeAdLoaded = {
+            slot.show(it)
+            onAdLoaded()
         },
-        onNativeAdLoaded = { nativeAdState = it; onAdLoaded() },
         onUseBannerFallback = { useBannerFallback = it },
         onUseFirstPartyFallback = {
             useFirstPartyFallback = it
@@ -67,7 +69,7 @@ actual fun BannerAdView(
         canRequestAds = canRequestAds,
         useFirstPartyFallback = useFirstPartyFallback || (canRequestAds && adBlocked),
         useBannerFallback = useBannerFallback,
-        nativeAdState = nativeAdState,
+        nativeAdState = slot.ad,
         style = style,
         modifier = modifier,
         detector = detector,
@@ -80,8 +82,34 @@ actual fun BannerAdView(
     )
 }
 
+private class AdSlot(val key: String) {
+    var ad by mutableStateOf(NativeAdSlotStore.get(key))
+        private set
+
+    fun show(nativeAd: NativeAd) {
+        NativeAdSlotStore.put(key, nativeAd)
+        ad = nativeAd
+    }
+
+    fun clear() {
+        NativeAdSlotStore.remove(key)
+        ad = null
+    }
+}
+
+/** The key is saved per lazy-list item, so a slot keeps its ad when it scrolls back into view. */
+@Composable
+private fun rememberAdSlot(): AdSlot {
+    val key = rememberSaveable { UUID.randomUUID().toString() }
+    return remember(key) { AdSlot(key) }
+}
+
+private fun nativeAdUnitId(): String =
+    if (isDebugBuild) AdConfiguration.TEST_NATIVE_AD_UNIT_ID else AppBuildConfigHolder.current.admobNativeId
+
 @Composable
 private fun BannerAdLoaderEffect(
+    slotKey: String,
     style: NativeAdStyle,
     canRequestAds: Boolean,
     adBlocked: Boolean,
@@ -105,19 +133,34 @@ private fun BannerAdLoaderEffect(
             handleDeniedConsent(detector, onUseFirstPartyFallback, onAdFailed)
             return@LaunchedEffect
         }
-        val adUnitId = if (isDebugBuild) AdConfiguration.TEST_NATIVE_AD_UNIT_ID else AppBuildConfigHolder.current.admobNativeId
+        NativeAdSlotStore.get(slotKey)?.let {
+            onNativeAdLoaded(it)
+            return@LaunchedEffect
+        }
+        val adUnitId = nativeAdUnitId()
         if (adUnitId.isBlank()) {
             onUseBannerFallback(true)
             return@LaunchedEffect
         }
-        NativeAdCache.fetchOrLoadAd(
-            context = appContext,
-            adUnitId = adUnitId,
-            placement = style.name.lowercase(),
-            onAdLoaded = { ad -> detector?.recordAdLoaded(); onNativeAdLoaded(ad) },
-            onAdFailed = { onUseBannerFallback(true) },
-        )
+        fetchNativeAd(appContext, adUnitId, style, detector, onNativeAdLoaded, onUseBannerFallback)
     }
+}
+
+private fun fetchNativeAd(
+    appContext: android.content.Context,
+    adUnitId: String,
+    style: NativeAdStyle,
+    detector: AdBlockerDetector?,
+    onNativeAdLoaded: (NativeAd) -> Unit,
+    onUseBannerFallback: (Boolean) -> Unit,
+) {
+    NativeAdCache.fetchOrLoadAd(
+        context = appContext,
+        adUnitId = adUnitId,
+        placement = style.name.lowercase(),
+        onAdLoaded = { ad -> detector?.recordAdLoaded(); onNativeAdLoaded(ad) },
+        onAdFailed = { onUseBannerFallback(true) },
+    )
 }
 
 private fun handleDeniedConsent(

@@ -2,6 +2,7 @@ package com.dirzaaulia.footballclips.ui.score.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.dirzaaulia.footballclips.data.model.remote.StandingDto
@@ -164,13 +164,31 @@ private fun StandingTeamIdentity(standing: StandingDto, modifier: Modifier = Mod
             Spacer(modifier = Modifier.width(8.dp))
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-            Text(standing.teamName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            ScrollingTeamName(standing.teamName)
             if (!standing.form.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(3.dp))
                 FormBadges(form = standing.form)
             }
         }
     }
+}
+
+/** Scrolls slowly only when the name is wider than its column; never ellipsizes. */
+@Composable
+private fun ScrollingTeamName(name: String) {
+    Text(
+        text = name,
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier.basicMarquee(
+            iterations = Int.MAX_VALUE,
+            initialDelayMillis = 1_500,
+            repeatDelayMillis = 1_500,
+            velocity = 24.dp,
+        ),
+    )
 }
 
 @Composable
