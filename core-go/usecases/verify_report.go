@@ -15,24 +15,6 @@ type ReportVideoProbe interface {
 	IsEmbedPagePlayable(ctx context.Context, videoID string) bool
 }
 
-var teamAliasTokens = map[string][]string{
-	"manchester united":       {"man utd", "man united", "mufc"},
-	"manchester city":         {"man city", "mcfc"},
-	"tottenham hotspur":       {"tottenham", "spurs"},
-	"wolverhampton wanderers": {"wolves", "wolverhampton"},
-	"brighton hove albion":    {"brighton"},
-	"nottingham forest":       {"nottm forest", "forest"},
-	"atletico madrid":         {"atletico", "atleti"},
-	"fc barcelona":            {"barcelona", "barca"},
-	"inter milan":             {"inter", "internazionale"},
-	"ac milan":                {"milan"},
-	"paris saint germain":     {"psg", "paris"},
-	"bayern munich":           {"bayern", "fcb"},
-	"borussia dortmund":       {"dortmund", "bvb"},
-	"bayer leverkusen":        {"leverkusen"},
-	"rb leipzig":              {"leipzig"},
-}
-
 var genericClubStopWords = map[string]struct{}{
 	"fc": {}, "cf": {}, "sc": {}, "ac": {}, "as": {}, "cd": {}, "ud": {}, "sd": {},
 	"afc": {}, "ssc": {}, "sv": {}, "vfb": {}, "tsg": {}, "rcd": {}, "real": {},
@@ -131,14 +113,8 @@ func matchesTeamTokens(normTitle, teamName string) bool {
 	if strings.Contains(normTitle, normTeam) {
 		return true
 	}
-	for full, aliases := range teamAliasTokens {
-		if strings.Contains(normTeam, full) || full == normTeam {
-			for _, alias := range aliases {
-				if strings.Contains(normTitle, alias) {
-					return true
-				}
-			}
-		}
+	if domain.TeamMatchesTitle(normTitle, normTeam) {
+		return true
 	}
 	return matchesSignificantWords(normTitle, normTeam)
 }

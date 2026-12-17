@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/adapters/espn"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/postgres"
+	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
 
 func main() {
@@ -30,6 +32,7 @@ func main() {
 	defer cancel()
 
 	if *dryRunFlag || dsn == "" {
+		requireFeeds(ctx, logger, dsn)
 		if err := runDryRun(ctx, logger, espn.NewClient(), *fromFlag, *toFlag); err != nil {
 			logger.Error("[ESPN_FETCH_ERROR] Scoreboard fetch failed", slog.String("err", err.Error()))
 			os.Exit(1)
@@ -39,6 +42,19 @@ func main() {
 
 	if err := runLiveIngest(ctx, logger, dsn, *fromFlag, *toFlag, *testHighlightsFlag, *maxHighlightsFlag); err != nil {
 		logger.Error("[INGEST_ERROR]", slog.String("err", err.Error()))
+		os.Exit(1)
+	}
+}
+
+// requireFeeds loads the competition registry for a dry run, which has no other source of ESPN feeds.
+func requireFeeds(ctx context.Context, logger *slog.Logger, dsn string) {
+	if dsn != "" {
+		if repo, err := postgres.NewRepository(ctx, dsn); err == nil {
+			repo.Close()
+		}
+	}
+	if len(domain.Feeds()) == 0 {
+		logger.Error("[DRY_RUN] competitions are read from the database; set DATABASE_URL")
 		os.Exit(1)
 	}
 }

@@ -135,13 +135,13 @@ func tacticsTTL(status string, isLive bool) time.Duration {
 func (c *Client) resolveSlug(compCode, compSlug string) string {
 	candidate := strings.TrimSpace(compSlug)
 	if candidate != "" && !strings.ContainsAny(candidate, "/?#\\") {
-		for _, comp := range c.competitions {
+		for _, comp := range domain.Feeds() {
 			if comp.Slug == candidate {
 				return candidate
 			}
 		}
 	}
-	if comp, ok := c.competitions[strings.ToUpper(strings.TrimSpace(compCode))]; ok {
+	if comp, ok := domain.Feed(compCode); ok {
 		return comp.Slug
 	}
 	return "eng.1"

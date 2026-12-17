@@ -38,6 +38,10 @@ func NewRepository(ctx context.Context, dsn string) (*Repository, error) {
 	}
 	loadActiveSeason(ctx, pool)
 	loadClubAliases(ctx, pool)
+	if err := loadRegistry(ctx, pool); err != nil {
+		pool.Close()
+		return nil, err
+	}
 	return &Repository{pool: pool}, nil
 }
 

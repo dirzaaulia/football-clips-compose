@@ -8,201 +8,99 @@ import (
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
 
-// GetMatchChannels returns official YouTube channel IDs ordered: League -> Clubs -> Broadcasters.
+// matchAssignments selects the registry rows that apply to one match: its competition and both clubs, for the
+// match's season. $1 competition, $2 season, $3/$4 team ids, $5/$6 team names.
+const matchAssignments = `
+	FROM channel_assignments a
+	JOIN official_channels c ON c.channel_id = a.channel_id AND c.status = 'active'
+	WHERE a.season_from <= COALESCE(NULLIF($2::int, 0), public.active_season())
+	  AND (a.season_to IS NULL OR a.season_to >= COALESCE(NULLIF($2::int, 0), public.active_season()))
+	  AND ((a.scope = 'competition' AND a.scope_id = $1)
+	    OR (a.scope = 'club' AND a.scope_id IN (
+	        SELECT id::text FROM supported_clubs
+	        WHERE is_active AND (team_id = $3 OR team_id = $4
+	            OR LOWER(name) IN (LOWER($5), LOWER($6))
+	            OR LOWER($5) = ANY(aliases) OR LOWER($6) = ANY(aliases)))))`
+
+func matchArgs(m domain.Match) []any {
+	return []any{m.CompetitionID, m.Season, m.HomeTeamID, m.AwayTeamID, m.HomeTeamName, m.AwayTeamName}
+}
+
+// GetMatchChannels returns official YouTube channel IDs ordered: league, clubs, then broadcasters.
 func (r *Repository) GetMatchChannels(ctx context.Context, match domain.Match) ([]string, error) {
+	rows, err := r.pool.Query(ctx, `SELECT a.channel_id`+matchAssignments+`
+		GROUP BY a.channel_id
+		ORDER BY MIN(a.tier), MIN(CASE a.scope WHEN 'competition' THEN 0 ELSE 1 END), MIN(a.priority), a.channel_id`,
+		matchArgs(match)...)
+	if err != nil {
+		return nil, fmt.Errorf("query match channels: %w", err)
+	}
+	defer rows.Close()
 	var channels []string
-	seen := make(map[string]struct{})
-	addChannel := func(cid string) {
-		if cid != "" {
-			if _, exists := seen[cid]; !exists {
-				seen[cid] = struct{}{}
-				channels = append(channels, cid)
-			}
+	for rows.Next() {
+		var cid string
+		if err := rows.Scan(&cid); err != nil {
+			return nil, fmt.Errorf("scan match channel: %w", err)
 		}
+		channels = append(channels, cid)
 	}
-
-	r.collectCompetitionChannels(ctx, match.CompetitionID, addChannel)
-	if err := r.collectClubChannels(ctx, match, addChannel); err != nil {
-		return nil, err
-	}
-	if err := r.collectBroadcasterChannels(ctx, match.CompetitionID, addChannel); err != nil {
-		return nil, err
-	}
-	return channels, nil
+	return channels, rows.Err()
 }
 
-// GetMatchChannelTiers returns Tier 1 (League/Club) vs Tier 2 (Broadcaster) map for a match.
+// GetMatchChannelTiers returns Tier 1 (league/club) vs Tier 2 (broadcaster) for a match.
 func (r *Repository) GetMatchChannelTiers(ctx context.Context, match domain.Match) (map[string]int, error) {
-	tiers := make(map[string]int)
-	r.collectCompetitionChannels(ctx, match.CompetitionID, func(cid string) {
-		if cid != "" {
-			tiers[cid] = 1
-		}
-	})
-	if err := r.collectClubChannels(ctx, match, func(cid string) {
-		if cid != "" {
-			tiers[cid] = 1
-		}
-	}); err != nil {
-		return nil, err
-	}
-	if err := r.collectBroadcasterChannels(ctx, match.CompetitionID, func(cid string) {
-		if cid != "" {
-			if _, exists := tiers[cid]; !exists {
-				tiers[cid] = 2
-			}
-		}
-	}); err != nil {
-		return nil, err
-	}
-	return tiers, nil
+	return r.queryChannelTiers(ctx, `SELECT a.channel_id, MIN(a.tier)`+matchAssignments+` GROUP BY a.channel_id`,
+		matchArgs(match)...)
 }
 
-// GetAllOfficialChannelIDs returns a global whitelist map of all active official licensed channels
-// across competitions (Tier 1), supported_clubs (Tier 1), and broadcasters (Tier 2).
+// GetAllOfficialChannelIDs returns the whitelist of every channel assigned in the active season.
 func (r *Repository) GetAllOfficialChannelIDs(ctx context.Context) (map[string]int, error) {
-	whitelist := make(map[string]int, 700)
-
-	cRows, err := r.pool.Query(ctx, `
-		SELECT youtube_channel_id FROM competitions WHERE youtube_channel_id IS NOT NULL AND youtube_channel_id != ''
-		UNION
-		SELECT unnest(backup_channel_ids) FROM competitions WHERE backup_channel_ids IS NOT NULL
-		UNION
-		SELECT youtube_channel_id FROM supported_clubs WHERE youtube_channel_id IS NOT NULL AND youtube_channel_id != '' AND is_active = true`)
-	if err != nil {
-		return nil, err
-	}
-	defer cRows.Close()
-	for cRows.Next() {
-		var cid string
-		if cRows.Scan(&cid) == nil && cid != "" {
-			whitelist[cid] = 1
-		}
-	}
-
-	bRows, err := r.pool.Query(ctx, `
-		SELECT channel_id FROM broadcasters WHERE channel_id IS NOT NULL AND channel_id != '' AND LOWER(status) = 'active'`)
-	if err == nil {
-		defer bRows.Close()
-		for bRows.Next() {
-			var cid string
-			if bRows.Scan(&cid) == nil && cid != "" {
-				if _, exists := whitelist[cid]; !exists {
-					whitelist[cid] = 2
-				}
-			}
-		}
-	}
-	return whitelist, nil
+	return r.queryChannelTiers(ctx, `
+		SELECT a.channel_id, MIN(a.tier)
+		FROM channel_assignments a
+		JOIN official_channels c ON c.channel_id = a.channel_id AND c.status = 'active'
+		WHERE a.season_from <= public.active_season() AND (a.season_to IS NULL OR a.season_to >= public.active_season())
+		GROUP BY a.channel_id`)
 }
 
-func (r *Repository) collectCompetitionChannels(ctx context.Context, compID string, emit func(string)) {
-	if compID == "" {
-		return
-	}
-	var primaryCID string
-	var backupCIDs []string
-	err := r.pool.QueryRow(
-		ctx,
-		`SELECT COALESCE(youtube_channel_id, ''), COALESCE(backup_channel_ids, '{}') FROM competitions WHERE id = $1`,
-		compID,
-	).Scan(&primaryCID, &backupCIDs)
-	if err == nil {
-		emit(primaryCID)
-		for _, bcid := range backupCIDs {
-			emit(bcid)
-		}
-	}
-}
-
-func (r *Repository) collectClubChannels(ctx context.Context, match domain.Match, emit func(string)) error {
-	rows, err := r.pool.Query(ctx, `
-		SELECT DISTINCT youtube_channel_id
-		FROM supported_clubs
-		WHERE (
-		    ($1::bigint IS NOT NULL AND team_id = $1)
-		    OR ($2::bigint IS NOT NULL AND team_id = $2)
-		    OR LOWER(name) IN (LOWER($3), LOWER($4))
-		    OR LOWER($3) = ANY(aliases)
-		    OR LOWER($4) = ANY(aliases)
-		)
-		  AND youtube_channel_id IS NOT NULL
-		  AND youtube_channel_id != ''
-		  AND is_active = true`,
-		match.HomeTeamID, match.AwayTeamID, match.HomeTeamName, match.AwayTeamName,
-	)
+func (r *Repository) queryChannelTiers(ctx context.Context, sql string, args ...any) (map[string]int, error) {
+	rows, err := r.pool.Query(ctx, sql, args...)
 	if err != nil {
-		return fmt.Errorf("query club channels: %w", err)
+		return nil, fmt.Errorf("query channel tiers: %w", err)
 	}
 	defer rows.Close()
+	tiers := map[string]int{}
 	for rows.Next() {
 		var cid string
-		if err := rows.Scan(&cid); err != nil {
-			return fmt.Errorf("scan club channel: %w", err)
+		var tier int
+		if err := rows.Scan(&cid, &tier); err != nil {
+			return nil, fmt.Errorf("scan channel tier: %w", err)
 		}
-		emit(cid)
+		tiers[cid] = tier
 	}
-	if err := rows.Err(); err != nil {
-		return fmt.Errorf("iterate club channels: %w", err)
-	}
-	return nil
+	return tiers, rows.Err()
 }
 
-func (r *Repository) collectBroadcasterChannels(ctx context.Context, compID string, emit func(string)) error {
-	if compID == "" {
-		return nil
-	}
-	rows, err := r.pool.Query(
-		ctx,
-		`SELECT DISTINCT channel_id FROM broadcasters WHERE competitions ? $1 AND channel_id IS NOT NULL AND channel_id != '' AND LOWER(status) = 'active'`,
-		compID,
-	)
-	if err != nil {
-		return fmt.Errorf("query broadcaster channels: %w", err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var cid string
-		if err := rows.Scan(&cid); err != nil {
-			return fmt.Errorf("scan broadcaster channel: %w", err)
-		}
-		emit(cid)
-	}
-	if err := rows.Err(); err != nil {
-		return fmt.Errorf("iterate broadcaster channels: %w", err)
-	}
-	return nil
-}
-
-// GetMatchChannelAllowedCountries returns known allowed_countries for regional broadcasters.
+// GetMatchChannelAllowedCountries returns the known regional rights of broadcasters for a match's competition.
 func (r *Repository) GetMatchChannelAllowedCountries(ctx context.Context, match domain.Match) (map[string][]string, error) {
 	if match.CompetitionID == "" {
 		return nil, nil
 	}
-	rows, err := r.pool.Query(
-		ctx,
-		`SELECT channel_id, allowed_countries::text
-		 FROM broadcasters
-		 WHERE competitions ? $1
-		   AND channel_id IS NOT NULL AND channel_id != ''
-		   AND LOWER(status) = 'active'
-		   AND allowed_countries IS NOT NULL
-		   AND jsonb_typeof(allowed_countries) = 'array'
-		   AND jsonb_array_length(allowed_countries) > 0`,
-		match.CompetitionID,
-	)
+	rows, err := r.pool.Query(ctx, `SELECT a.channel_id, a.allowed_countries::text`+matchAssignments+`
+		AND jsonb_array_length(a.allowed_countries) > 0`, matchArgs(match)...)
 	if err != nil {
 		return nil, fmt.Errorf("query broadcaster countries: %w", err)
 	}
 	defer rows.Close()
 	out := make(map[string][]string)
 	for rows.Next() {
-		var cid, rawJSON string
-		if err := rows.Scan(&cid, &rawJSON); err == nil && cid != "" && rawJSON != "" {
-			var countries []string
-			if json.Unmarshal([]byte(rawJSON), &countries) == nil && len(countries) > 0 {
-				out[cid] = countries
-			}
+		var cid, raw string
+		if err := rows.Scan(&cid, &raw); err != nil {
+			return nil, fmt.Errorf("scan broadcaster countries: %w", err)
+		}
+		var countries []string
+		if err := json.Unmarshal([]byte(raw), &countries); err == nil && len(countries) > 0 {
+			out[cid] = countries
 		}
 	}
 	return out, rows.Err()

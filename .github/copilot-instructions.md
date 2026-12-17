@@ -133,7 +133,7 @@ Applies strictly to **`composeApp` / `androidApp` (Android Native)** and **`web`
 - **YouTube Highlight Pipeline Integrity & Coverage Invariant (MVP Core)**:
   - Every active competition in `public.competitions` MUST have verified official primary/backup channels AND mapped rights-holder broadcasters in `public.broadcasters` (never restrict `broadcasters.competitions` to international breaks only).
   - Channel upload failover (`fetchUploadsPlaylistAPI`) MUST request `maxResults=50` so high-volume cup matchdays (`FAC`, `CDR`, `DFB`, `CIT`, `EFL`) are never truncated.
-  - Every active competition language MUST have its native highlight keyword and club aliases (including Arabic `"ملخص"` and SPL club names) in `core-go/adapters/youtube/query_helper.go`.
+  - Every active competition language MUST have its native highlight keyword (`competition_feeds.highlight_keyword`, including Arabic `"ملخص"`) and club aliases (`team_aliases`) in the database.
   - Weekly finished-match highlight coverage dropping below `80%` triggers an explicit daemon warning (`[COVERAGE_ALERT]`).
 - **Sync Intervals & YouTube Quota Tiering**:
   - Live matches: 1 minute (60s) tick for semi-live score and status updates, executed exclusively on Oracle VM (`footballclips-operations`). Cloud Run `fc-worker-sync` remains paused to eliminate dual-writer race conditions.

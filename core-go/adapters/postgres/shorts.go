@@ -128,20 +128,20 @@ func (r *Repository) GetActiveClubChannels(ctx context.Context, limit int) ([]st
 	return channels, nil
 }
 
-// GetBroadcasterAndLeagueChannels returns official competition and curated broadcaster channels.
+// GetBroadcasterAndLeagueChannels returns the channels scanned for Shorts.
 func (r *Repository) GetBroadcasterAndLeagueChannels(ctx context.Context) ([]struct {
 	Name      string
 	ChannelID string
 }, error) {
-	query := `
-		SELECT name, youtube_channel_id
-		FROM competitions
-		WHERE youtube_channel_id IS NOT NULL
-		  AND youtube_channel_id != ''`
-
-	rows, err := r.pool.Query(ctx, query)
+	rows, err := r.pool.Query(ctx, `
+		SELECT COALESCE(MAX(c.title), ''), c.channel_id
+		FROM channel_assignments a
+		JOIN official_channels c ON c.channel_id = a.channel_id AND c.status = 'active'
+		WHERE (a.scope = 'shorts' OR (a.scope = 'competition' AND a.tier = 1 AND a.priority = 1))
+		  AND a.season_from <= public.active_season() AND (a.season_to IS NULL OR a.season_to >= public.active_season())
+		GROUP BY c.channel_id`)
 	if err != nil {
-		return nil, fmt.Errorf("query competition channels: %w", err)
+		return nil, fmt.Errorf("query shorts channels: %w", err)
 	}
 	defer rows.Close()
 
@@ -149,42 +149,17 @@ func (r *Repository) GetBroadcasterAndLeagueChannels(ctx context.Context) ([]str
 		Name      string
 		ChannelID string
 	}
-	seen := make(map[string]bool)
-
 	for rows.Next() {
 		var item struct {
 			Name      string
 			ChannelID string
 		}
 		if err := rows.Scan(&item.Name, &item.ChannelID); err != nil {
-			return nil, fmt.Errorf("scan competition channel: %w", err)
+			return nil, fmt.Errorf("scan shorts channel: %w", err)
 		}
-		if item.ChannelID != "" && !seen[item.ChannelID] {
-			channels = append(channels, item)
-			seen[item.ChannelID] = true
-		}
+		channels = append(channels, item)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate competition channels: %w", err)
-	}
-
-	curatedBroadcasters := []struct {
-		Name      string
-		ChannelID string
-	}{
-		{Name: "CBS Sports Golazo", ChannelID: "UCET00YnetHT7tOpu12v8jxg"},
-		{Name: "Sky Sports Football", ChannelID: "UCNAf1k0yIjyGu3k9BwAg3lg"},
-		{Name: "ESPN FC", ChannelID: "UC63x6yqL9dVrr6hWTQ8UeaQ"},
-		{Name: "UEFA", ChannelID: "UCyGa1YEx9ST66rYrJTGIKOw"},
-	}
-	for _, b := range curatedBroadcasters {
-		if !seen[b.ChannelID] {
-			channels = append(channels, b)
-			seen[b.ChannelID] = true
-		}
-	}
-
-	return channels, nil
+	return channels, rows.Err()
 }
 
 // MarkChannelsChecked updates last_shorts_check timestamp for round-robin rotation.

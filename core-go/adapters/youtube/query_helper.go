@@ -6,43 +6,18 @@ import (
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
 
-var queryTeamOverrides = map[string]string{
-	"fc cologne":         "FC Koln",
-	"1. fc cologne":      "FC Koln",
-	"waasland-beveren":   "SK Beveren",
-	"zulte-waregem":      "Zulte Waregem",
-	"royal charleroi sc": "Charleroi",
-	"cercle brugge ksv":  "Cercle Brugge",
-}
-
-// localizedHighlightKeyword returns the primary native highlight keyword for a competition.
+// localizedHighlightKeyword returns the competition's native highlight keyword from the registry.
 func localizedHighlightKeyword(competitionID string) string {
-	switch strings.ToUpper(strings.TrimSpace(competitionID)) {
-	case "BL1", "DFB":
-		return "zusammenfassung"
-	case "BEL1", "DED":
-		return "samenvatting"
-	case "FL1":
-		return "resume"
-	case "SA", "CIT":
-		return "sintesi"
-	case "TUR1":
-		return "ozet"
-	case "PPL", "BRA":
-		return "melhores momentos"
-	case "IDN":
-		return "cuplikan"
-	case "SPL":
-		return "ملخص"
-	default:
-		return "resumen"
+	if feed, ok := domain.Feed(competitionID); ok && feed.Keyword != "" {
+		return feed.Keyword
 	}
+	return "highlights"
 }
 
 // cleanQueryTeamName maps verbose or legacy ESPN club names to YouTube search-friendly names.
 func cleanQueryTeamName(name string) string {
 	norm := strings.TrimSpace(normalizeText(name))
-	if override, ok := queryTeamOverrides[norm]; ok {
+	if override, ok := domain.SearchName(norm); ok {
 		return override
 	}
 	return strings.ReplaceAll(norm, "-", " ")

@@ -123,3 +123,10 @@ A highlight push SHALL be sent at most once per match, only for a match that kic
 - **WHEN** an audit unlinks a video and the pipeline links another one
 - **THEN** no push is sent
 
+### Requirement: Database Channel Registry
+Competition feeds, official channels, per-season channel assignments and team aliases SHALL be read from PostgreSQL and reloaded without a deploy.
+
+#### Scenario: Rights change between seasons
+- **WHEN** an assignment ends at one season and another starts at the next
+- **THEN** each match uses the channels of its own season
+

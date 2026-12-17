@@ -84,7 +84,7 @@ func shouldFailoverStatus(code int) bool {
 func (c *Client) fetchCoreFallbackMatches(
 	ctx context.Context,
 	code string,
-	info CompetitionInfo,
+	info domain.CompetitionFeed,
 	dateStr string,
 ) ([]domain.Match, error) {
 	u := fmt.Sprintf("%s/%s/events?limit=50", c.coreBaseURL, info.Slug)
@@ -142,7 +142,7 @@ func (c *Client) fetchCoreFallbackMatches(
 
 // FetchMatchSummary fetches live status and display clock for an event with host failover.
 func (c *Client) FetchMatchSummary(ctx context.Context, eventID int64, competitionCode string) (*domain.MatchSummary, error) {
-	info, ok := c.competitions[competitionCode]
+	info, ok := domain.Feed(competitionCode)
 	slug := "eng.1"
 	if ok {
 		slug = info.Slug

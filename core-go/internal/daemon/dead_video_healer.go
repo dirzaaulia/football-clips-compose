@@ -18,6 +18,9 @@ import (
 func refreshOfficialWhitelist(ctx context.Context, d *cycleDeps) {
 	wlCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
+	if err := d.repo.ReloadRegistry(wlCtx); err != nil {
+		d.logger.Warn("[REGISTRY_WARN]", slog.String("err", err.Error()))
+	}
 	wl, err := d.repo.GetAllOfficialChannelIDs(wlCtx)
 	if err != nil {
 		d.logger.Warn("[OFFICIAL_WHITELIST_WARN] Failed to load official channels", slog.String("err", err.Error()))

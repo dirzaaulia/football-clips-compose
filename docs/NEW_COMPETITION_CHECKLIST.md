@@ -64,3 +64,17 @@ Both clients load `competitions` dynamically from PostgREST, but update static f
    - `cd web; npm run build`
    - `./gradlew :composeApp:compileAndroidMain`
 3. Verify `https://edge.fc.dirzaaulia.com/rest/v1/competitions` returns the new competition with `is_active: true`.
+
+## Registry data (no deploy needed)
+
+Competitions, channels and aliases are rows in PostgreSQL; the daemon re-reads them every 15 minutes.
+
+| Table | What it holds |
+| :--- | :--- |
+| `competition_feeds` | ESPN slug, name, type, native highlight keyword, whether matches and standings are synced |
+| `official_channels` | One row per verified YouTube channel; `status = 'rejected'` removes it everywhere |
+| `channel_assignments` | Channel to competition, club or Shorts, with tier, regional rights and `season_from`/`season_to` |
+| `team_aliases` | Names used in video titles; `is_search_name` marks the YouTube search spelling |
+
+A new season or a rights change: set `season_to` on the old assignment and insert a new one with `season_from`. Never edit channel lists in code, and never add unofficial channels.
+

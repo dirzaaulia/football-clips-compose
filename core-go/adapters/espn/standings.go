@@ -41,7 +41,7 @@ type rawStandingEntry struct {
 
 // FetchStandings downloads and parses the league table for a given competition code.
 func (c *Client) FetchStandings(ctx context.Context, compCode string, season int) ([]domain.StandingEntry, error) {
-	comp, ok := defaultCompetitions[compCode]
+	comp, ok := domain.Feed(compCode)
 	if !ok {
 		return nil, fmt.Errorf("unknown competition code: %s", compCode)
 	}

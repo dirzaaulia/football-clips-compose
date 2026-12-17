@@ -135,13 +135,12 @@ func startAdaptiveSyncScheduler(
 	ctx context.Context,
 	wg *sync.WaitGroup,
 	deps *cycleDeps,
-	fallbackComps []string,
 ) {
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
 		for {
-			nextWait := runSyncCycle(ctx, deps, fallbackComps)
+			nextWait := runSyncCycle(ctx, deps, defaultTargetComps())
 			timer := time.NewTimer(nextWait)
 			select {
 			case <-ctx.Done():
@@ -154,11 +153,8 @@ func startAdaptiveSyncScheduler(
 }
 
 func startSchedulers(ctx context.Context, wg *sync.WaitGroup, deps *cycleDeps, hlLock, hlDirty *atomic.Bool) {
-	fallbackComps := defaultTargetComps()
-	standingsComps := defaultStandingsComps()
-
-	startAdaptiveSyncScheduler(ctx, wg, deps, fallbackComps)
-	startSingleflightTicker(ctx, wg, 24*time.Hour, true, func() { runUpcomingFixturesCycle(ctx, deps, fallbackComps) })
+	startAdaptiveSyncScheduler(ctx, wg, deps)
+	startSingleflightTicker(ctx, wg, 24*time.Hour, true, func() { runUpcomingFixturesCycle(ctx, deps, defaultTargetComps()) })
 	startSingleflightTicker(ctx, wg, 2*time.Minute, true, func() {
 		if hlLock.CompareAndSwap(false, true) {
 			defer hlLock.Store(false)
@@ -172,7 +168,7 @@ func startSchedulers(ctx context.Context, wg *sync.WaitGroup, deps *cycleDeps, h
 	startSingleflightTicker(ctx, wg, 5*time.Minute, true, func() { runQuotaSync(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 6*time.Hour, true, func() { runShortStatsRefresh(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 6*time.Hour, true, func() {
-		runStandingsCycle(ctx, deps, standingsComps)
+		runStandingsCycle(ctx, deps, defaultStandingsComps())
 		runTelemetryPrune(ctx, deps)
 	})
 	startSingleflightTicker(ctx, wg, 12*time.Hour, true, func() { runEditorialCycle(ctx, deps) })

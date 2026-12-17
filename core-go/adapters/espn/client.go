@@ -12,20 +12,12 @@ import (
 	"github.com/dirzaaulia/footballclips/core-go/ports"
 )
 
-// CompetitionInfo models competition slug and metadata.
-type CompetitionInfo struct {
-	Slug string
-	Name string
-	Type string
-}
-
 // Client implements ports.ScoreProvider against the ESPN Soccer API.
 type Client struct {
 	baseURL         string
 	fallbackBaseURL string
 	coreBaseURL     string
 	httpClient      *http.Client
-	competitions    map[string]CompetitionInfo
 	backoffMu       sync.RWMutex
 	leagueBackoff   map[string]time.Time
 	breaker         *hostBreaker
@@ -40,7 +32,6 @@ func NewClient() *Client {
 		fallbackBaseURL: fallbackSiteBaseURL,
 		coreBaseURL:     defaultCoreBaseURL,
 		httpClient:      &http.Client{Timeout: 15 * time.Second},
-		competitions:    defaultCompetitions,
 		leagueBackoff:   make(map[string]time.Time),
 		breaker:         newHostBreaker(),
 		tacticsCache:    newTacticsSwrCache(),
@@ -115,13 +106,13 @@ func (c *Client) FetchScoreboard(ctx context.Context, compCodes []string, dateFr
 	var wg sync.WaitGroup
 
 	for _, code := range compCodes {
-		info, ok := c.competitions[code]
+		info, ok := domain.Feed(code)
 		if !ok || c.isBackedOff(info.Slug) {
 			continue
 		}
 		for _, dt := range dates {
 			wg.Add(1)
-			go func(leagueCode string, leagueInfo CompetitionInfo, targetDate string) {
+			go func(leagueCode string, leagueInfo domain.CompetitionFeed, targetDate string) {
 				defer wg.Done()
 				select {
 				case sem <- struct{}{}:
@@ -141,7 +132,7 @@ func (c *Client) FetchScoreboard(ctx context.Context, compCodes []string, dateFr
 	return agg.matches, nil
 }
 
-func (c *Client) fetchLeagueMatches(ctx context.Context, code string, info CompetitionInfo, dateStr string) ([]domain.Match, error) {
+func (c *Client) fetchLeagueMatches(ctx context.Context, code string, info domain.CompetitionFeed, dateStr string) ([]domain.Match, error) {
 	c.tacticsMu.RLock()
 	primaryURL, fallbackURL, coreURL := c.baseURL, c.fallbackBaseURL, c.coreBaseURL
 	c.tacticsMu.RUnlock()
@@ -200,7 +191,7 @@ func (c *Client) fetchLeagueMatches(ctx context.Context, code string, info Compe
 }
 
 // decodeScoreboardEvents decodes a 200 scoreboard response and parses its events.
-func decodeScoreboardEvents(resp *http.Response, code string, info CompetitionInfo) ([]domain.Match, error) {
+func decodeScoreboardEvents(resp *http.Response, code string, info domain.CompetitionFeed) ([]domain.Match, error) {
 	defer func() { _ = resp.Body.Close() }()
 	var payload struct {
 		Events []RawEvent `json:"events"`
