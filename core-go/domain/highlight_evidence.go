@@ -49,9 +49,14 @@ func HasHighlightKeyword(title string) bool {
 	return false
 }
 
+var dateRE = regexp.MustCompile(`\d{1,2}[-./]\d{1,2}[-./]\d{2,4}|\d{4}[-./]\d{1,2}[-./]\d{1,2}`)
+
+// stripDates removes calendar dates such as (10-12-2026), which are not scorelines.
+func stripDates(title string) string { return dateRE.ReplaceAllString(title, " ") }
+
 // titleScore returns the single scoreline of a title; it is not ok when there is none or more than one.
 func titleScore(title string) (int, int, bool) {
-	all := titleScoreRE.FindAllStringSubmatch(title, -1)
+	all := titleScoreRE.FindAllStringSubmatch(stripDates(title), -1)
 	if len(all) != 1 {
 		return 0, 0, false
 	}

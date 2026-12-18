@@ -64,3 +64,17 @@ func TestRoundupNeedsNoTeamAndNoScoreline(t *testing.T) {
 		t.Fatal("a round recap without teams must be rejected")
 	}
 }
+
+func TestDatesInTitlesAreNotScorelines(t *testing.T) {
+	for _, title := range []string{"Aarhus GF - FC Twente (10-12-2026) | Highlights", "Freiburg - Twente (2026-11-26) Highlights"} {
+		if _, _, ok := titleScore(title); ok {
+			t.Errorf("%q read a date as a scoreline", title)
+		}
+		if TitleScoreConflicts(title, intPtr(1), intPtr(0)) {
+			t.Errorf("%q conflicts with the result because of its date", title)
+		}
+	}
+	if a, b, ok := titleScore("Barcelona 2-1 Man City (10-12-2026)"); !ok || a != 2 || b != 1 {
+		t.Errorf("real scoreline lost next to a date: %d-%d %v", a, b, ok)
+	}
+}

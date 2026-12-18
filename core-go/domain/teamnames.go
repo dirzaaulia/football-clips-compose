@@ -153,7 +153,7 @@ func TitleScoreConflicts(title string, home, away *int) bool {
 	if home == nil || away == nil {
 		return false
 	}
-	found := titleScoreRx.FindAllStringSubmatch(title, -1)
+	found := titleScoreRx.FindAllStringSubmatch(stripDates(title), -1)
 	if len(found) == 0 {
 		return false
 	}
