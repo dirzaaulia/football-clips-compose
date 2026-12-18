@@ -34,6 +34,7 @@ var highlightKeywords = []string{
 
 var (
 	titleScoreRE = regexp.MustCompile(`(?:^|[^\d])(\d{1,2})\s*[-:–]\s*(\d{1,2})(?:[^\d]|$)`)
+	versusRE     = regexp.MustCompile(`(?i)\S\s+(?:vs\.?|v|x|-|–)\s+\S`)
 	roundupRE    = regexp.MustCompile(`(?i)(jornada|matchday|md ?\d|week ?\d|spieltag|journée|giornata|kolejka|hafta|pekan|round ?\d)`)
 )
 
@@ -89,9 +90,8 @@ func evidenceViolations(m Match, v LinkedVideo) []Violation {
 	if mismatch, detail := scoreMismatch(m, v.Title); mismatch {
 		add(RuleScoreMismatch, detail)
 	}
-	if !proven && roundupRE.MatchString(v.Title) && !(TeamMatchesTitle(v.Title, m.HomeTeamName) &&
-		TeamMatchesTitle(v.Title, m.AwayTeamName)) {
-		add(RuleRoundup, "round summary without both teams: "+v.Title)
+	if !proven && isRoundup(m, v.Title) {
+		add(RuleRoundup, "round summary that names neither team: "+v.Title)
 	}
 	return out
 }
@@ -125,4 +125,17 @@ func scoreMismatch(m Match, title string) (bool, string) {
 		return false, ""
 	}
 	return true, fmt.Sprintf("title %d-%d, match %d-%d", a, b, h, w)
+}
+
+// isRoundup reports a recap of a whole round: it names a round, but neither team and no "X 2-1 Y" scoreline.
+// A title that names one team or shows a scoreline is about one match even when the other team is spelled differently.
+func isRoundup(m Match, title string) bool {
+	if !roundupRE.MatchString(title) {
+		return false
+	}
+	if TeamMatchesTitle(title, m.HomeTeamName) || TeamMatchesTitle(title, m.AwayTeamName) {
+		return false
+	}
+	_, _, scored := titleScore(title)
+	return !scored && !versusRE.MatchString(title)
 }

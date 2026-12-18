@@ -51,3 +51,16 @@ func TestEvidenceAcceptsRealHighlights(t *testing.T) {
 		}
 	}
 }
+
+func TestRoundupNeedsNoTeamAndNoScoreline(t *testing.T) {
+	m := Match{HomeTeamName: "Omonia Nicosia", AwayTeamName: "NEC Nijmegen"}
+	if isRoundup(m, "Highlights | N.E.C. vs OMONOIA 3-1 (UEL League Phase 2026-27, MD4)") {
+		t.Fatal("a titled scoreline is one match, not a round recap")
+	}
+	if isRoundup(m, "A successful European night! HIGHLIGHTS UEL MD3: Union - Hapoel Beer-Sheva") {
+		t.Fatal("a versus title is one match")
+	}
+	if !isRoundup(m, "EVERY Champions League Goal From Matchday 6 | Highlights") {
+		t.Fatal("a round recap without teams must be rejected")
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
@@ -19,6 +20,7 @@ type FindHighlightUseCase struct {
 	embedProbe   ports.ShortsProbe
 	verifier     ports.VideoVerifier
 	verdicts     ports.VerdictStore
+	unwatchable  sync.Map // video ids the verifier cannot open, not asked again until restart
 	logger       *slog.Logger
 	isShadowMode bool
 }

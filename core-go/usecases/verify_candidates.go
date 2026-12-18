@@ -41,6 +41,9 @@ func (uc *FindHighlightUseCase) verdictFor(ctx context.Context, m domain.Match, 
 			return v, true
 		}
 	}
+	if _, no := uc.unwatchable.Load(videoID); no {
+		return domain.VideoVerdict{}, false
+	}
 	v, err := uc.verifier.Verify(ctx, m, videoID)
 	switch {
 	case err == nil:
@@ -49,6 +52,7 @@ func (uc *FindHighlightUseCase) verdictFor(ctx context.Context, m domain.Match, 
 			slog.String("kind", v.Kind), slog.Int("goals_shown", v.GoalsShown), slog.String("reason", v.Reason))
 		return v, true
 	case errors.Is(err, ports.ErrVideoUnwatchable):
+		uc.unwatchable.Store(videoID, true)
 		uc.logger.Warn("[VERIFY_UNWATCHABLE]", slog.String("video_id", videoID))
 	case errors.Is(err, ports.ErrVerifierBusy):
 		uc.logger.Info("[VERIFY_BUSY]", slog.String("video_id", videoID))

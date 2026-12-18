@@ -43,6 +43,9 @@ func NeedsVerdict(m Match, c VideoCandidate) bool {
 	if c.Verdict != "" || c.IsShort || c.DurationSeconds <= 0 {
 		return false
 	}
+	if c.DurationSeconds < 45 {
+		return false // rejected by the duration rule, no need to watch it
+	}
 	if c.DurationSeconds < MinHighlightSeconds {
 		return true
 	}
