@@ -25,7 +25,7 @@ func TestEvidenceViolations(t *testing.T) {
 		{"score mismatch", match("Granada", "Athletic Club", 0, 6),
 			LinkedVideo{Title: "Robert Navarro | Granada CF 0-5 Athletic Club | Copa", DurationSeconds: 104, ChannelHandle: "Athletic Club"}, RuleScoreMismatch},
 		{"too short without verdict", match("Cadiz", "Sporting", 2, 4),
-			LinkedVideo{Title: "Resumen Cadiz Sporting", DurationSeconds: 60}, RuleBadDuration},
+			LinkedVideo{Title: "Resumen Cadiz Sporting", DurationSeconds: 60}, RuleNeedsVerdict},
 		{"verdict single clip", match("Cadiz", "Sporting", 2, 4),
 			LinkedVideo{Title: "Resumen Cadiz Sporting", DurationSeconds: 100, Verdict: "single_clip"}, RuleVerdict},
 	}

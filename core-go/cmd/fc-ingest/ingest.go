@@ -9,10 +9,10 @@ import (
 
 	"github.com/dirzaaulia/footballclips/core-go/adapters/aigw"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/espn"
-	"github.com/dirzaaulia/footballclips/core-go/adapters/gemini"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/postgres"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/youtube"
 	"github.com/dirzaaulia/footballclips/core-go/domain"
+	"github.com/dirzaaulia/footballclips/core-go/internal/daemon"
 	"github.com/dirzaaulia/footballclips/core-go/usecases"
 )
 
@@ -97,7 +97,7 @@ func runHighlightSweep(ctx context.Context, logger *slog.Logger, repo *postgres.
 		aiURL = "http://footballclips-oracle:8080"
 	}
 	aiClient := aigw.NewClient(aiURL, os.Getenv("AI_GATEWAY_TOKEN"))
-	hlUC := usecases.NewFindHighlightUseCase(ytClient, aiClient, repo, logger, false).WithVerifier(gemini.NewVerifier(os.Getenv("GEMINI_API_KEY"), os.Getenv("GEMINI_VIDEO_MODEL"), 200), repo)
+	hlUC := usecases.NewFindHighlightUseCase(ytClient, aiClient, repo, logger, false).WithVerifier(daemon.NewVerifier(), repo)
 
 	logger.Info("[HIGHLIGHT_PIPELINE_START] Discovering highlights for finished matches...", slog.Int("limit", maxHighlights))
 	pending, err := repo.GetPendingHighlights(ctx, maxHighlights)

@@ -41,6 +41,7 @@ type HighlightAudit struct {
 
 // AuditInput bundles what the pure audit needs; IsOfficial resolves a channel id against the whitelist.
 type AuditInput struct {
+	Verdicts map[string]VideoVerdict // stored video verdicts by video id
 	Matches    []Match
 	Facts      map[string]VideoFact
 	IsOfficial func(channelID string) (tier int, ok bool)
@@ -87,6 +88,7 @@ func auditMatch(m Match, in AuditInput) []Violation {
 		vs = append(vs, CheckLinkedVideo(m, LinkedVideo{
 			VideoID: *id, Role: role, Title: f.Title, Official: ok && tier > 0,
 			PublishedAt: f.PublishedAt, DurationSeconds: f.DurationSeconds, Tier: tier,
+			Verdict: in.Verdicts[*id].FinalKind(m),
 		})...)
 	}
 	return vs

@@ -23,3 +23,6 @@ type VerdictStore interface {
 	GetVerdict(ctx context.Context, videoID string) (domain.VideoVerdict, bool, error)
 	SaveVerdict(ctx context.Context, videoID string, v domain.VideoVerdict) error
 }
+
+// ErrVerifierUndecided means the models disagreed or were not sure; callers keep the current state.
+var ErrVerifierUndecided = errors.New("video verifier undecided")

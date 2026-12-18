@@ -119,7 +119,7 @@ func wireDependencies(
 		discord:       discordClient,
 		websubRenewer: websubRenewer,
 		syncUC:        usecases.NewSyncScoresUseCase(espnClient, repo, logger, isShadow).WithFCM(fcmClient),
-		hlUC:          usecases.NewFindHighlightUseCase(ytClient, aiClient, repo, logger, isShadow).WithFCM(fcmClient).WithEmbedProbe(shortsProbe).WithVerifier(newVerifier(), repo),
+		hlUC:          usecases.NewFindHighlightUseCase(ytClient, aiClient, repo, logger, isShadow).WithFCM(fcmClient).WithEmbedProbe(shortsProbe).WithVerifier(NewVerifier(), repo),
 		standings:     usecases.NewSyncStandingsUseCase(espnClient, repo, logger),
 		shortsUC:      usecases.NewIngestShortsUseCase(rssClient, repo, logger).WithProbe(shortsProbe).WithEnricher(ytClient),
 		editorial:     usecases.NewGenerateEditorialArticleUseCase(repo, aiClient, logger),

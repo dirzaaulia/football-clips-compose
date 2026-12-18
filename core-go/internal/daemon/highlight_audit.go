@@ -15,7 +15,7 @@ const minLinkedPct = 80.0
 // runDailyHighlightAudit checks every active-season linked highlight against the shared criteria, measures
 // coverage and backlog, records the result in worker_events and alerts when anything is off.
 func runDailyHighlightAudit(ctx context.Context, d *cycleDeps) {
-	auditCtx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+	auditCtx, cancel := context.WithTimeout(ctx, 40*time.Minute)
 	defer cancel()
 	matches, err := d.repo.GetAuditMatches(auditCtx)
 	if err != nil {
@@ -26,7 +26,10 @@ func runDailyHighlightAudit(ctx context.Context, d *cycleDeps) {
 	if err != nil {
 		d.logger.Warn("[DAILY_AUDIT_WARN] video facts incomplete", slog.String("err", err.Error()))
 	}
-	audit := domain.BuildHighlightAudit(domain.AuditInput{Matches: matches, Facts: facts, IsOfficial: d.ytClient.IsOfficialChannel})
+	verdicts, _ := d.repo.GetVerdicts(auditCtx, linkedIDs(matches))
+	audit := domain.BuildHighlightAudit(domain.AuditInput{
+		Matches: matches, Facts: facts, Verdicts: verdicts, IsOfficial: d.ytClient.IsOfficialChannel,
+	})
 	audit.NeverSwept = neverSwept(matches)
 	repaired := repairAudit(auditCtx, d, audit, matches, facts)
 	reportAudit(auditCtx, d, audit, repaired)

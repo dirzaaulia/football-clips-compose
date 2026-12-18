@@ -2,12 +2,8 @@
 package gemini
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"fmt"
-	"io"
-	"net/http"
+	"errors"
 	"strings"
 	"sync"
 	"time"
@@ -17,60 +13,83 @@ import (
 )
 
 const (
-	defaultModel = "gemini-3.1-flash-lite"
-	baseURL      = "https://generativelanguage.googleapis.com/v1beta/models/"
-	cooldown     = time.Hour
+	// DefaultModels runs from the newest free model to the stable safety net.
+	DefaultModels  = "gemini-4-hydrogen,gemini-3.8-flash,gemini-3.7-flash,gemini-3.1-flash-lite"
+	sureConfidence = 0.85
+	busyFor        = time.Hour
+	slowFor        = 10 * time.Minute
+	goneFor        = 24 * time.Hour
 )
 
-// Verifier calls the free tier only. After a 429 it stays quiet for an hour instead of retrying.
+// Verifier walks a chain of free models. A model that is out of quota, too slow or retired is skipped for a while.
+// A verdict that is not a confident full highlight needs a second model to agree.
 type Verifier struct {
 	apiKey string
-	model  string
-	http   *http.Client
+	models []string
+	caller func(ctx context.Context, model string, m domain.Match, videoID string) (domain.VideoVerdict, error)
 
 	mu          sync.Mutex
-	busyUntil   time.Time
+	skipUntil   map[string]time.Time
 	callsToday  int
 	dayOfCalls  string
 	dailyBudget int
 }
 
-// NewVerifier returns nil-safe verifier; with an empty key every call reports ErrVerifierBusy.
-func NewVerifier(apiKey, model string, dailyBudget int) *Verifier {
-	if model == "" {
-		model = defaultModel
+// NewVerifier builds the chain from a comma separated model list (empty means DefaultModels).
+func NewVerifier(apiKey, models string, dailyBudget int) *Verifier {
+	if strings.TrimSpace(models) == "" {
+		models = DefaultModels
 	}
-	return &Verifier{apiKey: apiKey, model: model, http: &http.Client{Timeout: 3 * time.Minute}, dailyBudget: dailyBudget}
+	v := &Verifier{apiKey: apiKey, skipUntil: map[string]time.Time{}, dailyBudget: dailyBudget}
+	for _, name := range strings.Split(models, ",") {
+		if name = strings.TrimSpace(name); name != "" {
+			v.models = append(v.models, name)
+		}
+	}
+	v.caller = v.callModel
+	return v
 }
 
 // Verify implements ports.VideoVerifier.
 func (v *Verifier) Verify(ctx context.Context, m domain.Match, videoID string) (domain.VideoVerdict, error) {
-	if !v.allow() {
-		return domain.VideoVerdict{}, ports.ErrVerifierBusy
-	}
-	body, err := json.Marshal(buildRequest(m, videoID))
+	first, rest, err := v.ask(ctx, m, videoID, v.models)
 	if err != nil {
-		return domain.VideoVerdict{}, fmt.Errorf("encode gemini request: %w", err)
+		return domain.VideoVerdict{}, err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, baseURL+v.model+":generateContent", bytes.NewReader(body))
-	if err != nil {
-		return domain.VideoVerdict{}, fmt.Errorf("build gemini request: %w", err)
+	if first.Kind == domain.VerdictFullHighlight && first.Confidence >= sureConfidence {
+		return first, nil
 	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("x-goog-api-key", v.apiKey)
-	resp, err := v.http.Do(req)
-	if err != nil {
-		return domain.VideoVerdict{}, fmt.Errorf("call gemini: %w", err)
+	second, _, err := v.ask(ctx, m, videoID, rest)
+	if err != nil || second.Kind != first.Kind {
+		return domain.VideoVerdict{}, ports.ErrVerifierUndecided
 	}
-	defer func() { _ = resp.Body.Close() }()
-	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	return v.parse(resp.StatusCode, raw)
+	second.Confidence = (first.Confidence + second.Confidence) / 2
+	return second, nil
 }
 
-func (v *Verifier) allow() bool {
+// ask tries the models in order and returns the first answer plus the models after the one that answered.
+func (v *Verifier) ask(ctx context.Context, m domain.Match, videoID string, models []string) (domain.VideoVerdict, []string, error) {
+	for i, model := range models {
+		if !v.usable(model) {
+			continue
+		}
+		verdict, err := v.caller(ctx, model, m, videoID)
+		switch {
+		case err == nil:
+			return verdict, models[i+1:], nil
+		case errors.Is(err, ports.ErrVideoUnwatchable):
+			return domain.VideoVerdict{}, nil, err
+		default:
+			v.skip(model, err)
+		}
+	}
+	return domain.VideoVerdict{}, nil, ports.ErrVerifierBusy
+}
+
+func (v *Verifier) usable(model string) bool {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	if v.apiKey == "" || time.Now().Before(v.busyUntil) {
+	if v.apiKey == "" || time.Now().Before(v.skipUntil[model]) {
 		return false
 	}
 	day := time.Now().UTC().Format("2006-01-02")
@@ -84,46 +103,15 @@ func (v *Verifier) allow() bool {
 	return true
 }
 
-func (v *Verifier) parse(status int, raw []byte) (domain.VideoVerdict, error) {
+func (v *Verifier) skip(model string, err error) {
+	d := slowFor
 	switch {
-	case status == http.StatusTooManyRequests:
-		v.mu.Lock()
-		v.busyUntil = time.Now().Add(cooldown)
-		v.mu.Unlock()
-		return domain.VideoVerdict{}, ports.ErrVerifierBusy
-	case status == http.StatusForbidden || status == http.StatusBadRequest || status == http.StatusNotFound:
-		return domain.VideoVerdict{}, ports.ErrVideoUnwatchable
-	case status != http.StatusOK:
-		return domain.VideoVerdict{}, fmt.Errorf("gemini status %d", status)
+	case errors.Is(err, ports.ErrVerifierBusy):
+		d = busyFor
+	case errors.Is(err, errModelGone):
+		d = goneFor
 	}
-	return decodeVerdict(raw, v.model)
-}
-
-func decodeVerdict(raw []byte, model string) (domain.VideoVerdict, error) {
-	var env struct {
-		Candidates []struct {
-			Content struct {
-				Parts []struct {
-					Text string `json:"text"`
-				} `json:"parts"`
-			} `json:"content"`
-		} `json:"candidates"`
-	}
-	if err := json.Unmarshal(raw, &env); err != nil || len(env.Candidates) == 0 || len(env.Candidates[0].Content.Parts) == 0 {
-		return domain.VideoVerdict{}, fmt.Errorf("decode gemini envelope: %w", err)
-	}
-	var out struct {
-		Kind       string  `json:"kind"`
-		GoalsShown int     `json:"goals_shown"`
-		Confidence float64 `json:"confidence"`
-		Reason     string  `json:"reason"`
-	}
-	text := strings.TrimSpace(env.Candidates[0].Content.Parts[0].Text)
-	if err := json.Unmarshal([]byte(text), &out); err != nil || out.Kind == "" {
-		return domain.VideoVerdict{}, fmt.Errorf("decode gemini verdict: %w", err)
-	}
-	return domain.VideoVerdict{
-		Kind: out.Kind, GoalsShown: out.GoalsShown, Confidence: out.Confidence, Reason: out.Reason,
-		Model: model, At: time.Now().UTC(),
-	}, nil
+	v.mu.Lock()
+	v.skipUntil[model] = time.Now().Add(d)
+	v.mu.Unlock()
 }

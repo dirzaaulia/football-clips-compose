@@ -8,7 +8,11 @@ import (
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
 
-const maxAuditRepairs = 300
+const (
+	maxAuditRepairs = 300
+	// maxVerdictsPerAudit keeps one audit under the daily free video-hours of the verifier.
+	maxVerdictsPerAudit = 40
+)
 
 // repairAudit fixes what the audit proved wrong on the active season only: videos that break the criteria are
 // unlinked (the pipeline re-searches them), duplicates are dropped and highlight_videos is re-synced.
@@ -21,10 +25,16 @@ func repairAudit(ctx context.Context, d *cycleDeps, a domain.HighlightAudit, mat
 	for _, m := range matches {
 		byID[m.ID] = m
 	}
-	repaired := 0
+	repaired, asked := 0, 0
 	for _, av := range a.Violations {
 		if repaired >= maxAuditRepairs {
 			break
+		}
+		if needsVerdict(av.Violation.Rule) {
+			if asked >= maxVerdictsPerAudit {
+				continue
+			}
+			asked++
 		}
 		if repairOne(ctx, d, byID[av.MatchID], av.Violation, facts) {
 			repaired++
@@ -55,7 +65,13 @@ func repairOne(ctx context.Context, d *cycleDeps, m domain.Match, v domain.Viola
 		})
 	case domain.RulePrimaryIsBackup:
 		err = d.repo.ClearDeadMatchVideos(ctx, m.ID, false, true)
-	case domain.RuleNotOfficial, domain.RulePublishedTooEarly, domain.RuleBadDuration, domain.RuleNonFootball, domain.RuleTeamMismatch:
+	case domain.RuleNeedsVerdict, domain.RuleNoEvidence:
+		if !auditVerdictBlocks(ctx, d, m, v.VideoID) {
+			return false
+		}
+		err = d.repo.ClearDeadMatchVideos(ctx, m.ID, isPrimary, !isPrimary)
+	case domain.RuleNotOfficial, domain.RulePublishedTooEarly, domain.RuleBadDuration, domain.RuleNonFootball, domain.RuleTeamMismatch,
+		domain.RuleVerdict, domain.RuleShortForm, domain.RuleScoreMismatch, domain.RuleRoundup:
 		err = d.repo.ClearDeadMatchVideos(ctx, m.ID, isPrimary, !isPrimary)
 	default:
 		return false
@@ -66,4 +82,13 @@ func repairOne(ctx context.Context, d *cycleDeps, m domain.Match, v domain.Viola
 	}
 	d.logger.Info("[AUDIT_REPAIRED]", slog.Int64("match_id", m.ID), slog.String("rule", v.Rule), slog.String("video_id", v.VideoID))
 	return true
+}
+
+func needsVerdict(rule string) bool { return rule == domain.RuleNeedsVerdict || rule == domain.RuleNoEvidence }
+
+// auditVerdictBlocks asks the verifier about a link the title rules cannot judge. The link is cut only when the
+// models agree it is not a full highlight; quota, doubt or an unwatchable video keep the link for the next audit.
+func auditVerdictBlocks(ctx context.Context, d *cycleDeps, m domain.Match, videoID string) bool {
+	kind, ok := d.hlUC.VerdictKind(ctx, m, videoID)
+	return ok && kind != domain.VerdictFullHighlight
 }

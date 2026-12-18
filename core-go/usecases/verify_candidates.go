@@ -66,3 +66,16 @@ func (uc *FindHighlightUseCase) saveVerdict(ctx context.Context, videoID string,
 		uc.logger.Warn("[VERIFY_SAVE_FAILED]", slog.String("video_id", videoID), slog.String("err", err.Error()))
 	}
 }
+
+// VerdictKind returns what the verifier says about a linked video: the stored verdict, or a fresh one.
+// ok is false when no verdict could be reached (quota, undecided models, unwatchable video); callers keep the link.
+func (uc *FindHighlightUseCase) VerdictKind(ctx context.Context, match domain.Match, videoID string) (string, bool) {
+	if uc.verifier == nil {
+		return "", false
+	}
+	v, ok := uc.verdictFor(ctx, match, videoID)
+	if !ok {
+		return "", false
+	}
+	return v.FinalKind(match), true
+}

@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/adapters/aigw"
-	"github.com/dirzaaulia/footballclips/core-go/adapters/gemini"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/postgres"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/youtube"
 	"github.com/dirzaaulia/footballclips/core-go/domain"
@@ -55,7 +54,7 @@ func run(ctx context.Context, logger *slog.Logger, apply, verbose bool, comp, si
 	}
 	yt.SetOfficialChannels(whitelist)
 	ai := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))
-	uc := usecases.NewFindHighlightUseCase(yt, ai, repo, logger, false).WithVerifier(gemini.NewVerifier(os.Getenv("GEMINI_API_KEY"), os.Getenv("GEMINI_VIDEO_MODEL"), 200), repo)
+	uc := usecases.NewFindHighlightUseCase(yt, ai, repo, logger, false).WithVerifier(daemon.NewVerifier(), repo)
 	matches, err := repo.GetSeasonFinishedMatches(ctx)
 	if err != nil {
 		return err

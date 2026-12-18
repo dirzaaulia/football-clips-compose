@@ -11,6 +11,7 @@ import (
 const (
 	RuleShortForm     = "VERTICAL_SHORT"
 	RuleNoEvidence    = "NO_HIGHLIGHT_EVIDENCE"
+	RuleNeedsVerdict  = "NEEDS_VERDICT"
 	RuleScoreMismatch = "TITLE_SCORE_MISMATCH"
 	RuleRoundup       = "ROUNDUP_NOT_ONE_MATCH"
 	RuleVerdict       = "VERDICT_NOT_FULL_HIGHLIGHT"
@@ -80,7 +81,7 @@ func evidenceViolations(m Match, v LinkedVideo) []Violation {
 	}
 	proven := v.Verdict == VerdictFullHighlight
 	if v.DurationSeconds >= 45 && v.DurationSeconds < MinHighlightSeconds && !proven {
-		add(RuleBadDuration, fmt.Sprintf("%ds is under %ds without a verdict", v.DurationSeconds, MinHighlightSeconds))
+		add(RuleNeedsVerdict, fmt.Sprintf("%ds is under %ds without a verdict", v.DurationSeconds, MinHighlightSeconds))
 	}
 	if !proven && !hasEvidence(m, v) {
 		add(RuleNoEvidence, "title shows no highlight word or scoreline: "+v.Title)

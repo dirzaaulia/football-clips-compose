@@ -6,11 +6,10 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"os"
 	"strings"
 	"time"
 
-	"github.com/dirzaaulia/footballclips/core-go/adapters/gemini"
+	"github.com/dirzaaulia/footballclips/core-go/internal/daemon"
 	"github.com/dirzaaulia/footballclips/core-go/usecases"
 )
 
@@ -77,7 +76,7 @@ func (r *auditRunner) runPhaseOfficialAudit(ctx context.Context, rows []auditMat
 	}
 	r.logger.Info("[OFFICIAL_AUDIT_SNIPPETS]", slog.Int("videos", len(allIDs)), slog.Int("quota_calls", calls))
 
-	resyncUC := usecases.NewFindHighlightUseCase(r.ytClient, r.aiClient, r.repo, r.logger, true).WithVerifier(gemini.NewVerifier(os.Getenv("GEMINI_API_KEY"), os.Getenv("GEMINI_VIDEO_MODEL"), 200), r.repo)
+	resyncUC := usecases.NewFindHighlightUseCase(r.ytClient, r.aiClient, r.repo, r.logger, true).WithVerifier(daemon.NewVerifier(), r.repo)
 	var purgedPrimary, purgedBackup, resynced int
 	for _, row := range rows {
 		p, b, l := r.auditSingleMatch(ctx, row, snippets, whitelist, resyncUC)

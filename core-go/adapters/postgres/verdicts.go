@@ -49,3 +49,26 @@ func (r *Repository) SaveVerdict(ctx context.Context, videoID string, v domain.V
 	}
 	return nil
 }
+
+// GetVerdicts returns the stored verdicts of the given videos, keyed by video id.
+func (r *Repository) GetVerdicts(ctx context.Context, ids []string) (map[string]domain.VideoVerdict, error) {
+	out := map[string]domain.VideoVerdict{}
+	rows, err := r.pool.Query(ctx, `
+		SELECT video_id, verdict_kind, COALESCE(goals_shown, 0), COALESCE(verdict_confidence, 0)
+		FROM official_videos WHERE video_id = ANY($1) AND verdict_kind IS NOT NULL`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("query verdicts: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var v domain.VideoVerdict
+		var conf float32
+		if err := rows.Scan(&id, &v.Kind, &v.GoalsShown, &conf); err != nil {
+			return nil, fmt.Errorf("scan verdict: %w", err)
+		}
+		v.Confidence = float64(conf)
+		out[id] = v
+	}
+	return out, rows.Err()
+}
