@@ -1,6 +1,6 @@
 # Matches below the 99% country target
 
-Snapshot 2026-12-18 (UTC), active season, finished matches: 246.
+Snapshot 2026-12-18 (UTC), active season, finished matches: 243.
 
 Reasons: no matching official video; only clips or full matches; candidates rejected by the checks; geo restricted (countries that neither primary nor backup can play in).
 
@@ -51,18 +51,16 @@ Reasons: no matching official video; only clips or full matches; candidates reje
 | 2026-10-29 | San Sebastián de los Reyes - Coria | no matching official video |
 | 2026-11-12 | Calvo Sotelo - Albacete | no matching official video |
 
-## CL (8)
+## CL (6)
 
 | Date | Match | Reason |
 |---|---|---|
 | 2026-10-20 | AS Roma - Slovan Bratislava | blocked in 233 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
 | 2026-11-04 | FC Porto - Napoli | blocked in 239 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
 | 2026-11-04 | Viking FK - Sabah FK | blocked in 233 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
-| 2026-11-24 | Como - AEK Athens | blocked in 243 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
+| 2026-11-24 | Como - AEK Athens | blocked in 206 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AS, AT, AU, ... |
 | 2026-11-25 | Internazionale - VfB Stuttgart | blocked in 238 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
-| 2026-12-08 | AEK Athens - Galatasaray | blocked in 233 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
-| 2026-12-09 | LASK Linz - Fenerbahce | blocked in 233 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
-| 2026-12-09 | Slovan Bratislava - Shakhtar Donetsk | blocked in 233 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
+| 2026-12-08 | AEK Athens - Galatasaray | blocked in 212 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
 
 ## CNL (21)
 
@@ -100,94 +98,93 @@ Reasons: no matching official video; only clips or full matches; candidates reje
 | 2026-11-28 | Excelsior - Telstar | blocked in 248 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
 | 2026-12-06 | ADO Den Haag - Excelsior | no matching official video |
 
-## ECL (61)
+## ECL (60)
 
 | Date | Match | Reason |
 |---|---|---|
-| 2026-10-15 | Riga FC - Kairat Almaty | no matching official video |
-| 2026-10-15 | SK Brann - Lincoln Red Imps | no matching official video |
-| 2026-10-15 | SC Freiburg - Jablonec | candidates found but rejected by the checks |
-| 2026-10-15 | Sint-Truidense - Iberia 1999 | no matching official video |
+| 2026-10-15 | Riga FC - Kairat Almaty | blocked in 248 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
+| 2026-10-15 | SK Brann - Lincoln Red Imps | candidates found but rejected by the checks |
+| 2026-10-15 | SC Freiburg - Jablonec | blocked in 248 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
+| 2026-10-15 | Sint-Truidense - Iberia 1999 | candidates found but rejected by the checks |
 | 2026-10-15 | F.C. København - Braga | candidates found but rejected by the checks |
-| 2026-10-15 | CSU Craiova - Getafe | no matching official video |
-| 2026-10-15 | Panathinaikos - Borac Banja Luka | no matching official video |
-| 2026-10-15 | Mjällby AIF - Inter D'Escaldes | no matching official video |
+| 2026-10-15 | CSU Craiova - Getafe | candidates found but rejected by the checks |
+| 2026-10-15 | Panathinaikos - Borac Banja Luka | candidates found but rejected by the checks |
+| 2026-10-15 | Mjällby AIF - Inter D'Escaldes | candidates found but rejected by the checks |
 | 2026-10-15 | KAA Gent - AGF | no matching official video |
-| 2026-10-22 | Borac Banja Luka - KuPS Kuopio | no matching official video |
+| 2026-10-22 | Borac Banja Luka - KuPS Kuopio | blocked in 248 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
 | 2026-10-22 | AGF - Egnatia | no matching official video |
-| 2026-10-22 | Braga - KAA Gent | no matching official video |
+| 2026-10-22 | Braga - KAA Gent | candidates found but rejected by the checks |
 | 2026-10-22 | Lincoln Red Imps - FC Twente | candidates found but rejected by the checks |
 | 2026-10-22 | AS Monaco - SC Freiburg | candidates found but rejected by the checks |
-| 2026-10-22 | Pafos - Riga FC | no matching official video |
-| 2026-10-22 | Inter D'Escaldes - CSU Craiova | no matching official video |
-| 2026-10-22 | Iberia 1999 - Mjällby AIF | no matching official video |
+| 2026-10-22 | Pafos - Riga FC | candidates found but rejected by the checks |
+| 2026-10-22 | Inter D'Escaldes - CSU Craiova | candidates found but rejected by the checks |
+| 2026-10-22 | Iberia 1999 - Mjällby AIF | blocked in 247 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
 | 2026-10-22 | Kairat Almaty - Panathinaikos | candidates found but rejected by the checks |
-| 2026-11-05 | F.C. København - Iberia 1999 | no matching official video |
-| 2026-11-05 | Mjällby AIF - Borac Banja Luka | no matching official video |
-| 2026-11-05 | CSU Craiova - Egnatia | no matching official video |
-| 2026-11-05 | Riga FC - Jablonec | no matching official video |
-| 2026-11-05 | Panathinaikos - CSKA Sofia | no matching official video |
+| 2026-11-05 | F.C. København - Iberia 1999 | candidates found but rejected by the checks |
+| 2026-11-05 | Mjällby AIF - Borac Banja Luka | candidates found but rejected by the checks |
+| 2026-11-05 | CSU Craiova - Egnatia | blocked in 248 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
+| 2026-11-05 | Riga FC - Jablonec | candidates found but rejected by the checks |
+| 2026-11-05 | Panathinaikos - CSKA Sofia | candidates found but rejected by the checks |
 | 2026-11-05 | AS Monaco - FC Nordsjælland | blocked in 207 countries: AE, AF, AG, AI, AM, AO, AQ, AS, AU, AW, AX, AZ, ... (no backup) |
-| 2026-11-05 | Trabzonspor - SC Freiburg | blocked in 239 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
-| 2026-11-05 | KuPS Kuopio - KAA Gent | no matching official video |
-| 2026-11-05 | Red Star Belgrade - Inter D'Escaldes | no matching official video |
+| 2026-11-05 | Trabzonspor - SC Freiburg | blocked in 229 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AS, AT, AU, ... |
+| 2026-11-05 | KuPS Kuopio - KAA Gent | candidates found but rejected by the checks |
+| 2026-11-05 | Red Star Belgrade - Inter D'Escaldes | candidates found but rejected by the checks |
 | 2026-11-05 | FC Thun - Heart of Midlothian | candidates found but rejected by the checks |
-| 2026-11-05 | AGF - Braga | no matching official video |
-| 2026-11-26 | Inter D'Escaldes - F.C. København | no matching official video |
-| 2026-11-26 | Braga - KuPS Kuopio | no matching official video |
-| 2026-11-26 | CSKA Sofia - Trabzonspor | blocked in 239 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
-| 2026-11-26 | KAA Gent - Red Star Belgrade | no matching official video |
+| 2026-11-05 | AGF - Braga | candidates found but rejected by the checks |
+| 2026-11-26 | Inter D'Escaldes - F.C. København | candidates found but rejected by the checks |
+| 2026-11-26 | Braga - KuPS Kuopio | candidates found but rejected by the checks |
+| 2026-11-26 | CSKA Sofia - Trabzonspor | blocked in 229 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AS, AT, AU, ... |
+| 2026-11-26 | KAA Gent - Red Star Belgrade | candidates found but rejected by the checks |
 | 2026-11-26 | SK Brann - AGF | no matching official video |
-| 2026-11-26 | Pafos - FC Midtjylland | no matching official video |
-| 2026-11-26 | Egnatia - Lincoln Red Imps | no matching official video |
+| 2026-11-26 | Pafos - FC Midtjylland | candidates found but rejected by the checks |
+| 2026-11-26 | Egnatia - Lincoln Red Imps | candidates found but rejected by the checks |
 | 2026-11-26 | Heart of Midlothian - AS Monaco | blocked in 208 countries: AE, AF, AG, AI, AL, AM, AO, AQ, AS, AU, AW, AX, ... (no backup) |
 | 2026-11-26 | Iberia 1999 - Getafe | candidates found but rejected by the checks |
-| 2026-12-10 | Mjällby AIF - Pafos | no matching official video |
-| 2026-12-10 | SC Freiburg - Panathinaikos | candidates found but rejected by the checks |
-| 2026-12-10 | KuPS Kuopio - CSKA Sofia | no matching official video |
+| 2026-12-10 | Mjällby AIF - Pafos | candidates found but rejected by the checks |
+| 2026-12-10 | SC Freiburg - Panathinaikos | blocked in 247 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
+| 2026-12-10 | KuPS Kuopio - CSKA Sofia | candidates found but rejected by the checks |
 | 2026-12-10 | Kairat Almaty - Universitatea Craiova | candidates found but rejected by the checks |
 | 2026-12-10 | Heart of Midlothian - Borac Banja Luka | blocked in 243 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
-| 2026-12-10 | FC Thun - KAA Gent | no matching official video |
-| 2026-12-10 | Trabzonspor - Jablonec | blocked in 239 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
-| 2026-12-10 | SK Brann - Braga | no matching official video |
-| 2026-12-17 | Universitatea Craiova - F.C. København | no matching official video |
-| 2026-12-17 | Braga - Egnatia | no matching official video |
-| 2026-12-17 | CSKA Sofia - FC Thun | no matching official video |
+| 2026-12-10 | FC Thun - KAA Gent | candidates found but rejected by the checks |
+| 2026-12-10 | Trabzonspor - Jablonec | blocked in 238 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
+| 2026-12-10 | SK Brann - Braga | candidates found but rejected by the checks |
+| 2026-12-17 | Universitatea Craiova - F.C. København | candidates found but rejected by the checks |
+| 2026-12-17 | Braga - Egnatia | candidates found but rejected by the checks |
+| 2026-12-17 | CSKA Sofia - FC Thun | candidates found but rejected by the checks |
 | 2026-12-17 | Panathinaikos - Brighton & Hove Albion | blocked in 243 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
 | 2026-12-17 | Pafos - Heart of Midlothian | blocked in 243 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
 | 2026-12-17 | KAA Gent - SK Brann | candidates found but rejected by the checks |
 | 2026-12-17 | Inter D'Escaldes - AGF | no matching official video |
-| 2026-12-17 | Kauno Zalgiris - SC Freiburg | no matching official video |
-| 2026-12-17 | Jablonec - Iberia 1999 | no matching official video |
-| 2026-12-17 | Borac Banja Luka - Riga FC | no matching official video |
+| 2026-12-17 | Kauno Zalgiris - SC Freiburg | candidates found but rejected by the checks |
+| 2026-12-17 | Jablonec - Iberia 1999 | candidates found but rejected by the checks |
+| 2026-12-17 | Borac Banja Luka - Riga FC | candidates found but rejected by the checks |
 | 2026-12-17 | FC Twente - Kairat Almaty | candidates found but rejected by the checks |
-| 2026-12-17 | FC Lugano - Sint-Truidense | no matching official video |
-| 2026-12-17 | AS Monaco - Lincoln Red Imps | no matching official video |
-| 2026-12-17 | FC Nordsjælland - KuPS Kuopio | no matching official video |
-| 2026-12-17 | FC Midtjylland - Hajduk Split | no matching official video |
+| 2026-12-17 | FC Lugano - Sint-Truidense | candidates found but rejected by the checks |
+| 2026-12-17 | FC Nordsjælland - KuPS Kuopio | candidates found but rejected by the checks |
+| 2026-12-17 | FC Midtjylland - Hajduk Split | candidates found but rejected by the checks |
 
 ## EL (21)
 
 | Date | Match | Reason |
 |---|---|---|
 | 2026-10-15 | Benfica - Celtic | candidates found but rejected by the checks |
-| 2026-10-15 | TSG Hoffenheim - Besiktas | blocked in 239 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
-| 2026-10-15 | Lech Poznan - Bayer Leverkusen | blocked in 239 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
-| 2026-10-22 | AFC Bournemouth - AC Milan | blocked in 233 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
+| 2026-10-15 | TSG Hoffenheim - Besiktas | blocked in 238 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
+| 2026-10-15 | Lech Poznan - Bayer Leverkusen | blocked in 230 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AS, AT, AU, ... |
+| 2026-10-22 | AFC Bournemouth - AC Milan | blocked in 222 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
 | 2026-10-22 | Dinamo Zagreb - NEC Nijmegen | blocked in 239 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
-| 2026-10-22 | Ferencvaros - Torreense | blocked in 239 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
+| 2026-10-22 | Ferencvaros - Torreense | blocked in 237 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
 | 2026-11-04 | Stade Rennais - Olympiacos | blocked in 238 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
 | 2026-11-05 | Benfica - Lech Poznan | candidates found but rejected by the checks |
-| 2026-11-05 | Hapoel Be'er - OFI Crete | blocked in 239 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
+| 2026-11-05 | Hapoel Be'er - OFI Crete | blocked in 237 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
 | 2026-11-05 | Bayer Leverkusen - Marseille | blocked in 239 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
-| 2026-11-05 | AC Milan - Ferencvaros | blocked in 233 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
+| 2026-11-05 | AC Milan - Ferencvaros | blocked in 218 countries: AD, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, AU, ... |
 | 2026-11-05 | Real Sociedad - Lyon | blocked in 236 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
 | 2026-11-26 | Lyon - Lillestrom | blocked in 236 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
-| 2026-11-26 | Besiktas - Hapoel Be'er | blocked in 239 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
-| 2026-11-26 | Ferencvaros - NK Celje | blocked in 239 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
+| 2026-11-26 | Besiktas - Hapoel Be'er | blocked in 237 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
+| 2026-11-26 | Ferencvaros - NK Celje | blocked in 237 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
 | 2026-11-26 | Olympiacos - AC Milan | blocked in 233 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... |
 | 2026-12-10 | Lech Poznan - Ferencvaros | blocked in 239 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
-| 2026-12-10 | NK Celje - Olympiacos | no matching official video |
+| 2026-12-10 | NK Celje - Olympiacos | candidates found but rejected by the checks |
 | 2026-12-10 | Real Sociedad - Torreense | blocked in 239 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
 | 2026-12-10 | Benfica - OFI Crete | candidates found but rejected by the checks |
 | 2026-12-10 | Levski Sofia - Lillestrom | blocked in 239 countries: AD, AE, AF, AG, AI, AL, AM, AO, AQ, AR, AS, AT, ... (no backup) |
