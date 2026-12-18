@@ -15,18 +15,19 @@ func scanHighlightCandidates(rows pgx.Rows) ([]domain.Match, error) {
 	var matches []domain.Match
 	for rows.Next() {
 		var m domain.Match
-		var regStr, backupRegStr *string
+		var regStr, backupRegStr, videosStr *string
 		if err := rows.Scan(
 			&m.ID, &m.CompetitionID, &m.CompetitionName, &m.UTCDate, &m.Status,
 			&m.HomeTeamName, &m.AwayTeamName, &m.HomeScore, &m.AwayScore,
 			&m.Season, &m.UpdatedAt, &m.HomeTeamID, &m.AwayTeamID,
 			&m.LastYouTubeCheck, &regStr, &m.HighlightVideoID,
-			&m.BackupHighlightVideoID, &backupRegStr,
+			&m.BackupHighlightVideoID, &backupRegStr, &videosStr,
 		); err != nil {
 			return nil, fmt.Errorf("scan highlight candidate: %w", err)
 		}
 		m.RegionInfo = decodeRegionInfo(regStr)
 		m.BackupRegionInfo = decodeRegionInfo(backupRegStr)
+		m.HighlightVideos = decodeVideosJSON(videosStr)
 		matches = append(matches, m)
 	}
 	if err := rows.Err(); err != nil {

@@ -12,7 +12,7 @@ const seasonFinishedSQL = `
 		       home_team_name, away_team_name, home_score, away_score,
 		       season, updated_at, home_team_id, away_team_id,
 		       last_youtube_check, youtube_region_info, highlight_video_id,
-		       backup_highlight_video_id, backup_youtube_region_info
+		       backup_highlight_video_id, backup_youtube_region_info, highlight_videos::text
 		FROM matches
 		WHERE status = 'FINISHED' AND utc_date <= NOW() AND season = public.active_season()
 		ORDER BY competition_id, utc_date DESC`

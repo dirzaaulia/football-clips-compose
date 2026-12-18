@@ -1,5 +1,7 @@
 package com.dirzaaulia.footballclips.data.model.remote
 
+import com.dirzaaulia.footballclips.domain.model.AltVideo
+import com.dirzaaulia.footballclips.domain.model.RegionRestriction
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -59,6 +61,7 @@ data class MatchDto(
     @SerialName("away_color") val awayColor: String? = null,
     @SerialName("youtube_region_info") val youtubeRegionInfo: RegionRestrictionDto? = null,
     @SerialName("backup_youtube_region_info") val backupYoutubeRegionInfo: RegionRestrictionDto? = null,
+    @SerialName("alt_videos") val altVideos: List<AltVideoDto>? = null,
     @SerialName("viewer_availability") val viewerAvailability: String? = null,
     @SerialName("external_video_id") val externalVideoId: String? = null,
 )
@@ -80,6 +83,16 @@ data class MatchEventDto(
     @SerialName("target_x") val targetXCoord: Float? = null,
     @SerialName("target_y") val targetYCoord: Float? = null,
 )
+
+@Serializable
+data class AltVideoDto(
+    @SerialName("video_id") val videoId: String,
+    @SerialName("allowed") val allowed: List<String>? = null,
+    @SerialName("blocked") val blocked: List<String>? = null,
+    @SerialName("embeddable") val embeddable: Boolean? = null,
+) {
+    fun toDomain() = AltVideo(videoId, RegionRestriction(allowed, blocked, embeddable))
+}
 
 @Serializable
 data class RegionRestrictionDto(

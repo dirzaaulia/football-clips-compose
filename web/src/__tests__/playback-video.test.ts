@@ -86,3 +86,34 @@ describe('country aware pick', () => {
     expect(pick(gbOnly, noEmbed)).toBe('B');
   });
 });
+
+describe('alternate highlights per viewer country', () => {
+  const spainOnly: RegionRestriction = { embeddable: true, allowed: ['GB'] };
+  const base = {
+    highlight_video_id: 'P',
+    backup_highlight_video_id: 'B',
+    youtube_region_info: spainOnly,
+    backup_youtube_region_info: { embeddable: true, allowed: ['US'] },
+    alt_videos: [
+      { video_id: 'ES1', embeddable: false, allowed: ['ES'] },
+      { video_id: 'JP1', embeddable: true, allowed: ['JP', 'KR'] },
+    ],
+  };
+
+  it('picks the alternate that is open in the viewer country', () => {
+    expect(resolveCardVideoId(base, 'JP')).toBe('JP1');
+  });
+
+  it('uses a non embeddable alternate when it is the only one open', () => {
+    expect(resolveCardVideoId(base, 'ES')).toBe('ES1');
+  });
+
+  it('keeps primary first when it is open', () => {
+    expect(resolveCardVideoId(base, 'GB')).toBe('P');
+  });
+
+  it('hides the highlight when every video is blocked in the country', () => {
+    expect(isHighlightWatchable(base, 'BR')).toBe(false);
+    expect(isHighlightWatchable(base, 'JP')).toBe(true);
+  });
+});

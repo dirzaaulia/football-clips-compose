@@ -93,6 +93,7 @@ func (uc *FindHighlightUseCase) tryLinkComplementaryBackup(
 			existing = append(existing, linked)
 		}
 	}
+	uc.linkAlternates(ctx, match, primaryID, primaryReg, backupReg, candidates)
 	return existing, backupReg
 }
 

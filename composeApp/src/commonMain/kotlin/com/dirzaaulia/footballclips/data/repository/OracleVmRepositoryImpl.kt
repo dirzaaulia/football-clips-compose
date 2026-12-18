@@ -22,7 +22,7 @@ internal const val MATCH_SELECT_COLUMNS =
         "away_team_id,away_team_name,away_team_crest," +
         "home_score,away_score,home_penalties,away_penalties," +
         "highlight_video_id,backup_highlight_video_id,season," +
-        "round_name,display_clock,youtube_region_info,backup_youtube_region_info"
+        "round_name,display_clock,youtube_region_info,backup_youtube_region_info,alt_videos"
 
 internal const val INTL_CODES_FILTER =
     "in.(UNL,CNL,WCQ_CONMEBOL,WCQ_AFC,WCQ_UEFA,WCQ_CONCACAF,WCQ_CAF,FRI)"

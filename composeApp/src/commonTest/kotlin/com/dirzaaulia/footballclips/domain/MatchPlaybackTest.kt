@@ -1,5 +1,6 @@
 package com.dirzaaulia.footballclips.domain
 
+import com.dirzaaulia.footballclips.domain.model.AltVideo
 import com.dirzaaulia.footballclips.domain.model.RegionRestriction
 import com.dirzaaulia.footballclips.domain.model.resolvePlayableVideoId
 import kotlin.test.Test
@@ -41,5 +42,22 @@ class MatchPlaybackTest {
     fun neverPicksAVideoBlockedInTheCountry() {
         assertEquals("P", resolvePlayableVideoId("P", "B", "ID", noEmbed, gbOnly))
         assertEquals("B", resolvePlayableVideoId("P", "B", "ID", gbOnly, noEmbed))
+    }
+
+    private val alts = listOf(
+        AltVideo("ES1", RegionRestriction(allowed = listOf("ES"), embeddable = false)),
+        AltVideo("JP1", RegionRestriction(allowed = listOf("JP", "KR"), embeddable = true)),
+    )
+
+    @Test
+    fun picksTheAlternateOpenInTheCountry() {
+        assertEquals("JP1", resolvePlayableVideoId("P", "B", "JP", gbOnly, gbOnly, alts))
+        assertEquals("ES1", resolvePlayableVideoId("P", "B", "ES", gbOnly, gbOnly, alts))
+    }
+
+    @Test
+    fun keepsPrimaryFirstAndWhenEveryVideoIsBlocked() {
+        assertEquals("P", resolvePlayableVideoId("P", "B", "GB", gbOnly, gbOnly, alts))
+        assertEquals("P", resolvePlayableVideoId("P", "B", "BR", gbOnly, gbOnly, alts))
     }
 }

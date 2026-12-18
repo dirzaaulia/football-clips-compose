@@ -60,7 +60,7 @@ func (r *report) visit(ctx context.Context, m domain.Match) {
 		}
 		return
 	}
-	if domain.MeetsPairTarget(m) {
+	if domain.MeetsCoverageTarget(m) {
 		s.met++
 		return
 	}

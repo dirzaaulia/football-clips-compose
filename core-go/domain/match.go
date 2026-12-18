@@ -59,12 +59,12 @@ func (m Match) IsFinished() bool {
 	return m.Status == "FINISHED"
 }
 
-// HasGeoDeficit returns true if combined Primary U Backup watchability still leaves blocked countries uncovered.
+// HasGeoDeficit returns true if combined watchability of every linked video (primary, backup, alternates) still leaves blocked countries uncovered.
 func (m Match) HasGeoDeficit() bool {
 	if m.RegionInfo == nil {
 		return false
 	}
-	if CombinedWatchabilityPct(m.RegionInfo, m.BackupRegionInfo) < 99.9 {
+	if SetCoveragePct(m) < 99.9 {
 		return true
 	}
 	if m.BackupRegionInfo == nil && !IsTargetMarketCatered(m.RegionInfo) {

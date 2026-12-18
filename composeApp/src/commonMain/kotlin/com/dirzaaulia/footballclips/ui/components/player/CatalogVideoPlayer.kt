@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
-import com.dirzaaulia.footballclips.ui.player.YouTubePlayerView
+import com.dirzaaulia.footballclips.domain.model.playbackTarget
 
 @Composable
 internal fun CatalogVideoPlayer(
@@ -25,7 +25,8 @@ internal fun CatalogVideoPlayer(
     onDismiss: (Boolean) -> Unit,
 ) {
     val match = (item as? HighlightUiItem.OracleMatch)?.match
-    val effectiveVideoId = if (videoId.isNotBlank()) videoId else match?.backupHighlightVideoId.orEmpty()
+    val startId = if (videoId.isNotBlank()) videoId else match?.backupHighlightVideoId.orEmpty()
+    val effectiveVideoId = match?.playbackTarget(startId)?.videoId ?: startId
     val uriHandler = LocalUriHandler.current
 
     if (effectiveVideoId.isBlank()) {
@@ -50,11 +51,9 @@ internal fun CatalogVideoPlayer(
             }
         }
     } else {
-        YouTubePlayerView(
-            videoId = effectiveVideoId,
-            backupVideoId = match?.backupHighlightVideoId,
-            regionInfo = match?.youtubeRegionInfo,
-            backupRegionInfo = match?.backupYoutubeRegionInfo,
+        MatchYouTubePlayer(
+            match = match,
+            videoId = startId,
             onDismiss = onDismiss,
             modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
         )

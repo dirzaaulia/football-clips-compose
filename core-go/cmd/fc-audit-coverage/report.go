@@ -15,6 +15,7 @@ type compStats struct {
 	Finished   int
 	Linked     int
 	Reach99    int
+	PairReach  int
 	Embeddable int
 	SumPct     float64
 	Reasons    map[string]int
@@ -38,10 +39,13 @@ func aggregate(rows []coverageRow) []*compStats {
 			continue
 		}
 		s.Linked++
-		pct := domain.CombinedWatchabilityPct(r.Match.RegionInfo, r.Match.BackupRegionInfo)
+		pct := domain.SetCoveragePct(r.Match)
 		s.SumPct += pct
 		if pct >= 99.0 {
 			s.Reach99++
+		}
+		if domain.CombinedWatchabilityPct(r.Match.RegionInfo, r.Match.BackupRegionInfo) >= 99.0 {
+			s.PairReach++
 		}
 		if reg := r.Match.RegionInfo; reg != nil && reg.Embeddable != nil && *reg.Embeddable {
 			s.Embeddable++
@@ -57,15 +61,15 @@ func aggregate(rows []coverageRow) []*compStats {
 
 func renderReport(season int, stats []*compStats) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "# Highlight Coverage Matrix (season %d)\n\nGenerated %s. Coverage = primary + backup union over 249 countries.\n\n",
+	fmt.Fprintf(&b, "# Highlight Coverage Matrix (season %d)\n\nGenerated %s. Coverage = union of every linked video (primary, backup, alternates) over 249 countries. Pair = primary + backup only.\n\n",
 		season, time.Now().UTC().Format(time.RFC3339))
-	b.WriteString("| Competition | Finished | Linked | >=99% pair | Embeddable | Mean % | Missing (reason: count) |\n|---|---|---|---|---|---|---|\n")
+	b.WriteString("| Competition | Finished | Linked | >=99% set | >=99% pair | Embeddable | Mean % | Missing (reason: count) |\n|---|---|---|---|---|---|---|---|\n")
 	for _, s := range stats {
 		mean := 0.0
 		if s.Linked > 0 {
 			mean = s.SumPct / float64(s.Linked)
 		}
-		fmt.Fprintf(&b, "| %s | %d | %d | %d | %d | %.1f | %s |\n", s.ID, s.Finished, s.Linked, s.Reach99, s.Embeddable, mean, formatReasons(s.Reasons))
+		fmt.Fprintf(&b, "| %s | %d | %d | %d | %d | %d | %.1f | %s |\n", s.ID, s.Finished, s.Linked, s.Reach99, s.PairReach, s.Embeddable, mean, formatReasons(s.Reasons))
 	}
 	return b.String()
 }

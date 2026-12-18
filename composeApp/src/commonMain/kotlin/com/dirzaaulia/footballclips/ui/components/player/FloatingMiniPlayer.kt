@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dirzaaulia.footballclips.data.model.HighlightUiItem
-import com.dirzaaulia.footballclips.ui.player.YouTubePlayerView
 import com.dirzaaulia.footballclips.ui.theme.ObsidianSurfaceTier1
 import com.dirzaaulia.footballclips.ui.theme.VoltLime
 
@@ -84,11 +83,9 @@ fun FloatingMiniPlayer(
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f),
             ) {
-                YouTubePlayerView(
+                MatchYouTubePlayer(
+                    match = match,
                     videoId = videoId,
-                    backupVideoId = match?.backupHighlightVideoId,
-                    regionInfo = match?.youtubeRegionInfo,
-                    backupRegionInfo = match?.backupYoutubeRegionInfo,
                     onDismiss = { onClose() },
                     modifier = Modifier.fillMaxSize(),
                 )

@@ -9,6 +9,7 @@ type CardVideoMatch = Pick<
   | 'backup_highlight_video_id'
   | 'youtube_region_info'
   | 'backup_youtube_region_info'
+  | 'alt_videos'
   | 'external_video_id'
 >;
 

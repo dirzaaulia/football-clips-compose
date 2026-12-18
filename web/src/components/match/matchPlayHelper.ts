@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { isRegionSupported, MatchRecord } from '@/lib/database';
+import { isRegionSupported, MatchRecord, RegionRestriction } from '@/lib/database';
 import { API_GATEWAY_URL } from '@/lib/site-config';
 import { EspnSummaryResult } from '@/lib/espn';
 import { WebPitchPlay } from './WebPitchRadar';
@@ -60,9 +60,7 @@ export function resolveMatchPlaybackProps(
   const isRegionBlocked =
     serverPlayback?.playback_mode === 'region_blocked' || Boolean(fallbackVideoId && !activeVideoId);
   const activeReg =
-    activeVideoId && activeVideoId === match.backup_highlight_video_id
-      ? match.backup_youtube_region_info
-      : match.youtube_region_info;
+    playbackCandidates(match).find((c) => c.id === activeVideoId)?.region ?? match.youtube_region_info;
   const effectivePlaybackMode =
     serverPlayback?.playback_mode === 'external' ||
     isRegionBlocked ||
@@ -73,22 +71,32 @@ export function resolveMatchPlaybackProps(
   return { playerVideoId, activeVideoId, isRegionBlocked, effectivePlaybackMode };
 }
 
+interface PlaybackCandidate {
+  id: string;
+  region: RegionRestriction | null | undefined;
+}
+
+/** Every linked video in order: primary, backup, then the alternates that open more countries. */
+export function playbackCandidates(match: MatchRecord): PlaybackCandidate[] {
+  const out: PlaybackCandidate[] = [];
+  if (match.highlight_video_id) out.push({ id: match.highlight_video_id, region: match.youtube_region_info });
+  if (match.backup_highlight_video_id) {
+    out.push({ id: match.backup_highlight_video_id, region: match.backup_youtube_region_info });
+  }
+  for (const alt of match.alt_videos ?? []) {
+    if (alt.video_id) out.push({ id: alt.video_id, region: alt });
+  }
+  return out;
+}
+
+/** The video this viewer's country can watch: embeddable first, then any, in link order. Null when all are blocked. */
 export function resolveRegionVideoId(
   match: MatchRecord,
   country: string | null,
 ): string | null | undefined {
-  const primary = match.highlight_video_id;
-  const backup = match.backup_highlight_video_id;
-  const pAllowed = primary ? isRegionSupported(match.youtube_region_info, country) : false;
-  const bAllowed = backup ? isRegionSupported(match.backup_youtube_region_info, country) : false;
-  const pEmbed = match.youtube_region_info?.embeddable !== false;
-  const bEmbed = match.backup_youtube_region_info?.embeddable !== false;
-
-  if (pAllowed && pEmbed) return primary;
-  if (bAllowed && bEmbed) return backup;
-  if (pAllowed) return primary;
-  if (bAllowed) return backup;
-  return null;
+  const open = playbackCandidates(match).filter((c) => isRegionSupported(c.region, country));
+  const chosen = open.find((c) => c.region?.embeddable !== false) ?? open[0];
+  return chosen?.id ?? null;
 }
 
 export function derivePitchPlays(

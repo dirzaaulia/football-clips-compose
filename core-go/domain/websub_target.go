@@ -15,7 +15,7 @@ func WebSubTargets(matches []Match, title string, now time.Time) []Match {
 	}
 	var out []Match
 	for _, m := range matches {
-		if now.Sub(m.UTCDate) >= webSubTargetAge || !m.NeedsHighlight(now) || MeetsPairTarget(m) {
+		if now.Sub(m.UTCDate) >= webSubTargetAge || !m.NeedsHighlight(now) || MeetsCoverageTarget(m) {
 			continue
 		}
 		if TeamMatchesTitle(title, m.HomeTeamName) && TeamMatchesTitle(title, m.AwayTeamName) {

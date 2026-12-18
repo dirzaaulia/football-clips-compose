@@ -35,7 +35,7 @@ func hasPrimary(m Match) bool {
 
 // IsHighlightDue is the single queue rule: the match still needs work and its cooldown expired.
 func IsHighlightDue(m Match, now time.Time) bool {
-	if !m.NeedsHighlight(now) || MeetsPairTarget(m) {
+	if !m.NeedsHighlight(now) || MeetsCoverageTarget(m) {
 		return false
 	}
 	due, _ := ShouldCheckYouTubeForMatch(m, now)

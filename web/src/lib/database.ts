@@ -69,6 +69,7 @@ export interface MatchRecord {
   round_name?: string | null;
   youtube_region_info?: RegionRestriction | null;
   backup_youtube_region_info?: RegionRestriction | null;
+  alt_videos?: AltVideo[] | null;
   updated_at?: string | null;
 }
 
@@ -89,6 +90,11 @@ export interface MatchEvent {
   target_y?: number | null;
   goal_position_y?: number | null;
   seconds?: number | null;
+}
+
+/** An alternate highlight that opens countries the primary and backup miss. */
+export interface AltVideo extends RegionRestriction {
+  video_id: string;
 }
 
 export interface RegionRestriction {
