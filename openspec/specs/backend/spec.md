@@ -140,3 +140,17 @@ The pipeline SHALL take country restrictions only from YouTube `contentDetails.r
 #### Scenario: Unrestricted broadcaster upload
 - **WHEN** an official broadcaster video has no `regionRestriction`
 - **THEN** its stored watchability is 100%
+
+### Requirement: Coverage Is Measured On The Whole Video Set
+A match SHALL keep up to 8 highlight videos (primary, backup, alternates in `match_videos`, mirrored to `matches.highlight_videos` and `matches.alt_videos`). The target of 99% of countries SHALL be measured on the union of the set (`MeetsCoverageTarget`). Alternates SHALL be chosen greedily by newly opened countries (at least 3), come from the catalog without extra YouTube search, and SHALL NOT trigger a push notification.
+
+#### Scenario: Two regional videos do not reach 99%
+- **WHEN** the primary and backup together open fewer than 99% of countries and the catalog holds a video that opens at least 3 more
+- **THEN** that video is stored as an alternate and no notification is sent
+
+### Requirement: Positive Evidence Before Linking
+A video SHALL be linked only with positive evidence it is a full match highlight: a league or rights-holder upload with a highlight keyword or a team-versus-team title, or a `full_highlight` verdict from the video verifier. Shorts, interviews, single-goal clips and round recaps SHALL be rejected, and an audit SHALL NOT cut an existing link only because the verifier is busy or unsure.
+
+#### Scenario: Club interview upload
+- **WHEN** a club channel upload has no highlight keyword and no verdict
+- **THEN** it is not eligible to be linked

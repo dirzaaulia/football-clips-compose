@@ -118,7 +118,7 @@ Applies strictly to **`composeApp` / `androidApp` (Android Native)** and **`web`
   - Strictly adhere to the step-by-step trace:
     1. `[PROCESS]`: Search start with query and official club channel targets.
     2. Candidate detection: Number of valid candidate videos found per channel.
-    3. `[AI EVAL]` / `[AI_ACCEPTED]`: AI reranking evaluation of candidates using Oracle VM AI Gateway (`jarvis-gateway:8080` / Ollama ARM64).
+    3. `[AI EVAL]` / `[AI_ACCEPTED]`: AI reranking evaluation of candidates using Oracle VM AI Gateway (`jarvis-gateway:8080`, which forwards to free cloud providers; no local Ollama runs on the VM).
     4. `[FALLBACK SELECT]` / `[DETERMINISTIC_FALLBACK]`: Title regex ranking if the AI Gateway is busy or unreachable.
     5. `[LINKED]` or `[NOT FOUND]`: Final YouTube video ID linked and saved to PostgreSQL, or marked as unavailable.
 - **Highlight MVP Priority (top product rule)**:
@@ -127,6 +127,9 @@ Applies strictly to **`composeApp` / `androidApp` (Android Native)** and **`web`
   - To the user: NEVER serve a video blocked in their country; among watchable videos prefer the embeddable one; otherwise open it on YouTube.
   - Audits, repairs, backfills and re-syncs MUST NOT send push notifications. Highlight pushes come only from a genuinely new live-pipeline find.
   - Official channels, competitions and team aliases belong in PostgreSQL per season, never hardcoded.
+  - **Coverage is a set, not a pair**: a match keeps up to 8 videos (primary, backup, then `ALTERNATE` rows in `match_videos`, mirrored into `matches.alt_videos`). The >=99% target is measured on the union of the whole set (`MeetsCoverageTarget`). Web and Android pick, per viewer country, the first video open there (embeddable first); if none is open the highlight is hidden. Alternates are filled from the catalog without extra YouTube search and never trigger a push.
+  - **Positive evidence only**: a video may be linked only if it comes from a league/rights-holder channel with a highlight keyword or a `Team score Team` title, or if the Gemini verifier (`gemini-4-hydrogen` -> `gemini-3.8-flash` -> `gemini-3.7-flash` -> `gemini-3.1-flash-lite`, free tier only, 200 calls/day) says `full_highlight`. Shorts, interviews, single-goal clips and round recaps are rejected. The audit never cuts a link only because the verifier is busy or unsure.
+  - YouTube URL video input exists only in the Gemini API; local VM models cannot read video (4 ARM cores, no GPU) and downloading YouTube video is forbidden.
 - **Embeddable Rules (Highlights vs Shorts)**:
   - **Match Highlights**: Soft Preference only (country coverage ranks first, embeddability breaks ties; `filterPlayableEmbeds` demotes unplayable `/embed/` to `false` without rejecting the video).
   - **YouTube Shorts**: Strict 100% Embeddable Hard Gate (`shorts_embeddability.go` rejects any Short where `!IsEmbeddable`, `/embed/` probe fails, `WatchabilityPct < 50%`, or `DurationSeconds > 180s`).

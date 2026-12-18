@@ -50,3 +50,13 @@ The player SHALL never select a video blocked in the user's country and SHALL pr
 - **WHEN** the primary video is blocked for the user's country and the backup is allowed
 - **THEN** the backup is played
 
+### Requirement: Alternate Videos Per Viewer Country
+A match MAY carry alternate highlight videos beyond the primary and backup (`alt_videos`, each with `video_id`, `allowed`, `blocked`, `embeddable`). The player and the cards SHALL choose, among primary, backup and alternates in that order, the first video open in the viewer's country, preferring an embeddable one; a match is listed only when at least one of them is open there. An unknown country keeps everything.
+
+#### Scenario: Only an alternate is open in the viewer's country
+- **WHEN** the primary and backup are blocked in Japan and an alternate is allowed in Japan
+- **THEN** the card and the player use that alternate
+
+#### Scenario: Every video blocked
+- **WHEN** primary, backup and every alternate are blocked in the viewer's country
+- **THEN** the match does not appear in the Highlights list
