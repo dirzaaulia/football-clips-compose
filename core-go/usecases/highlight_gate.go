@@ -35,6 +35,10 @@ func asLinkedVideo(cand domain.VideoCandidate, role string) domain.LinkedVideo {
 		PublishedAt:     cand.PublishedAt,
 		DurationSeconds: cand.DurationSeconds,
 		Tier:            cand.Tier,
+		ChannelHandle:   cand.ChannelHandle,
+		HasKeyword:      cand.HasKeyword,
+		IsShort:         cand.IsShort,
+		Verdict:         cand.Verdict,
 	}
 }
 

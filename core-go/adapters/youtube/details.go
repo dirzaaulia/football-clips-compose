@@ -80,6 +80,7 @@ func (c *Client) EnrichCandidateDetails(
 			return candidates, err
 		}
 	}
+	c.flagShorts(ctx, candidates)
 	return candidates, nil
 }
 

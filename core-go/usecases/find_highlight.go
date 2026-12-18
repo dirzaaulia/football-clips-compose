@@ -17,6 +17,8 @@ type FindHighlightUseCase struct {
 	matchRepo    ports.MatchRepository
 	fcmClient    ports.FCMClient
 	embedProbe   ports.ShortsProbe
+	verifier     ports.VideoVerifier
+	verdicts     ports.VerdictStore
 	logger       *slog.Logger
 	isShadowMode bool
 }
@@ -126,6 +128,7 @@ func (uc *FindHighlightUseCase) discoverAndEnrich(
 		candidates, _ = uc.discovery.EnrichCandidateDetails(ctx, candidates)
 		applyChannelTiers(candidates, channelTiers)
 		candidates = uc.filterPlayableEmbeds(ctx, candidates)
+		candidates = uc.VerifyCandidates(ctx, match, candidates)
 	}
 	allExcluded := uc.resolveExcludedVideoIDs(ctx, match.ID, extraExcluded)
 	return filterExcludedCandidates(candidates, allExcluded), nil

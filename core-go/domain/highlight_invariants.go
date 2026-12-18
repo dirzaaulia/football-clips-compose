@@ -27,6 +27,10 @@ type LinkedVideo struct {
 	PublishedAt     *time.Time
 	DurationSeconds int
 	Tier            int
+	ChannelHandle   string
+	HasKeyword      bool
+	IsShort         bool
+	Verdict         string
 }
 
 // Violation is one broken highlight criterion.
@@ -63,7 +67,7 @@ func CheckLinkedVideo(m Match, v LinkedVideo) []Violation {
 		!TeamMatchesTitle(v.Title, m.HomeTeamName) && !TeamMatchesTitle(v.Title, m.AwayTeamName) {
 		add(RuleTeamMismatch, "title names neither team: "+v.Title)
 	}
-	return out
+	return append(out, evidenceViolations(m, v)...)
 }
 
 // CheckMatchLinks validates the structural consistency of a match's linked columns (no network needed).

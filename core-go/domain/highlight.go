@@ -34,6 +34,9 @@ type VideoCandidate struct {
 	AllowedCountries  []string             `json:"allowed_countries,omitempty"`
 	BlockedCountries  []string             `json:"blocked_countries,omitempty"`
 	DetailsEnriched   bool                 `json:"-"`
+	IsShort           bool                 `json:"is_short,omitempty"`
+	HasKeyword        bool                 `json:"-"`
+	Verdict           string               `json:"verdict,omitempty"`
 	AIRank            *int                 `json:"ai_rank,omitempty"`
 	AIReason          *string              `json:"ai_reason,omitempty"`
 	Evaluation        *CandidateEvaluation `json:"evaluation,omitempty"`

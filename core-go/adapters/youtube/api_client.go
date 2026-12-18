@@ -34,6 +34,8 @@ type Client struct {
 	officialMu       sync.RWMutex
 	officialChannels map[string]int
 	uploads          uploadsCache
+	shortsProbe      *ShortsProbe
+	shortCache       sync.Map
 }
 
 var _ ports.HighlightDiscovery = (*Client)(nil)

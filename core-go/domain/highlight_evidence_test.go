@@ -1,0 +1,53 @@
+package domain
+
+import "testing"
+
+func intPtr(v int) *int { return &v }
+
+func TestEvidenceViolations(t *testing.T) {
+	match := func(home, away string, hs, as int) Match {
+		return Match{HomeTeamName: home, AwayTeamName: away, HomeScore: intPtr(hs), AwayScore: intPtr(as)}
+	}
+	cases := []struct {
+		name    string
+		m       Match
+		v       LinkedVideo
+		wantRul string
+	}{
+		{"vertical short", match("Ajax Amsterdam", "Getafe", 0, 1),
+			LinkedVideo{Title: "Un pitido final #AjaxGetafe | #UECL", DurationSeconds: 45, IsShort: true, ChannelHandle: "Getafe C.F."}, RuleShortForm},
+		{"italian interview", match("Atalanta", "Mjallby", 4, 0),
+			LinkedVideo{Title: "Le dichiarazioni di Ederson | Atalanta-Mjallby 4-0 | UECL", DurationSeconds: 236, ChannelHandle: "Atalanta Bergamasca Calcio"}, RuleNoEvidence},
+		{"serbian interview", match("Red Star Belgrade", "Trabzonspor", 2, 1),
+			LinkedVideo{Title: "Елшник после Трабзонспора: Ова победа је за наше навијаче", DurationSeconds: 114}, RuleNoEvidence},
+		{"round summary", match("AS Monaco", "Lincoln Red Imps", 6, 0),
+			LinkedVideo{Title: "Conference League 2026 resumen jornada 6", DurationSeconds: 867}, RuleRoundup},
+		{"score mismatch", match("Granada", "Athletic Club", 0, 6),
+			LinkedVideo{Title: "Robert Navarro | Granada CF 0-5 Athletic Club | Copa", DurationSeconds: 104, ChannelHandle: "Athletic Club"}, RuleScoreMismatch},
+		{"too short without verdict", match("Cadiz", "Sporting", 2, 4),
+			LinkedVideo{Title: "Resumen Cadiz Sporting", DurationSeconds: 60}, RuleBadDuration},
+		{"verdict single clip", match("Cadiz", "Sporting", 2, 4),
+			LinkedVideo{Title: "Resumen Cadiz Sporting", DurationSeconds: 100, Verdict: "single_clip"}, RuleVerdict},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if !hasRule(evidenceViolations(c.m, c.v), c.wantRul) {
+				t.Fatalf("expected %s, got %v", c.wantRul, evidenceViolations(c.m, c.v))
+			}
+		})
+	}
+}
+
+func TestEvidenceAcceptsRealHighlights(t *testing.T) {
+	m := Match{HomeTeamName: "Paris Saint-Germain", AwayTeamName: "Estac Troyes", HomeScore: intPtr(1), AwayScore: intPtr(0)}
+	ok := []LinkedVideo{
+		{Title: "PARIS SAINT-GERMAIN - ESTAC TROYES (1-0) | Week 10 - Ligue 1", DurationSeconds: 200, ChannelHandle: "Ligue 1"},
+		{Title: "Resumen PSG Troyes | Highlights", DurationSeconds: 150, ChannelHandle: "Paris Saint-Germain"},
+		{Title: "Elshnik reacts", DurationSeconds: 150, Verdict: VerdictFullHighlight},
+	}
+	for _, v := range ok {
+		if got := evidenceViolations(m, v); len(got) != 0 {
+			t.Fatalf("%q rejected: %v", v.Title, got)
+		}
+	}
+}

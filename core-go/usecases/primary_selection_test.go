@@ -26,8 +26,8 @@ func TestSelectPrimaryTriesNextCandidateAfterRejection(t *testing.T) {
 	ai := &rejectFirstAI{}
 	uc := NewFindHighlightUseCase(nil, ai, nil, nil, true)
 	eval, cand, reason := uc.selectPrimary(context.Background(), domain.Match{}, []domain.VideoCandidate{
-		{VideoID: "sky", AllowedCountries: []string{"GB"}, Tier: 1},
-		{VideoID: "club", IsEmbeddable: true, Tier: 1},
+		{VideoID: "sky", Title: "Match Highlights", AllowedCountries: []string{"GB"}, Tier: 1},
+		{VideoID: "club", Title: "Match Highlights", IsEmbeddable: true, Tier: 1},
 	})
 	if eval == nil || cand.VideoID != "sky" || reason != "" {
 		t.Fatalf("got cand %q reason %q", cand.VideoID, reason)

@@ -10,8 +10,10 @@ import (
 	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/adapters/aigw"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/gemini"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/postgres"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/youtube"
+	"github.com/dirzaaulia/footballclips/core-go/domain"
 	"github.com/dirzaaulia/footballclips/core-go/internal/daemon"
 	"github.com/dirzaaulia/footballclips/core-go/usecases"
 )
@@ -20,6 +22,7 @@ func main() {
 	apply := flag.Bool("apply", false, "link videos instead of only reporting")
 	comp := flag.String("comp", "", "limit to one competition code")
 	verbose := flag.Bool("missed", false, "list linked videos that title matching does not recognize")
+	since := flag.String("since", "", "only matches kicked off on or after this date (YYYY-MM-DD)")
 	only := flag.Int64("match", 0, "print the cataloged candidates of one match and exit")
 	flag.Parse()
 	level := slog.LevelWarn
@@ -30,13 +33,13 @@ func main() {
 	slog.SetDefault(logger)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Hour)
 	defer cancel()
-	if err := run(ctx, logger, *apply, *verbose, *comp, *only); err != nil {
+	if err := run(ctx, logger, *apply, *verbose, *comp, *since, *only); err != nil {
 		logger.Error("[CATALOG_FAILED]", slog.String("err", err.Error()))
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context, logger *slog.Logger, apply, verbose bool, comp string, only int64) error {
+func run(ctx context.Context, logger *slog.Logger, apply, verbose bool, comp, since string, only int64) error {
 	repo, err := postgres.NewRepository(ctx, os.Getenv("DATABASE_URL"))
 	if err != nil {
 		return err
@@ -44,7 +47,7 @@ func run(ctx context.Context, logger *slog.Logger, apply, verbose bool, comp str
 	defer repo.Close()
 	tax := youtube.NewTaxonomyRegistry(logger)
 	_ = tax.LoadFromDB(ctx, repo)
-	client := youtube.NewClient(os.Getenv("YOUTUBE_API_KEY"), youtube.NewRSSClient(), tax).WithQuotaStore(repo)
+	client := youtube.NewClient(os.Getenv("YOUTUBE_API_KEY"), youtube.NewRSSClient(), tax).WithQuotaStore(repo).WithShortsProbe(youtube.NewShortsProbe())
 	yt := daemon.ReconcileQuotaOnce(ctx, client, repo, logger)
 	whitelist, err := repo.GetAllOfficialChannelIDs(ctx)
 	if err != nil {
@@ -52,7 +55,7 @@ func run(ctx context.Context, logger *slog.Logger, apply, verbose bool, comp str
 	}
 	yt.SetOfficialChannels(whitelist)
 	ai := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))
-	uc := usecases.NewFindHighlightUseCase(yt, ai, repo, logger, false)
+	uc := usecases.NewFindHighlightUseCase(yt, ai, repo, logger, false).WithVerifier(gemini.NewVerifier(os.Getenv("GEMINI_API_KEY"), os.Getenv("GEMINI_VIDEO_MODEL"), 200), repo)
 	matches, err := repo.GetSeasonFinishedMatches(ctx)
 	if err != nil {
 		return err
@@ -66,10 +69,19 @@ func run(ctx context.Context, logger *slog.Logger, apply, verbose bool, comp str
 			}
 			continue
 		}
-		if comp == "" || m.CompetitionID == comp {
+		if (comp == "" || m.CompetitionID == comp) && !tooOld(m, since) {
 			r.visit(ctx, m)
 		}
 	}
 	r.print()
 	return nil
+}
+
+// tooOld reports whether the match kicked off before the -since date.
+func tooOld(m domain.Match, since string) bool {
+	if since == "" {
+		return false
+	}
+	from, err := time.Parse("2006-01-02", since)
+	return err == nil && m.UTCDate.Before(from)
 }

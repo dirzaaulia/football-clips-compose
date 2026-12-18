@@ -140,6 +140,7 @@ func (c *Client) filterCandidates(videos []domain.VideoCandidate, match domain.M
 		if !c.acceptCandidateChannel(&v) {
 			continue
 		}
+		v.HasKeyword = c.taxonomy != nil && c.taxonomy.HasPositiveHighlight(v.Title)
 		if v.PublishedAt != nil && !match.UTCDate.IsZero() && v.PublishedAt.Before(match.UTCDate.Add(30*time.Minute)) {
 			continue
 		}
