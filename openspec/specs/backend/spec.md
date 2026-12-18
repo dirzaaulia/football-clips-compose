@@ -27,6 +27,9 @@ Every Short persisted to `football_shorts` MUST pass all verification gates in `
 4. Live `/embed/{videoID}` HTML playability probe confirming absence of `UNPLAYABLE`, `LOGIN_REQUIRED`, `errorScreen`, and external playback disablement markers.
 5. Rolling 30-day TTL pruning and 3,000-item capacity cap (`PruneStaleShorts`).
 
+### Requirement: Single Goal Clips Are Not Match Highlights
+A video titled as one goal (`Golo ...`, `GOAL: ...`, `... golü`) MUST be rejected by the highlight title taxonomy (`single_goal_clip_global`, no positive-highlight override) and replaced by a full match highlight; when none exists the match stays without a highlight.
+
 ### Requirement: Historical Archive Immutability & Lean DB
 - Records with `season < 2026` MUST remain immutable (protected by PostgreSQL trigger `protect_archive_matches`).
 - Tactical boxscores, formations, statistics, and editorial stories MUST be streamed on-demand from ESPN API and never persisted to PostgreSQL `matches`.
