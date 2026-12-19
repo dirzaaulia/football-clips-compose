@@ -88,3 +88,19 @@ func TestClubNumbersAreNotScorelines(t *testing.T) {
 		t.Errorf("%q conflicts with the result", title)
 	}
 }
+
+func TestLeagueVersusUploadCountsAsHighlight(t *testing.T) {
+	m := Match{HomeTeamName: "Nicaragua", AwayTeamName: "Montserrat"}
+	v := LinkedVideo{Title: "Nicaragua vs Montserrat | 26/27 Concacaf Nations League Play-In", DurationSeconds: 300, ChannelHandle: "Concacaf"}
+	if !hasEvidence(m, v) {
+		t.Error("league upload naming both teams should count")
+	}
+	v.DurationSeconds = 6000
+	if hasEvidence(m, v) {
+		t.Error("a 100 minute upload is a replay, not a highlight")
+	}
+	v.DurationSeconds, v.Title = 300, "York City v Carlisle | Key Moments"
+	if !HasHighlightKeyword(v.Title) {
+		t.Error("key moments is the FA highlight label")
+	}
+}

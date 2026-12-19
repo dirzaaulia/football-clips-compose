@@ -29,7 +29,7 @@ var highlightKeywords = []string{
 	"samenvatting", "goals", "golos", "goles", "tore", "buts", "momentos", "best moments", "skrót", "skrot",
 	"ملخص", "أهداف", "اهداف", "cuplikan", "ringkasan", "összefoglaló", "sažetak", "најбољи", "sammendrag",
 	"sammanfattning", "yhteenveto", "rezumat", "hoogtepunten", "στιγμιότυπα", "φάσεις", "ハイライト", "하이라이트",
-	"集锦", "recap", "mini match", "mini-match", "extended", "all goals", "alle tore", "best of", "rezumat",
+	"集锦", "recap", "key moments", "mini match", "mini-match", "extended", "all goals", "alle tore", "best of", "rezumat",
 }
 
 var (
@@ -105,6 +105,9 @@ func evidenceViolations(m Match, v LinkedVideo) []Violation {
 // even without a highlight word ("X wins it LATE for Y | Powered by Toyota").
 const longStorySeconds = 240
 
+// maxVersusSeconds bounds a "Team v Team | Competition" league upload that counts as a highlight; longer is a replay.
+const maxVersusSeconds = 1500
+
 func hasEvidence(m Match, v LinkedVideo) bool {
 	if v.HasKeyword || HasHighlightKeyword(v.Title) {
 		return true
@@ -116,7 +119,10 @@ func hasEvidence(m Match, v LinkedVideo) bool {
 	if _, _, scored := titleScore(v.Title); scored && home && away {
 		return true
 	}
-	return (home || away) && v.DurationSeconds >= longStorySeconds
+	if home && away && versusRE.MatchString(v.Title) && v.DurationSeconds >= MinHighlightSeconds && v.DurationSeconds <= maxVersusSeconds {
+		return true
+	}
+	return (home || away) && v.DurationSeconds >= longStorySeconds && v.DurationSeconds <= maxVersusSeconds
 }
 
 // scoreMismatch compares the single scoreline of a title with the match score, in either order.
