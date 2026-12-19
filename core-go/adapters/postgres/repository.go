@@ -213,10 +213,7 @@ func (r *Repository) AutoFinishStaleMatches(ctx context.Context, cutoff time.Dur
 
 // GetStaleNonTerminalMatches returns stale non-terminal matches and recent finished ones with no score, for ESPN reconciliation.
 func (r *Repository) GetStaleNonTerminalMatches(ctx context.Context, cutoff time.Duration) ([]domain.Match, error) {
-	secs := int64(cutoff.Seconds())
-	if secs <= 0 {
-		secs = 9000 // 2h 30m default
-	}
+	secs := max(int64(cutoff.Seconds()), 9000)
 	query := `
 		SELECT id, competition_id, competition_name, utc_date, status,
 		       home_team_id, home_team_name, home_team_crest,
