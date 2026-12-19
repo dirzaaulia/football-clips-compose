@@ -78,3 +78,13 @@ func TestDatesInTitlesAreNotScorelines(t *testing.T) {
 		t.Errorf("real scoreline lost next to a date: %d-%d %v", a, b, ok)
 	}
 }
+
+func TestClubNumbersAreNotScorelines(t *testing.T) {
+	title := "Mainz dreht wilde Partie! | 1. FSV Mainz 05 - 1. FC Union Berlin | Highlights"
+	if _, _, ok := titleScore(title); ok {
+		t.Errorf("%q read club numbers as a scoreline", title)
+	}
+	if TitleScoreConflicts(title, intPtr(2), intPtr(1)) {
+		t.Errorf("%q conflicts with the result", title)
+	}
+}

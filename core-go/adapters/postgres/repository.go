@@ -211,7 +211,7 @@ func (r *Repository) AutoFinishStaleMatches(ctx context.Context, cutoff time.Dur
 	return tag.RowsAffected(), nil
 }
 
-// GetStaleNonTerminalMatches returns non-terminal matches older than cutoff past kickoff for ESPN summary reconciliation.
+// GetStaleNonTerminalMatches returns stale non-terminal matches and recent finished ones with no score, for ESPN reconciliation.
 func (r *Repository) GetStaleNonTerminalMatches(ctx context.Context, cutoff time.Duration) ([]domain.Match, error) {
 	secs := int64(cutoff.Seconds())
 	if secs <= 0 {
@@ -223,8 +223,9 @@ func (r *Repository) GetStaleNonTerminalMatches(ctx context.Context, cutoff time
 		       away_team_id, away_team_name, away_team_crest,
 		       home_score, away_score, display_clock, season
 		FROM matches
-		WHERE status IN ('TIMED', 'IN_PLAY', 'PAUSED', 'SCHEDULED')
-		  AND utc_date < NOW() - ($1 * INTERVAL '1 second')
+		WHERE ((status IN ('TIMED', 'IN_PLAY', 'PAUSED', 'SCHEDULED') AND utc_date < NOW() - ($1 * INTERVAL '1 second'))
+		       OR (status = 'FINISHED' AND (home_score IS NULL OR away_score IS NULL)
+		           AND utc_date > NOW() - INTERVAL '14 days'))
 		  AND season >= public.active_season()
 		ORDER BY utc_date ASC
 		LIMIT 25`

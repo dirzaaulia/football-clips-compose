@@ -33,7 +33,7 @@ var highlightKeywords = []string{
 }
 
 var (
-	titleScoreRE = regexp.MustCompile(`(?:^|[^\d])(\d{1,2})\s*[-:–]\s*(\d{1,2})(?:[^\d]|$)`)
+	titleScoreRE = regexp.MustCompile(`(?:^|[^\d])(\d{1,2})\s*[-:–]\s*(\d{1,2})(?:[^\d.]|$)`)
 	versusRE     = regexp.MustCompile(`(?i)\S\s+(?:vs\.?|v|x|-|–)\s+\S`)
 	roundupRE    = regexp.MustCompile(`(?i)(jornada|matchday|md ?\d|week ?\d|spieltag|journée|giornata|kolejka|hafta|pekan|round ?\d)`)
 )

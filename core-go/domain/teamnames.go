@@ -145,7 +145,7 @@ func IsNonFootballTitle(title string) bool {
 	return false
 }
 
-var titleScoreRx = regexp.MustCompile(`\b(\d{1,2})\s*[-:x–]\s*(\d{1,2})\b`)
+var titleScoreRx = regexp.MustCompile(`\b(\d{1,2})\s*[-:x–]\s*(\d{1,2})\b(?:[^.]|$)`)
 
 // TitleScoreConflicts reports whether a title states a scoreline that contradicts the match result in
 // both orientations. Titles without a scoreline never conflict.
