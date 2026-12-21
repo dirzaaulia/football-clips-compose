@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
@@ -152,9 +153,51 @@ func (r *Repository) GetActiveLinkedVideos(ctx context.Context) ([]LinkedVideoRo
 	return out, nil
 }
 
-// ClearDeadMatchVideos clears deleted/taken-down YouTube video IDs on season >= public.active_season() matches.
+// GetRecentLinkedVideos returns active-season finished matches since the cutoff with a linked primary video.
+func (r *Repository) GetRecentLinkedVideos(ctx context.Context, since time.Time) ([]LinkedVideoRow, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT id, COALESCE(highlight_video_id, ''), COALESCE(backup_highlight_video_id, '')
+		FROM matches
+		WHERE season >= public.active_season()
+		  AND status = 'FINISHED'
+		  AND utc_date >= $1
+		  AND highlight_video_id IS NOT NULL
+		  AND highlight_video_id != ''
+		ORDER BY utc_date DESC`, since)
+	if err != nil {
+		return nil, fmt.Errorf("query recent linked videos: %w", err)
+	}
+	defer rows.Close()
+	var out []LinkedVideoRow
+	for rows.Next() {
+		var row LinkedVideoRow
+		if rows.Scan(&row.MatchID, &row.PrimaryVideoID, &row.BackupVideoID) == nil {
+			out = append(out, row)
+		}
+	}
+	return out, nil
+}
+
+// ClearDeadMatchVideos clears deleted/taken-down YouTube video IDs on season >= public.active_season() matches
+// and removes the unlinked video IDs from match_videos and official_videos so they are never re-picked.
 func (r *Repository) ClearDeadMatchVideos(ctx context.Context, matchID int64, clearPrimary, clearBackup bool) error {
 	_, err := r.pool.Exec(ctx, `
+		WITH dead_ids AS (
+			SELECT v AS video_id FROM matches,
+			LATERAL (VALUES
+				(CASE WHEN $2 THEN highlight_video_id ELSE NULL END),
+				(CASE WHEN $3 THEN backup_highlight_video_id ELSE NULL END)
+			) AS t(v)
+			WHERE id = $1 AND season >= public.active_season() AND v IS NOT NULL AND v != ''
+		),
+		del_mv AS (
+			DELETE FROM match_videos
+			WHERE match_id = $1 AND video_id IN (SELECT video_id FROM dead_ids)
+		),
+		del_cat AS (
+			DELETE FROM official_videos
+			WHERE video_id IN (SELECT video_id FROM dead_ids)
+		)
 		UPDATE matches
 		SET highlight_video_id = CASE WHEN $2 THEN NULL ELSE highlight_video_id END,
 		    youtube_region_info = CASE WHEN $2 THEN NULL ELSE youtube_region_info END,
@@ -162,11 +205,9 @@ func (r *Repository) ClearDeadMatchVideos(ctx context.Context, matchID int64, cl
 		    backup_highlight_video_id = CASE WHEN $3 THEN NULL ELSE backup_highlight_video_id END,
 		    backup_youtube_region_info = CASE WHEN $3 THEN NULL ELSE backup_youtube_region_info END,
 		    highlight_videos = CASE
-		        WHEN $2 THEN '[]'::jsonb
-		        WHEN $3 AND jsonb_typeof(highlight_videos) = 'array' THEN COALESCE((
+		        WHEN jsonb_typeof(highlight_videos) = 'array' THEN COALESCE((
 		            SELECT jsonb_agg(e) FROM jsonb_array_elements(highlight_videos) e
-		            WHERE e->>'role' IS DISTINCT FROM 'BACKUP'
-		              AND e->>'video_id' IS DISTINCT FROM backup_highlight_video_id
+		            WHERE e->>'video_id' NOT IN (SELECT video_id FROM dead_ids)
 		        ), '[]'::jsonb)
 		        ELSE highlight_videos END,
 		    updated_at = NOW()

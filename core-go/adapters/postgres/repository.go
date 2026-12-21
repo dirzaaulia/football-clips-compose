@@ -57,6 +57,7 @@ func (r *Repository) GetMatchesForSync(ctx context.Context, start, end time.Time
 	query := `
 		SELECT id, competition_id, competition_name, utc_date, status,
 		       home_team_name, away_team_name, home_score, away_score,
+		       home_penalties, away_penalties, display_clock,
 		       highlight_video_id, season, updated_at
 		FROM matches
 		WHERE utc_date >= $1 AND utc_date <= $2
@@ -74,6 +75,7 @@ func (r *Repository) GetMatchesForSync(ctx context.Context, start, end time.Time
 		err := rows.Scan(
 			&m.ID, &m.CompetitionID, &m.CompetitionName, &m.UTCDate, &m.Status,
 			&m.HomeTeamName, &m.AwayTeamName, &m.HomeScore, &m.AwayScore,
+			&m.HomePenalties, &m.AwayPenalties, &m.DisplayClock,
 			&m.HighlightVideoID, &m.Season, &m.UpdatedAt,
 		)
 		if err != nil {
@@ -107,7 +109,8 @@ const upsertMatchSQL = `
 		ON CONFLICT (id) DO UPDATE SET
 			utc_date = EXCLUDED.utc_date,
 			status = CASE
-				WHEN matches.status = 'FINISHED' AND EXCLUDED.status IN ('IN_PLAY', 'PAUSED', 'TIMED', 'SCHEDULED') THEN matches.status
+				WHEN matches.status = 'FINISHED' AND (matches.home_score IS NOT NULL OR matches.away_score IS NOT NULL)
+				     AND EXCLUDED.status IN ('IN_PLAY', 'PAUSED', 'TIMED', 'SCHEDULED') THEN matches.status
 				ELSE EXCLUDED.status
 			END,
 			home_team_id = CASE WHEN EXCLUDED.home_team_name NOT ILIKE '%TBD%' THEN EXCLUDED.home_team_id ELSE matches.home_team_id END,
@@ -117,23 +120,28 @@ const upsertMatchSQL = `
 			away_team_name = CASE WHEN EXCLUDED.away_team_name NOT ILIKE '%TBD%' THEN EXCLUDED.away_team_name ELSE matches.away_team_name END,
 			away_team_crest = CASE WHEN COALESCE(EXCLUDED.away_team_crest, '') <> '' THEN EXCLUDED.away_team_crest ELSE matches.away_team_crest END,
 			home_score = CASE
-				WHEN matches.status = 'FINISHED' AND EXCLUDED.status IN ('IN_PLAY', 'PAUSED', 'TIMED', 'SCHEDULED') THEN matches.home_score
+				WHEN matches.status = 'FINISHED' AND (matches.home_score IS NOT NULL OR matches.away_score IS NOT NULL)
+				     AND EXCLUDED.status IN ('IN_PLAY', 'PAUSED', 'TIMED', 'SCHEDULED') THEN matches.home_score
 				ELSE EXCLUDED.home_score
 			END,
 			away_score = CASE
-				WHEN matches.status = 'FINISHED' AND EXCLUDED.status IN ('IN_PLAY', 'PAUSED', 'TIMED', 'SCHEDULED') THEN matches.away_score
+				WHEN matches.status = 'FINISHED' AND (matches.home_score IS NOT NULL OR matches.away_score IS NOT NULL)
+				     AND EXCLUDED.status IN ('IN_PLAY', 'PAUSED', 'TIMED', 'SCHEDULED') THEN matches.away_score
 				ELSE EXCLUDED.away_score
 			END,
 			home_penalties = CASE
-				WHEN matches.status = 'FINISHED' AND EXCLUDED.status IN ('IN_PLAY', 'PAUSED', 'TIMED', 'SCHEDULED') THEN matches.home_penalties
+				WHEN matches.status = 'FINISHED' AND (matches.home_score IS NOT NULL OR matches.away_score IS NOT NULL)
+				     AND EXCLUDED.status IN ('IN_PLAY', 'PAUSED', 'TIMED', 'SCHEDULED') THEN matches.home_penalties
 				ELSE EXCLUDED.home_penalties
 			END,
 			away_penalties = CASE
-				WHEN matches.status = 'FINISHED' AND EXCLUDED.status IN ('IN_PLAY', 'PAUSED', 'TIMED', 'SCHEDULED') THEN matches.away_penalties
+				WHEN matches.status = 'FINISHED' AND (matches.home_score IS NOT NULL OR matches.away_score IS NOT NULL)
+				     AND EXCLUDED.status IN ('IN_PLAY', 'PAUSED', 'TIMED', 'SCHEDULED') THEN matches.away_penalties
 				ELSE EXCLUDED.away_penalties
 			END,
 			display_clock = CASE
-				WHEN matches.status = 'FINISHED' AND EXCLUDED.status IN ('IN_PLAY', 'PAUSED', 'TIMED', 'SCHEDULED') THEN matches.display_clock
+				WHEN matches.status = 'FINISHED' AND (matches.home_score IS NOT NULL OR matches.away_score IS NOT NULL)
+				     AND EXCLUDED.status IN ('IN_PLAY', 'PAUSED', 'TIMED', 'SCHEDULED') THEN matches.display_clock
 				ELSE EXCLUDED.display_clock
 			END,
 			updated_at = EXCLUDED.updated_at

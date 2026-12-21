@@ -50,12 +50,24 @@ func main() {
 	tax := youtube.NewTaxonomyRegistry(logger)
 	_ = tax.LoadFromDB(ctx, repo)
 
-	ytClient := daemon.ReconcileQuotaOnce(ctx, youtube.NewClient(ytKey, youtube.NewRSSClient(), tax).WithQuotaStore(repo), repo, logger)
+	shortsProbe := youtube.NewShortsProbe()
+	ytClient := daemon.ReconcileQuotaOnce(
+		ctx,
+		youtube.NewClient(ytKey, youtube.NewRSSClient(), tax).
+			WithQuotaStore(repo).
+			WithShortsProbe(shortsProbe).
+			RequireOfficialWhitelist(true),
+		repo,
+		logger,
+	)
 	ytClient.SetIgnoreAgeGuard(true)
-	if wl, err := repo.GetAllOfficialChannelIDs(ctx); err == nil && len(wl) > 0 {
-		ytClient.SetOfficialChannels(wl)
-		logger.Info("[OFFICIAL_WHITELIST_LOADED]", slog.Int("official_channels", len(wl)))
+	wl, err := repo.GetAllOfficialChannelIDs(ctx)
+	if err != nil || len(wl) == 0 {
+		logger.Error("[OFFICIAL_WHITELIST_UNAVAILABLE]", slog.Any("err", err))
+		os.Exit(1)
 	}
+	ytClient.SetOfficialChannels(wl)
+	logger.Info("[OFFICIAL_WHITELIST_LOADED]", slog.Int("official_channels", len(wl)))
 	aiClient := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))
 
 	runner := &auditRunner{

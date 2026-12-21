@@ -19,6 +19,10 @@ func (m *mockDiscovery) DiscoverCandidates(ctx context.Context, match domain.Mat
 
 func (m *mockDiscovery) EnrichCandidateDetails(ctx context.Context, candidates []domain.VideoCandidate) ([]domain.VideoCandidate, error) {
 	for i := range candidates {
+		candidates[i].DetailsEnriched = true
+		if candidates[i].DurationSeconds == 0 {
+			candidates[i].DurationSeconds = 180
+		}
 		if candidates[i].WatchabilityPct == 0 {
 			candidates[i].WatchabilityPct = 100.0
 		}

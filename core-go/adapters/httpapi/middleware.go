@@ -72,6 +72,8 @@ func (s *Server) routeLimiter(path string) *ipRateLimiter {
 	switch {
 	case path == "/v1/reports":
 		return s.reportLimiter
+	case path == "/v1/contact":
+		return s.contactLimiter
 	case path == "/v1/follows":
 		return s.followLimiter
 	case path == "/v1/auth/google":

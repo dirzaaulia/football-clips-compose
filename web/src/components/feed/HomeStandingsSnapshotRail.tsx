@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { Trophy, Activity, ChevronRight } from 'lucide-react';
+import { Trophy, BookOpen, Calendar, ChevronRight } from 'lucide-react';
 import { StandingRecord } from '@/lib/database';
 import GlassLogoBadge from '@/components/common/GlassLogoBadge';
 
@@ -8,12 +8,6 @@ interface HomeStandingsSnapshotRailProps {
   standings: StandingRecord[];
   competitionLabel?: string;
 }
-
-const TOP_SCORERS_SNAPSHOT = [
-  { rank: '01', name: 'Erling Haaland', club: 'Manchester City', goals: 11 },
-  { rank: '02', name: 'Robert Lewandowski', club: 'FC Barcelona', goals: 9 },
-  { rank: '03', name: 'Harry Kane', club: 'Bayern Munich', goals: 8 },
-];
 
 function StandingsSnapshotRow({ row, idx }: { row: StandingRecord; idx: number }) {
   return (
@@ -24,7 +18,6 @@ function StandingsSnapshotRow({ row, idx }: { row: StandingRecord; idx: number }
     >
       <td className="py-2.5 pl-2 font-tech font-bold text-[#DFFF00]">{row.position}</td>
       <td className="py-2.5 font-bold text-white flex items-center gap-2">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#DFFF00] shrink-0" />
         <GlassLogoBadge src={row.crest_url} alt={row.team_name} size={18} />
         <span className="truncate">{row.team_name}</span>
       </td>
@@ -90,96 +83,66 @@ function StandingsSnapshotCard({
         </div>
       </div>
       <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-white/50 font-tech uppercase">
-        <span className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-[#DFFF00]" />
-          <span>Top 8 Direct Qualification</span>
-        </span>
-        <span>Sync: ESPN FC API Live</span>
+        <span>Updated automatically after matchday</span>
+        <span>Source: ESPN</span>
       </div>
     </div>
   );
 }
 
-function TelemetryScorersSidebar() {
+function QuickExploreSidebar() {
   return (
     <div className="lg:col-span-5 flex flex-col justify-between gap-4">
-      <div className="bg-[#121316] rounded-2xl border border-white/10 p-5 shadow-xl space-y-3">
-        <div className="flex items-center justify-between">
+      <Link
+        href="/articles"
+        className="flex-1 bg-[#121316] hover:bg-[#1A1C22] rounded-2xl border border-white/10 hover:border-[#DFFF00]/40 p-5 shadow-xl transition-all flex flex-col justify-between gap-3"
+      >
+        <div className="space-y-2">
           <span className="font-tech text-xs font-bold text-[#DFFF00] uppercase tracking-wider flex items-center gap-1.5">
-            <Activity className="w-3.5 h-3.5" />
-            <span>Live Match Data</span>
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>Match Reports</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 font-tech text-xs font-bold text-emerald-400 uppercase">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Live Sync Active</span>
-          </span>
-        </div>
-        <div>
-          <h4 className="font-scoreboard text-lg text-white uppercase tracking-wider">
-            Live Stats &amp; Highlights
+          <h4 className="font-scoreboard text-xl text-white uppercase tracking-wider">
+            Straightforward Game Recaps
           </h4>
-          <p className="text-xs text-white/60 mt-0.5 leading-relaxed font-tech">
-            Possession stats, match events, and match highlights updated across top competitions worldwide.
+          <p className="text-xs text-white/65 leading-relaxed font-tech">
+            Plain-English recaps built from verified goals, cards, shots, and possession figures—written for everyday football fans.
           </p>
         </div>
-        <div className="w-full bg-[#1A1C22] rounded-full h-1.5 overflow-hidden">
-          <div className="bg-[#DFFF00] h-full rounded-full w-4/5" />
-        </div>
-      </div>
+        <span className="font-tech text-xs font-bold text-[#DFFF00] inline-flex items-center gap-1">
+          <span>Browse Match Reports</span>
+          <ChevronRight className="w-3.5 h-3.5" />
+        </span>
+      </Link>
 
-      <div className="bg-[#121316] rounded-2xl border border-white/10 p-5 shadow-xl flex-1 flex flex-col justify-between gap-3">
-        <div className="flex items-center justify-between">
-          <h4 className="font-scoreboard text-lg uppercase tracking-wider text-white">
-            Golden Boot Race 2026/27
-          </h4>
-          <span className="font-tech text-xs font-bold text-white/50 uppercase">
-            European Top Scorers
-          </span>
-        </div>
+      <Link
+        href="/fixtures"
+        className="flex-1 bg-[#121316] hover:bg-[#1A1C22] rounded-2xl border border-white/10 hover:border-[#DFFF00]/40 p-5 shadow-xl transition-all flex flex-col justify-between gap-3"
+      >
         <div className="space-y-2">
-          {TOP_SCORERS_SNAPSHOT.map((scorer, idx) => (
-            <div
-              key={scorer.name}
-              className="flex items-center justify-between p-2.5 rounded-xl bg-[#1A1C22] border border-white/5"
-            >
-              <div className="flex items-center gap-2.5">
-                <span
-                  className={`font-tech text-xs font-bold ${
-                    idx === 0 ? 'text-[#DFFF00]' : 'text-white/50'
-                  }`}
-                >
-                  {scorer.rank}
-                </span>
-                <div>
-                  <span className="text-xs font-bold text-white block leading-none">
-                    {scorer.name}
-                  </span>
-                  <span className="text-xs text-white/50 font-tech">{scorer.club}</span>
-                </div>
-              </div>
-              <div className="text-right">
-                <span className="font-scoreboard text-lg text-white leading-none block">
-                  {scorer.goals}
-                </span>
-                <span className="text-xs font-tech text-white/50 uppercase">Goals</span>
-              </div>
-            </div>
-          ))}
+          <span className="font-tech text-xs font-bold text-[#38BDF8] uppercase tracking-wider flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5" />
+            <span>Fixtures &amp; Results</span>
+          </span>
+          <h4 className="font-scoreboard text-xl text-white uppercase tracking-wider">
+            Scores in Your Local Time
+          </h4>
+          <p className="text-xs text-white/65 leading-relaxed font-tech">
+            Check upcoming kickoffs, finished scores, and official club or league highlight links across major competitions.
+          </p>
         </div>
-        <Link
-          href="/tools"
-          className="font-tech text-xs font-bold text-[#DFFF00] uppercase tracking-wider text-center block pt-1 hover:underline"
-        >
-          Explore Full Tactical Comparator &amp; Form Matrix &rarr;
-        </Link>
-      </div>
+        <span className="font-tech text-xs font-bold text-[#38BDF8] inline-flex items-center gap-1">
+          <span>View Fixtures</span>
+          <ChevronRight className="w-3.5 h-3.5" />
+        </span>
+      </Link>
     </div>
   );
 }
 
 export default function HomeStandingsSnapshotRail({
   standings,
-  competitionLabel = 'UCL 36-Team League Phase Snapshot',
+  competitionLabel = 'League Standings',
 }: HomeStandingsSnapshotRailProps) {
   const topFive = standings.slice(0, 5);
   if (topFive.length === 0) return null;
@@ -188,7 +151,7 @@ export default function HomeStandingsSnapshotRail({
     <section className="pt-6 border-t border-white/10">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <StandingsSnapshotCard topFive={topFive} competitionLabel={competitionLabel} />
-        <TelemetryScorersSidebar />
+        <QuickExploreSidebar />
       </div>
     </section>
   );

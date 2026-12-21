@@ -15,7 +15,11 @@ type ArticleRepository interface {
 	InsertEditorialArticle(ctx context.Context, article domain.EditorialArticle) error
 }
 
-// EditorialSynthesizer generates long-form tactical football dossiers via AI Gateway.
+// EditorialSynthesizer generates grounded fan-style match reports via AI Gateway.
 type EditorialSynthesizer interface {
-	SynthesizeTacticalArticle(ctx context.Context, match domain.Match) (*domain.EditorialArticle, error)
+	SynthesizeMatchReport(
+		ctx context.Context,
+		match domain.Match,
+		facts domain.MatchFactSheet,
+	) (*domain.EditorialArticle, error)
 }

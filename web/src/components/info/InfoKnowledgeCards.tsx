@@ -2,9 +2,6 @@
 
 import React from 'react';
 import {
-  Heart,
-  Globe,
-  Coffee,
   Database,
   UserCheck,
   ShoppingBag,
@@ -14,43 +11,6 @@ import {
 import CollapsibleCard from './CollapsibleCard';
 import ExpressiveLinkCard from './ExpressiveLinkCard';
 import { useMerchandisePreference } from '@/hooks/useMerchandisePreference';
-
-function SupportDeveloperSection() {
-  return (
-    <CollapsibleCard
-      title="Support Developer"
-      icon={<Heart className="w-4 h-4 text-[#DFFF00]" />}
-      initialExpanded={true}
-    >
-      <div className="space-y-3.5">
-        <p className="text-xs text-white/70 font-tech leading-relaxed">
-          If Football Highlights &amp; Clips brings you joy, consider supporting independent
-          development:
-        </p>
-        <div className="grid grid-cols-1 gap-2.5">
-          <ExpressiveLinkCard
-            title="Website"
-            subtitle="dirzaaulia.com"
-            icon={<Globe className="w-4 h-4 text-[#DFFF00]" />}
-            href="https://dirzaaulia.com"
-          />
-          <ExpressiveLinkCard
-            title="Buy me a Coffee"
-            subtitle="ko-fi.com/dirzaaulia"
-            icon={<Coffee className="w-4 h-4 text-[#DFFF00]" />}
-            href="https://ko-fi.com/dirzaaulia"
-          />
-          <ExpressiveLinkCard
-            title="Saweria"
-            subtitle="saweria.co/dirzaaulia"
-            icon={<Heart className="w-4 h-4 text-[#DFFF00]" />}
-            href="https://saweria.co/dirzaaulia"
-          />
-        </div>
-      </div>
-    </CollapsibleCard>
-  );
-}
 
 function DataSourceAndAccountSection() {
   return (
@@ -183,7 +143,6 @@ export default function InfoKnowledgeCards() {
 
   return (
     <div className="space-y-4">
-      <SupportDeveloperSection />
       <DataSourceAndAccountSection />
       <LegalAndPrivacySection showAffiliate={isMerchandiseEnabled} />
     </div>

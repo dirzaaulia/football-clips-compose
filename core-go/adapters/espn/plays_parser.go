@@ -12,6 +12,7 @@ type rawEspnSummaryDoc struct {
 	Rosters    []rawSummaryRoster     `json:"rosters"`
 	Boxscore   rawSummaryBoxscore     `json:"boxscore"`
 	Commentary []rawSummaryCommentary `json:"commentary"`
+	KeyEvents  []rawCorePlayItem      `json:"keyEvents"`
 }
 
 type rawSummaryHeader struct {
@@ -136,6 +137,7 @@ func parseSummaryAndPlays(
 	rosters, athleteNames := extractRosters(summary)
 	stats := extractAlignedTeamStats(summary, homeTeam.ID, awayTeam.ID)
 	plays := mergePlays(summary, corePlays, homeTeam, awayTeam, athleteNames)
+	plays = appendMissingKeyEvents(plays, summary.KeyEvents, homeTeam, awayTeam, athleteNames)
 	status := resolveHeaderStatus(meta, summary)
 
 	return &domain.RawTacticsInput{
@@ -208,4 +210,43 @@ func mergeCompetitorMeta(prev domain.TacticsTeamMeta, comp rawSummaryCompetitor,
 		ShortName: comp.Team.Abbreviation, Crest: nonEmptyStr(comp.Team.Logo, prev.Crest),
 		Color: normalizeHexColor(comp.Team.Color, defaultColor), Score: score,
 	}
+}
+
+func appendMissingKeyEvents(
+	plays []domain.RawPlayItem,
+	keyEvents []rawCorePlayItem,
+	homeTeam, awayTeam domain.TacticsTeamMeta,
+	athleteNames map[string]string,
+) []domain.RawPlayItem {
+	if len(keyEvents) == 0 {
+		return plays
+	}
+	seenID := make(map[string]bool, len(plays))
+	seenSig := make(map[string]bool, len(plays))
+	for _, p := range plays {
+		if p.ID != "" {
+			seenID[p.ID] = true
+		}
+		seenSig[playDedupSig(p.Minute, p.TypeText, p.PlayerName)] = true
+	}
+	for idx, ke := range keyEvents {
+		if ke.ID != "" && seenID[ke.ID] {
+			continue
+		}
+		item := convertRawPlay(ke, len(plays)+idx+1, homeTeam, awayTeam, athleteNames, false)
+		sig := playDedupSig(item.Minute, item.TypeText, item.PlayerName)
+		if seenSig[sig] {
+			continue
+		}
+		if item.ID != "" {
+			seenID[item.ID] = true
+		}
+		seenSig[sig] = true
+		plays = append(plays, item)
+	}
+	return plays
+}
+
+func playDedupSig(minute int, typeText, player string) string {
+	return strconv.Itoa(minute) + "|" + strings.ToLower(strings.TrimSpace(typeText)) + "|" + strings.ToLower(strings.TrimSpace(player))
 }

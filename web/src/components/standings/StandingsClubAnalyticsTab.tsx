@@ -139,7 +139,7 @@ export default function StandingsClubAnalyticsTab({
                 <th className="py-3 px-3 text-center">PPG</th>
                 <th className="py-3 px-3 text-center">xPTS</th>
                 <th className="py-3 px-3 text-center">Delta</th>
-                <th className="py-3 pl-3 pr-5 text-right">Tactical Lab</th>
+                <th className="py-3 pl-3 pr-5 text-right">Club Profile</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5 font-tech text-xs sm:text-sm">

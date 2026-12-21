@@ -9,6 +9,10 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/standings',
   },
+  robots: {
+    index: false,
+    follow: true,
+  },
 };
 
 export default function StandingsLayout({ children }: { children: React.ReactNode }) {

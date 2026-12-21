@@ -33,6 +33,23 @@ func refreshOfficialWhitelist(ctx context.Context, d *cycleDeps) {
 }
 
 func runDeadVideoHealer(ctx context.Context, d *cycleDeps) {
+	runDeadVideoHealerRows(ctx, d, "full", func(healCtx context.Context) ([]postgres.LinkedVideoRow, error) {
+		return d.repo.GetActiveLinkedVideos(healCtx)
+	})
+}
+
+func runRecentDeadVideoHealer(ctx context.Context, d *cycleDeps) {
+	runDeadVideoHealerRows(ctx, d, "recent_72h", func(healCtx context.Context) ([]postgres.LinkedVideoRow, error) {
+		return d.repo.GetRecentLinkedVideos(healCtx, time.Now().UTC().Add(-72*time.Hour))
+	})
+}
+
+func runDeadVideoHealerRows(
+	ctx context.Context,
+	d *cycleDeps,
+	scope string,
+	load func(context.Context) ([]postgres.LinkedVideoRow, error),
+) {
 	apiKey := os.Getenv("YOUTUBE_API_KEY")
 	if apiKey == "" {
 		return
@@ -40,7 +57,7 @@ func runDeadVideoHealer(ctx context.Context, d *cycleDeps) {
 	healCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
 
-	rows, err := d.repo.GetActiveLinkedVideos(healCtx)
+	rows, err := load(healCtx)
 	if err != nil || len(rows) == 0 {
 		return
 	}
@@ -52,11 +69,11 @@ func runDeadVideoHealer(ctx context.Context, d *cycleDeps) {
 		d.ytClient.RecordExternalQuota(calls)
 	}
 	if err != nil {
-		d.logger.Warn("[DEAD_VIDEO_HEALER_WARN]", slog.String("err", err.Error()))
+		d.logger.Warn("[DEAD_VIDEO_HEALER_WARN]", slog.String("scope", scope), slog.String("err", err.Error()))
 		return
 	}
 
-	applyVideoStates(healCtx, d, rows, alive, slog.Int("videos_checked", len(allIDs)), slog.Int("quota_units", calls))
+	applyVideoStates(healCtx, d, rows, alive, slog.String("scope", scope), slog.Int("videos_checked", len(allIDs)), slog.Int("quota_units", calls))
 }
 
 // applyVideoStates repairs linked matches from what YouTube reports now: dead videos are cleared, orphan backups
@@ -178,7 +195,9 @@ func decodeVideoStates(body io.Reader) (map[string]videoState, error) {
 				} `json:"regionRestriction"`
 			} `json:"contentDetails"`
 			Status struct {
-				Embeddable bool `json:"embeddable"`
+				Embeddable    bool   `json:"embeddable"`
+				PrivacyStatus string `json:"privacyStatus"`
+				UploadStatus  string `json:"uploadStatus"`
 			} `json:"status"`
 		} `json:"items"`
 	}
@@ -187,6 +206,10 @@ func decodeVideoStates(body io.Reader) (map[string]videoState, error) {
 	}
 	out := make(map[string]videoState, len(payload.Items))
 	for _, it := range payload.Items {
+		if (it.Status.PrivacyStatus != "" && it.Status.PrivacyStatus != "public") ||
+			(it.Status.UploadStatus != "" && it.Status.UploadStatus != "processed") {
+			continue
+		}
 		rr := it.ContentDetails.RegionRestriction
 		out[it.ID] = videoState{Allowed: rr.Allowed, Blocked: rr.Blocked, Embeddable: it.Status.Embeddable}
 	}

@@ -165,7 +165,7 @@ export default function HeroCarousel({
 
             {/* Headline Teams & Score */}
             <div>
-              <h1 className="text-xl sm:text-3xl font-black text-white tracking-tight leading-snug">
+              <h2 className="text-xl sm:text-3xl font-black text-white tracking-tight leading-snug">
                 {homeName}{' '}
                 {isScoreHidden ? (
                   <button
@@ -184,7 +184,7 @@ export default function HeroCarousel({
                   </span>
                 )}{' '}
                 {awayName}
-              </h1>
+              </h2>
               <p className="text-xs text-[#94A3B8] line-clamp-2 mt-1 max-w-xl">
                 Match highlights and matchday stats.
               </p>

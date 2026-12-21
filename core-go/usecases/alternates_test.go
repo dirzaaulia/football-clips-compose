@@ -24,6 +24,7 @@ func regional(id string, prefix string, n int) domain.VideoCandidate {
 	}
 	return domain.VideoCandidate{
 		VideoID: id, Title: "Arsenal vs Chelsea Highlights", Tier: 2, IsEmbeddable: true, AllowedCountries: codes,
+		DurationSeconds: 180, DetailsEnriched: true,
 	}
 }
 

@@ -58,7 +58,7 @@ func processPendingHighlights(ctx context.Context, d *cycleDeps, pending []domai
 		if processed >= highlightsPerCycle || ctx.Err() != nil {
 			break
 		}
-		matchCtx, mCancel := context.WithTimeout(ctx, 25*time.Second)
+		matchCtx, mCancel := context.WithTimeout(ctx, 90*time.Second)
 		trace, err := d.hlUC.Execute(matchCtx, m)
 		mCancel()
 		if err != nil {
@@ -158,7 +158,7 @@ func runEditorialCycle(ctx context.Context, d *cycleDeps) {
 		return
 	}
 	if published {
-		d.logger.Info("[EDITORIAL_CYCLE_OK] Published new tactical dossier")
+		d.logger.Info("[EDITORIAL_CYCLE_OK] Published new match report")
 	}
 }
 

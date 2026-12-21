@@ -27,7 +27,7 @@ func loadAuditMatches(ctx context.Context, pool *pgxpool.Pool, seasonFilter stri
 
 	query := fmt.Sprintf(`
 		SELECT id, competition_id, competition_name, utc_date, status,
-		       home_team_name, away_team_name, season, home_team_id, away_team_id,
+		       home_team_name, away_team_name, home_score, away_score, season, home_team_id, away_team_id,
 		       highlight_video_id, backup_highlight_video_id,
 		       youtube_region_info, backup_youtube_region_info,
 		       (youtube_region_info ? 'backup_audited_at') AS has_stamp
@@ -57,7 +57,7 @@ func loadAuditMatches(ctx context.Context, pool *pgxpool.Pool, seasonFilter stri
 		var hasStamp *bool
 		err := rows.Scan(
 			&r.Match.ID, &r.Match.CompetitionID, &r.Match.CompetitionName, &r.Match.UTCDate, &r.Match.Status,
-			&r.Match.HomeTeamName, &r.Match.AwayTeamName, &r.Match.Season, &r.Match.HomeTeamID, &r.Match.AwayTeamID,
+			&r.Match.HomeTeamName, &r.Match.AwayTeamName, &r.Match.HomeScore, &r.Match.AwayScore, &r.Match.Season, &r.Match.HomeTeamID, &r.Match.AwayTeamID,
 			&r.Match.HighlightVideoID, &r.Match.BackupHighlightVideoID,
 			&regStr, &bRegStr, &hasStamp,
 		)

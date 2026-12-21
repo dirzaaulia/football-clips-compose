@@ -84,7 +84,7 @@ func resolveLiveWindowComps(ctx context.Context, d *cycleDeps, now time.Time, al
 	seen := make(map[string]struct{})
 	var active []string
 	for _, m := range windowMatches {
-		if m.Status == "FINISHED" || m.Status == "POSTPONED" || m.Status == "CANCELLED" || m.Status == "AWARDED" {
+		if m.Status == "FINISHED" || m.Status == "POSTPONED" || m.Status == "CANCELLED" || m.Status == "AWARDED" || m.Status == "ABANDONED" {
 			continue
 		}
 		if m.CompetitionID == "" {
@@ -99,18 +99,23 @@ func resolveLiveWindowComps(ctx context.Context, d *cycleDeps, now time.Time, al
 }
 
 func runUpcomingFixturesCycle(ctx context.Context, d *cycleDeps, fallbackComps []string) {
-	cycleCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	cycleCtx, cancel := context.WithTimeout(ctx, 120*time.Second)
 	defer cancel()
 	comps := resolveTargetComps(cycleCtx, d, fallbackComps)
 	now := time.Now().UTC()
-	from := now.Format("2006-01-02")
-	to := now.AddDate(0, 0, 14).Format("2006-01-02")
-	report, err := d.syncUC.Execute(cycleCtx, comps, from, to)
-	if err != nil {
-		d.logger.Warn("[UPCOMING_SYNC_WARN]", slog.String("err", err.Error()))
-		return
+	total := 0
+	// ESPN client caps scoreboard windows at 7 days; split the 14-day lookahead into two chunks.
+	for _, offset := range []int{0, 7} {
+		from := now.AddDate(0, 0, offset).Format("2006-01-02")
+		to := now.AddDate(0, 0, offset+6).Format("2006-01-02")
+		report, err := d.syncUC.Execute(cycleCtx, comps, from, to)
+		if err != nil {
+			d.logger.Warn("[UPCOMING_SYNC_WARN]", slog.String("from", from), slog.String("err", err.Error()))
+			continue
+		}
+		total += report.TotalIngested
 	}
-	d.logger.Info("[UPCOMING_SYNC_OK]", slog.Int("total", report.TotalIngested))
+	d.logger.Info("[UPCOMING_SYNC_OK]", slog.Int("total", total))
 }
 
 func resolveTargetComps(ctx context.Context, d *cycleDeps, fallbackComps []string) []string {

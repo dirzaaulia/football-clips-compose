@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { EyeOff, Eye, Sparkles, User, Menu } from 'lucide-react';
+import { EyeOff, Eye, Menu } from 'lucide-react';
 import { useSpoilerFree } from '@/hooks/useSpoilerFree';
 import { useSeason } from '@/hooks/useSeason';
 import { SITE_NAME, SITE_SHORT_NAME } from '@/lib/site-config';
@@ -15,22 +15,21 @@ interface TopHeaderNavProps {
   isPro?: boolean;
 }
 
-// During Google AdSense site approval review, affiliate store links are suppressed
-// to adhere strictly to Google's "Thin affiliate site" policy guidelines.
 const NAV_LINKS = [
-  { href: '/', label: 'Highlights' },
-  { href: '/shorts', label: 'Shorts' },
+  { href: '/', label: 'Home' },
+  { href: '/articles', label: 'Match Reports' },
+  { href: '/#highlights', label: 'Highlights' },
   { href: '/fixtures', label: 'Fixtures' },
-  { href: '/standings', label: 'Standings & Stats' },
-  { href: '/articles', label: 'Analysis' },
-  { href: '/tools', label: 'Tools' },
-  { href: '/settings', label: 'Settings' },
+  { href: '/standings', label: 'Standings' },
+  { href: '/about', label: 'About' },
 ];
 
 export default function TopHeaderNav({
   onOpenPaywall,
   isPro = false,
 }: TopHeaderNavProps) {
+  void onOpenPaywall;
+  void isPro;
   const pathname = usePathname();
   const { isSpoilerFree, toggleSpoilerFree } = useSpoilerFree();
   const { selectedSeason } = useSeason();
@@ -66,7 +65,9 @@ export default function TopHeaderNav({
             const isActive =
               link.href === '/'
                 ? pathname === '/'
-                : pathname.startsWith(link.href);
+                : link.href.startsWith('/#')
+                  ? false
+                  : pathname.startsWith(link.href);
             return (
               <Link
                 key={link.href}
@@ -109,24 +110,6 @@ export default function TopHeaderNav({
               <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[#DFFF00] shadow-[0_0_6px_#DFFF00]" />
             )}
           </button>
-
-          {/* PRO Button */}
-          <button
-            onClick={onOpenPaywall}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-[#DFFF00]/40 bg-[#DFFF00]/10 hover:bg-[#DFFF00] text-[#DFFF00] hover:text-[#0A0A0C] font-tech text-xs font-black tracking-wider uppercase transition-all shadow-[0_0_10px_rgba(223,255,0,0.15)] cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{isPro ? 'PRO ACTIVE' : 'PRO'}</span>
-          </button>
-
-          {/* User Avatar */}
-          <Link
-            href="/settings"
-            className="w-8 h-8 rounded-full bg-[#1A1C22] border border-[#DFFF00]/50 text-[#DFFF00] font-tech text-xs font-bold flex items-center justify-center shadow-sm select-none hover:scale-105 transition-transform"
-            title="User Profile & Settings"
-          >
-            <User className="w-4 h-4" />
-          </Link>
 
           {/* Mobile Menu Hamburger Toggle */}
           <button

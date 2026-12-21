@@ -8,6 +8,8 @@ import { buildClubEditorialSummary, buildLeagueEditorialSummary } from '@/lib/hu
 import { isAdSenseEligiblePath } from '@/components/common/AdSenseScript';
 import { isWebAffiliateEnabled } from '@/lib/affiliate/amazon';
 import type { MatchRecord } from '@/lib/database';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 
 function makeStubMatch(overrides: Partial<MatchRecord> = {}): MatchRecord {
   return {
@@ -137,5 +139,71 @@ describe('AdSense Content Quality & Match Integrity', () => {
     expect(isAdSenseEligiblePath('/privacy')).toBe(false);
     expect(isAdSenseEligiblePath('/telemetry')).toBe(false);
     expect(isWebAffiliateEnabled()).toBe(false);
+  });
+
+  it('keeps empty interactive shells noindex and excludes them from sitemap.ts', () => {
+    const sitemapSrc = readFileSync(join(process.cwd(), 'src/app/sitemap.ts'), 'utf8');
+    expect(sitemapSrc).not.toContain('/fixtures');
+    expect(sitemapSrc).not.toContain('/standings');
+    expect(sitemapSrc).not.toContain('/tools');
+
+    for (const rel of ['src/app/fixtures/layout.tsx', 'src/app/standings/layout.tsx', 'src/app/tools/page.tsx', 'src/app/match/layout.tsx']) {
+      const src = readFileSync(join(process.cwd(), rel), 'utf8');
+      expect(src).toMatch(/index:\s*false/);
+    }
+  });
+
+  it('eliminates internal jargon labels from editorial and hero components', () => {
+    const files = [
+      'src/components/articles/ArticleHeader.tsx',
+      'src/components/articles/ArticleTacticalBanner.tsx',
+      'src/components/tools/TacticalZone14OverloadEngine.tsx',
+      'src/components/standings/StandingsClubAnalyticsTab.tsx',
+    ];
+    for (const rel of files) {
+      const src = readFileSync(join(process.cwd(), rel), 'utf8');
+      expect(src).not.toContain('ZONE 14 SPATIAL MODEL');
+      expect(src).not.toContain('ORIGINAL EDITORIAL DOSSIER');
+      expect(src).not.toContain('LIVE STANDINGS TELEMETRY');
+      expect(src).not.toContain('Intelligence Hub');
+      expect(src).not.toContain('Tactical Lab');
+    }
+  });
+
+  it('keeps all editorial SVG covers valid XML without unescaped ampersands', () => {
+    const dir = join(process.cwd(), 'public/editorial');
+    const svgs = readdirSync(dir).filter((f) => f.endsWith('.svg'));
+    expect(svgs.length).toBeGreaterThanOrEqual(7);
+    const badAmp = /&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)/;
+    for (const file of svgs) {
+      const src = readFileSync(join(dir, file), 'utf8');
+      expect(badAmp.test(src), `Unescaped '&' in ${file}`).toBe(false);
+    }
+  });
+
+  it('allows /_next/ assets in robots.ts and exposes static AdSense script in layout.tsx', () => {
+    const robotsSrc = readFileSync(join(process.cwd(), 'src/app/robots.ts'), 'utf8');
+    expect(robotsSrc).not.toContain('/_next/');
+    const layoutSrc = readFileSync(join(process.cwd(), 'src/app/layout.tsx'), 'utf8');
+    expect(layoutSrc).toContain('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6717632447198427');
+  });
+
+  it('removes false Opta, Football-Data.org, and fake credential claims from public pages', () => {
+    const pages = [
+      'src/app/articles/page.tsx',
+      'src/app/articles/[slug]/page.tsx',
+      'src/app/author/dirza-aulia/page.tsx',
+      'src/app/editorial-standards/page.tsx',
+      'src/app/about/page.tsx',
+      'src/app/contact/page.tsx',
+      'src/components/feed/HomeStandingsSnapshotRail.tsx',
+    ];
+    for (const rel of pages) {
+      const src = readFileSync(join(process.cwd(), rel), 'utf8');
+      expect(src, `Opta found in ${rel}`).not.toMatch(/opta/i);
+      expect(src, `Football-Data.org found in ${rel}`).not.toMatch(/football-data\.org/i);
+      expect(src, `Accredited analyst found in ${rel}`).not.toMatch(/accredited tactical analyst/i);
+      expect(src, `Fake Haaland snapshot found in ${rel}`).not.toContain('Erling Haaland');
+    }
   });
 });

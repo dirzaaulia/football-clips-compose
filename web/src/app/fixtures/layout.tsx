@@ -9,6 +9,10 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/fixtures',
   },
+  robots: {
+    index: false,
+    follow: true,
+  },
 };
 
 export default function FixturesLayout({ children }: { children: React.ReactNode }) {

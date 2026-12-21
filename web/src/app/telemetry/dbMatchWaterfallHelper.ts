@@ -30,6 +30,24 @@ export function buildDbMatchWaterfall(
 
   const linkedTier = isLinked ? resolveChannelTier(linkedChannel, dm.competition_id, dm.home_team_name, dm.away_team_name, channelLookup) : undefined;
   const cumulativeAvail = isLinked ? resolveCumulativeAvailability(dm) : undefined;
+  if (cumulativeAvail && cumulativeAvail.percentage < 99) {
+    const ageHours = dm.utc_date ? (Date.now() - Date.parse(dm.utc_date)) / 3_600_000 : 0;
+    const comp = (dm.competition_id || '').toUpperCase();
+    const hasBackup = Boolean(dm.backup_highlight_video_id);
+    if (comp === 'IDN') {
+      cumulativeAvail.ceilingStatus = 'UNREACHABLE_99';
+      cumulativeAvail.ceilingLabel = 'Indonesia-Only Rights';
+    } else if (comp === 'BL1' && ageHours >= 48) {
+      cumulativeAvail.ceilingStatus = 'UNREACHABLE_99';
+      cumulativeAvail.ceilingLabel = 'DACH Geo-Ceiling';
+    } else if (hasBackup || cumulativeAvail.isExhausted) {
+      cumulativeAvail.ceilingStatus = 'UNREACHABLE_99';
+      cumulativeAvail.ceilingLabel = 'Regional Rights Ceiling';
+    } else {
+      cumulativeAvail.ceilingStatus = 'RECOVERABLE';
+      cumulativeAvail.ceilingLabel = 'Recoverable';
+    }
+  }
   const avail = cumulativeAvail || (isLinked ? resolveWorldwideAvailability(dm.youtube_region_info) : undefined);
   const sched = !isLinked ? computeNextCycleSchedule(dm.utc_date, dm.last_youtube_check) : undefined;
   const resolvedTargets = resolveDbMatchTargets(dm, channelLookup);

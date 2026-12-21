@@ -11,18 +11,19 @@ import (
 )
 
 const (
-	defaultEditorialCooldown = 84 * time.Hour // ~2 tactical dossiers per week
-	minEditorialWordCount    = 800
+	defaultEditorialCooldown = 12 * time.Hour // ~2 grounded match reports per day
+	minEditorialWordCount    = 750
 )
 
-// GenerateEditorialArticleUseCase synthesizes and publishes long-form tactical dossiers.
+// GenerateEditorialArticleUseCase synthesizes and publishes fact-grounded fan match reports.
 type GenerateEditorialArticleUseCase struct {
-	repo   ports.ArticleRepository
-	synth  ports.EditorialSynthesizer
-	logger *slog.Logger
+	repo    ports.ArticleRepository
+	synth   ports.EditorialSynthesizer
+	tactics ports.TacticsProvider
+	logger  *slog.Logger
 }
 
-// NewGenerateEditorialArticleUseCase instantiates the tactical article generation interactor.
+// NewGenerateEditorialArticleUseCase instantiates the match report generation interactor.
 func NewGenerateEditorialArticleUseCase(
 	repo ports.ArticleRepository,
 	synth ports.EditorialSynthesizer,
@@ -35,7 +36,13 @@ func NewGenerateEditorialArticleUseCase(
 	}
 }
 
-// Execute checks cooldowns, picks an uncovered high-profile match, enforces >= 800 words, and publishes.
+// WithTacticsProvider attaches an ESPN tactics/summary provider for strict fact grounding.
+func (uc *GenerateEditorialArticleUseCase) WithTacticsProvider(p ports.TacticsProvider) *GenerateEditorialArticleUseCase {
+	uc.tactics = p
+	return uc
+}
+
+// Execute checks cooldowns, finds an uncovered match with verified ESPN facts, validates, and publishes.
 func (uc *GenerateEditorialArticleUseCase) Execute(ctx context.Context, now time.Time) (bool, error) {
 	lastAt, err := uc.repo.LastGeneratedArticleTime(ctx)
 	if err != nil {
@@ -45,14 +52,14 @@ func (uc *GenerateEditorialArticleUseCase) Execute(ctx context.Context, now time
 		return false, nil
 	}
 
-	target, err := uc.pickNextCandidateMatch(ctx)
+	target, facts, err := uc.pickGroundedCandidate(ctx, now)
 	if err != nil || target == nil {
 		return false, err
 	}
 
-	article, err := uc.synth.SynthesizeTacticalArticle(ctx, *target)
+	article, err := uc.synth.SynthesizeMatchReport(ctx, *target, facts)
 	if err != nil {
-		return false, fmt.Errorf("synthesize tactical article: %w", err)
+		return false, fmt.Errorf("synthesize match report: %w", err)
 	}
 	if err := article.Validate(minEditorialWordCount); err != nil {
 		return false, fmt.Errorf("editorial quality gate rejected article %q: %w", article.Slug, err)
@@ -69,21 +76,38 @@ func (uc *GenerateEditorialArticleUseCase) Execute(ctx context.Context, now time
 	return true, nil
 }
 
-func (uc *GenerateEditorialArticleUseCase) pickNextCandidateMatch(ctx context.Context) (*domain.Match, error) {
-	matches, err := uc.repo.GetRecentHighProfileMatches(ctx, 8)
+func (uc *GenerateEditorialArticleUseCase) pickGroundedCandidate(
+	ctx context.Context,
+	now time.Time,
+) (*domain.Match, domain.MatchFactSheet, error) {
+	if uc.tactics == nil {
+		return nil, domain.MatchFactSheet{}, fmt.Errorf("tactics provider is required to prevent hallucinated match reports")
+	}
+	matches, err := uc.repo.GetRecentHighProfileMatches(ctx, 12)
 	if err != nil {
-		return nil, fmt.Errorf("fetch candidate matches: %w", err)
+		return nil, domain.MatchFactSheet{}, fmt.Errorf("fetch candidate matches: %w", err)
 	}
 	for _, m := range matches {
 		slug := domain.BuildEditorialSlug(m)
 		exists, err := uc.repo.ArticleSlugExists(ctx, slug)
 		if err != nil {
-			return nil, err
+			return nil, domain.MatchFactSheet{}, err
 		}
-		if !exists {
-			candidate := m
-			return &candidate, nil
+		if exists {
+			continue
 		}
+		raw, err := uc.tactics.FetchRawTactics(ctx, m.ID, m.CompetitionID, "", false, &m)
+		if err != nil || raw == nil {
+			uc.logger.Info("[EDITORIAL_SKIP_NO_FACTS]", slog.Int64("match_id", m.ID), slog.String("match", m.HomeTeamName+" vs "+m.AwayTeamName))
+			continue
+		}
+		facts := domain.BuildMatchFactSheet(m, domain.BuildMatchTactics(*raw, now))
+		if !facts.IsGrounded() {
+			uc.logger.Info("[EDITORIAL_SKIP_UNGROUNDED]", slog.Int64("match_id", m.ID), slog.String("match", m.HomeTeamName+" vs "+m.AwayTeamName))
+			continue
+		}
+		candidate := m
+		return &candidate, facts, nil
 	}
-	return nil, nil
+	return nil, domain.MatchFactSheet{}, nil
 }

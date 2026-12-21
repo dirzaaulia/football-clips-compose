@@ -12,6 +12,10 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/tools',
   },
+  robots: {
+    index: false,
+    follow: true,
+  },
 };
 
 export default function ToolsPage() {

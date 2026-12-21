@@ -31,7 +31,10 @@ func (c *Client) NotifyMatchEvent(ctx context.Context, match domain.Match, event
 		"away_id":    fmt.Sprintf("%d", awayClubID),
 		"score":      fmt.Sprintf("%d - %d", hScore, aScore),
 	}
-	_ = c.SendTopic(ctx, matchTarget(match.ID, homeClubID, awayClubID), title, body, data)
+	if err := c.SendTopic(ctx, matchTarget(match.ID, homeClubID, awayClubID), title, body, data); err != nil {
+		c.releaseDedupKey(dedupKey)
+		return err
+	}
 	return nil
 }
 
@@ -56,7 +59,10 @@ func (c *Client) NotifyHighlightLinked(ctx context.Context, match domain.Match, 
 		"home_id":          fmt.Sprintf("%d", homeClubID),
 		"away_id":          fmt.Sprintf("%d", awayClubID),
 	}
-	_ = c.SendTopic(ctx, matchTarget(match.ID, homeClubID, awayClubID), notifTitle, body, data)
+	if err := c.SendTopic(ctx, matchTarget(match.ID, homeClubID, awayClubID), notifTitle, body, data); err != nil {
+		c.releaseDedupKey(dedupKey)
+		return err
+	}
 	return nil
 }
 

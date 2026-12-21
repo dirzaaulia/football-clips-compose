@@ -8,7 +8,6 @@ import LiveScoreTicker from '@/components/layout/LiveScoreTicker';
 import Footer from '@/components/layout/Footer';
 import SplashScreen from '@/components/common/SplashScreen';
 import CookieConsentBanner from '@/components/common/CookieConsentBanner';
-import PlayStoreInstallBanner from '@/components/common/PlayStoreInstallBanner';
 import QueryProvider from '@/components/providers/QueryProvider';
 import AdSenseScript from '@/components/common/AdSenseScript';
 import WebVitalsReporter from '@/components/common/WebVitalsReporter';
@@ -87,7 +86,6 @@ export default function AppShell({ children }: AppShellProps) {
           {!isShorts && <Footer />}
           <QuickCommandPalette />
           <CookieConsentBanner />
-          <PlayStoreInstallBanner />
         </div>
 
         {/* Global Pro / Paywall Modal */}

@@ -23,7 +23,7 @@ const STATUS_TABS: Array<{ id: FixtureTab; label: string }> = [
 
 export default function FixturesPage() {
   const { selectedSeason } = useSeason();
-  const [selectedDate, setSelectedDate] = useState('2026-10-08');
+  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [activeTab, setActiveTab] = useState<FixtureTab>('ALL');
   const [selectedComp, setSelectedComp] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');

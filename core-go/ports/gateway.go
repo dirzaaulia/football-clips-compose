@@ -40,5 +40,6 @@ type GatewayRepository interface {
 	ListAdminTableRows(ctx context.Context, table string, limit int) ([]json.RawMessage, error)
 	GetAdminTelemetrySnapshot(ctx context.Context) (json.RawMessage, error)
 	GetMatchPlayback(ctx context.Context, matchID int64, country string) (json.RawMessage, error)
+	InsertContactInquiry(ctx context.Context, in domain.ContactInquiryInput) (int64, error)
 	ClearTelemetryEvents(ctx context.Context) error
 }

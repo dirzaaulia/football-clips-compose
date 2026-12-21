@@ -14,9 +14,9 @@ interface MobileNavDrawerProps {
 }
 
 const EXTRA_LINKS = [
-  { href: '/about', label: 'About & Masthead', icon: Info },
-  { href: '/editorial-standards', label: 'Editorial Standards', icon: ShieldCheck },
+  { href: '/editorial-standards', label: 'How We Write', icon: ShieldCheck },
   { href: '/contact', label: 'Contact & Corrections', icon: Mail },
+  { href: '/settings', label: 'Settings', icon: Info },
 ];
 
 export default function MobileNavDrawer({

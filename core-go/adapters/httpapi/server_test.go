@@ -116,6 +116,9 @@ func (s *stubGatewayRepo) GetAdminTelemetrySnapshot(context.Context) (json.RawMe
 func (s *stubGatewayRepo) GetMatchPlayback(context.Context, int64, string) (json.RawMessage, error) {
 	return json.RawMessage(`{"video_id":"abc123","playback_mode":"embed","reason":"OK"}`), nil
 }
+func (s *stubGatewayRepo) InsertContactInquiry(context.Context, domain.ContactInquiryInput) (int64, error) {
+	return 7, nil
+}
 func (s *stubGatewayRepo) ClearTelemetryEvents(context.Context) error {
 	s.cleared = true
 	return nil

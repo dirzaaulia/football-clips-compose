@@ -47,7 +47,7 @@ export default function PrivacyPage() {
         </p>
         <ul className="list-disc list-inside space-y-2 text-sm pl-2">
           <li>
-            <strong className="text-white">Account &amp; Sign-In Data:</strong> If you choose to sign in with Google (via Google Credential Manager or Google Sign-In), we receive basic public profile information (such as your email address, display name, and unique user ID) provided by Google. This data is handled securely via <strong className="text-white">Direct Google Sign-In &amp; self-hosted PostgreSQL</strong>. Signing in is strictly used to link and sync your lifetime or active Premium (&quot;Remove Ads&quot;) purchase across multiple devices.
+            <strong className="text-white">Account &amp; Sign-In Data:</strong> If you choose to sign in with Google (via Google Credential Manager or Google Sign-In), we receive basic public profile information (such as your email address, display name, and unique user ID) provided by Google. This data is handled securely via <strong className="text-white">Direct Google Sign-In</strong> on our cloud servers. Signing in is strictly used to link and sync your lifetime or active Premium (&quot;Remove Ads&quot;) purchase across multiple devices.
           </li>
           <li>
             <strong className="text-white">Purchase Data:</strong> When you purchase &quot;Remove Ads&quot; via Google Play Billing or our Web platform, transaction and receipt validation data are processed securely via <strong className="text-white">RevenueCat</strong>. We do not store or process your credit card or financial details directly.
@@ -180,8 +180,8 @@ export default function PrivacyPage() {
         </p>
         <p className="text-sm leading-relaxed">
           To request data deletion, please contact us at{' '}
-          <a href="mailto:dirzaaulia11@gmail.com" className="text-sky-400 underline underline-offset-2 hover:text-white">
-            dirzaaulia11@gmail.com
+          <a href="mailto:hello@dirzaaulia.com" className="text-sky-400 underline underline-offset-2 hover:text-white">
+            hello@dirzaaulia.com
           </a>. Upon receiving your request, your account data will be permanently removed from our databases within 30 days.
         </p>
         <p className="text-sm leading-relaxed">
@@ -226,8 +226,8 @@ function PrivacyContactSection() {
         <li><span className="font-semibold text-white">Developer:</span> Dirza Aulia</li>
         <li>
           <span className="font-semibold text-white">Email:</span>{' '}
-          <a href="mailto:dirzaaulia11@gmail.com" className="text-sky-400 underline underline-offset-2 hover:text-white">
-            dirzaaulia11@gmail.com
+          <a href="mailto:hello@dirzaaulia.com" className="text-sky-400 underline underline-offset-2 hover:text-white">
+            hello@dirzaaulia.com
           </a>
         </li>
         <li>

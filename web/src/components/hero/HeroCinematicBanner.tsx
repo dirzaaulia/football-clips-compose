@@ -89,9 +89,9 @@ export default function HeroCinematicBanner({
             {activeMatch.home_team_crest && (
               <GlassLogoBadge src={activeMatch.home_team_crest} alt={homeName} size={36} />
             )}
-            <h1 className="text-3xl sm:text-5xl md:text-6xl font-scoreboard uppercase tracking-wider text-white drop-shadow-md leading-none">
+            <h2 className="text-3xl sm:text-5xl md:text-6xl font-scoreboard uppercase tracking-wider text-white drop-shadow-md leading-none">
               {homeName} <span className="text-[#DFFF00]">VS</span> {awayName}
-            </h1>
+            </h2>
             {activeMatch.away_team_crest && (
               <GlassLogoBadge src={activeMatch.away_team_crest} alt={awayName} size={36} />
             )}

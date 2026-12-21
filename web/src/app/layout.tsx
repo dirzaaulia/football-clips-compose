@@ -25,14 +25,14 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'Football Highlights & Clips - Official Match Highlights, Live Scores & Schedules',
+  title: 'Football Highlights & Clips - Match Reports, Highlights, Live Scores & Tables',
   description:
-    'Watch verified official football match highlights, decisive goals, live scores, fixtures, and standings for Premier League, UEFA Champions League, La Liga, Serie A, and Bundesliga.',
+    'Independent fan-run hub for football match reports, official match highlights, live scores, fixtures, and standings across major leagues.',
   keywords: [
     'football highlights',
     'soccer clips',
+    'match reports',
     'match recaps',
-    'tactical analysis',
     'Premier League',
     'Champions League',
     'La Liga',
@@ -42,8 +42,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   manifest: '/manifest.json',
   openGraph: {
-    title: 'Football Highlights & Clips - Official Match Highlights & Analysis',
-    description: 'Watch verified official European football match highlights, live scores, and tactical recaps.',
+    title: 'Football Highlights & Clips - Match Reports & Highlights',
+    description: 'Honest fan-written football match reports, official match highlights, live scores, and league tables.',
     url: SITE_URL,
     siteName: 'Football Highlights & Clips',
     type: 'website',
@@ -83,6 +83,12 @@ export default function RootLayout({
         <meta name="google-adsense-account" content="ca-pub-6717632447198427" />
         {/* Google Consent Mode v2 Synchronous Default-Denied Bootstrap */}
         <script dangerouslySetInnerHTML={{ __html: CONSENT_BOOTSTRAP_SCRIPT }} />
+        {/* Official Google AdSense Tag (static head tag for crawler visibility) */}
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6717632447198427"
+          crossOrigin="anonymous"
+        />
       </head>
       <body className="min-h-screen bg-[#0A0A0C] text-[#E3E2E6] font-body-ott antialiased selection:bg-[#DFFF00]/30 selection:text-white">
         <AppShell>{children}</AppShell>

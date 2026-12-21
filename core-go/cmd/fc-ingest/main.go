@@ -5,6 +5,7 @@ import (
 	"flag"
 	"log/slog"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/adapters/espn"
@@ -17,6 +18,8 @@ func main() {
 	toFlag := flag.String("to", "2026-11-20", "End date (YYYY-MM-DD)")
 	testHighlightsFlag := flag.Bool("highlights", true, "Execute highlight discovery on finished matches")
 	maxHighlightsFlag := flag.Int("max-highlights", 100, "Maximum pending matches to discover highlights for")
+	compsFlag := flag.String("comps", "", "Optional comma-separated competition IDs to ingest")
+	minSeasonFlag := flag.Int("min-season", 2025, "Minimum season year to upsert into PostgreSQL")
 	dryRunFlag := flag.Bool("dry-run", false, "Simulate scoreboard fetch without writing to DB")
 	flag.Parse()
 
@@ -40,10 +43,20 @@ func main() {
 		return
 	}
 
-	if err := runLiveIngest(ctx, logger, dsn, *fromFlag, *toFlag, *testHighlightsFlag, *maxHighlightsFlag); err != nil {
+	if err := runLiveIngest(ctx, logger, dsn, *fromFlag, *toFlag, *testHighlightsFlag, *maxHighlightsFlag, parseCompsFlag(*compsFlag), *minSeasonFlag); err != nil {
 		logger.Error("[INGEST_ERROR]", slog.String("err", err.Error()))
 		os.Exit(1)
 	}
+}
+
+func parseCompsFlag(raw string) []string {
+	var out []string
+	for _, part := range strings.Split(raw, ",") {
+		if id := strings.TrimSpace(part); id != "" {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 // requireFeeds loads the competition registry for a dry run, which has no other source of ESPN feeds.

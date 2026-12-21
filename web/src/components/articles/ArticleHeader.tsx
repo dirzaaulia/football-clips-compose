@@ -15,7 +15,7 @@ export default function ArticleHeader({ article, formattedDate }: ArticleHeaderP
       <nav className="flex items-center gap-2 text-xs text-[#94A3B8] mb-6">
         <Link href="/" className="hover:text-white transition-colors">Home</Link>
         <ChevronRight className="w-3.5 h-3.5 text-[#475569]" />
-        <Link href="/articles" className="hover:text-white transition-colors">Intelligence Hub</Link>
+        <Link href="/articles" className="hover:text-white transition-colors">Match Reports &amp; Analysis</Link>
         <ChevronRight className="w-3.5 h-3.5 text-[#475569]" />
         <span className="text-[#4FC3F7] font-semibold truncate max-w-[200px] sm:max-w-none">
           {article.category}
@@ -77,6 +77,7 @@ export default function ArticleHeader({ article, formattedDate }: ArticleHeaderP
           category={article.category}
           relatedLeague={article.relatedLeague}
           title={article.title}
+          heroImage={article.heroImage}
         />
       </div>
     </>

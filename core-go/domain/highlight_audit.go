@@ -88,6 +88,7 @@ func auditMatch(m Match, in AuditInput) []Violation {
 		vs = append(vs, CheckLinkedVideo(m, LinkedVideo{
 			VideoID: *id, Role: role, Title: f.Title, Official: ok && tier > 0,
 			PublishedAt: f.PublishedAt, DurationSeconds: f.DurationSeconds, Tier: tier,
+			ChannelHandle: f.ChannelTitle, HasKeyword: HasHighlightKeyword(f.Title),
 			Verdict: in.Verdicts[*id].FinalKind(m),
 		})...)
 	}

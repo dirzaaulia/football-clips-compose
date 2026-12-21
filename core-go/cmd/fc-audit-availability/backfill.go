@@ -74,11 +74,15 @@ func applyChannelTiers(cands []domain.VideoCandidate, tiers map[string]int) {
 }
 
 func (r *auditRunner) tryReplacePrimary(ctx context.Context, m domain.Match, cands []domain.VideoCandidate) bool {
-	eval, err := r.aiClient.EvaluateCandidates(ctx, m, cands)
+	valid := filterBackfillValid(ctx, r, m, cands)
+	if len(valid) == 0 {
+		return false
+	}
+	eval, err := r.aiClient.EvaluateCandidates(ctx, m, valid)
 	if err != nil || eval == nil || eval.Verdict != "ACCEPTED" {
 		return false
 	}
-	for _, c := range cands {
+	for _, c := range valid {
 		if c.VideoID == eval.VideoID {
 			emb := c.IsEmbeddable
 			reg := &domain.RegionInfo{
@@ -121,7 +125,7 @@ func (r *auditRunner) tryUpgradeOrAttachBackup(
 	}
 	linkedAny := false
 	for step := 0; step < 3 && domain.CombinedVideosWatchabilityPct(existing) < 99.9; step++ {
-		complementary := filterBackfillComplementary(m, primaryID, existing, cands)
+		complementary := filterBackfillValid(ctx, r, m, filterBackfillComplementary(m, primaryID, existing, cands))
 		if len(complementary) == 0 {
 			break
 		}

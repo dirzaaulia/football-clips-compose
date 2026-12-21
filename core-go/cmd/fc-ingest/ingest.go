@@ -50,22 +50,26 @@ func runDryRun(ctx context.Context, logger *slog.Logger, espnClient *espn.Client
 	return nil
 }
 
-func runLiveIngest(ctx context.Context, logger *slog.Logger, dsn, fromDate, toDate string, testHighlights bool, maxHighlights int) error {
+func runLiveIngest(ctx context.Context, logger *slog.Logger, dsn, fromDate, toDate string, testHighlights bool, maxHighlights int, onlyComps []string, minSeason int) error {
 	repo, err := postgres.NewRepository(ctx, dsn)
 	if err != nil {
 		return fmt.Errorf("connect postgres: %w", err)
 	}
 	defer repo.Close()
 
-	comps, err := repo.GetActiveCompetitionIDs(ctx)
-	if err != nil || len(comps) == 0 {
-		logger.Warn("Failed to resolve dynamic competitions, using international default", slog.Any("err", err))
-		comps = defaultIntlComps
+	comps := onlyComps
+	if len(comps) == 0 {
+		var compErr error
+		comps, compErr = repo.GetActiveCompetitionIDs(ctx)
+		if compErr != nil || len(comps) == 0 {
+			logger.Warn("Failed to resolve dynamic competitions, using international default", slog.Any("err", compErr))
+			comps = defaultIntlComps
+		}
 	}
 
-	syncUC := usecases.NewSyncScoresUseCase(espn.NewClient(), repo, logger, false)
+	syncUC := usecases.NewSyncScoresUseCase(espn.NewClient(), repo, logger, false).WithMinSeason(minSeason)
 	logger.Info("[INGEST_START] Syncing matches for window",
-		slog.String("from", fromDate), slog.String("to", toDate), slog.Int("competitions", len(comps)),
+		slog.String("from", fromDate), slog.String("to", toDate), slog.Int("competitions", len(comps)), slog.Int("min_season", minSeason),
 	)
 
 	report, err := syncUC.Execute(ctx, comps, fromDate, toDate)
@@ -91,7 +95,16 @@ func runHighlightSweep(ctx context.Context, logger *slog.Logger, repo *postgres.
 		logger.Warn("[TAXONOMY] DB taxonomy load failed", slog.String("err", err.Error()))
 	}
 
-	ytClient := youtube.NewClient(os.Getenv("YOUTUBE_API_KEY"), rssClient, taxonomyRegistry)
+	shortsProbe := youtube.NewShortsProbe()
+	ytClient := youtube.NewClient(os.Getenv("YOUTUBE_API_KEY"), rssClient, taxonomyRegistry).
+		WithShortsProbe(shortsProbe).
+		RequireOfficialWhitelist(true)
+	if wl, err := repo.GetAllOfficialChannelIDs(ctx); err != nil || len(wl) == 0 {
+		logger.Error("[OFFICIAL_WHITELIST_UNAVAILABLE]", slog.Any("err", err))
+		return
+	} else {
+		ytClient.SetOfficialChannels(wl)
+	}
 	aiURL := os.Getenv("AI_GATEWAY_URL")
 	if aiURL == "" {
 		aiURL = "http://footballclips-oracle:8080"

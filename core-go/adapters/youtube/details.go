@@ -40,7 +40,10 @@ func parseISODuration(iso string) int {
 
 type youtubeVideosResponse struct {
 	Items []struct {
-		ID             string `json:"id"`
+		ID      string `json:"id"`
+		Snippet struct {
+			LiveBroadcastContent string `json:"liveBroadcastContent"`
+		} `json:"snippet"`
 		ContentDetails struct {
 			Duration          string `json:"duration"`
 			RegionRestriction struct {
@@ -49,7 +52,9 @@ type youtubeVideosResponse struct {
 			} `json:"regionRestriction"`
 		} `json:"contentDetails"`
 		Status struct {
-			Embeddable bool `json:"embeddable"`
+			Embeddable    bool   `json:"embeddable"`
+			PrivacyStatus string `json:"privacyStatus"`
+			UploadStatus  string `json:"uploadStatus"`
 		} `json:"status"`
 		Statistics struct {
 			ViewCount string `json:"viewCount"`
@@ -64,6 +69,7 @@ func (c *Client) HasAPIKey() bool {
 }
 
 // EnrichCandidateDetails fetches real contentDetails and region restrictions from YouTube API.
+// Candidates checked against videos.list that are deleted, private, or unprocessed are dropped.
 func (c *Client) EnrichCandidateDetails(
 	ctx context.Context,
 	candidates []domain.VideoCandidate,
@@ -71,20 +77,35 @@ func (c *Client) EnrichCandidateDetails(
 	if len(candidates) == 0 || c.apiKey == "" {
 		return candidates, nil
 	}
+	checked := make(map[string]bool, len(candidates))
 	for start := 0; start < len(candidates); start += 50 {
 		end := start + 50
 		if end > len(candidates) {
 			end = len(candidates)
 		}
-		if err := c.enrichBatch(ctx, candidates[start:end]); err != nil {
+		if err := c.enrichBatch(ctx, candidates[start:end], checked); err != nil {
 			return candidates, err
 		}
 	}
-	c.flagShorts(ctx, candidates)
-	return candidates, nil
+	candidates = dropUnhealthyChecked(candidates, checked)
+	return c.flagShorts(ctx, candidates), nil
 }
 
-func (c *Client) enrichBatch(ctx context.Context, batch []domain.VideoCandidate) error {
+func dropUnhealthyChecked(candidates []domain.VideoCandidate, checked map[string]bool) []domain.VideoCandidate {
+	if len(checked) == 0 {
+		return candidates
+	}
+	out := make([]domain.VideoCandidate, 0, len(candidates))
+	for _, cand := range candidates {
+		if checked[cand.VideoID] && !cand.DetailsEnriched {
+			continue
+		}
+		out = append(out, cand)
+	}
+	return out
+}
+
+func (c *Client) enrichBatch(ctx context.Context, batch []domain.VideoCandidate, checked map[string]bool) error {
 	var ids []string
 	idMap := make(map[string]int, len(batch))
 	for i, cand := range batch {
@@ -98,7 +119,7 @@ func (c *Client) enrichBatch(ctx context.Context, batch []domain.VideoCandidate)
 	}
 
 	endpoint := fmt.Sprintf(
-		"https://www.googleapis.com/youtube/v3/videos?part=contentDetails,status,statistics&id=%s&key=%s",
+		"https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,status,statistics&id=%s&key=%s",
 		url.QueryEscape(strings.Join(ids, ",")),
 		url.QueryEscape(c.apiKey),
 	)
@@ -121,8 +142,24 @@ func (c *Client) enrichBatch(ctx context.Context, batch []domain.VideoCandidate)
 	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
 		return fmt.Errorf("decode videos.list: %w", err)
 	}
+	for _, id := range ids {
+		checked[id] = true
+	}
 	applyBatchDetails(batch, idMap, payload)
 	return nil
+}
+
+func isPlayableVideoStatus(privacyStatus, uploadStatus, liveBroadcastContent string) bool {
+	if privacyStatus != "" && privacyStatus != "public" {
+		return false
+	}
+	if uploadStatus != "" && uploadStatus != "processed" {
+		return false
+	}
+	if liveBroadcastContent != "" && liveBroadcastContent != "none" {
+		return false
+	}
+	return true
 }
 
 func applyBatchDetails(
@@ -135,8 +172,15 @@ func applyBatchDetails(
 		if !exists {
 			continue
 		}
+		if !isPlayableVideoStatus(it.Status.PrivacyStatus, it.Status.UploadStatus, it.Snippet.LiveBroadcastContent) {
+			continue
+		}
+		dur := parseISODuration(it.ContentDetails.Duration)
+		if dur <= 0 {
+			continue
+		}
 		cand := &batch[idx]
-		cand.DurationSeconds = parseISODuration(it.ContentDetails.Duration)
+		cand.DurationSeconds = dur
 		cand.IsEmbeddable = it.Status.Embeddable
 		cand.ViewCount, _ = strconv.ParseInt(it.Statistics.ViewCount, 10, 64)
 		cand.LikeCount, _ = strconv.ParseInt(it.Statistics.LikeCount, 10, 64)

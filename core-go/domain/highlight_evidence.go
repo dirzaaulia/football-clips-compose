@@ -20,8 +20,8 @@ const (
 // VerdictFullHighlight is the only video verdict that proves a complete official match highlight.
 const VerdictFullHighlight = "full_highlight"
 
-// MinHighlightSeconds is the shortest video that counts as a match highlight without a verdict.
-const MinHighlightSeconds = 75
+// MinHighlightSeconds is the shortest video that counts as a match highlight without a Gemini full_highlight verdict.
+const MinHighlightSeconds = 90
 
 // highlightKeywords are baseline highlight words in many languages (lowercase substrings). The taxonomy table adds more.
 var highlightKeywords = []string{
@@ -101,10 +101,6 @@ func evidenceViolations(m Match, v LinkedVideo) []Violation {
 	return out
 }
 
-// longStorySeconds is the length from which a league or broadcaster upload that names a team counts as a highlight
-// even without a highlight word ("X wins it LATE for Y | Powered by Toyota").
-const longStorySeconds = 240
-
 // maxVersusSeconds bounds a "Team v Team | Competition" league upload that counts as a highlight; longer is a replay.
 const maxVersusSeconds = 1500
 
@@ -122,7 +118,7 @@ func hasEvidence(m Match, v LinkedVideo) bool {
 	if home && away && versusRE.MatchString(v.Title) && v.DurationSeconds >= MinHighlightSeconds && v.DurationSeconds <= maxVersusSeconds {
 		return true
 	}
-	return (home || away) && v.DurationSeconds >= longStorySeconds && v.DurationSeconds <= maxVersusSeconds
+	return false
 }
 
 // scoreMismatch compares the single scoreline of a title with the match score, in either order.
@@ -138,9 +134,14 @@ func scoreMismatch(m Match, title string) (bool, string) {
 	return true, fmt.Sprintf("title %d-%d, match %d-%d", a, b, h, w)
 }
 
-// isRoundup reports a recap of a whole round: it names a round, but neither team and no "X 2-1 Y" scoreline.
-// A title that names one team or shows a scoreline is about one match even when the other team is spelled differently.
+var multiMatchRoundupRE = regexp.MustCompile(`(?i)\b(all goals|every goal|round ?up|matchday review|goals of the week|weekend goals)\b`)
+
+// isRoundup reports a recap of a whole round: explicit multi-match roundup phrases always match,
+// and round labels match when neither team and no scoreline are shown.
 func isRoundup(m Match, title string) bool {
+	if multiMatchRoundupRE.MatchString(title) {
+		return true
+	}
 	if !roundupRE.MatchString(title) {
 		return false
 	}

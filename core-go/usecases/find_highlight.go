@@ -127,10 +127,16 @@ func (uc *FindHighlightUseCase) discoverAndEnrich(
 		return nil, err
 	}
 	if len(candidates) > 0 {
-		candidates, _ = uc.discovery.EnrichCandidateDetails(ctx, candidates)
+		enriched, enrichErr := uc.discovery.EnrichCandidateDetails(ctx, candidates)
+		if enrichErr != nil {
+			uc.logger.Warn("[ENRICH_FAIL_CLOSED]", slog.Int64("match_id", match.ID), slog.String("err", enrichErr.Error()))
+			return nil, fmt.Errorf("enrich candidates fail-closed: %w", enrichErr)
+		}
+		candidates = dropUnenriched(enriched)
 		applyChannelTiers(candidates, channelTiers)
 		candidates = uc.filterPlayableEmbeds(ctx, candidates)
 		candidates = uc.VerifyCandidates(ctx, match, candidates)
+		candidates = uc.dropLinkedElsewhere(ctx, match.ID, candidates)
 	}
 	allExcluded := uc.resolveExcludedVideoIDs(ctx, match.ID, extraExcluded)
 	return filterExcludedCandidates(candidates, allExcluded), nil

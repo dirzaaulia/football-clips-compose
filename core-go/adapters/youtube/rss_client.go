@@ -103,7 +103,7 @@ func (c *RSSClient) markRateLimited() {
 
 // FetchRecentVideos fetches latest 15 uploads from a channel via RSS.
 func (c *RSSClient) FetchRecentVideos(ctx context.Context, channelID string) ([]domain.VideoCandidate, error) {
-	if channelID == "" || c.IsChannelDead(channelID) {
+	if channelID == "" || c.IsChannelDead(channelID) || c.IsRateLimited() {
 		return nil, nil
 	}
 	if vids, hit := c.readCached(channelID); hit {

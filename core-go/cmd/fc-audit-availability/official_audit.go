@@ -76,7 +76,7 @@ func (r *auditRunner) runPhaseOfficialAudit(ctx context.Context, rows []auditMat
 	}
 	r.logger.Info("[OFFICIAL_AUDIT_SNIPPETS]", slog.Int("videos", len(allIDs)), slog.Int("quota_calls", calls))
 
-	resyncUC := usecases.NewFindHighlightUseCase(r.ytClient, r.aiClient, r.repo, r.logger, true).WithVerifier(daemon.NewVerifier(), r.repo)
+	resyncUC := usecases.NewFindHighlightUseCase(r.ytClient, r.aiClient, r.repo, r.logger, false).WithVerifier(daemon.NewVerifier(), r.repo)
 	var purgedPrimary, purgedBackup, resynced int
 	for _, row := range rows {
 		p, b, l := r.auditSingleMatch(ctx, row, snippets, whitelist, resyncUC)

@@ -178,8 +178,8 @@ export default function TermsPage() {
           <li><span className="font-semibold text-white">Developer:</span> Dirza Aulia</li>
           <li>
             <span className="font-semibold text-white">Email:</span>{' '}
-            <a href="mailto:dirzaaulia11@gmail.com" className="text-sky-400 underline underline-offset-2 hover:text-white">
-              dirzaaulia11@gmail.com
+            <a href="mailto:hello@dirzaaulia.com" className="text-sky-400 underline underline-offset-2 hover:text-white">
+              hello@dirzaaulia.com
             </a>
           </li>
           <li>

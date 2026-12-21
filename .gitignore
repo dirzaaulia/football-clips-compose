@@ -43,6 +43,7 @@ worker/.env
 worker/archives/
 worker/.venv/
 .wrangler/
+.cloudflare/
 
 # Database dumps and SQLite files
 *.sql

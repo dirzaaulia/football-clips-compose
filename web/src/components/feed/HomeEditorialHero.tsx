@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { BookOpen, ChevronRight, Clock, Compass, BarChart3 } from 'lucide-react';
+import { BookOpen, ChevronRight, Clock, Compass, Calendar } from 'lucide-react';
 import { EditorialArticle } from '@/lib/editorial-repository';
 import ArticleTacticalBanner from '@/components/articles/ArticleTacticalBanner';
 
@@ -21,10 +21,10 @@ export default function HomeEditorialHero({ articles, totalCount }: HomeEditoria
         <div className="space-y-1">
           <div className="inline-flex items-center gap-2 text-xs font-tech font-bold uppercase tracking-widest text-[#DFFF00]">
             <BookOpen className="w-3.5 h-3.5" />
-            <span>Football Analysis &amp; Match Reports</span>
+            <span>Latest Match Reports</span>
           </div>
           <h1 className="font-scoreboard text-2xl sm:text-4xl text-white uppercase tracking-wider leading-none">
-            Match Analysis, Reports &amp; Highlights
+            Match Reports, Highlights &amp; Scores
           </h1>
         </div>
         <div className="flex items-center gap-2.5 text-xs font-tech shrink-0">
@@ -32,21 +32,20 @@ export default function HomeEditorialHero({ articles, totalCount }: HomeEditoria
             href="/articles"
             className="px-3.5 py-2 rounded-xl bg-[#DFFF00] text-[#0A0A0C] font-bold hover:bg-[#cbe800] transition inline-flex items-center gap-1"
           >
-            <span>View {totalCount} Articles</span>
+            <span>All {totalCount} Reports</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </Link>
           <Link
-            href="/tools"
+            href="/fixtures"
             className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white border border-white/10 font-bold transition inline-flex items-center gap-1.5"
           >
-            <BarChart3 className="w-3.5 h-3.5 text-[#DFFF00]" />
-            <span>H2H Comparator</span>
+            <Calendar className="w-3.5 h-3.5 text-[#DFFF00]" />
+            <span>Fixtures</span>
           </Link>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Lead Tactical Feature */}
         <article className="lg:col-span-7 rounded-3xl bg-[#121316] border border-white/10 hover:border-[#DFFF00]/40 transition-all overflow-hidden flex flex-col justify-between p-4 sm:p-5 space-y-4 shadow-xl">
           <Link href={`/articles/${lead.slug}`} className="block">
             <ArticleTacticalBanner
@@ -54,6 +53,7 @@ export default function HomeEditorialHero({ articles, totalCount }: HomeEditoria
               category={lead.category}
               relatedLeague={lead.relatedLeague}
               title={lead.title}
+              heroImage={lead.heroImage}
             />
           </Link>
           <div className="space-y-2.5">
@@ -78,14 +78,13 @@ export default function HomeEditorialHero({ articles, totalCount }: HomeEditoria
                 href={`/articles/${lead.slug}`}
                 className="text-xs font-tech font-bold text-[#DFFF00] underline underline-offset-2 hover:text-white inline-flex items-center gap-1"
               >
-                <span>Read complete tactical breakdown</span>
+                <span>Read full match report</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </div>
           </div>
         </article>
 
-        {/* Secondary Dossiers Stack */}
         <div className="lg:col-span-5 flex flex-col justify-between gap-4">
           {secondary.map((art) => (
             <article
@@ -114,7 +113,7 @@ export default function HomeEditorialHero({ articles, totalCount }: HomeEditoria
                   href={`/articles/${art.slug}`}
                   className="font-bold text-[#DFFF00] underline underline-offset-2 hover:text-white inline-flex items-center gap-0.5"
                 >
-                  <span>Read dossier</span>
+                  <span>Read report</span>
                   <ChevronRight className="w-3 h-3" />
                 </Link>
               </div>

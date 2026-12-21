@@ -129,7 +129,38 @@ func (c *Client) FetchScoreboard(ctx context.Context, compCodes []string, dateFr
 	if agg.succeeded == 0 && agg.failed > 0 {
 		return nil, fmt.Errorf("all %d espn scoreboard requests failed (last: %w)", agg.failed, agg.lastErr)
 	}
-	return agg.matches, nil
+	return dedupeScoreboardMatches(agg.matches), nil
+}
+
+func dedupeScoreboardMatches(matches []domain.Match) []domain.Match {
+	byID := make(map[int64]int, len(matches))
+	out := make([]domain.Match, 0, len(matches))
+	for _, m := range matches {
+		idx, exists := byID[m.ID]
+		if !exists {
+			byID[m.ID] = len(out)
+			out = append(out, m)
+			continue
+		}
+		if matchStatusRank(m.Status) > matchStatusRank(out[idx].Status) ||
+			(matchStatusRank(m.Status) == matchStatusRank(out[idx].Status) && m.HomeScore != nil && out[idx].HomeScore == nil) {
+			out[idx] = m
+		}
+	}
+	return out
+}
+
+func matchStatusRank(status string) int {
+	switch status {
+	case "FINISHED", "AWARDED":
+		return 4
+	case "IN_PLAY", "PAUSED":
+		return 3
+	case "POSTPONED", "CANCELLED", "ABANDONED":
+		return 2
+	default:
+		return 1
+	}
 }
 
 func (c *Client) fetchLeagueMatches(ctx context.Context, code string, info domain.CompetitionFeed, dateStr string) ([]domain.Match, error) {

@@ -56,7 +56,7 @@ export default function StorePage() {
         <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-4 text-xs font-tech uppercase tracking-wider text-white/60">
           <div className="flex items-center gap-1.5 text-[#DFFF00] font-bold">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>100% Official Licensed Match Kits</span>
+            <span>Football Gear &amp; Club Merchandise</span>
           </div>
           <div className="hidden md:flex items-center gap-6">
             <span className="flex items-center gap-1.5">
@@ -65,7 +65,7 @@ export default function StorePage() {
             </span>
             <span className="flex items-center gap-1.5">
               <Award className="w-3.5 h-3.5 text-[#DFFF00]" />
-              <span>Official Sleeve Badges &amp; Authentic Player Printing</span>
+              <span>Affiliate Links to External Stores</span>
             </span>
           </div>
         </div>
@@ -80,11 +80,11 @@ export default function StorePage() {
               <span>Official 2026/27 Matchday Collection Live</span>
             </div>
             <h1 className="font-scoreboard text-4xl sm:text-6xl text-white uppercase tracking-wide leading-none">
-              OFFICIAL CLUB STORE &amp; <span className="text-[#DFFF00]">AUTHENTIC KITS</span>
+              CLUB GEAR &amp; <span className="text-[#DFFF00]">SUPPORTER KITS</span>
             </h1>
             <p className="text-white/65 text-xs sm:text-sm font-tech max-w-xl leading-relaxed">
-              Shop authentic player-issue match jerseys, heritage retro kits, and official training gear with regional fulfillment via{' '}
-              <span className="text-white font-bold">{marketplace}</span>.
+              Quick search links for jerseys, training gear, and football accessories on{' '}
+              <span className="text-white font-bold">{marketplace}</span>. We do not sell or fulfill merchandise directly.
             </p>
           </div>
 

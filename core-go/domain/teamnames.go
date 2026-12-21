@@ -131,13 +131,36 @@ func ContainsWordToken(text, token string) bool {
 var otherSportTerms = []string{
 	"nba", "wnba", "nfl", "nhl", "mlb", "basketball", "baseball", "hockey", "rugby", "cricket", "tennis",
 	"ufc", "wwe", "formula 1", "motogp", "volleyball", "handball", "super bowl", "touchdown", "quarterback",
+	"futsal", "esports", "e-sports", "fifa25", "fc25", "fc26", "eafc",
 }
 
-// IsNonFootballTitle flags titles about other sports so general-sports whitelisted channels cannot leak
-// basketball/NFL clips into a football match through a shared city or club name.
+var wrongMatchTerms = []string{
+	"women", "womens", "wsl", "femenino", "femenina", "feminin", "féminin", "frauen", "femminile", "ladies",
+	"u23", "u21", "u20", "u19", "u18", "u17", "youth", "academy", "pl2", "reserves", "b team",
+	"full match", "full replay", "watchalong", "press conference", "pre match", "match preview",
+	"throwback", "on this day", "classic match", "retro", "#shorts",
+}
+
+// IsNonFootballTitle flags titles about other sports, women's/youth/reserves teams, throwbacks,
+// full-match replays, previews, or watchalongs so they cannot leak into senior men's highlights.
 func IsNonFootballTitle(title string) bool {
+	low := strings.ToLower(title)
+	if strings.Contains(low, "#shorts") || strings.Contains(low, "pre-match") {
+		return true
+	}
 	t := NormalizeTeamText(title)
 	for _, term := range otherSportTerms {
+		if ContainsWordToken(t, term) {
+			return true
+		}
+	}
+	for _, term := range wrongMatchTerms {
+		if strings.Contains(term, " ") {
+			if strings.Contains(t, term) {
+				return true
+			}
+			continue
+		}
 		if ContainsWordToken(t, term) {
 			return true
 		}

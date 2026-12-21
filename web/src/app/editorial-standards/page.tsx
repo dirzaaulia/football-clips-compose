@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { ShieldCheck, FileCheck, Video, HelpCircle, ArrowRight } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Editorial Standards & Verification Policy - Football Highlights & Clips',
+  title: 'How We Write & Source Match Data - Football Highlights & Clips',
   description:
-    'Our commitment to authentic sports journalism, tactical analysis accuracy, official broadcaster video licensing, and factual verification.',
+    'Honest explanation of how Football Highlights & Clips gathers match scores, prepares fan-style match reports, and embeds official YouTube highlights.',
   alternates: {
     canonical: '/editorial-standards',
   },
@@ -20,76 +20,79 @@ export default function EditorialStandardsPage() {
           Trust &amp; Transparency
         </span>
         <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-          Editorial Standards &amp; Verification Policy
+          How We Write &amp; Source Match Data
         </h1>
         <p className="text-xs sm:text-sm text-[#94A3B8]">
-          Delivering authentic tactical analysis, verified match data, and legally compliant official highlights.
+          Plain transparency on how an independent fan-run football website works.
         </p>
       </header>
 
-      {/* Pillar 1: Factual Accuracy & Match Data Verification */}
       <section className="bg-[#181C20] border border-[#334155] rounded-3xl p-6 sm:p-8 space-y-4 shadow-xl">
         <div className="flex items-center gap-3 text-[#7098F8]">
           <FileCheck className="w-6 h-6 text-[#4FC3F7]" />
-          <h2 className="text-lg font-bold text-white">1. Match Data &amp; Score Verification</h2>
+          <h2 className="text-lg font-bold text-white">1. Match Scores, Goals &amp; Stats</h2>
         </div>
         <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-          Every score, timeline event, goalscorer, substitution, and disciplinary record published across Football Highlights &amp; Clips is corroborated against official league match sheets provided by accredited international sports data providers (Football-Data.org and ESPN FC). We do not publish speculative match data or unconfirmed reports.
+          Fixtures, final scores, goalscorers, minutes, cards, shots, and possession figures shown on Football Highlights &amp; Clips are pulled automatically from public ESPN soccer data feeds. We do not claim licensed access to private commercial data providers.
         </p>
         <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-          During live fixtures, scores and timeline milestones update continuously via automated synchronizers with built-in regression guards to preserve historical immutability and record integrity.
+          Our updater includes sanity checks so completed match scores are not accidentally overwritten by stale or incomplete responses.
         </p>
       </section>
 
-      {/* Pillar 2: Tactical Analysis & Editorial Integrity */}
       <section className="bg-[#181C20] border border-[#334155] rounded-3xl p-6 sm:p-8 space-y-4 shadow-xl">
         <div className="flex items-center gap-3 text-[#7098F8]">
           <ShieldCheck className="w-6 h-6 text-emerald-400" />
-          <h2 className="text-lg font-bold text-white">2. Tactical Analysis Methodology</h2>
+          <h2 className="text-lg font-bold text-white">2. Fan-Style Match Reports &amp; Automated Drafting</h2>
         </div>
         <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-          Our match reports and tactical breakdowns are authored and synthesized by the Football Highlights &amp; Clips Tactical Editorial Desk. We prioritize positional play analysis, pressing structures, spatial half-space overloads, and tactical substitutions rather than generic summaries.
+          Football Highlights &amp; Clips is an independent project run by a football fan—not a newsroom or coaching agency. Our match reports are written in plain, everyday English to give supporters a quick, honest recap of how a match played out.
         </p>
         <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-          Each tactical report is tailored to the specific match events, tactical formations, and managerial decisions of the fixture to ensure every Match Centre page delivers substantial, unique value to football tacticians and enthusiasts.
+          We use automated drafting assistance strictly grounded in verified ESPN match facts (real goalscorers, minutes, cards, shots, and possession). If a fixture does not have verified match events yet, our system skips generating a report rather than guessing. Every report also passes automated checks for minimum depth, factual completeness, and plain tone before going live.
         </p>
       </section>
 
-      {/* Pillar 3: Official Broadcaster Video Licensing */}
       <section className="bg-[#181C20] border border-[#334155] rounded-3xl p-6 sm:p-8 space-y-4 shadow-xl">
         <div className="flex items-center gap-3 text-[#7098F8]">
           <Video className="w-6 h-6 text-[#7098F8]" />
-          <h2 className="text-lg font-bold text-white">3. Official Rights &amp; Video Embed Licensing</h2>
+          <h2 className="text-lg font-bold text-white">3. Official YouTube Highlight Embeds</h2>
         </div>
         <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-          Football Highlights &amp; Clips is committed to upholding intellectual property rights and anti-piracy standards. We do not host, store, or stream pirated video files on our infrastructure.
-        </p>
-        <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-          All highlight videos and decisive goal replays featured across our web and mobile applications are embedded strictly from verified, official club channels (such as Real Madrid, FC Barcelona, Arsenal, Manchester City, Juventus, Bayern Munich) and rights-holding league broadcasters through the official Google YouTube IFrame Embed API in full compliance with YouTube Developer Terms of Service.
+          We never host, copy, or re-upload video files. All highlight clips are embedded through the official YouTube IFrame Player API from public official club, league, and rights-holder channels. Views, playback controls, and ad revenue remain with the original uploaders on YouTube.
         </p>
       </section>
 
-      {/* Pillar 4: Corrections & DMCA Compliance */}
+      <section className="bg-[#181C20] border border-[#334155] rounded-3xl p-6 sm:p-8 space-y-4 shadow-xl">
+        <div className="flex items-center gap-3 text-[#7098F8]">
+          <ShieldCheck className="w-6 h-6 text-[#38BDF8]" />
+          <h2 className="text-lg font-bold text-white">4. Ads &amp; Disclosures</h2>
+        </div>
+        <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
+          To cover hosting costs, the site uses Google AdSense on web and Google AdMob on Android, with an optional FC Pro membership to remove ads. Any optional merchandise affiliate links are disclosed clearly and do not affect which matches or highlights we feature.
+        </p>
+      </section>
+
       <section className="bg-[#181C20] border border-[#334155] rounded-3xl p-6 sm:p-8 space-y-4 shadow-xl">
         <div className="flex items-center gap-3 text-[#7098F8]">
           <HelpCircle className="w-6 h-6 text-amber-400" />
-          <h2 className="text-lg font-bold text-white">4. Corrections, Updates &amp; DMCA Compliance</h2>
+          <h2 className="text-lg font-bold text-white">5. Corrections &amp; Takedown Requests</h2>
         </div>
         <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-          When an error is discovered in a match report, score, or lineup, we promptly update the record. If an official club video is taken down or geo-restricted by the broadcaster, our automated telemetry system replaces it with an alternative verified highlight.
+          Spotted a wrong score, outdated detail, or broken highlight link? Let us know and we will review and update it promptly.
         </p>
         <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-[#334155]/60">
           <div>
-            <span className="text-xs text-white font-bold block">Editorial Feedback &amp; DMCA Agent</span>
-            <a href="mailto:dirzaaulia11@gmail.com" className="text-xs text-[#7098F8] hover:underline font-mono">
-              dirzaaulia11@gmail.com
+            <span className="text-xs text-white font-bold block">Contact &amp; Corrections</span>
+            <a href="mailto:hello@dirzaaulia.com" className="text-xs text-[#7098F8] hover:underline font-mono">
+              hello@dirzaaulia.com
             </a>
           </div>
           <Link
             href="/contact"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1E3A8A] hover:bg-[#2563EB] text-white text-xs font-bold transition-all shadow-md"
           >
-            <span>Contact Editorial Desk</span>
+            <span>Send a Message</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>

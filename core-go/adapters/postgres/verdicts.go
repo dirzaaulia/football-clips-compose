@@ -38,14 +38,30 @@ func (r *Repository) GetVerdict(ctx context.Context, videoID string) (domain.Vid
 	return v, true, nil
 }
 
-// SaveVerdict stores the verdict on the cataloged video.
+// SaveVerdict stores the verdict on the cataloged video, inserting a minimal catalog row if needed
+// so RSS/API candidates never silently lose their verdict and re-burn daily Gemini budget.
 func (r *Repository) SaveVerdict(ctx context.Context, videoID string, v domain.VideoVerdict) error {
-	_, err := r.pool.Exec(ctx, `
+	tag, err := r.pool.Exec(ctx, `
 		UPDATE official_videos SET verdict_kind = $2, goals_shown = $3, verdict_confidence = $4,
 		       verdict_model = $5, verdict_at = $6 WHERE video_id = $1`,
 		videoID, v.Kind, v.GoalsShown, float32(v.Confidence), v.Model, v.At)
 	if err != nil {
 		return fmt.Errorf("save verdict: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		_, insErr := r.pool.Exec(ctx, `
+			INSERT INTO official_videos (video_id, channel_id, title, published_at, verdict_kind, goals_shown, verdict_confidence, verdict_model, verdict_at)
+			VALUES ($1, 'UNKNOWN', '', NOW(), $2, $3, $4, $5, $6)
+			ON CONFLICT (video_id) DO UPDATE SET
+			  verdict_kind = EXCLUDED.verdict_kind,
+			  goals_shown = EXCLUDED.goals_shown,
+			  verdict_confidence = EXCLUDED.verdict_confidence,
+			  verdict_model = EXCLUDED.verdict_model,
+			  verdict_at = EXCLUDED.verdict_at`,
+			videoID, v.Kind, v.GoalsShown, float32(v.Confidence), v.Model, v.At)
+		if insErr != nil {
+			return fmt.Errorf("insert verdict row: %w", insErr)
+		}
 	}
 	return nil
 }

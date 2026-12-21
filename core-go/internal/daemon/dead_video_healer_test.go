@@ -2,10 +2,29 @@ package daemon
 
 import (
 	"context"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 )
+
+func TestDecodeVideoStatesFiltersPrivateAndUnprocessed(t *testing.T) {
+	body := `{"items":[
+		{"id":"live_ok","status":{"embeddable":true,"privacyStatus":"public","uploadStatus":"processed"}},
+		{"id":"priv","status":{"embeddable":true,"privacyStatus":"private","uploadStatus":"processed"}},
+		{"id":"del","status":{"embeddable":false,"privacyStatus":"public","uploadStatus":"deleted"}}
+	]}`
+	got, err := decodeVideoStates(strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("unexpected err: %v", err)
+	}
+	if len(got) != 1 {
+		t.Fatalf("expected 1 alive video, got %d (%+v)", len(got), got)
+	}
+	if _, ok := got["live_ok"]; !ok {
+		t.Fatalf("expected live_ok in alive map, got %+v", got)
+	}
+}
 
 func TestSystemdNotifyNoopWithoutSocket(t *testing.T) {
 	t.Setenv("NOTIFY_SOCKET", "")

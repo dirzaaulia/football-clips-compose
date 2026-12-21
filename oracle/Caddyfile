@@ -108,7 +108,7 @@ api.fc.dirzaaulia.com, edge.fc.dirzaaulia.com {
         }
     }
 
-    @blocked_rest path /rest/v1/worker_* /rest/v1/app_* /rest/v1/fcm_* /rest/v1/api_* /rest/v1/processed_webhook_events /rest/v1/highlight_reports /worker_* /app_* /fcm_* /api_* /processed_webhook_events /highlight_reports
+    @blocked_rest path /rest/v1/worker_* /rest/v1/app_* /rest/v1/fcm_* /rest/v1/api_* /rest/v1/processed_webhook_events /rest/v1/highlight_reports /rest/v1/contact_inquiries /worker_* /app_* /fcm_* /api_* /processed_webhook_events /highlight_reports /contact_inquiries
     handle @blocked_rest {
         respond "Forbidden" 403
     }

@@ -107,6 +107,7 @@ func wireDependencies(
 	shortsProbe := youtube.NewShortsProbe()
 	aiClient := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))
 	tacticsAI := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))
+	editorialAI := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))
 	purgeClient := edge.NewPurgeClient(os.Getenv("EDGE_PURGE_URL"))
 	discordClient := discord.NewClient(os.Getenv("DISCORD_BOT_TOKEN"), os.Getenv("DISCORD_CHANNEL_ID"))
 	websubRenewer := websub.NewRenewer(os.Getenv("WEBSUB_CALLBACK_URL"), os.Getenv("WEBSUB_HMAC_SECRET"))
@@ -122,7 +123,7 @@ func wireDependencies(
 		hlUC:          usecases.NewFindHighlightUseCase(ytClient, aiClient, repo, logger, isShadow).WithFCM(fcmClient).WithEmbedProbe(shortsProbe).WithVerifier(NewVerifier(), repo),
 		standings:     usecases.NewSyncStandingsUseCase(espnClient, repo, logger),
 		shortsUC:      usecases.NewIngestShortsUseCase(rssClient, repo, logger).WithProbe(shortsProbe).WithEnricher(ytClient),
-		editorial:     usecases.NewGenerateEditorialArticleUseCase(repo, aiClient, logger),
+		editorial:     usecases.NewGenerateEditorialArticleUseCase(repo, editorialAI, logger).WithTacticsProvider(espnClient),
 		tacticsUC:     usecases.NewGetMatchTacticsUseCase(repo, espnClient, tacticsAI, logger),
 		quotaUC:       newQuotaReconciler(ytClient, repo, logger),
 		fcmData:       fcmData, fcmClient: fcmClient,

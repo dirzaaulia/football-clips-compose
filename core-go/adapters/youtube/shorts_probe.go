@@ -112,10 +112,19 @@ func (p *ShortsProbe) IsEmbeddableOEmbed(ctx context.Context, videoID string) bo
 	return ok
 }
 
-// IsEmbedPagePlayable inspects /embed/{videoID} HTML for partner/playback locks.
+// IsEmbedPagePlayable inspects /embed/{videoID} HTML for partner/playback locks (fails open on 429/403 for highlights).
 func (p *ShortsProbe) IsEmbedPagePlayable(ctx context.Context, videoID string) bool {
+	return p.checkEmbedPage(ctx, videoID, true)
+}
+
+// IsEmbedPagePlayableStrict fails CLOSED on 429/403/backoff (used by the Shorts 100% embeddable hard gate).
+func (p *ShortsProbe) IsEmbedPagePlayableStrict(ctx context.Context, videoID string) bool {
+	return p.checkEmbedPage(ctx, videoID, false)
+}
+
+func (p *ShortsProbe) checkEmbedPage(ctx context.Context, videoID string, failOpen bool) bool {
 	if p.isBackedOff() {
-		return true
+		return failOpen
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://www.youtube.com/embed/"+videoID, nil)
 	if err != nil {
@@ -130,7 +139,7 @@ func (p *ShortsProbe) IsEmbedPagePlayable(ctx context.Context, videoID string) b
 	defer func() { _ = resp.Body.Close() }()
 	p.checkStatusBackoff(resp.StatusCode)
 	if resp.StatusCode != http.StatusOK {
-		return resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusForbidden
+		return failOpen && (resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusForbidden)
 	}
 	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, 512*1024))
 	if err != nil {

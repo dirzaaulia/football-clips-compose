@@ -59,14 +59,7 @@ func startGatewayServer(
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    1 << 20,
 	}
-	go func() {
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			logger.Error("HTTP gateway server stopped unexpectedly", slog.String("err", err.Error()))
-			if cancelRoot != nil {
-				cancelRoot()
-			}
-		}
-	}()
+	serveMultiAddr(srv, bindAddr, logger, cancelRoot)
 	_ = ctx
 	return srv
 }
@@ -175,12 +168,13 @@ func startSchedulers(ctx context.Context, wg *sync.WaitGroup, deps *cycleDeps, h
 	startSingleflightTicker(ctx, wg, 12*time.Hour, true, func() { runEditorialCycle(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 30*time.Second, true, func() { runHighlightReportCycle(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 24*time.Hour, true, func() { runFCMDailySync(ctx, deps) })
-	startSingleflightTicker(ctx, wg, 24*time.Hour, false, func() { runDeadVideoHealer(ctx, deps) })
+	startSingleflightTicker(ctx, wg, 30*time.Minute, true, func() { runRecentDeadVideoHealer(ctx, deps) })
+	startSingleflightTicker(ctx, wg, 24*time.Hour, true, func() { runDeadVideoHealer(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 24*time.Hour, true, func() { runDailyHighlightAudit(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 24*time.Hour, true, func() { runChannelHealth(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 6*time.Hour, true, func() { runCatalogScan(ctx, deps) })
 	startSingleflightTicker(ctx, wg, 15*time.Minute, false, func() { refreshOfficialWhitelist(ctx, deps) })
-	startSingleflightTicker(ctx, wg, 72*time.Hour, true, func() { _, _ = renewWebSubLeases(ctx, deps) })
+	startSingleflightTicker(ctx, wg, 72*time.Hour, true, func() { runWebSubRenewCycle(ctx, deps) })
 }
 
 func firstNonEmpty(vals ...string) string {

@@ -77,7 +77,7 @@ type Server struct {
 	limiter, reportLimiter, followLimiter *ipRateLimiter
 	authLimiter, adminLimiter             *ipRateLimiter
 	pollLimiter, tacticsLimiter           *ipRateLimiter
-	telemetryLimiter                      *ipRateLimiter
+	telemetryLimiter, contactLimiter      *ipRateLimiter
 	httpMetrics                           *httpMetricsCollector
 	httpRequests                          atomic.Int64
 	httpErrors                            atomic.Int64
@@ -105,6 +105,7 @@ func NewServer(cfg Config) *Server {
 		pollLimiter:      newIPRateLimiter(10),
 		tacticsLimiter:   newIPRateLimiter(30),
 		telemetryLimiter: newIPRateLimiter(30),
+		contactLimiter:   newIPRateLimiter(5),
 		httpMetrics:      newHTTPMetricsCollector(),
 		googleVerifier:   verifier,
 		cfVerifier:       cfVerifier,
@@ -154,6 +155,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /v1/affiliate/offer", s.handleGetAffiliateOffer)
 	s.mux.HandleFunc("GET /v1/affiliate/feed", s.handleGetAffiliateFeed)
 	s.mux.HandleFunc("POST /v1/reports", s.handleCreateReport)
+	s.mux.HandleFunc("POST /v1/contact", s.handleCreateContact)
 	s.mux.HandleFunc("POST /v1/follows", s.handleUpsertFollow)
 	s.mux.HandleFunc("DELETE /v1/follows", s.handleDeleteFollow)
 	s.mux.HandleFunc("POST /v1/analytics/events", s.handleTrackEvent)

@@ -28,9 +28,9 @@ export function StandingsEditorialGuide() {
             </p>
           </div>
           <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1.5">
-            <h3 className="font-bold text-[#DFFF00] uppercase font-tech">Deep Tactical Context</h3>
+            <h3 className="font-bold text-[#DFFF00] uppercase font-tech">More Context</h3>
             <p className="leading-relaxed">
-              Pair live standings with our <Link href="/articles" className="text-[#DFFF00] underline underline-offset-2 hover:text-white">40+ Tactical Dossiers</Link> and <Link href="/tools" className="text-[#DFFF00] underline underline-offset-2 hover:text-white">H2H Tactical Comparator</Link> to evaluate whether a club&apos;s league position matches its spatial dominance.
+              Pair live standings with our latest <Link href="/articles" className="text-[#DFFF00] underline underline-offset-2 hover:text-white">Match Reports</Link> and <Link href="/fixtures" className="text-[#DFFF00] underline underline-offset-2 hover:text-white">Fixtures</Link> to follow how teams are performing across the season.
             </p>
           </div>
         </div>
@@ -66,9 +66,9 @@ export function FixturesEditorialGuide() {
             </p>
           </div>
           <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1.5">
-            <h3 className="font-bold text-[#DFFF00] uppercase font-tech">Related Research</h3>
+            <h3 className="font-bold text-[#DFFF00] uppercase font-tech">Related Pages</h3>
             <p className="leading-relaxed">
-              Explore our in-depth <Link href="/articles" className="text-[#DFFF00] underline underline-offset-2 hover:text-white">Tactical Analysis Hub</Link> or check live <Link href="/standings" className="text-[#DFFF00] underline underline-offset-2 hover:text-white">League Standings</Link> for full seasonal context.
+              Read our latest <Link href="/articles" className="text-[#DFFF00] underline underline-offset-2 hover:text-white">Match Reports</Link> or check live <Link href="/standings" className="text-[#DFFF00] underline underline-offset-2 hover:text-white">League Standings</Link> for full seasonal context.
             </p>
           </div>
         </div>

@@ -122,6 +122,17 @@ export function AvailabilityBreakdownDeck({ availability }: AvailabilityBreakdow
             {isFull ? <CheckCircle2 className="w-3 h-3" /> : <ShieldAlert className="w-3 h-3" />}
             <span>{availability.percentage}% Total</span>
           </span>
+          {!isFull && availability.ceilingLabel && (
+            <span
+              className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold border ${
+                availability.ceilingStatus === 'UNREACHABLE_99'
+                  ? 'bg-[#FF2E4D]/15 text-[#FF6B81] border-[#FF2E4D]/35'
+                  : 'bg-[#38BDF8]/15 text-[#38BDF8] border-[#38BDF8]/35'
+              }`}
+            >
+              {availability.ceilingLabel}
+            </span>
+          )}
         </div>
       </div>
 

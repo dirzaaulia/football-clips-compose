@@ -16,6 +16,12 @@ func (s *stubDiscovery) DiscoverCandidates(context.Context, domain.Match, []stri
 	return s.candidates, nil
 }
 func (s *stubDiscovery) EnrichCandidateDetails(_ context.Context, cands []domain.VideoCandidate) ([]domain.VideoCandidate, error) {
+	for i := range cands {
+		cands[i].DetailsEnriched = true
+		if cands[i].DurationSeconds == 0 {
+			cands[i].DurationSeconds = 180
+		}
+	}
 	return cands, nil
 }
 func (s *stubDiscovery) GetRemainingQuota() int { return 50000 }

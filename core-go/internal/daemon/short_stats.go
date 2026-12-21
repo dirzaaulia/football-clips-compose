@@ -28,7 +28,7 @@ func runShortStatsRefresh(ctx context.Context, d *cycleDeps) {
 	updated, gone := 0, make([]string, 0)
 	for _, id := range ids {
 		st, ok := stats[id]
-		if !ok {
+		if !ok || !st.Embeddable {
 			gone = append(gone, id)
 			continue
 		}

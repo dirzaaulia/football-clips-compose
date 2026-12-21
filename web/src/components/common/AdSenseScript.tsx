@@ -1,11 +1,9 @@
 'use client';
 
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import Script from 'next/script';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { hasAnalyticsConsent } from '@/lib/analytics';
 import { useProStatus } from '@/hooks/useProStatus';
-import { ADSENSE_CLIENT_ID } from '@/lib/adsense';
 
 interface WindowWithAds extends Window {
   dataLayer?: unknown[];
@@ -134,16 +132,10 @@ export default function AdSenseScript() {
     syncAdsConsentState(hasConsent);
   }, [hasConsent]);
 
-  if (!isAdSenseEligiblePath(pathname) || isNoIndex || isPro) {
-    return null;
-  }
-
-  return (
-    <Script
-      id="google-adsense"
-      strategy="afterInteractive"
-      src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}`}
-      crossOrigin="anonymous"
-    />
-  );
+  // AdSense tag is now rendered statically in RootLayout <head> so crawlers see it
+  // immediately without waiting for hydration. This component only syncs Consent Mode v2.
+  void pathname;
+  void isPro;
+  void isNoIndex;
+  return null;
 }

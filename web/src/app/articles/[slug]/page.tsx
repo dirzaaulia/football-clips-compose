@@ -37,9 +37,12 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
 
   const siteUrl = SITE_URL;
   const canonicalUrl = `${siteUrl}/articles/${article.slug}`;
+  const resolvedHero = article.heroImage?.startsWith('/editorial/')
+    ? `${siteUrl}${article.heroImage}`
+    : `${siteUrl}/editorial/match-report.svg`;
 
   return {
-    title: `${article.title} | Football Highlights & Clips Editorial`,
+    title: `${article.title} | Football Highlights & Clips`,
     description: article.excerpt,
     keywords: article.tags,
     authors: [{ name: article.author.name }],
@@ -58,7 +61,7 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
       tags: article.tags,
       images: [
         {
-          url: article.heroImage,
+          url: resolvedHero,
           width: 1200,
           height: 630,
           alt: article.title,
@@ -69,7 +72,7 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
       card: 'summary_large_image',
       title: article.title,
       description: article.excerpt,
-      images: [article.heroImage],
+      images: [resolvedHero],
       creator: '@dirzaaulia',
     },
   };
@@ -85,17 +88,20 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
 
   const siteUrl = SITE_URL;
   const articleUrl = `${siteUrl}/articles/${article.slug}`;
+  const resolvedHero = article.heroImage?.startsWith('/editorial/')
+    ? `${siteUrl}${article.heroImage}`
+    : `${siteUrl}/editorial/match-report.svg`;
 
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'NewsArticle',
+    '@type': 'Article',
     mainEntityOfPage: {
       '@type': 'WebPage',
       '@id': articleUrl,
     },
     headline: article.title,
     description: article.excerpt,
-    image: [article.heroImage],
+    image: [resolvedHero],
     datePublished: article.publishedAt,
     dateModified: article.updatedAt,
     author: {
@@ -143,7 +149,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
         <div className="flex items-center gap-2 mb-3">
           <BookOpen className="w-4 h-4 text-[#7098F8]" />
           <h2 className="text-sm font-black text-white uppercase tracking-wider">
-            Executive Tactical Takeaways
+            Key Match Takeaways
           </h2>
         </div>
         <ul className="space-y-2 text-xs sm:text-sm text-[#94A3B8]">
@@ -188,16 +194,16 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
           <Link href="/author/dirza-aulia" className="text-sm font-bold text-white hover:text-[#DFFF00] transition-colors inline-block">
             {article.author.name}
           </Link>
-          <div className="text-xs text-[#4FC3F7]">{article.author.role}</div>
+          <div className="text-xs text-[#4FC3F7]">Founder &amp; Football Fan</div>
           <p className="text-xs text-[#94A3B8] leading-relaxed pt-1">
-            {article.author.bio} Football Highlights & Clips maintains rigorous original reporting standards, utilizing Opta-aligned data feeds and verified video highlight integrations.
+            {article.author.bio || 'Independent football fan and developer sharing straightforward match reports, fixtures, and official highlights on Football Highlights & Clips.'}
           </p>
           <div className="pt-2">
             <Link
               href="/author/dirza-aulia"
               className="text-xs font-bold text-[#DFFF00] underline underline-offset-2 hover:text-white inline-flex items-center gap-1 font-tech"
             >
-              View Author Profile &amp; Published Dossiers &rarr;
+              View Author Profile &amp; Articles &rarr;
             </Link>
           </div>
         </div>
@@ -212,7 +218,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
           className="inline-flex items-center gap-2 text-xs font-bold text-[#7098F8] hover:text-[#93C5FD] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to Intelligence Hub
+          Back to Match Reports
         </Link>
         <Link
           href="/fixtures"

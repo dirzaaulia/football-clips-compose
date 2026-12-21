@@ -21,7 +21,6 @@ import { useSeason } from '@/hooks/useSeason';
 import { useVideoPlayer } from '@/hooks/useVideoPlayer';
 import { useMerchandisePreference } from '@/hooks/useMerchandisePreference';
 import { trackScreenView, trackSessionStart } from '@/lib/analytics';
-import { hasConsentDecision } from '@/lib/consent';
 import { useWatchableHighlights } from '@/lib/playback-video';
 import { isWebAffiliateEnabled } from '@/lib/affiliate/amazon';
 
@@ -60,11 +59,8 @@ export default function HomeInteractiveFeed({
     trackScreenView('Home');
     const qParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') : null;
     const qTimer = qParam?.trim() ? setTimeout(() => setSearchQuery(qParam.trim()), 0) : null;
-    const maybeOpenEdu = () => { if (typeof window !== 'undefined' && hasConsentDecision() && !localStorage.getItem('is_spoiler_free_configured')) setShowEducation(true); };
-    const eduTimer = setTimeout(maybeOpenEdu, 800);
-    window.addEventListener('fc-consent-changed', maybeOpenEdu);
     const timer = setTimeout(() => setIsMountEntrance(false), 300);
-    return () => { if (qTimer) clearTimeout(qTimer); clearTimeout(eduTimer); clearTimeout(timer); window.removeEventListener('fc-consent-changed', maybeOpenEdu); };
+    return () => { if (qTimer) clearTimeout(qTimer); clearTimeout(timer); };
   }, []);
 
   const competitions = useCompetitions();
@@ -154,7 +150,7 @@ export default function HomeInteractiveFeed({
             }`}
           >
             <BookOpen className="w-4 h-4" />
-            <span>Editorial &amp; Analysis</span>
+            <span>Match Reports</span>
             {articles && articles.length > 0 && (
               <span
                 className={`text-xs px-2 py-0.5 rounded-full font-black ${

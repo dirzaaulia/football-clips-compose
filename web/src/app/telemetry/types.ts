@@ -52,6 +52,8 @@ export type CumulativeAvailabilityShape = {
   nextCheckTimestamp?: string;
   isExhausted?: boolean;
   sweepCount?: number;
+  ceilingStatus?: 'RECOVERABLE' | 'UNREACHABLE_99';
+  ceilingLabel?: string;
 };
 
 export type CumulativeAvailability = CumulativeAvailabilityShape;

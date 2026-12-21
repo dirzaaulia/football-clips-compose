@@ -3,7 +3,7 @@ import { SITE_URL } from '@/lib/site-config';
 
 export const dynamic = 'force-static';
 
-const DISALLOWED_PATHS = ['/api/', '/_next/', '/admin/', '/telemetry', '/store'];
+const DISALLOWED_PATHS = ['/api/', '/admin/', '/telemetry', '/store'];
 
 export default function robots(): MetadataRoute.Robots {
   const baseUrl = SITE_URL;

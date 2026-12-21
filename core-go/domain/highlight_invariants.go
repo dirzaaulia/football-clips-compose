@@ -9,6 +9,7 @@ import (
 const (
 	RuleNotOfficial       = "NOT_OFFICIAL_CHANNEL"
 	RulePublishedTooEarly = "PUBLISHED_BEFORE_MATCH_END"
+	RulePublishedTooLate  = "PUBLISHED_TOO_LATE"
 	RuleBadDuration       = "DURATION_OUT_OF_RANGE"
 	RuleNonFootball       = "NON_FOOTBALL_TITLE"
 	RuleTeamMismatch      = "TITLE_TEAM_MISMATCH"
@@ -57,7 +58,10 @@ func CheckLinkedVideo(m Match, v LinkedVideo) []Violation {
 	if v.PublishedAt != nil && !m.UTCDate.IsZero() && v.PublishedAt.Before(m.UTCDate.Add(30*time.Minute)) {
 		add(RulePublishedTooEarly, "published before kickoff+30m")
 	}
-	if v.DurationSeconds > 0 && (v.DurationSeconds < 45 || v.DurationSeconds > 2400) {
+	if v.PublishedAt != nil && !m.UTCDate.IsZero() && v.PublishedAt.After(m.UTCDate.Add(21*24*time.Hour)) {
+		add(RulePublishedTooLate, "published more than 21 days after kickoff")
+	}
+	if v.DurationSeconds <= 0 || v.DurationSeconds < 45 || v.DurationSeconds > 2400 {
 		add(RuleBadDuration, fmt.Sprintf("%ds outside 45..2400", v.DurationSeconds))
 	}
 	if IsNonFootballTitle(v.Title) {

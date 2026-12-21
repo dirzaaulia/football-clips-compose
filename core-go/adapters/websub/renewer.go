@@ -37,17 +37,29 @@ func NewRenewer(callbackURL, secret string) *Renewer {
 }
 
 // RenewChannels posts subscribe requests for official YouTube channel IDs.
+// Individual channel failures are logged/collected without aborting the remaining batch.
 func (r *Renewer) RenewChannels(ctx context.Context, channelIDs []string) (int, error) {
-	renewed := 0
+	renewed, failed := 0, 0
+	var firstErr error
 	for _, cid := range channelIDs {
+		if ctx.Err() != nil {
+			return renewed, ctx.Err()
+		}
 		cid = strings.TrimSpace(cid)
 		if cid == "" {
 			continue
 		}
 		if err := r.subscribeOne(ctx, cid); err != nil {
-			return renewed, err
+			failed++
+			if firstErr == nil {
+				firstErr = err
+			}
+			continue
 		}
 		renewed++
+	}
+	if failed > 0 {
+		return renewed, fmt.Errorf("%d/%d websub renewals failed (first: %w)", failed, renewed+failed, firstErr)
 	}
 	return renewed, nil
 }

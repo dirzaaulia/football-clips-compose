@@ -101,8 +101,8 @@ export default function DmcaPage() {
           <p><strong className="text-white">Organization:</strong> Football Highlights &amp; Clips</p>
           <p>
             <strong className="text-white">Email:</strong>{' '}
-            <a href="mailto:dirzaaulia11@gmail.com?subject=DMCA%20Takedown%20Notice" className="text-[#DFFF00] underline underline-offset-2 hover:text-white font-bold">
-              dirzaaulia11@gmail.com
+            <a href="mailto:hello@dirzaaulia.com?subject=DMCA%20Takedown%20Notice" className="text-[#DFFF00] underline underline-offset-2 hover:text-white font-bold">
+              hello@dirzaaulia.com
             </a>
           </p>
         </div>

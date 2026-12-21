@@ -63,15 +63,67 @@ func (a *EditorialArticle) Validate(minWords int) error {
 	if wc < minWords {
 		return fmt.Errorf("article word count %d is below minimum quality gate %d", wc, minWords)
 	}
+	if cliché := detectEditorialCliche(a); cliché != "" {
+		return fmt.Errorf("article contains banned AI cliché %q", cliché)
+	}
 	return nil
 }
 
-// BuildEditorialSlug creates a deterministic URL-safe slug for a match tactical dossier.
+var bannedEditorialCliches = []string{
+	"tactical chess",
+	"tactical dossier",
+	"testament to",
+	"delve into",
+	"tapestry",
+	"in conclusion,",
+	"opta",
+	"football-data.org",
+	"half-space",
+	"half space",
+	"ppda",
+	"rest-defence",
+	"rest defence",
+	"zone 14",
+	"spatial xg",
+	"masterclass",
+	"boxscore",
+}
+
+func detectEditorialCliche(a *EditorialArticle) string {
+	combined := strings.ToLower(a.Title + " " + a.Subtitle + " " + a.Excerpt + " " + strings.Join(a.Content, " "))
+	for _, phrase := range bannedEditorialCliches {
+		if strings.Contains(combined, phrase) {
+			return phrase
+		}
+	}
+	return ""
+}
+
+// HeroImageForLeague maps a competition name to its static editorial cover illustration.
+func HeroImageForLeague(league string) string {
+	l := strings.ToLower(strings.TrimSpace(league))
+	switch {
+	case strings.Contains(l, "premier") || l == "pl":
+		return "/editorial/premier-league.svg"
+	case strings.Contains(l, "la liga") || strings.Contains(l, "laliga") || l == "pd":
+		return "/editorial/la-liga.svg"
+	case strings.Contains(l, "serie a") || l == "sa":
+		return "/editorial/serie-a.svg"
+	case strings.Contains(l, "bundes") || l == "bl1":
+		return "/editorial/bundesliga.svg"
+	case strings.Contains(l, "champions league") || l == "cl":
+		return "/editorial/champions-league.svg"
+	default:
+		return "/editorial/match-report.svg"
+	}
+}
+
+// BuildEditorialSlug creates a deterministic URL-safe slug for a match report.
 func BuildEditorialSlug(match Match) string {
 	home := slugifyToken(match.HomeTeamName)
 	away := slugifyToken(match.AwayTeamName)
 	dateStr := match.UTCDate.UTC().Format("2006-01-02")
-	return fmt.Sprintf("tactical-dossier-%s-vs-%s-%s", home, away, dateStr)
+	return fmt.Sprintf("match-report-%s-vs-%s-%s", home, away, dateStr)
 }
 
 func slugifyToken(raw string) string {

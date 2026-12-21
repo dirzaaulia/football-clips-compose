@@ -106,7 +106,7 @@ func (c *Client) evaluateWithAI(
 		Messages: []chatMessage{
 			{
 				Role:    "system",
-				Content: "Select the best official match highlight video matching teams, competition, score, and kickoff window across any language. Reject gaming, press conferences, reactions, or wrong fixtures by returning selected_index: -1. Return strict JSON only.",
+				Content: "Select the best official senior men's match highlight video matching teams, competition, score, and kickoff window across any language. Reject gaming, women's/WSL, youth/U21/U19/U18/reserves/B-team, futsal, classic/throwback/retro, full-match replays, press conferences, previews, watchalongs, or wrong fixtures by returning selected_index: -1. Return strict JSON only.",
 			},
 			{Role: "user", Content: prompt},
 		},

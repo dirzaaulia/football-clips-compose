@@ -69,7 +69,14 @@ func scanChannel(ctx context.Context, d *cycleDeps, channelID string, since time
 }
 
 // catalogPushedVideo records a WebSub upload, so matching sees it before the next playlist read.
+// Rejects pushes from channels that are no longer in the active official whitelist.
 func catalogPushedVideo(ctx context.Context, d *cycleDeps, n websub.Notification) {
+	if d.ytClient != nil {
+		if tier, ok := d.ytClient.IsOfficialChannel(n.ChannelID); !ok || tier <= 0 {
+			d.logger.Debug("[WEBSUB_UNWHITELISTED_SKIP]", slog.String("channel_id", n.ChannelID), slog.String("video_id", n.VideoID))
+			return
+		}
+	}
 	published := n.Published
 	if published.IsZero() {
 		published = time.Now().UTC()
@@ -78,4 +85,16 @@ func catalogPushedVideo(ctx context.Context, d *cycleDeps, n websub.Notification
 	if err := d.repo.SaveCatalogVideos(ctx, []domain.VideoCandidate{video}); err != nil {
 		d.logger.Warn("[CATALOG_SCAN_WARN]", slog.String("err", err.Error()))
 	}
+}
+
+// runWebSubRenewCycle renews WebSub leases with a bounded context timeout and explicit logging.
+func runWebSubRenewCycle(ctx context.Context, d *cycleDeps) {
+	renewCtx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	defer cancel()
+	renewed, err := renewWebSubLeases(renewCtx, d)
+	if err != nil {
+		d.logger.Warn("[WEBSUB_RENEW_WARN]", slog.Int("renewed", renewed), slog.String("err", err.Error()))
+		return
+	}
+	d.logger.Info("[WEBSUB_RENEW_OK]", slog.Int("renewed", renewed))
 }

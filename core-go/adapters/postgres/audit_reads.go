@@ -13,6 +13,7 @@ import (
 func (r *Repository) GetAuditMatches(ctx context.Context) ([]domain.Match, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, competition_id, utc_date, home_team_name, away_team_name,
+		       home_score, away_score,
 		       highlight_video_id, backup_highlight_video_id,
 		       youtube_region_info::text, backup_youtube_region_info::text, highlight_videos::text,
 		       last_youtube_check
@@ -28,6 +29,7 @@ func (r *Repository) GetAuditMatches(ctx context.Context) ([]domain.Match, error
 		var m domain.Match
 		var reg, breg, hv *string
 		if err := rows.Scan(&m.ID, &m.CompetitionID, &m.UTCDate, &m.HomeTeamName, &m.AwayTeamName,
+			&m.HomeScore, &m.AwayScore,
 			&m.HighlightVideoID, &m.BackupHighlightVideoID, &reg, &breg, &hv, &m.LastYouTubeCheck); err != nil {
 			return nil, fmt.Errorf("scan audit match: %w", err)
 		}

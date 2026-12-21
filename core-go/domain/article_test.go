@@ -67,6 +67,21 @@ func TestEditorialArticleValidate(t *testing.T) {
 			minWords: 800,
 			wantErr:  true,
 		},
+		{
+			name: "banned AI cliché fails quality gate",
+			article: EditorialArticle{
+				Slug:                 "cliche-article",
+				Title:                "Match Review",
+				Subtitle:             "A study in tactical chess",
+				Excerpt:              "Summary.",
+				Category:             "Match Report",
+				RelatedLeague:        "Premier League",
+				KeyTacticalTakeaways: []string{"Point 1", "Point 2", "Point 3"},
+				Content:              buildParagraphs(850),
+			},
+			minWords: 800,
+			wantErr:  true,
+		},
 	}
 
 	for _, tc := range tests {
@@ -79,5 +94,54 @@ func TestEditorialArticleValidate(t *testing.T) {
 				t.Fatalf("WordCount = %d, want %d", tc.article.WordCount, tc.wantCount)
 			}
 		})
+	}
+}
+
+func TestEditorialArticleBlocksJargonAndOpta(t *testing.T) {
+	for _, phrase := range []string{"Opta metrics", "Football-Data.org", "half-space overload", "tactical dossier"} {
+		a := EditorialArticle{
+			Slug:                 "match-report-arsenal-vs-chelsea-2026-12-20",
+			Title:                "Arsenal vs Chelsea",
+			Subtitle:             "Review featuring " + phrase,
+			Excerpt:              "Simple summary.",
+			Category:             "Match Report",
+			RelatedLeague:        "Premier League",
+			KeyTacticalTakeaways: []string{"A", "B", "C"},
+			Content:              buildParagraphs(800),
+		}
+		if err := a.Validate(750); err == nil {
+			t.Fatalf("expected banned phrase %q to be rejected", phrase)
+		}
+	}
+}
+
+func TestMatchFactSheetGrounding(t *testing.T) {
+	s1, s2 := 2, 1
+	m := Match{CompetitionName: "Premier League", HomeTeamName: "Arsenal", AwayTeamName: "Chelsea", HomeScore: &s1, AwayScore: &s2}
+	empty := BuildMatchFactSheet(m, MatchTactics{TeamStats: []TeamStatRow{{Label: "Possession", HomeValue: "55%", AwayValue: "45%"}}})
+	if empty.IsGrounded() {
+		t.Fatal("expected 2-1 match with zero verified goals to fail grounding")
+	}
+	grounded := BuildMatchFactSheet(m, MatchTactics{
+		TeamStats: []TeamStatRow{{Label: "Possession", HomeValue: "55%", AwayValue: "45%"}},
+		KeyEvents: []KeyTacticalEvent{{Side: "home", Type: "goal", TypeText: "Goal", Player: "Bukayo Saka", Clock: "23'"}},
+	})
+	if !grounded.IsGrounded() {
+		t.Fatal("expected match with verified goal + stats to be grounded")
+	}
+	if !strings.Contains(grounded.FormatForPrompt(), "Bukayo Saka") {
+		t.Fatal("expected verified goalscorer in prompt")
+	}
+}
+
+func TestHeroImageForLeague(t *testing.T) {
+	if got := HeroImageForLeague("LaLiga"); got != "/editorial/la-liga.svg" {
+		t.Fatalf("LaLiga -> %q", got)
+	}
+	if got := HeroImageForLeague("Liga Portugal"); got != "/editorial/match-report.svg" {
+		t.Fatalf("Liga Portugal -> %q", got)
+	}
+	if got := HeroImageForLeague("Premier League"); got != "/editorial/premier-league.svg" {
+		t.Fatalf("Premier League -> %q", got)
 	}
 }

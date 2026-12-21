@@ -21,6 +21,8 @@ func (r *Repository) GetRecentHighProfileMatches(ctx context.Context, limit int)
 		       COALESCE(home_score, 0), COALESCE(away_score, 0)
 		FROM public.matches
 		WHERE status = 'FINISHED'
+		  AND season >= public.active_season()
+		  AND utc_date >= NOW() - INTERVAL '14 days'
 		  AND highlight_video_id IS NOT NULL
 		  AND competition_id IN ('CL', 'PL', 'PD', 'SA', 'BL1', 'FL1', 'UNL')
 		ORDER BY utc_date DESC

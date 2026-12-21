@@ -52,7 +52,7 @@ func parseResponse(status int, raw []byte, model string) (domain.VideoVerdict, e
 	case status == http.StatusNotFound:
 		return domain.VideoVerdict{}, errModelGone
 	case status == http.StatusForbidden || status == http.StatusBadRequest:
-		return domain.VideoVerdict{}, ports.ErrVideoUnwatchable
+		return domain.VideoVerdict{}, fmt.Errorf("gemini config/request rejected (%d): %s", status, strings.TrimSpace(string(raw)))
 	case status != http.StatusOK:
 		return domain.VideoVerdict{}, fmt.Errorf("gemini status %d", status)
 	}
@@ -69,8 +69,11 @@ func decodeVerdict(raw []byte, model string) (domain.VideoVerdict, error) {
 			} `json:"content"`
 		} `json:"candidates"`
 	}
-	if err := json.Unmarshal(raw, &env); err != nil || len(env.Candidates) == 0 || len(env.Candidates[0].Content.Parts) == 0 {
-		return domain.VideoVerdict{}, fmt.Errorf("decode gemini envelope: %v", err)
+	if err := json.Unmarshal(raw, &env); err != nil {
+		return domain.VideoVerdict{}, fmt.Errorf("decode gemini envelope: %w", err)
+	}
+	if len(env.Candidates) == 0 || len(env.Candidates[0].Content.Parts) == 0 {
+		return domain.VideoVerdict{}, fmt.Errorf("decode gemini envelope: empty candidates")
 	}
 	text := strings.TrimSpace(env.Candidates[0].Content.Parts[0].Text)
 	if strings.HasPrefix(text, "[") {
@@ -85,8 +88,11 @@ func decodeVerdict(raw []byte, model string) (domain.VideoVerdict, error) {
 		Confidence float64 `json:"confidence"`
 		Reason     string  `json:"reason"`
 	}
-	if err := json.Unmarshal([]byte(text), &out); err != nil || out.Kind == "" {
-		return domain.VideoVerdict{}, fmt.Errorf("decode gemini verdict: %v", err)
+	if err := json.Unmarshal([]byte(text), &out); err != nil {
+		return domain.VideoVerdict{}, fmt.Errorf("decode gemini verdict: %w", err)
+	}
+	if out.Kind == "" {
+		return domain.VideoVerdict{}, fmt.Errorf("decode gemini verdict: empty kind")
 	}
 	return domain.VideoVerdict{
 		Kind: out.Kind, GoalsShown: out.GoalsShown, Confidence: out.Confidence, Reason: out.Reason,

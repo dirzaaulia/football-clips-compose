@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"strings"
 	"time"
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
@@ -27,6 +26,7 @@ type SyncScoresUseCase struct {
 	fcmClient     ports.FCMClient
 	logger        *slog.Logger
 	isShadowMode  bool
+	minSeason     int
 }
 
 // NewSyncScoresUseCase instantiates the interactor with injected dependencies.
@@ -53,6 +53,12 @@ func (uc *SyncScoresUseCase) WithFCM(fcmClient ports.FCMClient) *SyncScoresUseCa
 	return uc
 }
 
+// WithMinSeason skips incoming fixtures older than minSeason before upsert.
+func (uc *SyncScoresUseCase) WithMinSeason(minSeason int) *SyncScoresUseCase {
+	uc.minSeason = minSeason
+	return uc
+}
+
 // Execute performs match synchronization across competitions for the given date window.
 func (uc *SyncScoresUseCase) Execute(ctx context.Context, compCodes []string, dateFrom, dateTo string) (*SyncReport, error) {
 	start := time.Now()
@@ -74,6 +80,9 @@ func (uc *SyncScoresUseCase) Execute(ctx context.Context, compCodes []string, da
 
 	prevByID := uc.loadPreviousStates(ctx)
 	matches = filterPlaceholderFixtures(matches)
+	if uc.minSeason > 0 {
+		matches = uc.filterMinSeason(matches)
+	}
 	matches = uc.filterRegressions(prevByID, matches)
 	if err := uc.matchRepo.UpsertMatches(ctx, matches); err != nil {
 		return nil, fmt.Errorf("upsert matches: %w", err)
@@ -126,7 +135,8 @@ func (uc *SyncScoresUseCase) filterRegressions(
 ) []domain.Match {
 	for i := range incoming {
 		prev, ok := prevByID[incoming[i].ID]
-		if !ok || prev.Status != "FINISHED" {
+		// Allow scoreless auto-finished stale matches to recover when ESPN reports real schedule/scores.
+		if !ok || prev.Status != "FINISHED" || (prev.HomeScore == nil && prev.AwayScore == nil) {
 			continue
 		}
 		switch incoming[i].Status {
@@ -158,61 +168,6 @@ func (uc *SyncScoresUseCase) dispatchFCM(ctx context.Context, matches []domain.M
 	}
 }
 
-func detectMatchNotificationEvent(m domain.Match, prevByID map[int64]domain.Match) string {
-	prev, hadPrev := prevByID[m.ID]
-	if m.IsLive() {
-		if hadPrev && prev.Status != "IN_PLAY" && prev.Status != "PAUSED" && scoreVal(m.HomeScore)+scoreVal(m.AwayScore) == 0 {
-			return "kickoff"
-		}
-		if hadPrev && scoreChanged(prev, m) {
-			return "score"
-		}
-		return ""
-	}
-	if m.Status == "FINISHED" && hadPrev && prev.Status != "FINISHED" {
-		return "fulltime"
-	}
-	if m.Status == "TIMED" || m.Status == "SCHEDULED" {
-		untilKickoff := time.Until(m.UTCDate)
-		if untilKickoff > 0 && untilKickoff <= 32*time.Minute {
-			return "upcoming"
-		}
-	}
-	return ""
-}
-
-func filterPlaceholderFixtures(matches []domain.Match) []domain.Match {
-	valid := make([]domain.Match, 0, len(matches))
-	for _, m := range matches {
-		if !isTBDTeam(m.HomeTeamName) && !isTBDTeam(m.AwayTeamName) {
-			valid = append(valid, m)
-		}
-	}
-	return valid
-}
-func isTBDTeam(name string) bool {
-	u := strings.ToUpper(strings.TrimSpace(name))
-	return u == "TBD" || strings.HasPrefix(u, "TBD ") || strings.HasSuffix(u, " TBD")
-}
-
-func scoreChanged(prev, curr domain.Match) bool {
-	return scoreVal(prev.HomeScore) != scoreVal(curr.HomeScore) || scoreVal(prev.AwayScore) != scoreVal(curr.AwayScore)
-}
-
-func scoreVal(v *int) int {
-	if v == nil {
-		return 0
-	}
-	return *v
-}
-
-func derefTeamID(v *int64) int {
-	if v == nil {
-		return 0
-	}
-	return int(*v)
-}
-
 func (uc *SyncScoresUseCase) verifyShadowParity(ctx context.Context, incoming []domain.Match) (int, int) {
 	if len(incoming) == 0 {
 		return 0, 0
@@ -223,12 +178,10 @@ func (uc *SyncScoresUseCase) verifyShadowParity(ctx context.Context, incoming []
 		uc.logger.Warn("[SHADOW_MODE] Could not fetch DB matches for parity check", slog.String("err", err.Error()))
 		return 0, 0
 	}
-
 	dbMap := make(map[int64]domain.Match, len(dbMatches))
 	for _, m := range dbMatches {
 		dbMap[m.ID] = m
 	}
-
 	driftCount, parityCount := 0, 0
 	for _, in := range incoming {
 		dbMatch, exists := dbMap[in.ID]

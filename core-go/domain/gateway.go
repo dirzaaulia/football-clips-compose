@@ -64,6 +64,15 @@ type AnalyticsRow struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+// ContactInquiryInput models a validated public contact form message.
+type ContactInquiryInput struct {
+	Name     string `json:"name"`
+	Email    string `json:"email"`
+	Category string `json:"category"`
+	Message  string `json:"message"`
+	IPHash   string `json:"-"`
+}
+
 // EntitlementStatus models server-verified user subscription state.
 type EntitlementStatus struct {
 	UserID    string    `json:"user_id"`

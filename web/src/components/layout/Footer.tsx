@@ -65,28 +65,31 @@ export default function Footer() {
             </h3>
             <div className="flex flex-col space-y-2 text-xs font-tech">
               <Link href="/fixtures" className="text-white hover:text-[#DFFF00] transition-colors">
-                Live Fixtures & Scores
+                Fixtures &amp; Scores
               </Link>
               <Link href="/articles" className="text-white hover:text-[#DFFF00] transition-colors">
-                Tactical Analysis Hub
+                Match Reports
               </Link>
-              <Link href="/tools" className="text-white hover:text-[#DFFF00] transition-colors">
-                Interactive H2H Pitch Radar
+              <Link href="/standings" className="text-white hover:text-[#DFFF00] transition-colors">
+                League Standings
               </Link>
               <Link href="/about" className="text-white hover:text-[#DFFF00] transition-colors">
-                About Us &amp; Masthead
+                About
               </Link>
               <Link href="/author/dirza-aulia" className="text-white hover:text-[#DFFF00] transition-colors">
-                Editorial Author
+                Author
               </Link>
               <Link href="/contact" className="text-white hover:text-[#DFFF00] transition-colors">
-                Contact Us & Inquiries
+                Contact Us
               </Link>
               <Link href="/editorial-standards" className="text-white hover:text-[#DFFF00] transition-colors">
-                Editorial Standards
+                How We Write
               </Link>
               <Link href="/dmca" className="text-white hover:text-[#DFFF00] transition-colors">
-                DMCA & Copyright Policy
+                DMCA &amp; Copyright
+              </Link>
+              <Link href="/settings" className="text-white hover:text-[#DFFF00] transition-colors">
+                Settings
               </Link>
             </div>
           </div>

@@ -165,7 +165,8 @@ export default function HeroBillboard({
             </span>
 
             <span className="px-3 py-1 rounded-full bg-[#121316]/75 backdrop-blur-sm border border-white/10 font-tech text-xs text-white/90 uppercase tracking-wider font-mono">
-              {currentMatch.competition_name} • Matchday {currentMatch.matchday || 2026}
+              {currentMatch.competition_name}
+              {currentMatch.matchday ? ` • Matchday ${currentMatch.matchday}` : ''}
             </span>
 
             {hasScores && (
@@ -184,15 +185,15 @@ export default function HeroBillboard({
             )}
           </div>
 
-          <h1 className="font-scoreboard text-4xl sm:text-6xl lg:text-7xl uppercase text-white tracking-wide leading-none drop-shadow-xl">
+          <h2 className="font-scoreboard text-4xl sm:text-6xl lg:text-7xl uppercase text-white tracking-wide leading-none drop-shadow-xl">
             <span>{homeName}</span>
             <span className="text-[#DFFF00] mx-3 lowercase text-2xl sm:text-4xl lg:text-5xl font-mono">vs</span>
             <span>{awayName}</span>
-          </h1>
+          </h2>
 
           <p className="font-tech text-xs sm:text-sm text-white/80 line-clamp-2 max-w-2xl leading-relaxed">
             {currentMatch.recap_analysis ||
-              'Watch match highlights, key goals, and live stats from this fixture.'}
+              `${homeName} vs ${awayName} in ${currentMatch.competition_name}.`}
           </p>
 
           <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-2">

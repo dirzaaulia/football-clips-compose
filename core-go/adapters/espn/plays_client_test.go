@@ -6,6 +6,9 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
 
 func TestFetchRawTacticsPaginatedCoreAndFallback(t *testing.T) {
@@ -66,5 +69,43 @@ func TestFetchRawTacticsPaginatedCoreAndFallback(t *testing.T) {
 	rawIdn, err := client.FetchRawTactics(context.Background(), 401888999, "IDN", "idn.1", false, nil)
 	if err != nil || len(rawIdn.TeamStats) == 0 || len(rawIdn.Plays) != 0 {
 		t.Fatalf("expected graceful non-Opta fallback, got lenStats=%d err=%v", len(rawIdn.TeamStats), err)
+	}
+}
+
+func TestFetchRawTacticsKeyEventsOnlyGrounding(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "/summary") {
+			_, _ = w.Write([]byte(`{
+				"header":{"competitions":[{"status":{"type":{"state":"post"}},"competitors":[
+					{"homeAway":"home","score":"1","team":{"id":"1","displayName":"Home FC","abbreviation":"HOM"}},
+					{"homeAway":"away","score":"0","team":{"id":"2","displayName":"Away FC","abbreviation":"AWY"}}
+				]}]},
+				"boxscore":{"teams":[
+					{"homeAway":"home","team":{"id":"1"},"statistics":[{"name":"possessionPct","label":"Possession","displayValue":"55%"}]},
+					{"homeAway":"away","team":{"id":"2"},"statistics":[{"name":"possessionPct","label":"Possession","displayValue":"45%"}]}
+				]},
+				"keyEvents":[
+					{"id":"ke1","text":"Goal by Alice","scoringPlay":true,"period":{"number":1},"clock":{"displayValue":"34'"},"type":{"type":"goal","text":"Goal"},"team":{"id":"1","displayName":"Home FC"},"participants":[{"athlete":{"id":"10","displayName":"Alice"}}]},
+					{"id":"ke2","text":"Yellow Card Bob","period":{"number":2},"clock":{"displayValue":"72'"},"type":{"type":"yellow-card","text":"Yellow Card"},"team":{"id":"2","displayName":"Away FC"},"participants":[{"athlete":{"id":"20","displayName":"Bob"}}]}
+				]
+			}`))
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer srv.Close()
+
+	client := NewClient()
+	client.SetTacticsURLs(srv.URL, srv.URL)
+	hs, as := 1, 0
+	m := domain.Match{ID: 555, CompetitionID: "SA", CompetitionName: "Serie A", HomeTeamName: "Home FC", AwayTeamName: "Away FC", HomeScore: &hs, AwayScore: &as, UTCDate: time.Date(2026, 12, 20, 15, 0, 0, 0, time.UTC)}
+	raw, err := client.FetchRawTactics(context.Background(), 555, "SA", "", false, &m)
+	if err != nil {
+		t.Fatalf("FetchRawTactics failed: %v", err)
+	}
+	tactics := domain.BuildMatchTactics(*raw, m.UTCDate)
+	facts := domain.BuildMatchFactSheet(m, tactics)
+	if !facts.IsGrounded() || len(facts.Goals) != 1 || facts.Goals[0].Player != "Alice" || len(facts.Cards) != 1 {
+		t.Fatalf("expected grounded fact sheet from keyEvents only, got %+v", facts)
 	}
 }

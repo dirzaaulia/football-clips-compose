@@ -3,8 +3,8 @@ import { Shield, Sparkles, Trophy, User, CheckCircle, Database } from 'lucide-re
 import Link from 'next/link';
 
 export const metadata = {
-  title: 'About Us & Editorial Standards - Football Highlights & Clips',
-  description: 'Learn about Football Highlights & Clips (FC), our publisher identity, editorial methodology, sourcing principles, and commitment to verified sports journalism.',
+  title: 'About - Football Highlights & Clips',
+  description: 'About Football Highlights & Clips (FC), an independent fan-built football website for match reports, live scores, fixtures, and official highlights.',
   alternates: {
     canonical: '/about',
   },
@@ -13,113 +13,102 @@ export const metadata = {
 export default function AboutPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 text-zinc-300 space-y-10">
-      {/* Header */}
       <header className="border-b border-[#334155]/60 pb-6 space-y-2">
         <span className="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-[#1E3A8A]/50 text-[#4FC3F7] border border-[#7098F8]/40">
-          Editorial Masthead &amp; Standards
+          Independent Fan Project
         </span>
         <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
           About Football Highlights &amp; Clips
         </h1>
         <p className="text-xs sm:text-sm text-[#94A3B8]">
-          Our Mission, Editorial Methodology, Sourcing Integrity, and E-E-A-T Commitment
+          Built by a football fan to make following matches, scores, and highlights simple.
         </p>
       </header>
 
-      {/* 1. Publisher Identity & Masthead */}
       <section className="space-y-4">
         <div className="flex items-center gap-2 pb-2 border-b border-[#334155]/40 text-white">
           <User className="w-5 h-5 text-[#7098F8]" />
-          <h2 className="text-xl font-bold">Publisher Identity &amp; Editorial Leadership</h2>
+          <h2 className="text-xl font-bold">Who Runs This Site</h2>
         </div>
         <p className="text-sm leading-relaxed">
-          <strong className="text-white">Football Highlights &amp; Clips</strong> (also recognized as{' '}
-          <strong className="text-white">FC</strong>, online at{' '}
+          <strong className="text-white">Football Highlights &amp; Clips</strong> (also known as{' '}
+          <strong className="text-white">FC</strong>, at{' '}
           <a href="https://dirzaaulia.com" className="text-[#7098F8] underline underline-offset-2 hover:text-white">
             dirzaaulia.com
           </a>
-          ) is an independent digital sports media publication created and published by{' '}
-          <strong className="text-white">Dirza Aulia</strong>.
+          ) is an independent football website and Android app built by{' '}
+          <strong className="text-white">Dirza Aulia</strong>, a software developer and football supporter based in Indonesia.
         </p>
         <p className="text-sm leading-relaxed">
-          The publication delivers live football fixture scores, embedded match highlights,
-          and match analysis designed for supporters across mobile and web platforms.
+          We are not a big media corporation or a scouting agency. This site exists because following football across timezones should be easy—clean fixtures, up-to-date tables, official YouTube highlights, and straightforward match recaps without clutter or clickbait.
         </p>
       </section>
 
-      {/* 2. Mission & Problem Statement */}
       <section className="space-y-4">
         <div className="flex items-center gap-2 pb-2 border-b border-[#334155]/40 text-white">
           <Trophy className="w-5 h-5 text-[#4FC3F7]" />
-          <h2 className="text-xl font-bold">Our Mission</h2>
+          <h2 className="text-xl font-bold">What You Will Find Here</h2>
         </div>
         <p className="text-sm leading-relaxed">
-          Modern football fans face an endless maze of clickbait links, spammy streams, and deceptive clip channels.
-          Our mission is to provide a clean, distraction-free home for football highlights, live scores, and standings across global leagues and cup competitions.
+          Coverage focuses on popular leagues and cups including the Premier League, La Liga, Serie A, Bundesliga, Ligue 1, UEFA Champions League, Europa League, Conference League, domestic cups, and selected international matches. Whenever a video is blocked in your country, we try to offer another official upload that plays in your region.
         </p>
       </section>
 
-      {/* 3. Sourcing Integrity & Copyright Compliance */}
       <section className="space-y-4">
         <div className="flex items-center gap-2 pb-2 border-b border-[#334155]/40 text-white">
           <Shield className="w-5 h-5 text-emerald-400" />
-          <h2 className="text-xl font-bold">Sourcing Integrity &amp; Copyright Compliance</h2>
+          <h2 className="text-xl font-bold">Data &amp; Video Sources</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs leading-relaxed">
           <div className="p-4 rounded-2xl bg-[#181C20] border border-[#334155] space-y-2">
             <h3 className="font-bold text-white text-sm flex items-center gap-1.5">
               <CheckCircle className="w-4 h-4 text-emerald-400" />
-              <span>YouTube Developer API Compliance</span>
+              <span>Official YouTube Embeds</span>
             </h3>
             <p className="text-[#94A3B8]">
-              We do not host or distribute raw video media. Every highlight video is embedded via the YouTube
-              iFrame Player API from public broadcaster, league, and club channels. All copyright rights, views, and ad revenue flow
-              directly to original copyright owners.
+              We do not host or upload video files. Every highlight video is embedded via the official YouTube IFrame Player API from public club, league, and broadcaster channels.
             </p>
           </div>
 
           <div className="p-4 rounded-2xl bg-[#181C20] border border-[#334155] space-y-2">
             <h3 className="font-bold text-white text-sm flex items-center gap-1.5">
               <Database className="w-4 h-4 text-[#4FC3F7]" />
-              <span>Live Scores &amp; Match Data</span>
+              <span>Public ESPN Match Data</span>
             </h3>
             <p className="text-[#94A3B8]">
-              Live match scores, schedules, and standings tables are powered by public sports data feeds, ensuring accurate scorelines and timely match updates.
+              Scores, schedules, tables, goalscorers, and match stats come from public ESPN soccer data feeds.
             </p>
           </div>
         </div>
       </section>
 
-      {/* 4. Editorial Standards & Analysis Methodology */}
       <section className="space-y-4">
         <div className="flex items-center gap-2 pb-2 border-b border-[#334155]/40 text-white">
           <Sparkles className="w-5 h-5 text-[#7098F8]" />
-          <h2 className="text-xl font-bold">Tactical Analysis &amp; Journalism Standards</h2>
+          <h2 className="text-xl font-bold">Honest Match Reports</h2>
         </div>
         <p className="text-sm leading-relaxed">
-          Beyond visual highlights, we believe supporters deserve meaningful tactical understanding. Our editorial team
-          pairs expected goals (xG) frameworks, pressing structure breakdowns, and substitution impact analysis with
-          verified match statistics and official lineups.
-        </p>
-        <p className="text-sm leading-relaxed">
-          We maintain strict factual integrity: tactical reports reflect verified match outcomes and real tactical momentum
-          rather than speculative commentary.
+          Our match reports are written for everyday football supporters—plain language, clear scorelines, real moments, and zero fake coaching jargon. Automated drafting helps us cover busy matchdays consistently, grounded strictly in verified match events and stats. Read more on our{' '}
+          <Link href="/editorial-standards" className="text-[#7098F8] underline underline-offset-2 hover:text-white">
+            How We Write
+          </Link>{' '}
+          page.
         </p>
       </section>
 
-      {/* 5. Commercial Transparency & Contact */}
       <section className="space-y-3 border-t border-[#334155]/60 pt-6 text-xs text-[#94A3B8]">
         <h3 className="font-bold text-white uppercase tracking-wider text-xs">
-          Commercial Transparency
+          How the Site Is Funded
         </h3>
         <p className="leading-relaxed">
-          Football Highlights &amp; Clips is funded through Google AdSense advertising on web and Google AdMob on mobile devices.
-          We offer an optional cross-platform digital purchase to remove advertisements. Advertisers have zero influence on
-          our factual reporting or match cataloging.
+          Football Highlights &amp; Clips stays free through Google AdSense on web and Google AdMob on Android, with an optional FC Pro membership to hide ads and support server costs.
         </p>
-        <div className="pt-2 flex items-center gap-4 text-xs font-semibold">
+        <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-semibold">
           <Link href="/contact" className="text-[#7098F8] hover:underline">
-            Contact Editorial Desk &rarr;
+            Contact Us &rarr;
+          </Link>
+          <Link href="/author/dirza-aulia" className="hover:text-white transition-colors">
+            About the Founder
           </Link>
           <Link href="/privacy" className="hover:text-white transition-colors">
             Privacy Policy
