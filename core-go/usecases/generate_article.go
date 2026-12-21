@@ -64,6 +64,9 @@ func (uc *GenerateEditorialArticleUseCase) Execute(ctx context.Context, now time
 	if err := article.Validate(minEditorialWordCount); err != nil {
 		return false, fmt.Errorf("editorial quality gate rejected article %q: %w", article.Slug, err)
 	}
+	if err := facts.ValidateAgainstFacts(article); err != nil {
+		return false, fmt.Errorf("editorial fact check rejected article %q: %w", article.Slug, err)
+	}
 	if err := uc.repo.InsertEditorialArticle(ctx, *article); err != nil {
 		return false, fmt.Errorf("persist editorial article: %w", err)
 	}

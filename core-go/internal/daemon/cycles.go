@@ -41,11 +41,12 @@ func runHighlightCycle(ctx context.Context, d *cycleDeps) {
 			slog.Int("pending_matches", len(pending)),
 		)
 	}
-	processed, linked := processPendingHighlights(cycleCtx, d, pending)
+	startedAt := time.Now().UTC()
+	processed, linked, errs := processPendingHighlights(cycleCtx, d, pending)
 	if processed < highlightsPerCycle && cycleCtx.Err() == nil {
 		linked += runArchiveSurplusIfBudget(cycleCtx, d)
 	}
-	finishHighlightCycle(d, linked)
+	finishHighlightCycle(d, startedAt, linked, errs)
 }
 
 // highlightsPerCycle caps non-cooldown highlight searches per cycle.
@@ -53,7 +54,7 @@ const highlightsPerCycle = 30
 
 // processPendingHighlights runs the highlight use case over pending matches in
 // priority order, each with its own timeout, until the per-cycle cap is hit.
-func processPendingHighlights(ctx context.Context, d *cycleDeps, pending []domain.Match) (processed, linked int) {
+func processPendingHighlights(ctx context.Context, d *cycleDeps, pending []domain.Match) (processed, linked, errs int) {
 	for _, m := range pending {
 		if processed >= highlightsPerCycle || ctx.Err() != nil {
 			break
@@ -62,6 +63,7 @@ func processPendingHighlights(ctx context.Context, d *cycleDeps, pending []domai
 		trace, err := d.hlUC.Execute(matchCtx, m)
 		mCancel()
 		if err != nil {
+			errs++
 			d.logger.Warn("[HL_CYCLE_WARN]", slog.Int64("match_id", m.ID), slog.String("err", err.Error()))
 			continue
 		}
@@ -72,7 +74,7 @@ func processPendingHighlights(ctx context.Context, d *cycleDeps, pending []domai
 			}
 		}
 	}
-	return processed, linked
+	return processed, linked, errs
 }
 
 // runArchiveSurplusIfBudget spends surplus YouTube quota on archive backfill.
@@ -88,17 +90,17 @@ func runArchiveSurplusIfBudget(ctx context.Context, d *cycleDeps) int {
 	return runArchiveSurplusCycle(ctx, d, budgets.P3ArchiveMaxMatches)
 }
 
-func finishHighlightCycle(d *cycleDeps, linked int) {
-	if linked > 0 {
+func finishHighlightCycle(d *cycleDeps, startedAt time.Time, linked, errs int) {
+	if errs == 0 || linked > 0 {
 		d.lastHlSuccess.Store(time.Now().UTC().Unix())
-		if d.purge != nil {
-			purgeCtx, pCancel := context.WithTimeout(context.Background(), 5*time.Second)
-			d.purge.PurgeMatchesCache(purgeCtx)
-			pCancel()
-		}
+	}
+	if linked > 0 && d.purge != nil {
+		purgeCtx, pCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		d.purge.PurgeMatchesCache(purgeCtx)
+		pCancel()
 	}
 	snapCtx, sCancel := context.WithTimeout(context.Background(), 5*time.Second)
-	persistTelemetrySnapshot(snapCtx, d, "HIGHLIGHT", linked, 0)
+	persistTelemetrySnapshot(snapCtx, d, "HIGHLIGHT", startedAt, linked, errs)
 	sCancel()
 }
 

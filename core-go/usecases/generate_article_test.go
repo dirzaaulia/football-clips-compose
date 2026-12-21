@@ -54,9 +54,9 @@ func (s *stubSynth) SynthesizeMatchReport(_ context.Context, m domain.Match, _ d
 	}
 	return &domain.EditorialArticle{
 		Slug:                 domain.BuildEditorialSlug(m),
-		Title:                "Match Report: " + m.HomeTeamName + " vs " + m.AwayTeamName,
+		Title:                "Match Report: " + m.HomeTeamName + " 2-1 " + m.AwayTeamName,
 		Subtitle:             "Key moments and match recap",
-		Excerpt:              "Clear recap of the match.",
+		Excerpt:              "Bukayo Saka scored as Arsenal edged past Real Madrid.",
 		Category:             "Match Report",
 		RelatedLeague:        m.CompetitionName,
 		KeyTacticalTakeaways: []string{"A", "B", "C"},

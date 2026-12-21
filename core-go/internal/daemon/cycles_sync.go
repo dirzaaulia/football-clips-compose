@@ -44,7 +44,7 @@ func runSyncCycle(ctx context.Context, d *cycleDeps, fallbackComps []string) tim
 	if (report.LiveMatches > 0 || prevLive > 0 || reconciled > 0) && d.purge != nil {
 		d.purge.PurgeMatchesCache(cycleCtx)
 	}
-	persistTelemetrySnapshot(cycleCtx, d, "SYNC", report.TotalIngested, 0)
+	persistTelemetrySnapshot(cycleCtx, d, "SYNC", now, report.TotalIngested, 0)
 	logSyncSuccess(d, len(comps), report)
 	return scheduleNextSync(cycleCtx, d, now, report.LiveMatches)
 }
@@ -62,6 +62,7 @@ func recordSyncFailure(ctx context.Context, d *cycleDeps, now time.Time, err err
 		CreatedAt: now, Pipeline: "SYNC", Service: "fc-daemon",
 		Level: "ERROR", Message: err.Error(),
 	})
+	persistTelemetrySnapshot(ctx, d, "SYNC", now, 0, 1)
 }
 
 func logSyncSuccess(d *cycleDeps, comps int, report *usecases.SyncReport) {
@@ -162,17 +163,25 @@ func computeNextSyncInterval(ctx context.Context, d *cycleDeps, now time.Time, l
 	return 2 * time.Hour
 }
 
-func persistTelemetrySnapshot(ctx context.Context, d *cycleDeps, pipeline string, items, errs int) {
-	now := time.Now().UTC()
-	quota := currentQuotaMetrics(d, now)
+func persistTelemetrySnapshot(ctx context.Context, d *cycleDeps, pipeline string, startedAt time.Time, items, errs int) {
+	endedAt := time.Now().UTC()
+	if startedAt.IsZero() {
+		startedAt = endedAt
+	}
+	status := "OK"
+	if errs > 0 && items == 0 {
+		status = "ERROR"
+	} else if errs > 0 {
+		status = "PARTIAL"
+	}
+	quota := currentQuotaMetrics(d, endedAt)
 	payload := domain.CycleTelemetryPayload{
-		CycleID:   now.Format("20060102-150405"),
-		StartedAt: now,
-		EndedAt:   &now,
+		CycleID:   startedAt.Format("20060102-150405"),
+		StartedAt: startedAt,
+		EndedAt:   &endedAt,
 		Quota:     quota,
-
 		Pipelines: []domain.PipelineStatus{
-			{Name: pipeline, Status: "IDLE", LastRun: &now, ItemsProcessed: items, ErrorsCount: errs},
+			{Name: pipeline, Status: status, LastRun: &endedAt, ItemsProcessed: items, ErrorsCount: errs},
 		},
 	}
 	_ = d.repo.SaveTelemetryState(ctx, payload)

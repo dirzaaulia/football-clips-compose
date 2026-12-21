@@ -134,6 +134,41 @@ func TestMatchFactSheetGrounding(t *testing.T) {
 	}
 }
 
+func TestValidateAgainstFacts(t *testing.T) {
+	schalke := MatchFactSheet{
+		HomeTeam: "Schalke 04", AwayTeam: "Borussia Mönchengladbach",
+		HomeScore: 2, AwayScore: 1,
+		Goals: []MatchFactEvent{
+			{Minute: "30'", Team: "Schalke 04", Player: "Hwang Hee-Chan"},
+			{Minute: "50'", Team: "Borussia Mönchengladbach", Player: "Tim Kleindienst"},
+			{Minute: "90'+4'", Team: "Schalke 04", Player: "Mert Can Ayhan"},
+		},
+	}
+	good := &EditorialArticle{
+		Title: "Schalke 04 Beat Gladbach 2-1 Late On",
+		Content: []string{"Mert Can Ayhan struck in stoppage time after Kleindienst leveled."},
+	}
+	if err := schalke.ValidateAgainstFacts(good); err != nil {
+		t.Fatalf("expected valid report to pass, got %v", err)
+	}
+	falseComeback := &EditorialArticle{
+		Title: "Schalke 04 2-1 Gladbach",
+		Excerpt: "Schalke 04 came from behind to win late.",
+		Content: []string{"Ayhan scored the winner."},
+	}
+	if err := schalke.ValidateAgainstFacts(falseComeback); err == nil {
+		t.Fatal("expected false comeback claim to fail ValidateAgainstFacts")
+	}
+	missingScore := &EditorialArticle{Title: "Late Drama", Content: []string{"Ayhan scored."}}
+	if err := schalke.ValidateAgainstFacts(missingScore); err == nil {
+		t.Fatal("expected missing scoreline to fail ValidateAgainstFacts")
+	}
+	missingScorer := &EditorialArticle{Title: "Schalke 04 2-1 Gladbach", Content: []string{"A late goal settled it."}}
+	if err := schalke.ValidateAgainstFacts(missingScorer); err == nil {
+		t.Fatal("expected missing scorer to fail ValidateAgainstFacts")
+	}
+}
+
 func TestHeroImageForLeague(t *testing.T) {
 	if got := HeroImageForLeague("LaLiga"); got != "/editorial/la-liga.svg" {
 		t.Fatalf("LaLiga -> %q", got)

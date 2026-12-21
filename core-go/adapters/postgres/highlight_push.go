@@ -17,3 +17,12 @@ func (r *Repository) ClaimHighlightPush(ctx context.Context, matchID int64) (boo
 	}
 	return tag.RowsAffected() == 1, nil
 }
+
+// ReleaseHighlightPush clears highlight_notified_at so a failed FCM dispatch can retry on the next cycle.
+func (r *Repository) ReleaseHighlightPush(ctx context.Context, matchID int64) error {
+	_, err := r.pool.Exec(ctx, `UPDATE matches SET highlight_notified_at = NULL WHERE id = $1`, matchID)
+	if err != nil {
+		return fmt.Errorf("release highlight push for match %d: %w", matchID, err)
+	}
+	return nil
+}

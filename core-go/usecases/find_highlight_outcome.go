@@ -72,11 +72,11 @@ func buildLinkedRegionInfo(match domain.Match, cand domain.VideoCandidate, start
 	return reg
 }
 
-func (uc *FindHighlightUseCase) dispatchNotification(ctx context.Context, match domain.Match, videoID, title string) {
+func (uc *FindHighlightUseCase) dispatchNotification(ctx context.Context, match domain.Match, videoID, title string) error {
 	if uc.fcmClient == nil {
-		return
+		return nil
 	}
-	_ = uc.fcmClient.NotifyHighlightLinked(ctx, match, videoID, title, derefTeamID(match.HomeTeamID), derefTeamID(match.AwayTeamID))
+	return uc.fcmClient.NotifyHighlightLinked(ctx, match, videoID, title, derefTeamID(match.HomeTeamID), derefTeamID(match.AwayTeamID))
 }
 
 func (uc *FindHighlightUseCase) filterPlayableEmbeds(

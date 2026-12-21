@@ -17,6 +17,7 @@ BACKUP_FILE="${BACKUP_DIR}/footballclips_${TIMESTAMP}.sql.gz"
 GLOBALS_FILE="${BACKUP_DIR}/footballclips_globals_${TIMESTAMP}.sql.gz"
 LATEST_LINK="${BACKUP_DIR}/footballclips_latest.sql.gz"
 LATEST_GLOBALS_LINK="${BACKUP_DIR}/footballclips_globals_latest.sql.gz"
+OFFSITE_TARGETS=()
 
 notify_discord() {
     "$(dirname "$0")/fc_notify.sh" "[Oracle Backup] $1" || true
@@ -25,6 +26,7 @@ notify_discord() {
 upload_target_and_sha() {
     local file_path="$1"
     local sha_file="${file_path}.sha256"
+    local uploaded_any=0
     (cd "$(dirname "${file_path}")" && sha256sum "$(basename "${file_path}")") > "${sha_file}"
     if [ -f "/home/ubuntu/jarvis/.r2_env" ]; then
         set -a
@@ -36,9 +38,13 @@ upload_target_and_sha() {
                 --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
             aws s3 cp "${sha_file}" "s3://${R2_BUCKET}/backups/$(basename "${sha_file}")" \
                 --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+            OFFSITE_TARGETS+=("R2")
+            uploaded_any=1
         elif command -v rclone >/dev/null 2>&1 && [ -n "${R2_RCLONE_REMOTE:-}" ]; then
             rclone copy "${file_path}" "${R2_RCLONE_REMOTE}"
             rclone copy "${sha_file}" "${R2_RCLONE_REMOTE}"
+            OFFSITE_TARGETS+=("R2")
+            uploaded_any=1
         fi
     fi
     if command -v rclone >/dev/null 2>&1 && [ -n "${B2_DB_KEY_ID:-}" ] && [ -n "${B2_DB_APPLICATION_KEY:-}" ] && [ -n "${B2_DB_BUCKET:-}" ]; then
@@ -47,7 +53,13 @@ upload_target_and_sha() {
         export RCLONE_CONFIG_B2DB_KEY="${B2_DB_APPLICATION_KEY}"
         rclone copy "${file_path}" "b2db:${B2_DB_BUCKET}/postgres-dumps"
         rclone copy "${sha_file}" "b2db:${B2_DB_BUCKET}/postgres-dumps"
+        OFFSITE_TARGETS+=("B2")
+        uploaded_any=1
     fi
+    if [ "${uploaded_any}" -eq 1 ]; then
+        return 0
+    fi
+    return 1
 }
 
 trap 'rm -f "${TMP_FILE}" "${TMP_GLOBALS}"; notify_discord "FAILED at line ${LINENO}"' ERR
@@ -76,10 +88,27 @@ if [ -n "${BACKUP_AGE_RECIPIENT:-}" ] && command -v age >/dev/null 2>&1; then
     UPLOAD_GLOBALS="${GLOBALS_FILE}.age"
 fi
 
-upload_target_and_sha "${UPLOAD_DB}"
-upload_target_and_sha "${UPLOAD_GLOBALS}"
+DB_OFFSITE=0
+if upload_target_and_sha "${UPLOAD_DB}"; then
+    DB_OFFSITE=1
+fi
+upload_target_and_sha "${UPLOAD_GLOBALS}" || true
 
 find "${BACKUP_DIR}" -name "footballclips_*.sql.gz*" -type f -mtime +14 -delete
 SIZE_MB="$(du -m "${BACKUP_FILE}" | cut -f1)"
-echo "[$(date -u +'%Y-%m-%d %H:%M:%SZ')] Backup verified and persisted: $(basename "${BACKUP_FILE}") (${SIZE_MB}MB)"
-notify_discord "OK $(basename "${BACKUP_FILE}") (${SIZE_MB}MB + globals)"
+
+UNIQUE_TARGETS=""
+if [ "${#OFFSITE_TARGETS[@]}" -gt 0 ]; then
+    UNIQUE_TARGETS="$(printf '%s\n' "${OFFSITE_TARGETS[@]}" | sort -u | paste -sd, -)"
+fi
+
+if [ "${DB_OFFSITE}" -eq 1 ] && [ -n "${UNIQUE_TARGETS}" ]; then
+    echo "[$(date -u +'%Y-%m-%d %H:%M:%SZ')] Backup OK (local + offsite=${UNIQUE_TARGETS}): $(basename "${BACKUP_FILE}") (${SIZE_MB}MB)"
+    notify_discord "OK $(basename "${BACKUP_FILE}") (${SIZE_MB}MB + globals, offsite=${UNIQUE_TARGETS})"
+else
+    echo "[$(date -u +'%Y-%m-%d %H:%M:%SZ')] Backup WARN (LOCAL-ONLY, no offsite uploaded): $(basename "${BACKUP_FILE}") (${SIZE_MB}MB)" >&2
+    notify_discord "WARN $(basename "${BACKUP_FILE}") (${SIZE_MB}MB + globals, LOCAL-ONLY: no offsite uploaded)"
+    if [ "${REQUIRE_OFFSITE:-false}" = "true" ]; then
+        exit 1
+    fi
+fi

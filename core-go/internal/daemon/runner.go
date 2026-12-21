@@ -45,7 +45,6 @@ func Run(ctx context.Context, build BuildInfo, logger *slog.Logger) int {
 	var hlLock, hlDirty atomic.Bool
 	var wg sync.WaitGroup
 	deps, websubH, discordH := wireDependencies(runCtx, &wg, repo, isShadow, logger, &hlLock, &hlDirty)
-	deps.lastHlSuccess.Store(time.Now().UTC().Unix())
 	defer websubH.Close()
 	if discordH != nil {
 		defer discordH.Wait()
