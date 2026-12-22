@@ -73,10 +73,19 @@ actual val platformModule: Module = module {
 private fun buildOfflineStaleCacheInterceptor(context: Context): Interceptor {
     return Interceptor { chain ->
         val original = chain.request()
+        val path = original.url.encodedPath
         val request = if (original.method == "GET" && !hasValidatedNetwork(context)) {
-            original.newBuilder()
-                .cacheControl(CacheControl.Builder().onlyIfCached().maxStale(7, TimeUnit.DAYS).build())
-                .build()
+            when {
+                path.contains("/v1/me/entitlement") || path.endsWith("/playback") -> original
+                path.contains("/competitions") || path.contains("/supported_clubs") ->
+                    original.newBuilder()
+                        .cacheControl(CacheControl.Builder().onlyIfCached().maxStale(7, TimeUnit.DAYS).build())
+                        .build()
+                else ->
+                    original.newBuilder()
+                        .cacheControl(CacheControl.Builder().onlyIfCached().maxStale(10, TimeUnit.MINUTES).build())
+                        .build()
+            }
         } else {
             original
         }

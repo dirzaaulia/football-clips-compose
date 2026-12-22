@@ -5,7 +5,7 @@ import { Maximize2, X, Eye, EyeOff, Tv } from 'lucide-react';
 import { useVideoPlayer } from '@/hooks/useVideoPlayer';
 import { useSpoilerFree } from '@/hooks/useSpoilerFree';
 import { useUserRegion } from '@/hooks/useUserRegion';
-import { isRegionSupported } from '@/lib/database';
+import { resolveRegionVideoId } from '@/components/match/matchPlayHelper';
 
 export default function FloatingMiniPlayer() {
   const { activeMatch, isMinimized, restore, closePlayer } = useVideoPlayer();
@@ -17,12 +17,7 @@ export default function FloatingMiniPlayer() {
     return null;
   }
 
-  const isPrimaryAllowed = isRegionSupported(activeMatch.youtube_region_info, country);
-  const isBackupAllowed = isRegionSupported(activeMatch.backup_youtube_region_info, country);
-
-  const videoId = (!isPrimaryAllowed && isBackupAllowed && activeMatch.backup_highlight_video_id)
-    ? activeMatch.backup_highlight_video_id
-    : activeMatch.highlight_video_id;
+  const videoId = resolveRegionVideoId(activeMatch, country);
 
   if (!videoId) {
     return null;

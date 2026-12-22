@@ -171,6 +171,9 @@ export function useVideoPlayerSheetState(
   // YouTube Iframe PostMessage Error and Ready Interceptor
   useEffect(() => {
     function handleMessage(e: MessageEvent) {
+      if (e.origin !== 'https://www.youtube.com' && e.origin !== 'https://www.youtube-nocookie.com') {
+        return;
+      }
       try {
         const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
         if (data?.event === 'onReady' || data?.info === 1) {

@@ -174,7 +174,7 @@ export async function syncUserPremiumStatus(customUser?: AuthUser | null): Promi
   const user = customUser !== undefined ? customUser : await getCurrentUser();
   if (!user) return isProUser();
 
-  let gatewayPremium = Boolean(user.is_premium);
+  let gatewayPremium: boolean | null = null;
   const sessionToken = localStorage.getItem(SESSION_TOKEN_KEY);
   if (sessionToken) {
     try {
@@ -197,7 +197,10 @@ export async function syncUserPremiumStatus(customUser?: AuthUser | null): Promi
     console.warn('RevenueCat Web SDK check failed:', err);
   }
 
-  const finalPremium = Boolean(gatewayPremium || rcVerified);
+  const finalPremium =
+    gatewayPremium !== null || rcVerified !== null
+      ? Boolean(gatewayPremium || rcVerified)
+      : Boolean(user.is_premium);
   if (finalPremium !== user.is_premium) {
     const updatedUser: AuthUser = { ...user, is_premium: finalPremium };
     try {

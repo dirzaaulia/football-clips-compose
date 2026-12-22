@@ -146,7 +146,7 @@ export async function getMatchById(id: string): Promise<MatchRecord | null> {
 
 // Live rows are embedded in the home page HTML, so only the columns the cards read are fetched.
 const LIVE_COLS =
-  'id,competition_id,competition_name,utc_date,status,matchday,season,home_team_id,away_team_id,home_team_name,away_team_name,home_team_crest,away_team_crest,home_score,away_score,home_penalties,away_penalties,display_clock,round_name,highlight_video_id,backup_highlight_video_id,youtube_region_info,backup_youtube_region_info';
+  'id,competition_id,competition_name,utc_date,status,matchday,season,home_team_id,away_team_id,home_team_name,away_team_name,home_team_crest,away_team_crest,home_score,away_score,home_penalties,away_penalties,display_clock,round_name,highlight_video_id,backup_highlight_video_id,youtube_region_info,backup_youtube_region_info,alt_videos';
 
 export async function getLiveMatches(): Promise<MatchRecord[]> {
   const { data, error } = await database

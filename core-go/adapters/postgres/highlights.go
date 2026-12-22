@@ -1,4 +1,4 @@
-package postgres
+﻿package postgres
 
 import (
 	"context"
@@ -27,14 +27,15 @@ func (r *Repository) UpdateMatchHighlight(ctx context.Context, matchID int64, vi
 		    youtube_region_info = $2::jsonb,
 		    highlight_videos = CASE
 		        WHEN $3::jsonb IS NULL THEN highlight_videos
-		        WHEN $5 OR jsonb_typeof(highlight_videos) IS DISTINCT FROM 'array' THEN $3::jsonb
+		        WHEN jsonb_typeof(highlight_videos) IS DISTINCT FROM 'array' THEN $3::jsonb
 		        ELSE $3::jsonb || COALESCE((SELECT jsonb_agg(e) FROM jsonb_array_elements(highlight_videos) e
-		            WHERE e->>'video_id' = backup_highlight_video_id AND e->>'video_id' <> $1), '[]'::jsonb)
+		            WHERE e->>'video_id' <> $1
+		              AND (NOT $5 OR e->>'video_id' IS DISTINCT FROM backup_highlight_video_id)), '[]'::jsonb)
 		    END,
 		    backup_highlight_video_id = CASE WHEN $5 THEN NULL ELSE backup_highlight_video_id END,
 		    backup_youtube_region_info = CASE WHEN $5 THEN NULL ELSE backup_youtube_region_info END,
 		    updated_at = NOW()
-		WHERE id = $4`
+		WHERE id = $4 AND season >= public.active_season()`
 	_, err := r.pool.Exec(ctx, query, videoID, regJSON, vidsJSON, matchID, clearBackup)
 	if err != nil {
 		return fmt.Errorf("update highlight for match %d: %w", matchID, err)
@@ -68,12 +69,12 @@ func (r *Repository) UpdateMatchBackupHighlight(
 		            SELECT 1 FROM jsonb_array_elements(highlight_videos) el
 		            WHERE el->>'video_id' = ($3::jsonb)->>'video_id'
 		        ) THEN highlight_videos
-		        WHEN jsonb_array_length(highlight_videos) >= 6 THEN highlight_videos
+		        WHEN jsonb_array_length(highlight_videos) >= $5 THEN highlight_videos
 		        ELSE highlight_videos || jsonb_build_array($3::jsonb)
 		    END,
 		    updated_at = NOW()
-		WHERE id = $4`
-	_, err := r.pool.Exec(ctx, query, backupVideoID, regJSON, metaJSON, matchID)
+		WHERE id = $4 AND season >= public.active_season()`
+	_, err := r.pool.Exec(ctx, query, backupVideoID, regJSON, metaJSON, matchID, domain.MaxCoverageSet)
 	if err != nil {
 		return fmt.Errorf("update backup highlight for match %d: %w", matchID, err)
 	}
@@ -219,35 +220,4 @@ func (r *Repository) ClearDeadMatchVideos(ctx context.Context, matchID int64, cl
 		matchID, clearPrimary, clearBackup,
 	)
 	return err
-}
-
-// AddAlternateHighlights appends alternate videos to highlight_videos (never primary or backup), skipping
-// duplicates and keeping at most domain.MaxCoverageSet entries.
-func (r *Repository) AddAlternateHighlights(ctx context.Context, matchID int64, alts []domain.VideoMetadata) error {
-	payload, err := json.Marshal(alts)
-	if err != nil {
-		return fmt.Errorf("encode alternates: %w", err)
-	}
-	_, err = r.pool.Exec(ctx, `
-		UPDATE matches m
-		SET highlight_videos = (
-		    SELECT COALESCE(jsonb_agg(e ORDER BY ord), '[]'::jsonb) FROM (
-		        SELECT e, ord FROM jsonb_array_elements(
-		            CASE WHEN jsonb_typeof(m.highlight_videos) = 'array' THEN m.highlight_videos ELSE '[]'::jsonb END
-		        ) WITH ORDINALITY AS t(e, ord)
-		        UNION ALL
-		        SELECT n.e, 1000 + n.ord FROM jsonb_array_elements($2::jsonb) WITH ORDINALITY AS n(e, ord)
-		        WHERE NOT EXISTS (
-		            SELECT 1 FROM jsonb_array_elements(
-		                CASE WHEN jsonb_typeof(m.highlight_videos) = 'array' THEN m.highlight_videos ELSE '[]'::jsonb END
-		            ) o WHERE o->>'video_id' = n.e->>'video_id'
-		        )
-		        ORDER BY ord LIMIT $3
-		    ) x),
-		    updated_at = NOW()
-		WHERE m.id = $1 AND m.season >= public.active_season()`, matchID, payload, domain.MaxCoverageSet)
-	if err != nil {
-		return fmt.Errorf("add alternates for match %d: %w", matchID, err)
-	}
-	return nil
 }

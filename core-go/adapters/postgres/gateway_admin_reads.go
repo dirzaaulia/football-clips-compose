@@ -74,7 +74,7 @@ func (r *Repository) GetAdminTelemetrySnapshot(ctx context.Context) (json.RawMes
 				SELECT json_build_object(
 					'total', COUNT(*)::int,
 					'linked', COUNT(*) FILTER (WHERE highlight_video_id IS NOT NULL AND highlight_video_id != '')::int,
-					'ww100', COUNT(*) FILTER (WHERE highlight_video_id IS NOT NULL AND highlight_video_id != '' AND COALESCE((youtube_region_info->>'watchability_pct')::float, 100.0) >= 99.9)::int,
+					'ww100', COUNT(*) FILTER (WHERE highlight_video_id IS NOT NULL AND highlight_video_id != '' AND COALESCE((youtube_region_info->>'watchability_pct')::float, 0.0) >= 99.9)::int,
 					'embed_false', COUNT(*) FILTER (WHERE highlight_video_id IS NOT NULL AND highlight_video_id != '' AND COALESCE((youtube_region_info->>'embeddable')::boolean, true) = false)::int
 				)
 				FROM public.matches

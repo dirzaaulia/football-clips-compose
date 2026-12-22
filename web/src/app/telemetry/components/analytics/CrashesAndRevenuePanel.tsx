@@ -68,12 +68,20 @@ function CrashReportItem({ crash }: { crash: CrashRow }) {
 export function CrashReportsPanel() {
   const [crashes, setCrashes] = useState<CrashRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     adminReadTable<CrashRow>('app_crashes', 15)
-      .then((data) => { if (active && Array.isArray(data)) setCrashes(data); })
-      .catch(() => {})
+      .then((data) => {
+        if (!active) return;
+        if (Array.isArray(data)) setCrashes(data);
+        setLoadError(null);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setLoadError(err instanceof Error ? err.message : 'Failed to load crash reports');
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
@@ -82,6 +90,11 @@ export function CrashReportsPanel() {
     <SectionCard title="Crash reports" subtitle={`${crashes.length} recent app and web errors. Open a row to inspect and copy.`}>
       {loading ? (
         <div className="h-16 rounded-xl bg-[#0A0A0C] border border-white/10 animate-pulse" />
+      ) : loadError ? (
+        <div className="p-3 rounded-xl bg-[#FF2E4D]/10 border border-[#FF2E4D]/35 flex items-center gap-2 text-xs text-[#FF2E4D]">
+          <AlertOctagon className="w-4 h-4 shrink-0" />
+          <span>Unable to load crash reports: {loadError}</span>
+        </div>
       ) : crashes.length === 0 ? (
         <div className="p-3 rounded-xl bg-[#DFFF00]/10 border border-[#DFFF00]/30 flex items-center gap-2 text-xs text-[#DFFF00]">
           <CheckCircle2 className="w-4 h-4 shrink-0" />

@@ -74,6 +74,9 @@ export function QuotaGaugeCard({ quota }: QuotaGaugeCardProps) {
         />
       </div>
       <div className="space-y-1.5">
+        {!quota && (
+          <p className="text-xs font-semibold text-[#F59E0B]">Quota telemetry unavailable — awaiting daemon sync.</p>
+        )}
         <div className="flex justify-between text-xs text-white/60">
           <span>{pct.toFixed(1)}% of {limit.toLocaleString()} units used</span>
           <span>{(100 - pct).toFixed(1)}% left</span>
@@ -81,6 +84,25 @@ export function QuotaGaugeCard({ quota }: QuotaGaugeCardProps) {
         <div className="w-full bg-white/5 h-2 rounded-full overflow-hidden">
           <div className={`h-full rounded-full transition-all duration-500 ${barTone}`} style={{ width: `${Math.max(pct, 1)}%` }} />
         </div>
+        {quota?.search_limit ? (
+          <SearchQuotaBar used={quota.search_hits ?? 0} limit={quota.search_limit} />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function SearchQuotaBar({ used, limit }: { used: number; limit: number }) {
+  const sPct = Math.min(100, Math.max(0, (used / limit) * 100));
+  const tone = sPct >= 90 ? 'bg-[#FF2E4D]' : sPct >= 75 ? 'bg-[#F59E0B]' : 'bg-[#38BDF8]';
+  return (
+    <div className="pt-1 space-y-1">
+      <div className="flex justify-between text-xs text-white/60">
+        <span>search.list: {used.toLocaleString()} / {limit.toLocaleString()}</span>
+        <span>{sPct.toFixed(1)}%</span>
+      </div>
+      <div className="w-full bg-white/5 h-1.5 rounded-full overflow-hidden">
+        <div className={`h-full rounded-full transition-all duration-500 ${tone}`} style={{ width: `${Math.max(sPct, 1)}%` }} />
       </div>
     </div>
   );

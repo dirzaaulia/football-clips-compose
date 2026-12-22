@@ -32,18 +32,19 @@ export function useServerMatchPlayback(
   matchId: string | number | undefined,
   country?: string | null,
 ): ServerPlaybackResolution | null {
-  const [resolved, setResolved] = useState<ServerPlaybackResolution | null>(null);
+  const key = matchId ? `${matchId}:${country ?? ''}` : '';
+  const [state, setState] = useState<{ key: string; data: ServerPlaybackResolution | null }>({ key: '', data: null });
   useEffect(() => {
     if (!matchId) return;
     let cancelled = false;
     fetchServerMatchPlayback(matchId, country).then((res) => {
-      if (!cancelled && res && res.video_id) setResolved(res);
+      if (!cancelled) setState({ key, data: res && res.video_id ? res : null });
     });
     return () => {
       cancelled = true;
     };
-  }, [matchId, country]);
-  return resolved;
+  }, [matchId, country, key]);
+  return state.key === key ? state.data : null;
 }
 
 export function resolveMatchPlaybackProps(
@@ -56,9 +57,9 @@ export function resolveMatchPlaybackProps(
       ? null
       : (serverPlayback?.video_id || resolveRegionVideoId(match, country) || null);
   const fallbackVideoId = match.highlight_video_id || match.backup_highlight_video_id || null;
-  const playerVideoId = activeVideoId || fallbackVideoId;
   const isRegionBlocked =
     serverPlayback?.playback_mode === 'region_blocked' || Boolean(fallbackVideoId && !activeVideoId);
+  const playerVideoId = isRegionBlocked ? null : (activeVideoId || fallbackVideoId);
   const activeReg =
     playbackCandidates(match).find((c) => c.id === activeVideoId)?.region ?? match.youtube_region_info;
   const effectivePlaybackMode =

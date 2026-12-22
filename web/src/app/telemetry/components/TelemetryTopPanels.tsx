@@ -17,7 +17,7 @@ interface TelemetryTopPanelsProps {
 export function TelemetryTopPanels({ quota, showFlow, onNodeClick }: TelemetryTopPanelsProps) {
   return (
     <>
-      {quota && <QuotaGaugeCard quota={quota} />}
+      <QuotaGaugeCard quota={quota} />
       {showFlow && <PipelineFlowGraph todayQuotaUsage={quota?.hits_today ?? 0} onNodeClick={onNodeClick} />}
     </>
   );

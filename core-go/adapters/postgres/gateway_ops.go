@@ -142,9 +142,11 @@ func (r *Repository) OverrideMatchHighlight(ctx context.Context, matchID int64, 
 		query = `
 			UPDATE public.matches
 			SET highlight_video_id = NULL,
+			    backup_highlight_video_id = NULL,
 			    highlight_videos = '[]'::jsonb,
 			    last_youtube_check = NULL,
 			    youtube_region_info = NULL,
+			    backup_youtube_region_info = NULL,
 			    updated_at = NOW()
 			WHERE id = $1 AND season >= public.active_season()`
 		args = []any{matchID}
@@ -152,6 +154,8 @@ func (r *Repository) OverrideMatchHighlight(ctx context.Context, matchID int64, 
 		query = `
 			UPDATE public.matches
 			SET highlight_video_id = $2,
+			    youtube_region_info = NULL,
+			    last_youtube_check = NULL,
 			    updated_at = NOW()
 			WHERE id = $1 AND season >= public.active_season()`
 		args = []any{matchID, trimmed}
@@ -206,6 +210,8 @@ func (r *Repository) ClearTelemetryEvents(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("clear telemetry events: %w", err)
 	}
-	_, _ = r.pool.Exec(ctx, `DELETE FROM public.worker_events WHERE action = 'WATERFALL_TRACE' OR timestamp < NOW()`)
+	if _, err := r.pool.Exec(ctx, `DELETE FROM public.worker_events WHERE action = 'WATERFALL_TRACE'`); err != nil {
+		return fmt.Errorf("delete waterfall traces: %w", err)
+	}
 	return nil
 }

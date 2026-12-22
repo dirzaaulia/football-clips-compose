@@ -40,6 +40,13 @@ func (r *Repository) ApplyVideoRestriction(ctx context.Context, videoID string, 
 		`UPDATE matches SET backup_youtube_region_info = (COALESCE(backup_youtube_region_info, '{}') - $3::text[]) || $2::jsonb, updated_at = NOW()
 		 WHERE backup_highlight_video_id = $1 AND season >= public.active_season()
 		   AND NOT COALESCE(backup_youtube_region_info, '{}') @> $2::jsonb`,
+		`UPDATE matches SET highlight_videos = (
+			SELECT jsonb_agg(CASE WHEN e->>'video_id' = $1
+				THEN jsonb_set(e, '{youtube_region_info}', (COALESCE(e->'youtube_region_info', '{}'::jsonb) - $3::text[]) || $2::jsonb)
+				ELSE e END)
+			FROM jsonb_array_elements(highlight_videos) e), updated_at = NOW()
+		 WHERE season >= public.active_season() AND jsonb_typeof(highlight_videos) = 'array'
+		   AND EXISTS (SELECT 1 FROM jsonb_array_elements(highlight_videos) e WHERE e->>'video_id' = $1)`,
 	} {
 		tag, err := r.pool.Exec(ctx, q, videoID, body, replacedRestrictionKeys(patch))
 		if err != nil {

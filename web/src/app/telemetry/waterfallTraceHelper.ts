@@ -10,6 +10,7 @@ export interface WaterfallTraceRow {
     away_team?: string;
     competition?: string;
     outcome?: string;
+    reason?: string;
     channels_searched?: string[];
     candidates?: Array<{
       video_id: string;
@@ -79,20 +80,28 @@ export function mapTraceToCycleRun(
   );
 
   const rawOutcome = meta.outcome || 'NOT_FOUND';
+  const rawReason = meta.reason || '';
   const isRetained = rawOutcome === 'RETAINED_SUPERIOR';
   const isLinked = rawOutcome === 'LINKED' || isRetained || Boolean(meta.linked_video_id);
   const isCooldown = rawOutcome === 'COOLDOWN_PROTECTED';
-  const status: MatchCycleRun['status'] = isLinked ? 'LINKED' : isCooldown ? 'COOLDOWN' : 'UNLINKED';
+  const isQuota = rawOutcome === 'QUOTA_EXHAUSTED' || rawReason === 'QUOTA_EXHAUSTED';
+  const status: MatchCycleRun['status'] = isLinked ? 'LINKED' : (isCooldown || isQuota) ? 'COOLDOWN' : 'UNLINKED';
 
   let step4Outcome = '';
   if (isRetained) {
     step4Outcome = `Retained superior existing highlight (evaluation complete in ${meta.duration_ms || 0}ms)`;
   } else if (isLinked) {
     step4Outcome = `Official highlight linked: https://youtu.be/${meta.linked_video_id}${meta.linked_video_title ? ` (${meta.linked_video_title})` : ''}`;
+  } else if (isQuota) {
+    step4Outcome = 'Deferred: YouTube daily quota exhausted (awaiting reset)';
   } else if (isCooldown) {
     step4Outcome = 'Tier cooldown guardrail active (sweep deferred)';
+  } else if (rawReason === 'UNREACHABLE_NO_UPLOAD') {
+    step4Outcome = `No official upload published yet across ${channels.length} checked channels`;
+  } else if (rawReason === 'NO_CANDIDATES') {
+    step4Outcome = `No matching candidates found across ${channels.length} checked channels`;
   } else {
-    step4Outcome = `No official highlight linked across ${channels.length} checked channels`;
+    step4Outcome = `No official highlight linked across ${channels.length} checked channels${rawReason ? ` (${rawReason})` : ''}`;
   }
 
   const stoppedAtStep: 1 | 2 | 3 | 4 | undefined = isLinked
