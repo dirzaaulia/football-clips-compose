@@ -13,7 +13,13 @@ OUT="$(mktemp -d)"
 trap 'rm -rf "${OUT}"' EXIT
 
 echo "[1/4] Testing and building ${SHA}"
-(cd "${ROOT}/core-go" && go vet ./... && go test -count=1 ./... >/dev/null)
+if [ "${ALLOW_DIRTY_DEPLOY:-0}" != "1" ]; then
+    if ! git -C "${ROOT}" diff --quiet || ! git -C "${ROOT}" diff --cached --quiet; then
+        echo "ERROR: refusing to deploy dirty working tree; commit changes first (or set ALLOW_DIRTY_DEPLOY=1)" >&2
+        exit 1
+    fi
+fi
+(cd "${ROOT}/core-go" && go vet ./... && go test -race -count=1 ./... >/dev/null)
 (cd "${ROOT}/core-go" && GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath \
     -ldflags="-s -w -X main.version=${SHA} -X main.commit=${SHA} -X main.buildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
     -o "${OUT}/fc-daemon" ./cmd/fc-daemon)
@@ -34,9 +40,12 @@ rsync -a --delete /tmp/fc-oracle/migrations/ /opt/fc/oracle/migrations/
 for f in /tmp/fc-oracle/*.sh; do tr -d '\r' < "$f" > "/opt/fc/oracle/$(basename "$f")"; chmod 755 "/opt/fc/oracle/$(basename "$f")"; done
 for f in /tmp/fc-oracle/systemd/*; do tr -d '\r' < "$f" | sudo tee "/etc/systemd/system/$(basename "$f")" >/dev/null; done
 sudo systemctl daemon-reload
-PG_PASSWORD="$(grep -m1 '^POSTGRES_PASSWORD=' /home/ubuntu/jarvis/.env | cut -d= -f2-)"
+sudo systemctl enable --now fc-healthcheck.timer fc-backup.timer >/dev/null 2>&1 || true
+PGPASSWORD="$(grep -m1 '^POSTGRES_PASSWORD=' /home/ubuntu/jarvis/.env | cut -d= -f2-)"
+export PGPASSWORD
 goose -dir /opt/fc/oracle/migrations postgres \
-    "host=127.0.0.1 port=5432 user=postgres password=${PG_PASSWORD} dbname=footballclips sslmode=disable" up
+    "host=127.0.0.1 port=5432 user=postgres dbname=footballclips sslmode=disable" up
+unset PGPASSWORD
 PREV="$(readlink -f /opt/fc/current || true)"
 ln -sfn "${REL}" /opt/fc/current
 sudo systemctl restart fc-daemon

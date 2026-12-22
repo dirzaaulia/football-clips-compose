@@ -36,6 +36,7 @@ else
 fi
 
 docker run -d --name "${CONTAINER_NAME}" \
+    --memory=1g --cpus=1.0 \
     -e POSTGRES_PASSWORD=verify_ephemeral_pw \
     -e POSTGRES_DB=footballclips_verify \
     "${VERIFY_IMAGE}" >/dev/null
@@ -75,11 +76,11 @@ ARTICLE_COUNT="$(docker exec "${CONTAINER_NAME}" psql -tAc "SELECT COUNT(*) FROM
 RLS_COUNT="$(docker exec "${CONTAINER_NAME}" psql -tAc "SELECT COUNT(*) FROM pg_policies WHERE schemaname = 'public'" -U postgres -d footballclips_verify)"
 ANON_OK="$(docker exec "${CONTAINER_NAME}" psql -tAc "SET ROLE web_anon; SELECT COUNT(*) FROM public.matches;" -U postgres -d footballclips_verify 2>/dev/null | tail -n 1)"; ANON_OK="${ANON_OK:--1}"
 ELAPSED="$((SECONDS - START_SEC))"
-SUMMARY="OK (${ELAPSED}s): matches=${MATCH_COUNT}, match_videos=${VIDEO_COUNT}, editorial_articles=${ARTICLE_COUNT}, rls=${RLS_COUNT}, web_anon_matches=${ANON_OK}"
-echo "Verified restore ${SUMMARY}"
-notify_discord "${SUMMARY}"
-
+SUMMARY="(${ELAPSED}s): matches=${MATCH_COUNT}, match_videos=${VIDEO_COUNT}, editorial_articles=${ARTICLE_COUNT}, rls=${RLS_COUNT}, web_anon_matches=${ANON_OK}"
 if [ "${MATCH_COUNT}" -lt 1 ] || [ "${RLS_COUNT}" -lt 1 ] || [ "${ANON_OK}" -lt 0 ]; then
-    echo "ERROR: restored database failed match/RLS/privilege verification" >&2
+    echo "ERROR: restored database failed verification ${SUMMARY}" >&2
+    notify_discord "FAILED ${SUMMARY}"
     exit 1
 fi
+echo "Verified restore OK ${SUMMARY}"
+notify_discord "OK ${SUMMARY}"

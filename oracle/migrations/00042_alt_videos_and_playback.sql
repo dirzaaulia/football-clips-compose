@@ -169,5 +169,14 @@ SELECT public.refresh_alt_videos(id) FROM public.matches WHERE season >= public.
 NOTIFY pgrst, 'reload schema';
 
 -- +goose Down
+-- +goose StatementBegin
+CREATE OR REPLACE FUNCTION public.trg_sync_match_videos() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM public.sync_match_videos(NEW.id);
+    RETURN NULL;
+END;
+$$;
+-- +goose StatementEnd
 ALTER TABLE public.matches DROP COLUMN IF EXISTS alt_videos;
 DROP FUNCTION IF EXISTS public.refresh_alt_videos(bigint);

@@ -15,12 +15,15 @@ import (
 
 var youtubeIDRx = regexp.MustCompile(`^[A-Za-z0-9_-]{6,20}$`)
 
+var fcmSubSem = make(chan struct{}, 16)
+
 func clampRunes(s string, max int) string {
 	trimmed := strings.TrimSpace(s)
-	if len(trimmed) <= max {
+	runes := []rune(trimmed)
+	if len(runes) <= max {
 		return trimmed
 	}
-	return trimmed[:max]
+	return string(runes[:max])
 }
 
 func (s *Server) handleCreateReport(w http.ResponseWriter, r *http.Request) {
@@ -70,6 +73,13 @@ func (s *Server) handleUpsertFollow(w http.ResponseWriter, r *http.Request) {
 		// Topic subscription must outlive the request, so drop its cancellation (not its values).
 		baseCtx := context.WithoutCancel(r.Context())
 		go func(tok string, cid int) {
+			defer func() { _ = recover() }()
+			select {
+			case fcmSubSem <- struct{}{}:
+				defer func() { <-fcmSubSem }()
+			default:
+				return
+			}
 			subCtx, cancel := context.WithTimeout(baseCtx, 5*time.Second)
 			defer cancel()
 			_ = s.cfg.FCMSubscriber.SubscribeTokenToTopic(subCtx, tok, fmt.Sprintf("club_%d", cid))

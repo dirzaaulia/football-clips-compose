@@ -6,5 +6,6 @@ After=docker.service
 Type=oneshot
 User=ubuntu
 Group=ubuntu
+Environment=REQUIRE_OFFSITE=true
 ExecStart=/opt/fc/oracle/backup_postgres.sh
 ExecStartPost=/opt/fc/oracle/verify_backup_restore.sh

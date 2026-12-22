@@ -215,12 +215,17 @@ func clientIP(r *http.Request) string {
 	return peerHost
 }
 
+var dockerBridgeCIDR = func() *net.IPNet {
+	_, n, _ := net.ParseCIDR("172.17.0.0/16")
+	return n
+}()
+
 func isTrustedProxyPeer(host string) bool {
 	ip := net.ParseIP(strings.TrimSpace(host))
 	if ip == nil {
 		return false
 	}
-	return ip.IsLoopback() || ip.IsPrivate()
+	return ip.IsLoopback() || (dockerBridgeCIDR != nil && dockerBridgeCIDR.Contains(ip))
 }
 
 func (s *Server) handleGeoCountry(w http.ResponseWriter, r *http.Request) {

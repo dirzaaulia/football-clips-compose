@@ -83,6 +83,9 @@ func (y *ytAPI) recentUploads(ctx context.Context, channelID string, n int) ([]v
 			} `json:"snippet"`
 		} `json:"items"`
 	}
+	if len(channelID) < 3 || !strings.HasPrefix(channelID, "UC") {
+		return nil, fmt.Errorf("invalid channel id %q", channelID)
+	}
 	q := url.Values{"part": {"snippet"}, "playlistId": {"UU" + channelID[2:]}, "maxResults": {strconv.Itoa(n)}}
 	if err := y.get(ctx, "playlistItems", q, &p); err != nil {
 		return nil, err

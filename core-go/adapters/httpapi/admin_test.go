@@ -141,12 +141,30 @@ func TestAdminSessionAllowlistAndGeoEndpoint(t *testing.T) {
 		t.Fatalf("expected /v1/geo to return ID, got %d: %s", rec.Code, rec.Body.String())
 	}
 
+	tsBareReq := httptest.NewRequest(http.MethodGet, "/v1/admin/table/profiles", nil)
+	tsBareReq.RemoteAddr = "100.64.10.5:54321"
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, tsBareReq)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected bare Tailscale CGNAT peer without login header to fail 401, got %d", rec.Code)
+	}
+
+	tsDenyReq := httptest.NewRequest(http.MethodGet, "/v1/admin/table/profiles", nil)
+	tsDenyReq.RemoteAddr = "100.64.10.5:54321"
+	tsDenyReq.Header.Set("Tailscale-User-Login", "stranger@example.com")
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, tsDenyReq)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected non-allowlisted Tailscale login to fail 401, got %d", rec.Code)
+	}
+
 	tsReq := httptest.NewRequest(http.MethodGet, "/v1/admin/table/profiles", nil)
 	tsReq.RemoteAddr = "100.64.10.5:54321"
+	tsReq.Header.Set("Tailscale-User-Login", "owner@example.com")
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, tsReq)
 	if rec.Code != http.StatusOK {
-		t.Fatalf("expected Tailscale CGNAT direct peer to pass admin auth, got %d", rec.Code)
+		t.Fatalf("expected allowlisted Tailscale peer to pass admin auth, got %d", rec.Code)
 	}
 
 	cfSpoofReq := httptest.NewRequest(http.MethodGet, "/v1/admin/table/profiles", nil)
@@ -170,7 +188,7 @@ func TestAdminSessionAllowlistAndGeoEndpoint(t *testing.T) {
 
 	tsLoopReq := httptest.NewRequest(http.MethodGet, "/v1/admin/table/profiles", nil)
 	tsLoopReq.RemoteAddr = "127.0.0.1:41234"
-	tsLoopReq.Header.Set("Tailscale-User-Login", "dirzaaulia11@gmail.com")
+	tsLoopReq.Header.Set("Tailscale-User-Login", "owner@example.com")
 	tsLoopReq.Header.Set("Origin", "https://footballclips-telemetry.web.app")
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, tsLoopReq)

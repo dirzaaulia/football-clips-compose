@@ -88,27 +88,18 @@ api.fc.dirzaaulia.com, edge.fc.dirzaaulia.com {
         max_size 2MB
     }
 
-    @go_tactics path /v1/matches/*/tactics
-    handle @go_tactics {
-        reverse_proxy host.docker.internal:8094 {
-            header_up X-Real-IP {client_ip}
-            header_down -Access-Control-Allow-Origin
-            header_down -Access-Control-Allow-Credentials
-            header_down -Access-Control-Expose-Headers
-        }
-    }
-
     @go_gateway path /v1/* /websub /api/discord/interactions /livez /readyz /health
     handle @go_gateway {
         reverse_proxy host.docker.internal:8094 {
             header_up X-Real-IP {client_ip}
+            header_up -Tailscale-User-Login
             header_down -Access-Control-Allow-Origin
             header_down -Access-Control-Allow-Credentials
             header_down -Access-Control-Expose-Headers
         }
     }
 
-    @blocked_rest path /rest/v1/worker_* /rest/v1/app_* /rest/v1/fcm_* /rest/v1/api_* /rest/v1/processed_webhook_events /rest/v1/highlight_reports /rest/v1/contact_inquiries /worker_* /app_* /fcm_* /api_* /processed_webhook_events /highlight_reports /contact_inquiries
+    @blocked_rest path /rest/v1/worker_* /rest/v1/app_* /rest/v1/fcm_* /rest/v1/api_* /rest/v1/processed_webhook_events /rest/v1/highlight_reports /rest/v1/contact_inquiries /rest/v1/profiles /rest/v1/device_club_follows /rest/v1/user_analytics_events /rest/v1/quota_usage_daily /rest/v1/telemetry_state /rest/v1/match_highlight_state /rest/v1/match_fan_poll_voters /rest/v1/match_motm_voters /rest/v1/goose_db_version /worker_* /app_* /fcm_* /api_* /processed_webhook_events /highlight_reports /contact_inquiries /profiles /device_club_follows /user_analytics_events /quota_usage_daily /telemetry_state /match_highlight_state /match_fan_poll_voters /match_motm_voters /goose_db_version
     handle @blocked_rest {
         respond "Forbidden" 403
     }

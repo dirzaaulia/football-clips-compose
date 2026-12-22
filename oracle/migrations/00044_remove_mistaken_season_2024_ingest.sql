@@ -15,6 +15,9 @@ BEGIN
       AND (highlight_video_id IS NULL OR highlight_video_id = '')
       AND updated_at >= TIMESTAMPTZ '2026-12-19 23:50:00+00'
       AND updated_at <  TIMESTAMPTZ '2026-12-20 00:05:00+00';
+    IF n = 0 THEN
+        RETURN;
+    END IF;
     IF n < 700 OR n > 760 THEN
         RAISE EXCEPTION 'season 2024 cleanup aborted: matched % rows, expected about 732', n;
     END IF;

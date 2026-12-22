@@ -4,7 +4,7 @@ After=network-online.target docker.service
 Wants=network-online.target
 StartLimitIntervalSec=600
 StartLimitBurst=10
-OnFailure=fc-alert@%n.service
+OnFailure=fc-alert@%p.service
 
 [Service]
 Type=notify

@@ -49,7 +49,7 @@ func startGatewayServer(
 	}
 	gw := httpapi.NewServer(buildGatewayConfig(version, isShadow, deps, discHandler, websubH, logger))
 	port := firstNonEmpty(os.Getenv("PORT"), "8094")
-	bindAddr := firstNonEmpty(os.Getenv("BIND_ADDR"), "0.0.0.0:"+port)
+	bindAddr := firstNonEmpty(os.Getenv("BIND_ADDR"), "127.0.0.1:"+port)
 	srv := &http.Server{
 		Addr:              bindAddr,
 		Handler:           gw.Handler(),

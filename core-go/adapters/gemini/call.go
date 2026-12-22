@@ -36,7 +36,8 @@ func (v *Verifier) callModel(ctx context.Context, model string, m domain.Match, 
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("x-goog-api-key", v.apiKey)
-	resp, err := http.DefaultClient.Do(req)
+	client := &http.Client{Timeout: callTimeout}
+	resp, err := client.Do(req)
 	if err != nil {
 		return domain.VideoVerdict{}, fmt.Errorf("call gemini %s: %w", model, err)
 	}

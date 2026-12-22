@@ -27,7 +27,7 @@ func (s *Server) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
 }
 
 func (s *Server) isAuthorizedAdmin(r *http.Request) bool {
-	if isTailscalePeerRequest(r) {
+	if s.isAuthorizedTailscaleAdmin(r) {
 		return true
 	}
 	if s.cfg.AdminToken != "" && constantTimeBearerMatch(r.Header.Get("Authorization"), s.cfg.AdminToken) {
@@ -52,10 +52,15 @@ func isTailscalePeerRequest(r *http.Request) bool {
 	if err != nil {
 		return false
 	}
-	if tailscaleCGNAT.Contains(addr) {
-		return true
+	return tailscaleCGNAT.Contains(addr) || addr.IsLoopback()
+}
+
+func (s *Server) isAuthorizedTailscaleAdmin(r *http.Request) bool {
+	if !isTailscalePeerRequest(r) || len(s.cfg.AdminAllowedEmails) == 0 {
+		return false
 	}
-	return addr.IsLoopback() && strings.TrimSpace(r.Header.Get("Tailscale-User-Login")) != ""
+	login := strings.TrimSpace(r.Header.Get("Tailscale-User-Login"))
+	return login != "" && s.isAllowedAdminEmail(login)
 }
 
 func (s *Server) verifyAdminSessionBearer(r *http.Request) bool {
@@ -109,7 +114,7 @@ func (s *Server) verifyCloudflareAccessJWT(r *http.Request, rawJWT string) bool 
 	if !slices.Contains(claims.Aud, s.cfg.CFAccessAudience) {
 		return false
 	}
-	return len(s.cfg.AdminAllowedEmails) == 0 || s.isAllowedAdminEmail(claims.Email)
+	return len(s.cfg.AdminAllowedEmails) > 0 && s.isAllowedAdminEmail(claims.Email)
 }
 
 func (s *Server) handleAdminOverrideMatch(w http.ResponseWriter, r *http.Request) {

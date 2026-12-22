@@ -87,7 +87,14 @@ func (h *Handler) startWorkers(count int) {
 			defer h.wg.Done()
 			for n := range h.queue {
 				if h.onNotify != nil {
-					h.onNotify(n)
+					func() {
+						defer func() {
+							if r := recover(); r != nil {
+								h.logger.Error("[WEBSUB_PANIC_RECOVERED]", slog.Any("panic", r), slog.String("video_id", n.VideoID))
+							}
+						}()
+						h.onNotify(n)
+					}()
 				}
 			}
 		}()
@@ -110,7 +117,7 @@ func (h *Handler) handleVerification(w http.ResponseWriter, r *http.Request) {
 	mode := query.Get("hub.mode")
 	challenge := query.Get("hub.challenge")
 	topic := query.Get("hub.topic")
-	if mode == "" || challenge == "" || !validTopicRx.MatchString(topic) {
+	if mode != "subscribe" || challenge == "" || len(challenge) > 256 || !validTopicRx.MatchString(topic) {
 		h.logger.Warn("[WEBSUB] Rejected verification request", slog.String("mode", mode), slog.String("topic", topic))
 		http.Error(w, "Bad Request", http.StatusBadRequest)
 		return

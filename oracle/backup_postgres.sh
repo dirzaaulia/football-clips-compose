@@ -64,6 +64,10 @@ upload_target_and_sha() {
 
 trap 'rm -f "${TMP_FILE}" "${TMP_GLOBALS}"; notify_discord "FAILED at line ${LINENO}"' ERR
 
+LOCK_FILE=/tmp/fc-backup.lock
+exec 9>"${LOCK_FILE}"
+flock -n 9 || { echo "Another backup is already running" >&2; exit 0; }
+
 mkdir -p "${BACKUP_DIR}"
 echo "[$(date -u +'%Y-%m-%d %H:%M:%SZ')] Starting verified PostgreSQL 16 backup..."
 
@@ -81,18 +85,26 @@ ln -sf "${BACKUP_FILE}" "${LATEST_LINK}"
 
 UPLOAD_DB="${BACKUP_FILE}"
 UPLOAD_GLOBALS="${GLOBALS_FILE}"
-if [ -n "${BACKUP_AGE_RECIPIENT:-}" ] && command -v age >/dev/null 2>&1; then
+if [ -n "${BACKUP_AGE_RECIPIENT:-}" ]; then
+    if ! command -v age >/dev/null 2>&1; then
+        echo "ERROR: BACKUP_AGE_RECIPIENT is set but age is not installed" >&2
+        exit 1
+    fi
     age -r "${BACKUP_AGE_RECIPIENT}" -o "${BACKUP_FILE}.age" "${BACKUP_FILE}"
     age -r "${BACKUP_AGE_RECIPIENT}" -o "${GLOBALS_FILE}.age" "${GLOBALS_FILE}"
     UPLOAD_DB="${BACKUP_FILE}.age"
     UPLOAD_GLOBALS="${GLOBALS_FILE}.age"
+else
+    echo "[$(date -u +'%Y-%m-%d %H:%M:%SZ')] Backup WARN: BACKUP_AGE_RECIPIENT unset; offsite upload is unencrypted" >&2
 fi
 
 DB_OFFSITE=0
 if upload_target_and_sha "${UPLOAD_DB}"; then
     DB_OFFSITE=1
 fi
-upload_target_and_sha "${UPLOAD_GLOBALS}" || true
+if ! upload_target_and_sha "${UPLOAD_GLOBALS}"; then
+    echo "[$(date -u +'%Y-%m-%d %H:%M:%SZ')] Backup WARN: globals offsite upload failed" >&2
+fi
 
 find "${BACKUP_DIR}" -name "footballclips_*.sql.gz*" -type f -mtime +14 -delete
 SIZE_MB="$(du -m "${BACKUP_FILE}" | cut -f1)"
