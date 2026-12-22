@@ -1,6 +1,8 @@
 package youtube
 
 import (
+	"context"
+	"errors"
 	"testing"
 
 	"github.com/dirzaaulia/footballclips/core-go/domain"
@@ -87,5 +89,19 @@ func TestApplyBatchDetailsAndDropUnhealthy(t *testing.T) {
 	got := dropUnhealthyChecked(batch, checked)
 	if len(got) != 1 || got[0].VideoID != "ok_vid" || !got[0].DetailsEnriched {
 		t.Fatalf("expected only ok_vid enriched, got %+v", got)
+	}
+}
+
+func TestEnrichCandidateDetailsReturnsQuotaExhausted(t *testing.T) {
+	c := NewClient("fake-key", nil)
+	c.quotaDateUTC = pacificToday()
+	c.dailyLimit = 10
+	c.quotaUsedToday = 10
+
+	_, err := c.EnrichCandidateDetails(context.Background(), []domain.VideoCandidate{
+		{VideoID: "Bok8A8zRau0", Title: "Chelsea 0-2 Aston Villa | HIGHLIGHTS"},
+	})
+	if !errors.Is(err, domain.ErrQuotaExhausted) {
+		t.Fatalf("expected domain.ErrQuotaExhausted, got %v", err)
 	}
 }

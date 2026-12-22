@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -69,8 +70,12 @@ func (uc *FindHighlightUseCase) Execute(ctx context.Context, match domain.Match)
 
 	candidates, err := uc.discoverAndEnrich(ctx, match, trace, start, false, nil)
 	if err != nil {
-		trace.Outcome = "ERROR"
 		trace.DurationMs = time.Since(start).Milliseconds()
+		if errors.Is(err, domain.ErrQuotaExhausted) {
+			trace.Outcome, trace.Reason = "QUOTA_EXHAUSTED", "QUOTA_EXHAUSTED"
+			return trace, err
+		}
+		trace.Outcome = "ERROR"
 		return trace, fmt.Errorf("discover candidates: %w", err)
 	}
 	trace.Candidates = candidates
@@ -129,6 +134,9 @@ func (uc *FindHighlightUseCase) discoverAndEnrich(
 	if len(candidates) > 0 {
 		enriched, enrichErr := uc.discovery.EnrichCandidateDetails(ctx, candidates)
 		if enrichErr != nil {
+			if errors.Is(enrichErr, domain.ErrQuotaExhausted) {
+				return nil, enrichErr
+			}
 			uc.logger.Warn("[ENRICH_FAIL_CLOSED]", slog.Int64("match_id", match.ID), slog.String("err", enrichErr.Error()))
 			return nil, fmt.Errorf("enrich candidates fail-closed: %w", enrichErr)
 		}

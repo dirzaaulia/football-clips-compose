@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
 
@@ -66,16 +67,16 @@ func (uc *FindHighlightUseCase) catalogSuffices(
 	ctx context.Context,
 	match domain.Match,
 	cataloged []domain.VideoCandidate,
-) bool {
+) (bool, error) {
 	if len(cataloged) == 0 {
-		return false
+		return false, nil
 	}
 	enriched, err := uc.discovery.EnrichCandidateDetails(ctx, cataloged)
 	if err != nil {
-		return false
+		return false, err
 	}
 	pair, ok := domain.BestPair(EligibleCandidates(match, enriched, "PRIMARY"))
-	return ok && pair.CoveragePct >= 99.0
+	return ok && pair.CoveragePct >= 99.0, nil
 }
 
 // gatherCandidates reads the catalog first and only asks YouTube when it cannot reach the worldwide target.
@@ -88,11 +89,14 @@ func (uc *FindHighlightUseCase) gatherCandidates(
 	forceFull bool,
 ) ([]domain.VideoCandidate, error) {
 	cataloged := uc.CatalogCandidates(ctx, match, channels)
-	if uc.catalogSuffices(ctx, match, cataloged) {
+	suffices, err := uc.catalogSuffices(ctx, match, cataloged)
+	if errors.Is(err, domain.ErrQuotaExhausted) {
+		return nil, err
+	}
+	if suffices {
 		return cataloged, nil
 	}
 	var remote []domain.VideoCandidate
-	var err error
 	if forceFull {
 		remote, err = uc.discovery.DiscoverCandidates(ctx, match, channels)
 	} else {

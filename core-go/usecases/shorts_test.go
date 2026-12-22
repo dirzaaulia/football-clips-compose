@@ -130,3 +130,52 @@ func TestIngestShortsEmbeddableFilter(t *testing.T) {
 		t.Fatalf("expected LEGENDARY hype level for score=%d", got.HypeScore)
 	}
 }
+
+type shrinkingEnricher struct{}
+
+func (shrinkingEnricher) HasAPIKey() bool { return true }
+
+func (shrinkingEnricher) EnrichCandidateDetails(
+	_ context.Context,
+	candidates []domain.VideoCandidate,
+) ([]domain.VideoCandidate, error) {
+	// Simulate youtube.Client.dropUnhealthyChecked removing deleted/private items and changing slice length.
+	out := make([]domain.VideoCandidate, 0, len(candidates))
+	for i := len(candidates) - 1; i >= 0; i-- {
+		c := candidates[i]
+		if c.VideoID == "deleted_first" || c.VideoID == "private_mid" {
+			continue
+		}
+		c.IsEmbeddable = true
+		c.WatchabilityPct = 100.0
+		c.DurationSeconds = 35
+		c.ViewCount = 500000
+		c.LikeCount = 25000
+		out = append(out, c)
+	}
+	return out, nil
+}
+
+func TestIngestShortsHandlesShrinkingEnrichResultWithoutPanic(t *testing.T) {
+	now := time.Now().UTC()
+	rss := &mockShortsRSS{
+		videos: []domain.VideoCandidate{
+			{VideoID: "deleted_first", Title: "Deleted Clip", PublishedAt: &now},
+			{VideoID: "private_mid", Title: "Private Clip", PublishedAt: &now},
+			{VideoID: "valid_last", Title: "Amazing Saka Winner", PublishedAt: &now},
+		},
+	}
+	repo := &mockShortsRepo{}
+	uc := usecases.NewIngestShortsUseCase(rss, repo, nil).
+		WithEnricher(shrinkingEnricher{}).
+		WithShortFormChecker(func(_ context.Context, _, _ string) bool { return true }).
+		WithEmbedPageChecker(func(_ context.Context, _ string) bool { return true })
+
+	count, err := uc.Execute(context.Background(), 10)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if count != 1 || len(repo.upserted) != 1 || repo.upserted[0].YouTubeVideoID != "valid_last" {
+		t.Fatalf("expected only valid_last without panic, got count=%d upserted=%+v", count, repo.upserted)
+	}
+}

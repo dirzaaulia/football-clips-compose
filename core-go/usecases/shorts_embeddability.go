@@ -61,10 +61,11 @@ func (uc *IngestShortsUseCase) buildVerifiedShorts(
 	enriched []domain.VideoCandidate,
 	now time.Time,
 ) []domain.FootballShort {
+	enrichedByID := indexCandidatesByID(enriched)
 	var result []domain.FootballShort
-	for i, p := range pending {
-		c := enriched[i]
-		if !c.IsEmbeddable || c.WatchabilityPct < 50.0 || c.DurationSeconds > 180 {
+	for _, p := range pending {
+		c, ok := enrichedByID[p.candidate.VideoID]
+		if !ok || !c.IsEmbeddable || c.WatchabilityPct < 50.0 || c.DurationSeconds > 180 {
 			continue
 		}
 		if !uc.checkEmbedPagePlayable(ctx, c.VideoID) {
@@ -81,6 +82,16 @@ func (uc *IngestShortsUseCase) buildVerifiedShorts(
 		result = append(result, toFootballShort(p, dur, int(c.LikeCount), now))
 	}
 	return result
+}
+
+func indexCandidatesByID(cands []domain.VideoCandidate) map[string]domain.VideoCandidate {
+	out := make(map[string]domain.VideoCandidate, len(cands))
+	for _, c := range cands {
+		if c.VideoID != "" {
+			out[c.VideoID] = c
+		}
+	}
+	return out
 }
 
 func (uc *IngestShortsUseCase) filterWithOEmbedFallback(

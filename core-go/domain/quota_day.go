@@ -1,6 +1,12 @@
 package domain
 
-import "time"
+import (
+	"errors"
+	"time"
+)
+
+// ErrQuotaExhausted signals that the daily YouTube Data API quota budget is depleted.
+var ErrQuotaExhausted = errors.New("youtube daily quota exhausted")
 
 // QuotaDay describes the YouTube quota day, which runs midnight to midnight Pacific time.
 type QuotaDay struct {

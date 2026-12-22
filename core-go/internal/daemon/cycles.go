@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -63,6 +64,11 @@ func processPendingHighlights(ctx context.Context, d *cycleDeps, pending []domai
 		trace, err := d.hlUC.Execute(matchCtx, m)
 		mCancel()
 		if err != nil {
+			if errors.Is(err, domain.ErrQuotaExhausted) {
+				d.logger.Warn("[HL_CYCLE_QUOTA_EXHAUSTED] Deferring remaining pending highlights until reset",
+					slog.Int64("match_id", m.ID))
+				break
+			}
 			errs++
 			d.logger.Warn("[HL_CYCLE_WARN]", slog.Int64("match_id", m.ID), slog.String("err", err.Error()))
 			continue
@@ -113,6 +119,10 @@ func runArchiveSurplusCycle(ctx context.Context, d *cycleDeps, maxMatches int) i
 	for _, m := range archive {
 		trace, err := d.hlUC.Execute(ctx, m)
 		if err != nil {
+			if errors.Is(err, domain.ErrQuotaExhausted) {
+				d.logger.Warn("[ARCHIVE_BACKFILL_QUOTA_EXHAUSTED]", slog.Int64("match_id", m.ID))
+				break
+			}
 			d.logger.Warn("[ARCHIVE_BACKFILL_WARN]", slog.Int64("match_id", m.ID), slog.String("err", err.Error()))
 			continue
 		}

@@ -114,8 +114,11 @@ func (c *Client) enrichBatch(ctx context.Context, batch []domain.VideoCandidate,
 			idMap[cand.VideoID] = i
 		}
 	}
-	if len(ids) == 0 || c.GetRemainingQuota() < 1 {
+	if len(ids) == 0 {
 		return nil
+	}
+	if c.GetRemainingQuota() < 1 {
+		return domain.ErrQuotaExhausted
 	}
 
 	endpoint := fmt.Sprintf(

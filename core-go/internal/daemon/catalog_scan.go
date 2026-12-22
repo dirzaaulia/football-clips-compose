@@ -11,7 +11,10 @@ import (
 	"github.com/dirzaaulia/footballclips/core-go/domain"
 )
 
-const catalogScanWorkers = 6
+const (
+	catalogScanWorkers     = 6
+	minCatalogScanInterval = 5 * time.Hour
+)
 
 // runCatalogScan reads new uploads of every official channel into the catalog. A channel never scanned before
 // is read back to the start of the season.
@@ -31,10 +34,14 @@ func runCatalogScan(ctx context.Context, d *cycleDeps) {
 		d.logger.Warn("[CATALOG_SCAN_WARN]", slog.String("err", err.Error()))
 		return
 	}
-	var videos, failed atomic.Int64
+	var videos, failed, skipped atomic.Int64
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, catalogScanWorkers)
 	for channelID, through := range states {
+		if !through.IsZero() && time.Since(through) < minCatalogScanInterval {
+			skipped.Add(1)
+			continue
+		}
 		if through.IsZero() {
 			through = seasonStart
 		}
@@ -53,7 +60,7 @@ func runCatalogScan(ctx context.Context, d *cycleDeps) {
 	}
 	wg.Wait()
 	d.logger.Info("[CATALOG_SCAN_OK]", slog.Int("channels", len(states)),
-		slog.Int64("videos", videos.Load()), slog.Int64("failed", failed.Load()))
+		slog.Int64("videos", videos.Load()), slog.Int64("skipped", skipped.Load()), slog.Int64("failed", failed.Load()))
 }
 
 func scanChannel(ctx context.Context, d *cycleDeps, channelID string, since time.Time) (int, error) {

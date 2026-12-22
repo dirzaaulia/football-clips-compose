@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"sync"
 	"time"
@@ -31,6 +32,11 @@ func searchPushedMatch(ctx context.Context, d *cycleDeps, seen *sync.Map, n webs
 		trace, err := d.hlUC.Execute(matchCtx, m)
 		cancel()
 		if err != nil {
+			if errors.Is(err, domain.ErrQuotaExhausted) {
+				d.logger.Info("[WEBSUB_TARGET_DEFERRED]", slog.Int64("match_id", m.ID),
+					slog.String("video_id", n.VideoID), slog.String("reason", "QUOTA_EXHAUSTED"))
+				break
+			}
 			d.logger.Warn("[WEBSUB_TARGET_WARN]", slog.Int64("match_id", m.ID), slog.String("err", err.Error()))
 			continue
 		}
