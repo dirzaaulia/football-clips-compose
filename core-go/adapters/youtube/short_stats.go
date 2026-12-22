@@ -54,13 +54,17 @@ func (c *Client) FetchShortStats(ctx context.Context, ids []string) (map[string]
 
 func (c *Client) fetchShortStatsBatch(ctx context.Context, batch []string) (shortStatsPayload, error) {
 	var payload shortStatsPayload
-	if c.apiKey == "" || c.GetRemainingQuota() < 1 {
-		return payload, fmt.Errorf("short stats unavailable: no api key or quota")
+	if c.apiKey == "" {
+		return payload, fmt.Errorf("short stats unavailable: no api key")
+	}
+	if err := c.ReserveQuota(1, false); err != nil {
+		return payload, err
 	}
 	endpoint := fmt.Sprintf("https://www.googleapis.com/youtube/v3/videos?part=statistics,status&id=%s&key=%s",
 		url.QueryEscape(strings.Join(batch, ",")), url.QueryEscape(c.apiKey))
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
+		c.RefundQuota(1)
 		return payload, redactAPIKeyError("create short stats req", err, c.apiKey)
 	}
 	resp, err := c.httpClient.Do(req)
@@ -68,9 +72,8 @@ func (c *Client) fetchShortStatsBatch(ctx context.Context, batch []string) (shor
 		return payload, redactAPIKeyError("execute short stats", err, c.apiKey)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	c.recordQuota(1)
 	if resp.StatusCode != http.StatusOK {
-		return payload, fmt.Errorf("short stats status %d", resp.StatusCode)
+		return payload, c.classifyHTTPError(resp, "short stats")
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
 		return payload, fmt.Errorf("decode short stats: %w", err)

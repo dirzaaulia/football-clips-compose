@@ -1,0 +1,8 @@
+[Unit]
+Description=Send Discord ops alert when %i fails
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+ExecStart=/opt/fc/oracle/fc_notify.sh "[ALERT] systemd unit %i failed or hit restart limit"

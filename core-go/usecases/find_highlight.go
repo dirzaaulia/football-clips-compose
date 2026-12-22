@@ -120,7 +120,10 @@ func (uc *FindHighlightUseCase) discoverAndEnrich(
 	forceFullDiscovery bool,
 	extraExcluded []string,
 ) ([]domain.VideoCandidate, error) {
-	channels, _ := uc.matchRepo.GetMatchChannels(ctx, match)
+	channels, err := uc.matchRepo.GetMatchChannels(ctx, match)
+	if err != nil {
+		return nil, fmt.Errorf("load match channels: %w", err)
+	}
 	trace.ChannelsSearched = channels
 
 	var channelTiers map[string]int

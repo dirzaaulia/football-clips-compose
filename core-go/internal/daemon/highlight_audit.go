@@ -22,16 +22,22 @@ func runDailyHighlightAudit(ctx context.Context, d *cycleDeps) {
 		d.logger.Error("[DAILY_AUDIT_ERROR] load matches", slog.String("err", err.Error()))
 		return
 	}
-	facts, err := d.ytClient.FetchVideoFacts(auditCtx, linkedIDs(matches))
-	if err != nil {
-		d.logger.Warn("[DAILY_AUDIT_WARN] video facts incomplete", slog.String("err", err.Error()))
+	facts, factsErr := d.ytClient.FetchVideoFacts(auditCtx, linkedIDs(matches))
+	if factsErr != nil {
+		d.logger.Warn("[DAILY_AUDIT_WARN] video facts incomplete; skipping auto-repair", slog.String("err", factsErr.Error()))
 	}
-	verdicts, _ := d.repo.GetVerdicts(auditCtx, linkedIDs(matches))
+	verdicts, verdictsErr := d.repo.GetVerdicts(auditCtx, linkedIDs(matches))
+	if verdictsErr != nil {
+		d.logger.Warn("[DAILY_AUDIT_WARN] verdicts load failed; skipping auto-repair", slog.String("err", verdictsErr.Error()))
+	}
 	audit := domain.BuildHighlightAudit(domain.AuditInput{
 		Matches: matches, Facts: facts, Verdicts: verdicts, IsOfficial: d.ytClient.IsOfficialChannel,
 	})
 	audit.NeverSwept = neverSwept(matches)
-	repaired := repairAudit(auditCtx, d, audit, matches, facts)
+	repaired := 0
+	if factsErr == nil && verdictsErr == nil {
+		repaired = repairAudit(auditCtx, d, audit, matches, facts)
+	}
 	reportAudit(auditCtx, d, audit, repaired)
 }
 

@@ -146,9 +146,13 @@ func (r *Repository) GetActiveLinkedVideos(ctx context.Context) ([]LinkedVideoRo
 	var out []LinkedVideoRow
 	for rows.Next() {
 		var row LinkedVideoRow
-		if rows.Scan(&row.MatchID, &row.PrimaryVideoID, &row.BackupVideoID) == nil {
-			out = append(out, row)
+		if err := rows.Scan(&row.MatchID, &row.PrimaryVideoID, &row.BackupVideoID); err != nil {
+			return nil, fmt.Errorf("scan active linked video: %w", err)
 		}
+		out = append(out, row)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate active linked videos: %w", err)
 	}
 	return out, nil
 }
@@ -171,15 +175,19 @@ func (r *Repository) GetRecentLinkedVideos(ctx context.Context, since time.Time)
 	var out []LinkedVideoRow
 	for rows.Next() {
 		var row LinkedVideoRow
-		if rows.Scan(&row.MatchID, &row.PrimaryVideoID, &row.BackupVideoID) == nil {
-			out = append(out, row)
+		if err := rows.Scan(&row.MatchID, &row.PrimaryVideoID, &row.BackupVideoID); err != nil {
+			return nil, fmt.Errorf("scan recent linked video: %w", err)
 		}
+		out = append(out, row)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate recent linked videos: %w", err)
 	}
 	return out, nil
 }
 
 // ClearDeadMatchVideos clears deleted/taken-down YouTube video IDs on season >= public.active_season() matches
-// and removes the unlinked video IDs from match_videos and official_videos so they are never re-picked.
+// and removes the unlinked video IDs from match_videos without wiping official_videos globally.
 func (r *Repository) ClearDeadMatchVideos(ctx context.Context, matchID int64, clearPrimary, clearBackup bool) error {
 	_, err := r.pool.Exec(ctx, `
 		WITH dead_ids AS (
@@ -193,10 +201,6 @@ func (r *Repository) ClearDeadMatchVideos(ctx context.Context, matchID int64, cl
 		del_mv AS (
 			DELETE FROM match_videos
 			WHERE match_id = $1 AND video_id IN (SELECT video_id FROM dead_ids)
-		),
-		del_cat AS (
-			DELETE FROM official_videos
-			WHERE video_id IN (SELECT video_id FROM dead_ids)
 		)
 		UPDATE matches
 		SET highlight_video_id = CASE WHEN $2 THEN NULL ELSE highlight_video_id END,

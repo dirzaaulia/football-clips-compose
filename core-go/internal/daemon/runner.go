@@ -54,6 +54,8 @@ func Run(ctx context.Context, build BuildInfo, logger *slog.Logger) int {
 	stopNotify := startSystemdNotify(runCtx, logger)
 	defer stopNotify()
 
+	// Sync YouTube quota from Cloud Monitoring BEFORE launching background YouTube schedulers.
+	runSafe(logger, "boot_quota_sync", func() { runQuotaSync(runCtx, deps) })
 	startSchedulers(runCtx, &wg, deps, &hlLock, &hlDirty)
 
 	<-runCtx.Done()

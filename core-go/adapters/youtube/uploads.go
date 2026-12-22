@@ -22,16 +22,14 @@ func (c *Client) ListUploadsSince(ctx context.Context, channelID string, since t
 	}
 	var out []domain.VideoCandidate
 	token := ""
+	seenTokens := make(map[string]struct{})
 	for range maxUploadScanPages {
-		if c.GetRemainingQuota() < 1 {
-			return nil, fmt.Errorf("quota exhausted while listing %s", channelID)
-		}
 		page, err := c.uploadsPage(ctx, channelID, token)
 		if err != nil {
 			return nil, err
 		}
 		videos := page.toCandidates(channelID)
-		reachedEnd := page.NextPageToken == ""
+		reachedEnd := page.NextPageToken == "" || len(videos) == 0
 		for _, v := range videos {
 			if v.PublishedAt != nil && v.PublishedAt.Before(since) {
 				reachedEnd = true
@@ -42,6 +40,10 @@ func (c *Client) ListUploadsSince(ctx context.Context, channelID string, since t
 		if reachedEnd {
 			return out, nil
 		}
+		if _, dup := seenTokens[page.NextPageToken]; dup {
+			return out, fmt.Errorf("repeated nextPageToken while listing %s", channelID)
+		}
+		seenTokens[page.NextPageToken] = struct{}{}
 		token = page.NextPageToken
 	}
 	return out, nil
@@ -55,9 +57,13 @@ func (c *Client) uploadsPage(ctx context.Context, channelID, token string) (play
 	if token != "" {
 		q.Set("pageToken", token)
 	}
+	if err := c.ReserveQuota(1, false); err != nil {
+		return payload, fmt.Errorf("list uploads %s: %w", channelID, err)
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
 		"https://www.googleapis.com/youtube/v3/playlistItems?"+q.Encode(), nil)
 	if err != nil {
+		c.RefundQuota(1)
 		return payload, redactAPIKeyError("create playlistItems req", err, c.apiKey)
 	}
 	resp, err := c.httpClient.Do(req)
@@ -65,12 +71,11 @@ func (c *Client) uploadsPage(ctx context.Context, channelID, token string) (play
 		return payload, redactAPIKeyError("execute playlistItems", err, c.apiKey)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	c.recordQuota(1)
 	if resp.StatusCode == http.StatusNotFound {
 		return payload, nil // a channel without uploads has no uploads playlist
 	}
 	if resp.StatusCode != http.StatusOK {
-		return payload, fmt.Errorf("playlistItems status %d for %s", resp.StatusCode, channelID)
+		return payload, c.classifyHTTPError(resp, "playlistItems "+channelID)
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
 		return payload, fmt.Errorf("decode playlistItems: %w", err)

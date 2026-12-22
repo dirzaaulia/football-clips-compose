@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"time"
 )
@@ -39,11 +40,17 @@ func runShortStatsRefresh(ctx context.Context, d *cycleDeps) {
 		updated++
 	}
 	removed := int64(0)
-	if err == nil {
-		var derr error
-		removed, derr = d.repo.DeleteShortsByVideoID(refreshCtx, gone)
-		if derr != nil {
-			d.logger.Warn("[SHORTS_STATS_REFRESH] retire failed", slog.String("err", derr.Error()))
+	if err == nil && len(gone) > 0 {
+		if isMassDrop(len(ids), len(gone)) {
+			msg := fmt.Sprintf("Shorts stats refresh refused bulk delete: %d/%d Shorts missing (>20%% guard)", len(gone), len(ids))
+			d.logger.Warn("[SHORTS_STATS_GUARD]", slog.String("msg", msg))
+			sendRateLimitedAlert(refreshCtx, d, "shorts_stats_guard", "Shorts mass-delete guard tripped", msg, true)
+		} else {
+			var derr error
+			removed, derr = d.repo.DeleteShortsByVideoID(refreshCtx, gone)
+			if derr != nil {
+				d.logger.Warn("[SHORTS_STATS_REFRESH] retire failed", slog.String("err", derr.Error()))
+			}
 		}
 	}
 	d.logger.Info("[SHORTS_STATS_REFRESH]", slog.Int("updated", updated), slog.Int("retired", int(removed)), slog.Int("checked", len(ids)))

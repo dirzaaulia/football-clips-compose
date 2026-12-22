@@ -25,6 +25,7 @@ type Client struct {
 	searchUsed       int
 	searchLimit      int
 	quotaDateUTC     string
+	quotaTrippedDate string
 	quotaSource      string
 	quotaSyncedAt    time.Time
 	dailyLimit       int
@@ -113,7 +114,15 @@ func (c *Client) DiscoverCandidates(
 ) ([]domain.VideoCandidate, error) {
 	discovered := c.fetchRSSCandidates(ctx, match, channelIDs)
 	if len(discovered) > 0 && c.apiKey != "" {
-		discovered, _ = c.EnrichCandidateDetails(ctx, discovered)
+		enriched, err := c.EnrichCandidateDetails(ctx, discovered)
+		if err != nil {
+			if errors.Is(err, domain.ErrQuotaExhausted) {
+				return nil, err
+			}
+			slog.Warn("[YT_ENRICH_WARN]", slog.Int64("match_id", match.ID), slog.String("err", err.Error()))
+		} else {
+			discovered = enriched
+		}
 	}
 	if hasQualityRSSHighlight(discovered, match, c.taxonomy) {
 		return discovered, nil
@@ -127,7 +136,7 @@ func (c *Client) DiscoverCandidates(
 	if allCovered || !c.canRunAPISearch(match) {
 		return discovered, nil
 	}
-	return c.runFallbackAPISearches(ctx, match, discovered), nil
+	return c.runFallbackAPISearches(ctx, match, discovered)
 }
 
 // DiscoverRSSOnly performs zero-quota RSS discovery across official channels.
@@ -147,34 +156,30 @@ func (c *Client) runFallbackAPISearches(
 	ctx context.Context,
 	match domain.Match,
 	discovered []domain.VideoCandidate,
-) []domain.VideoCandidate {
+) ([]domain.VideoCandidate, error) {
 	homeQ := cleanQueryTeamName(match.HomeTeamName)
 	awayQ := cleanQueryTeamName(match.AwayTeamName)
-	query := fmt.Sprintf("%s vs %s highlights", homeQ, awayQ)
+	queries := []string{fmt.Sprintf("%s vs %s highlights", homeQ, awayQ)}
+	if localKeyword := localizedHighlightKeyword(match.CompetitionID); localKeyword != "" {
+		queries = append(queries, fmt.Sprintf("%s vs %s %s", homeQ, awayQ, localKeyword))
+	}
+	queries = append(queries, fmt.Sprintf("%s %s highlights goals", homeQ, awayQ))
 
-	if apiCandidates, err := c.searchAPI(ctx, query); err != nil {
-		slog.Warn("[YT_SEARCH_ERR]", slog.String("query", query), slog.String("err", err.Error()))
-	} else {
+	for i, q := range queries {
+		if i > 0 && (hasExactTwoTeamMatch(discovered, match) || !c.CanSearch()) {
+			break
+		}
+		apiCandidates, err := c.searchAPI(ctx, q)
+		if err != nil {
+			if errors.Is(err, domain.ErrQuotaExhausted) {
+				return discovered, err
+			}
+			slog.Warn("[YT_SEARCH_ERR]", slog.String("query", q), slog.String("err", err.Error()))
+			continue
+		}
 		discovered = append(discovered, c.filterCandidates(apiCandidates, match)...)
 	}
-	if !hasExactTwoTeamMatch(discovered, match) && c.CanSearch() {
-		localKeyword := localizedHighlightKeyword(match.CompetitionID)
-		localQuery := fmt.Sprintf("%s vs %s %s", homeQ, awayQ, localKeyword)
-		if localCandidates, err := c.searchAPI(ctx, localQuery); err != nil {
-			slog.Warn("[YT_SEARCH_ERR]", slog.String("query", localQuery), slog.String("err", err.Error()))
-		} else {
-			discovered = append(discovered, c.filterCandidates(localCandidates, match)...)
-		}
-	}
-	if !hasExactTwoTeamMatch(discovered, match) && c.CanSearch() {
-		noVsQuery := fmt.Sprintf("%s %s highlights goals", homeQ, awayQ)
-		if noVsCandidates, err := c.searchAPI(ctx, noVsQuery); err != nil {
-			slog.Warn("[YT_SEARCH_ERR]", slog.String("query", noVsQuery), slog.String("err", err.Error()))
-		} else {
-			discovered = append(discovered, c.filterCandidates(noVsCandidates, match)...)
-		}
-	}
-	return discovered
+	return discovered, nil
 }
 
 func (c *Client) fetchRSSCandidates(

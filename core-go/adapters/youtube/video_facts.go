@@ -51,13 +51,17 @@ func (c *Client) FetchVideoFacts(ctx context.Context, ids []string) (map[string]
 
 func (c *Client) fetchFactsBatch(ctx context.Context, batch []string) (videoFactsPayload, error) {
 	var payload videoFactsPayload
-	if c.apiKey == "" || c.GetRemainingQuota() < 1 {
-		return payload, fmt.Errorf("video facts unavailable: no api key or quota")
+	if c.apiKey == "" {
+		return payload, fmt.Errorf("video facts unavailable: no api key")
+	}
+	if err := c.ReserveQuota(1, false); err != nil {
+		return payload, err
 	}
 	endpoint := fmt.Sprintf("https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&id=%s&key=%s",
 		url.QueryEscape(strings.Join(batch, ",")), url.QueryEscape(c.apiKey))
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
+		c.RefundQuota(1)
 		return payload, redactAPIKeyError("create video facts req", err, c.apiKey)
 	}
 	resp, err := c.httpClient.Do(req)
@@ -65,9 +69,8 @@ func (c *Client) fetchFactsBatch(ctx context.Context, batch []string) (videoFact
 		return payload, redactAPIKeyError("execute video facts", err, c.apiKey)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	c.recordQuota(1)
 	if resp.StatusCode != http.StatusOK {
-		return payload, fmt.Errorf("video facts status %d", resp.StatusCode)
+		return payload, c.classifyHTTPError(resp, "video facts")
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
 		return payload, fmt.Errorf("decode video facts: %w", err)

@@ -119,14 +119,21 @@ func (uc *IngestShortsUseCase) checkEmbeddableOEmbed(ctx context.Context, videoI
 	return false
 }
 
+type strictEmbedProbe interface {
+	IsEmbedPagePlayableStrict(ctx context.Context, videoID string) bool
+}
+
 func (uc *IngestShortsUseCase) checkEmbedPagePlayable(ctx context.Context, videoID string) bool {
 	if uc.embedPageChecker != nil {
 		return uc.embedPageChecker(ctx, videoID)
 	}
+	if strict, ok := uc.probe.(strictEmbedProbe); ok {
+		return strict.IsEmbedPagePlayableStrict(ctx, videoID)
+	}
 	if uc.probe != nil {
 		return uc.probe.IsEmbedPagePlayable(ctx, videoID)
 	}
-	return true
+	return false
 }
 
 func toFootballShort(p pendingShort, durationSeconds, likeCount int, now time.Time) domain.FootballShort {

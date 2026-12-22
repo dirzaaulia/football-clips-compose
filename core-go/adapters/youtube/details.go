@@ -117,8 +117,8 @@ func (c *Client) enrichBatch(ctx context.Context, batch []domain.VideoCandidate,
 	if len(ids) == 0 {
 		return nil
 	}
-	if c.GetRemainingQuota() < 1 {
-		return domain.ErrQuotaExhausted
+	if err := c.ReserveQuota(1, true); err != nil {
+		return err
 	}
 
 	endpoint := fmt.Sprintf(
@@ -128,6 +128,7 @@ func (c *Client) enrichBatch(ctx context.Context, batch []domain.VideoCandidate,
 	)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
+		c.RefundQuota(1)
 		return redactAPIKeyError("create videos.list req", err, c.apiKey)
 	}
 	resp, err := c.httpClient.Do(req)
@@ -136,9 +137,8 @@ func (c *Client) enrichBatch(ctx context.Context, batch []domain.VideoCandidate,
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	c.recordQuota(1)
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("videos.list failed with status %d", resp.StatusCode)
+		return c.classifyHTTPError(resp, "videos.list")
 	}
 
 	var payload youtubeVideosResponse

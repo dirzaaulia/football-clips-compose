@@ -67,6 +67,8 @@ func processPendingHighlights(ctx context.Context, d *cycleDeps, pending []domai
 			if errors.Is(err, domain.ErrQuotaExhausted) {
 				d.logger.Warn("[HL_CYCLE_QUOTA_EXHAUSTED] Deferring remaining pending highlights until reset",
 					slog.Int64("match_id", m.ID))
+				sendRateLimitedAlert(ctx, d, "yt_quota_exhausted", "YouTube daily quota exhausted",
+					"Highlight pipeline deferred pending matches until Pacific midnight reset (08:00 UTC / 15:00 WIB).", true)
 				break
 			}
 			errs++
@@ -117,7 +119,9 @@ func runArchiveSurplusCycle(ctx context.Context, d *cycleDeps, maxMatches int) i
 	}
 	linked := 0
 	for _, m := range archive {
-		trace, err := d.hlUC.Execute(ctx, m)
+		matchCtx, mCancel := context.WithTimeout(ctx, 90*time.Second)
+		trace, err := d.hlUC.Execute(matchCtx, m)
+		mCancel()
 		if err != nil {
 			if errors.Is(err, domain.ErrQuotaExhausted) {
 				d.logger.Warn("[ARCHIVE_BACKFILL_QUOTA_EXHAUSTED]", slog.Int64("match_id", m.ID))

@@ -65,8 +65,11 @@ func uploadsReachBack(videos []domain.VideoCandidate, hasNext bool, needBack tim
 
 func (c *Client) fetchUploadsPage(ctx context.Context, channelID, token string) (playlistItemsPayload, error) {
 	var payload playlistItemsPayload
-	if !strings.HasPrefix(channelID, "UC") || len(channelID) < 4 || c.apiKey == "" || c.GetRemainingQuota() < 1 {
+	if !strings.HasPrefix(channelID, "UC") || len(channelID) < 4 || c.apiKey == "" {
 		return payload, fmt.Errorf("cannot fetch uploads playlist for %s", channelID)
+	}
+	if err := c.ReserveQuota(1, true); err != nil {
+		return payload, err
 	}
 	endpoint := fmt.Sprintf(
 		"https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=UU%s&maxResults=50&pageToken=%s&key=%s",
@@ -74,6 +77,7 @@ func (c *Client) fetchUploadsPage(ctx context.Context, channelID, token string) 
 	)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
+		c.RefundQuota(1)
 		return payload, redactAPIKeyError("create playlistItems page req", err, c.apiKey)
 	}
 	resp, err := c.httpClient.Do(req)
@@ -81,9 +85,8 @@ func (c *Client) fetchUploadsPage(ctx context.Context, channelID, token string) 
 		return payload, redactAPIKeyError("execute playlistItems page", err, c.apiKey)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	c.recordQuota(1)
 	if resp.StatusCode != http.StatusOK {
-		return payload, fmt.Errorf("playlistItems page status %d", resp.StatusCode)
+		return payload, c.classifyHTTPError(resp, "playlistItems page")
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
 		return payload, fmt.Errorf("decode playlistItems page: %w", err)
@@ -98,19 +101,23 @@ func (c *Client) deepUploads(ctx context.Context, channelID string, needBack tim
 	}
 	var all []domain.VideoCandidate
 	token, covered := "", false
+	var oldest time.Time
 	for page := 0; page < maxUploadPages; page++ {
 		payload, err := c.fetchUploadsPage(ctx, channelID, token)
 		if err != nil {
-			return all, false
+			break
 		}
 		all = append(all, payload.toCandidates(channelID)...)
-		oldest, done := uploadsReachBack(all, payload.NextPageToken != "", needBack)
+		var done bool
+		oldest, done = uploadsReachBack(all, payload.NextPageToken != "", needBack)
 		token = payload.NextPageToken
 		if done {
 			covered = true
-			c.uploads.put(channelID, cachedUploads{videos: all, fetched: time.Now(), oldest: oldest, covered: true})
 			break
 		}
+	}
+	if len(all) > 0 {
+		c.uploads.put(channelID, cachedUploads{videos: all, fetched: time.Now(), oldest: oldest, covered: covered})
 	}
 	return all, covered
 }

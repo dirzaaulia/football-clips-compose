@@ -103,6 +103,9 @@ func (uc *FindHighlightUseCase) gatherCandidates(
 		remote, err = uc.discoverWithMode(ctx, match, channels, tiers, start)
 	}
 	if err != nil {
+		if errors.Is(err, domain.ErrQuotaExhausted) {
+			return nil, err
+		}
 		if len(cataloged) > 0 {
 			return cataloged, nil
 		}

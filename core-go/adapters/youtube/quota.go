@@ -44,19 +44,23 @@ func (c *Client) ensureCurrentQuotaDayLocked() {
 	if c.quotaDateUTC == today {
 		return
 	}
-	c.quotaDateUTC = today
-	c.quotaUsedToday, c.searchUsed = 0, 0
-	if c.quotaStore == nil {
-		return
-	}
 	store := c.quotaStore
-	c.quotaMu.Unlock()
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	used, err := store.LoadDailyQuota(ctx, today)
-	cancel()
-	c.quotaMu.Lock()
-	if c.quotaDateUTC == today && err == nil && used > c.quotaUsedToday {
-		c.quotaUsedToday = used
+	var loaded int
+	var loadErr error
+	if store != nil {
+		c.quotaMu.Unlock()
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		loaded, loadErr = store.LoadDailyQuota(ctx, today)
+		cancel()
+		c.quotaMu.Lock()
+		if c.quotaDateUTC == today {
+			return
+		}
+	}
+	c.quotaDateUTC = today
+	c.quotaUsedToday, c.searchUsed, c.quotaTrippedDate = 0, 0, ""
+	if loadErr == nil && loaded > c.quotaUsedToday {
+		c.quotaUsedToday = loaded
 	}
 }
 

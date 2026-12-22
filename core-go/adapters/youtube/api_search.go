@@ -63,6 +63,9 @@ const (
 )
 
 func (c *Client) searchAPI(ctx context.Context, query string) ([]domain.VideoCandidate, error) {
+	if !c.CanSearch() {
+		return nil, domain.ErrQuotaExhausted
+	}
 	endpoint := fmt.Sprintf(
 		"https://www.googleapis.com/youtube/v3/search?part=snippet&q=%s&type=video&maxResults=10&key=%s",
 		url.QueryEscape(query),
@@ -81,7 +84,7 @@ func (c *Client) searchAPI(ctx context.Context, query string) ([]domain.VideoCan
 	c.recordSearch()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("youtube search failed with status %d", resp.StatusCode)
+		return nil, c.classifyHTTPError(resp, "youtube search")
 	}
 	var payload youtubeSearchPayload
 	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
@@ -180,8 +183,11 @@ func redactAPIKeyError(op string, err error, apiKey string) error {
 // fetchUploadsPlaylistAPI fetches a channel's latest 50 uploads via official playlistItems.list (1 quota unit)
 // as an automatic failover when youtube.com/feeds/videos.xml RSS returns 429/403.
 func (c *Client) fetchUploadsPlaylistAPI(ctx context.Context, channelID string) ([]domain.VideoCandidate, error) {
-	if !strings.HasPrefix(channelID, "UC") || len(channelID) < 4 || c.apiKey == "" || c.GetRemainingQuota() < 1 {
+	if !strings.HasPrefix(channelID, "UC") || len(channelID) < 4 || c.apiKey == "" {
 		return nil, fmt.Errorf("cannot fetch uploads playlist for %s", channelID)
+	}
+	if err := c.ReserveQuota(1, true); err != nil {
+		return nil, err
 	}
 	playlistID := "UU" + channelID[2:]
 	endpoint := fmt.Sprintf(
@@ -191,6 +197,7 @@ func (c *Client) fetchUploadsPlaylistAPI(ctx context.Context, channelID string) 
 	)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
+		c.RefundQuota(1)
 		return nil, redactAPIKeyError("create playlistItems req", err, c.apiKey)
 	}
 	resp, err := c.httpClient.Do(req)
@@ -198,9 +205,8 @@ func (c *Client) fetchUploadsPlaylistAPI(ctx context.Context, channelID string) 
 		return nil, redactAPIKeyError("execute playlistItems", err, c.apiKey)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	c.recordQuota(1)
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("playlistItems status %d for %s", resp.StatusCode, playlistID)
+		return nil, c.classifyHTTPError(resp, "playlistItems "+playlistID)
 	}
 	var payload playlistItemsPayload
 	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {

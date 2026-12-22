@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Sends a short ops message to Discord. Uses DISCORD_OPS_WEBHOOK_URL when set, otherwise the
-# existing FootballClips bot (DISCORD_BOT_TOKEN + DISCORD_CHANNEL_ID) so no extra setup is needed.
-# Usage: fc_notify.sh "message"   (never fails the caller)
+# Sends a short ops message to Discord with proper JSON escaping and failure logging.
+# Uses DISCORD_OPS_WEBHOOK_URL when set, otherwise falls back to DISCORD_ALERT_WEBHOOK_URL or
+# DISCORD_BOT_TOKEN + DISCORD_CHANNEL_ID.
 set -uo pipefail
 
 read_var() {
@@ -16,18 +16,39 @@ read_var() {
 
 MSG="${1:-}"
 [ -n "${MSG}" ] || exit 0
-PAYLOAD="$(printf '{"content":"%s"}' "$(printf '%s' "${MSG}" | sed 's/\\/\\\\/g; s/"/\\"/g' | cut -c1-1800)")"
+PAYLOAD="$(MSG_INPUT="${MSG}" python3 -c 'import json, os; print(json.dumps({"content": os.environ["MSG_INPUT"][:1900]}))')" || {
+    logger -t fc-notify "failed to encode JSON payload"
+    exit 1
+}
+
+send_http() {
+    local url="$1"; shift
+    local code
+    code="$(curl -sS -o /tmp/fc_notify_resp.$$ -w '%{http_code}' -m 15 "$@" -H "Content-Type: application/json" -d "${PAYLOAD}" "${url}" 2>/tmp/fc_notify_err.$$ || echo "000")"
+    if [ "${code}" -lt 200 ] || [ "${code}" -ge 300 ]; then
+        local detail
+        detail="$(head -c 200 /tmp/fc_notify_resp.$$ /tmp/fc_notify_err.$$ 2>/dev/null | tr '\n' ' ')"
+        logger -t fc-notify "Discord send failed HTTP ${code}: ${detail}"
+        echo "fc_notify: Discord send failed HTTP ${code}: ${detail}" >&2
+        rm -f /tmp/fc_notify_resp.$$ /tmp/fc_notify_err.$$
+        return 1
+    fi
+    rm -f /tmp/fc_notify_resp.$$ /tmp/fc_notify_err.$$
+    return 0
+}
 
 WEBHOOK="$(read_var DISCORD_OPS_WEBHOOK_URL)"
+[ -n "${WEBHOOK}" ] || WEBHOOK="$(read_var DISCORD_ALERT_WEBHOOK_URL)"
 if [ -n "${WEBHOOK}" ]; then
-    curl -fsS -m 15 -H "Content-Type: application/json" -d "${PAYLOAD}" "${WEBHOOK}" >/dev/null 2>&1 || true
-    exit 0
+    send_http "${WEBHOOK}"
+    exit $?
 fi
 
 TOKEN="$(read_var DISCORD_BOT_TOKEN)"
 CHANNEL="$(read_var DISCORD_CHANNEL_ID)"
 if [ -n "${TOKEN}" ] && [ -n "${CHANNEL}" ]; then
-    curl -fsS -m 15 -H "Authorization: Bot ${TOKEN}" -H "Content-Type: application/json" \
-        -d "${PAYLOAD}" "https://discord.com/api/v10/channels/${CHANNEL}/messages" >/dev/null 2>&1 || true
+    send_http "https://discord.com/api/v10/channels/${CHANNEL}/messages" -H "Authorization: Bot ${TOKEN}"
+    exit $?
 fi
-exit 0
+logger -t fc-notify "no Discord webhook or bot credentials configured"
+exit 1

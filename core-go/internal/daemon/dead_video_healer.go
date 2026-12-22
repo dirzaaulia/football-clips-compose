@@ -58,22 +58,44 @@ func runDeadVideoHealerRows(
 	defer cancel()
 
 	rows, err := load(healCtx)
-	if err != nil || len(rows) == 0 {
-		return
-	}
-
-	allIDs := uniqueLinkedVideoIDs(rows)
-
-	alive, calls, err := fetchAliveVideoIDs(healCtx, apiKey, allIDs)
-	if calls > 0 && d.ytClient != nil {
-		d.ytClient.RecordExternalQuota(calls)
-	}
 	if err != nil {
 		d.logger.Warn("[DEAD_VIDEO_HEALER_WARN]", slog.String("scope", scope), slog.String("err", err.Error()))
 		return
 	}
+	if len(rows) == 0 {
+		return
+	}
 
-	applyVideoStates(healCtx, d, rows, alive, slog.String("scope", scope), slog.Int("videos_checked", len(allIDs)), slog.Int("quota_units", calls))
+	allIDs := uniqueLinkedVideoIDs(rows)
+	units := (len(allIDs) + 49) / 50
+	if d.ytClient != nil {
+		if err := d.ytClient.ReserveQuota(units, false); err != nil {
+			d.logger.Info("[DEAD_VIDEO_HEALER_DEFERRED]", slog.String("scope", scope), slog.String("reason", "QUOTA_RESERVE"))
+			return
+		}
+	}
+
+	alive, err := fetchAliveVideoIDs(healCtx, apiKey, allIDs, d.ytClient)
+	if err != nil {
+		d.logger.Warn("[DEAD_VIDEO_HEALER_WARN]", slog.String("scope", scope), slog.String("err", err.Error()))
+		return
+	}
+	if isMassDrop(len(allIDs), len(allIDs)-len(alive)) {
+		msg := fmt.Sprintf("Dead-video healer (%s) aborted: %d/%d videos missing (>20%% guard)", scope, len(allIDs)-len(alive), len(allIDs))
+		d.logger.Warn("[DEAD_VIDEO_HEALER_GUARD]", slog.String("msg", msg))
+		sendRateLimitedAlert(healCtx, d, "healer_guard_"+scope, "Mass-wipe guard tripped", msg, true)
+		return
+	}
+
+	applyVideoStates(healCtx, d, rows, alive, slog.String("scope", scope), slog.Int("videos_checked", len(allIDs)), slog.Int("quota_units", units))
+}
+
+// isMassDrop returns true when a single health check reports 100% or >20% missing items (likely API anomaly).
+func isMassDrop(total, missing int) bool {
+	if total == 0 || missing <= 0 {
+		return false
+	}
+	return missing >= total || missing*5 > total
 }
 
 // applyVideoStates repairs linked matches from what YouTube reports now: dead videos are cleared, orphan backups
@@ -130,58 +152,62 @@ func clearDeadVideos(ctx context.Context, d *cycleDeps, rows []postgres.LinkedVi
 		if !deadP && !deadB {
 			continue
 		}
-		if err := d.repo.ClearDeadMatchVideos(ctx, r.MatchID, deadP, deadB); err == nil {
-			if deadP {
-				healedPrimary++
-			}
-			if deadB {
-				healedBackup++
-			}
+		if err := d.repo.ClearDeadMatchVideos(ctx, r.MatchID, deadP, deadB); err != nil {
+			d.logger.Warn("[DEAD_VIDEO_CLEAR_ERR]", slog.Int64("match_id", r.MatchID), slog.String("err", err.Error()))
+			continue
+		}
+		if deadP {
+			healedPrimary++
+		}
+		if deadB {
+			healedBackup++
 		}
 	}
 	return healedPrimary, healedBackup
 }
 
-func fetchAliveVideoIDs(ctx context.Context, apiKey string, ids []string) (map[string]videoState, int, error) {
+type httpErrorClassifier interface {
+	ClassifyExternalHTTPError(statusCode int, body, op string) error
+}
+
+func fetchAliveVideoIDs(ctx context.Context, apiKey string, ids []string, classifier httpErrorClassifier) (map[string]videoState, error) {
 	client := &http.Client{Timeout: 15 * time.Second}
 	alive := make(map[string]videoState, len(ids))
-	calls := 0
 	for start := 0; start < len(ids); start += 50 {
 		end := min(start+50, len(ids))
-		found, called, err := fetchAliveBatch(ctx, client, apiKey, ids[start:end])
-		if called {
-			calls++
-		}
+		found, err := fetchAliveBatch(ctx, client, apiKey, ids[start:end], classifier)
 		if err != nil {
-			return alive, calls, err
+			return alive, err
 		}
 		for id, state := range found {
 			alive[id] = state
 		}
 	}
-	return alive, calls, nil
+	return alive, nil
 }
 
-// fetchAliveBatch calls videos.list (1 quota unit) for up to 50 IDs and returns the state of those still
-// available. called reports whether a request reached the API.
-func fetchAliveBatch(ctx context.Context, client *http.Client, apiKey string, batch []string) (found map[string]videoState, called bool, err error) {
+// fetchAliveBatch calls videos.list (1 quota unit) for up to 50 IDs and returns the state of those still available.
+func fetchAliveBatch(ctx context.Context, client *http.Client, apiKey string, batch []string, classifier httpErrorClassifier) (map[string]videoState, error) {
 	q := url.Values{"part": {"contentDetails,status"}, "id": {strings.Join(batch, ",")}, "key": {apiKey}}
 	u := "https://www.googleapis.com/youtube/v3/videos?" + q.Encode()
 	// Fixed Google host; only escaped query values vary, so this cannot be redirected.
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil) //nolint:gosec // G704: fixed host
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	resp, err := client.Do(req) //nolint:gosec // G704: fixed host (see above)
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
-		return nil, true, fmt.Errorf("videos.list status %d", resp.StatusCode)
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		if classifier != nil {
+			return nil, classifier.ClassifyExternalHTTPError(resp.StatusCode, string(body), "videos.list")
+		}
+		return nil, fmt.Errorf("videos.list status %d", resp.StatusCode)
 	}
-	found, err = decodeVideoStates(resp.Body)
-	return found, true, err
+	return decodeVideoStates(resp.Body)
 }
 
 func decodeVideoStates(body io.Reader) (map[string]videoState, error) {

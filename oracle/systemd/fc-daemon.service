@@ -2,6 +2,9 @@
 Description=FootballClips Core Go Micro-Daemon & Secure API Gateway
 After=network-online.target docker.service
 Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=10
+OnFailure=fc-alert@%n.service
 
 [Service]
 Type=notify

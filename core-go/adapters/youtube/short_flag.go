@@ -31,9 +31,11 @@ func (c *Client) flagShorts(ctx context.Context, cands []domain.VideoCandidate) 
 			continue
 		}
 		if known, ok := c.shortCache.Load(v.VideoID); ok {
-			v.IsShort = known.(bool)
-			out = append(out, v)
-			continue
+			if isShort, valid := known.(bool); valid {
+				v.IsShort = isShort
+				out = append(out, v)
+				continue
+			}
 		}
 		isShort, probedOK := c.shortsProbe.IsShortURL(ctx, v.VideoID)
 		if !probedOK {
@@ -80,6 +82,6 @@ func (c *Client) HasKeyword(title string) bool {
 // IsShort reports whether a short-duration video is served as a Short.
 func (c *Client) IsShort(ctx context.Context, videoID string, durationSeconds int) bool {
 	probe := []domain.VideoCandidate{{VideoID: videoID, DurationSeconds: durationSeconds}}
-	c.flagShorts(ctx, probe)
-	return probe[0].IsShort
+	out := c.flagShorts(ctx, probe)
+	return len(out) > 0 && out[0].IsShort
 }

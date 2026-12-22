@@ -48,9 +48,13 @@ func repairAudit(ctx context.Context, d *cycleDeps, a domain.HighlightAudit, mat
 
 func repairOne(ctx context.Context, d *cycleDeps, m domain.Match, v domain.Violation, facts map[string]domain.VideoFact) bool {
 	isPrimary := m.HighlightVideoID != nil && *m.HighlightVideoID == v.VideoID
+	isBackup := m.BackupHighlightVideoID != nil && *m.BackupHighlightVideoID == v.VideoID
 	var err error
 	switch v.Rule {
 	case domain.RuleJSONMissing:
+		if !isPrimary && !isBackup {
+			return false
+		}
 		f, ok := facts[v.VideoID]
 		if !ok {
 			return false
@@ -66,13 +70,16 @@ func repairOne(ctx context.Context, d *cycleDeps, m domain.Match, v domain.Viola
 	case domain.RulePrimaryIsBackup:
 		err = d.repo.ClearDeadMatchVideos(ctx, m.ID, false, true)
 	case domain.RuleNeedsVerdict, domain.RuleNoEvidence:
-		if !auditVerdictBlocks(ctx, d, m, v.VideoID) {
+		if (!isPrimary && !isBackup) || !auditVerdictBlocks(ctx, d, m, v.VideoID) {
 			return false
 		}
-		err = d.repo.ClearDeadMatchVideos(ctx, m.ID, isPrimary, !isPrimary)
+		err = d.repo.ClearDeadMatchVideos(ctx, m.ID, isPrimary, isBackup)
 	case domain.RuleNotOfficial, domain.RulePublishedTooEarly, domain.RuleBadDuration, domain.RuleNonFootball, domain.RuleTeamMismatch,
 		domain.RuleVerdict, domain.RuleShortForm, domain.RuleScoreMismatch, domain.RuleRoundup:
-		err = d.repo.ClearDeadMatchVideos(ctx, m.ID, isPrimary, !isPrimary)
+		if !isPrimary && !isBackup {
+			return false
+		}
+		err = d.repo.ClearDeadMatchVideos(ctx, m.ID, isPrimary, isBackup)
 	default:
 		return false
 	}

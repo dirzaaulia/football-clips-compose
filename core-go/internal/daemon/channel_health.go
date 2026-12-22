@@ -32,15 +32,25 @@ func runChannelHealth(ctx context.Context, d *cycleDeps) {
 	}
 	for start := 0; start < len(ids); start += 50 {
 		batch := ids[start:min(start+50, len(ids))]
-		titles, err := fetchChannelTitles(checkCtx, apiKey, batch)
+		if d.ytClient != nil {
+			if err := d.ytClient.ReserveQuota(1, false); err != nil {
+				d.logger.Info("[CHANNEL_CHECK_DEFERRED]", slog.String("reason", "QUOTA_RESERVE"))
+				return
+			}
+		}
+		titles, err := fetchChannelTitles(checkCtx, apiKey, batch, d.ytClient)
 		if err != nil {
 			d.logger.Warn("[CHANNEL_CHECK_WARN]", slog.String("err", err.Error()))
 			return
 		}
-		saveChannelChecks(checkCtx, d, batch, known, titles)
-		if d.ytClient != nil {
-			d.ytClient.RecordExternalQuota(1)
+		missing := len(batch) - len(titles)
+		if isMassDrop(len(batch), missing) {
+			msg := fmt.Sprintf("Channel health aborted batch: %d/%d channels missing (>20%% guard)", missing, len(batch))
+			d.logger.Warn("[CHANNEL_CHECK_GUARD]", slog.String("msg", msg))
+			sendRateLimitedAlert(checkCtx, d, "channel_health_guard", "Channel health guard tripped", msg, true)
+			continue
 		}
+		saveChannelChecks(checkCtx, d, batch, known, titles)
 	}
 }
 
@@ -60,7 +70,7 @@ func saveChannelChecks(ctx context.Context, d *cycleDeps, batch []string, known,
 }
 
 // fetchChannelTitles returns the titles of the channels that still exist.
-func fetchChannelTitles(ctx context.Context, apiKey string, batch []string) (map[string]string, error) {
+func fetchChannelTitles(ctx context.Context, apiKey string, batch []string, classifier httpErrorClassifier) (map[string]string, error) {
 	q := url.Values{"part": {"snippet"}, "id": {strings.Join(batch, ",")}, "maxResults": {"50"}, "key": {apiKey}}
 	// Fixed Google host; only escaped query values vary, so this cannot be redirected.
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, //nolint:gosec // G704: fixed host
@@ -74,6 +84,10 @@ func fetchChannelTitles(ctx context.Context, apiKey string, batch []string) (map
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		if classifier != nil {
+			return nil, classifier.ClassifyExternalHTTPError(resp.StatusCode, string(body), "channels.list")
+		}
 		return nil, fmt.Errorf("channels.list status %d", resp.StatusCode)
 	}
 	return decodeChannelTitles(resp.Body)
