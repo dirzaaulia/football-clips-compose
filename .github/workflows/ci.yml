@@ -155,7 +155,7 @@ jobs:
           distribution: "temurin"
           java-version: "21"
       # Only runs on main may write the Gradle cache; every other ref is read-only.
-      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4 # zizmor: ignore[cache-poisoning]
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v4 # zizmor: ignore[cache-poisoning]
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Decode Firebase google-services.json from secret
