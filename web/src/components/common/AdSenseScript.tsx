@@ -51,7 +51,7 @@ export function isAdSenseEligiblePath(pathname: string | null): boolean {
   if (ADSENSE_BLOCKED_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
     return false;
   }
-  return pathname === '/' || pathname === '/articles' || pathname.startsWith('/articles/') || pathname === '/data-reports' || pathname.startsWith('/data-reports/') || pathname.startsWith('/author/');
+  return pathname === '/' || pathname === '/articles' || pathname.startsWith('/articles/') || pathname.startsWith('/author/');
 }
 
 function checkDomNoIndex(): boolean {

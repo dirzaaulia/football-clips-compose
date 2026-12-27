@@ -48,7 +48,7 @@ export function buildHighlightAvailabilityReport(fin2025, fin2026, generatedIso)
     slug: 'worldwide-highlight-availability-2025-26',
     title: 'Official Highlight Availability by League (Exclusive Data)',
     subtitle: 'Original multi-country reach measurements across official YouTube club, league, and broadcaster uploads.',
-    category: 'Original Research', seasonLabel: '2025/26 & 2026/27', periodLabel: 'Measured Dec 2026',
+    category: 'Stats & Reviews', seasonLabel: '2025/26 & 2026/27', periodLabel: 'Measured Dec 2026',
     excerpt: `${top.name} led primary global availability at ${top.avgWw26}% of countries, while secondary European cups relied much more heavily on regional backup uploads.`,
     heroMetric: `${top.avgWw26}%`, heroMetricLabel: `${top.id} primary reach`,
     heroBars: rows.slice(0, 8).map((r) => Math.round(r.avgWw26)),

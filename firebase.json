@@ -226,6 +226,18 @@
           ]
         }
       ],
+      "redirects": [
+        {
+          "source": "/data-reports",
+          "destination": "/articles",
+          "type": 301
+        },
+        {
+          "source": "/data-reports/:slug",
+          "destination": "/articles/:slug",
+          "type": 301
+        }
+      ],
       "rewrites": [
         {
           "source": "/match/**",

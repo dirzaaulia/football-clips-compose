@@ -5,7 +5,7 @@ import Link from 'next/link';
 export const metadata = {
   title: 'About - Football Highlights & Clips',
   description:
-    'About Football Highlights & Clips (FC), an independent football website built for neutral match recaps, live scores, fixtures, and official highlights.',
+    'About Football Highlights & Clips (FC), an independent football website built for match recaps, live scores, fixtures, and official highlights.',
   alternates: {
     canonical: '/about',
   },
@@ -22,7 +22,7 @@ export default function AboutPage() {
           About Football Highlights &amp; Clips
         </h1>
         <p className="text-xs sm:text-sm text-[#94A3B8]">
-          Built by a football fan to make following matches, scores, neutral recaps, and official highlights simple.
+          Built by a football fan to make following matches, scores, recaps, and official highlights simple.
         </p>
       </header>
 
@@ -41,7 +41,7 @@ export default function AboutPage() {
           <strong className="text-white">Dirza Aulia</strong>, a software developer and lifelong football supporter based in Indonesia.
         </p>
         <p className="text-sm leading-relaxed">
-          There is no corporate newsroom, betting partnership, or scouting agency behind this site. It started from a simple frustration: keeping up with European and international football across timezones often meant bouncing between cluttered ad-heavy score apps, broken video links, and clickbait rumor blogs. Football Highlights &amp; Clips puts fixtures in your local time, clean league tables, official YouTube highlights, and straightforward neutral post-match recaps in one calm place.
+          There is no corporate newsroom, betting partnership, or scouting agency behind this site. It started from a simple frustration: keeping up with European and international football across timezones often meant bouncing between cluttered ad-heavy score apps, broken video links, and clickbait rumor blogs. Football Highlights &amp; Clips puts fixtures in your local time, clean league tables, official YouTube highlights, and straightforward post-match recaps in one calm place.
         </p>
       </section>
 
@@ -89,10 +89,10 @@ export default function AboutPage() {
       <section className="space-y-4">
         <div className="flex items-center gap-2 pb-2 border-b border-[#334155]/40 text-white">
           <Sparkles className="w-5 h-5 text-[#7098F8]" />
-          <h2 className="text-xl font-bold">Neutral Match Recaps</h2>
+          <h2 className="text-xl font-bold">Straightforward Match Recaps</h2>
         </div>
         <p className="text-sm leading-relaxed">
-          Every match recap on Football Highlights &amp; Clips is written from a neutral third-person perspective—no favoritism toward one club, no fake coaching jargon, and no made-up storylines. Automated drafting helps cover busy matchdays consistently using verified ESPN match events, commentary, substitutions, and form data, followed by automated checks and ongoing review. Read the full process on our{' '}
+          Every match recap on Football Highlights &amp; Clips sticks to the events of the match—no favoritism toward one club, no fake coaching jargon, and no made-up storylines. Automated drafting helps cover busy matchdays consistently using verified ESPN match events, commentary, substitutions, and form data, followed by automated checks and ongoing review. Read the full process on our{' '}
           <Link href="/editorial-standards" className="text-[#7098F8] underline underline-offset-2 hover:text-white">
             How We Write
           </Link>{' '}

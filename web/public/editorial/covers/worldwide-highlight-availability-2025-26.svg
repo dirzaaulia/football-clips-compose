@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
   <rect width="1200" height="630" fill="#090B0E"/>
   <rect x="64" y="64" width="1072" height="502" rx="28" fill="#12141A" stroke="#DFFF00" stroke-opacity="0.35" stroke-width="2"/>
-  <text x="112" y="138" fill="#DFFF00" font-family="Arial, sans-serif" font-size="19" font-weight="800" letter-spacing="2">DATA REPORT  •  2025/26 &amp; 2026/27</text>
+  <text x="112" y="138" fill="#DFFF00" font-family="Arial, sans-serif" font-size="19" font-weight="800" letter-spacing="2">STATS &amp; REVIEWS  •  2025/26 &amp; 2026/27</text>
   <text x="112" y="218" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="38" font-weight="900">Official Highlight</text>
   <text x="112" y="270" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="38" font-weight="900">Availability by League</text>
   <text x="112" y="322" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="38" font-weight="900">(Exclusive</text>
@@ -15,6 +15,6 @@
   <rect x="913" y="318" width="28" height="182" rx="6" fill="#38BDF8" fill-opacity="0.6"/>
   <rect x="955" y="319" width="28" height="181" rx="6" fill="#38BDF8" fill-opacity="0.6"/>
   <rect x="997" y="321" width="28" height="179" rx="6" fill="#38BDF8" fill-opacity="0.6"/>
-  <rect x="1039" y="321" width="28" height="179" rx="6" fill="#38BDF8" fill-opacity="0.6"/>
+  <rect x="1039" y="325" width="28" height="175" rx="6" fill="#38BDF8" fill-opacity="0.6"/>
   <text x="112" y="540" fill="#94A3B8" font-family="Arial, sans-serif" font-size="16" font-weight="600">Source: Football Highlights &amp; Clips Match Archive</text>
 </svg>

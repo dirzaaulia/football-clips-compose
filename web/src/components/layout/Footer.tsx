@@ -68,10 +68,7 @@ export default function Footer() {
                 Fixtures &amp; Scores
               </Link>
               <Link href="/articles" className="text-white hover:text-[#DFFF00] transition-colors">
-                Match Reports
-              </Link>
-              <Link href="/data-reports" className="text-white hover:text-[#DFFF00] transition-colors">
-                Data Reports
+                Articles &amp; Reports
               </Link>
               <Link href="/standings" className="text-white hover:text-[#DFFF00] transition-colors">
                 League Standings

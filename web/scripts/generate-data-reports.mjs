@@ -11,6 +11,10 @@ import {
   buildMonthlyReviews2026,
   buildSeasonComparison2026Vs2025,
 } from './data-reports-builders-extra.mjs';
+import {
+  buildBigFiveMidSeasonReviews,
+  buildRivalryHeadToHeadArticles,
+} from './data-reports-builders-curated.mjs';
 
 const BASE_URL = (process.env.NEXT_PUBLIC_DATABASE_URL || 'https://edge.fc.dirzaaulia.com')
   .replace(/\/rest\/v1\/?$/, '')
@@ -50,13 +54,17 @@ async function main() {
       : '';
 
     const monthly = buildMonthlyReviews2026(fin2026, nowDate, generatedIso);
+    const big5 = buildBigFiveMidSeasonReviews(fin2025, completed2026, latestCompletedYm, generatedIso);
+    const rivalries = buildRivalryHeadToHeadArticles([...fin2025, ...fin2026], generatedIso);
     const reports = [
       buildAttackingVsDefending2025(fin2025, generatedIso),
       buildClubAttackDefense2025(fin2025, generatedIso),
       buildHomeAdvCleanSheets2025(fin2025, generatedIso),
       buildHighlightAvailabilityReport(fin2025, fin2026, generatedIso),
       buildSeasonComparison2026Vs2025(fin2025, completed2026, latestCompletedYm, generatedIso),
+      ...big5,
       ...monthly,
+      ...rivalries,
     ];
 
     fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });
@@ -65,7 +73,7 @@ async function main() {
       JSON.stringify({ generatedAt: generatedIso, sourceLabel: 'Football Highlights & Clips match archive', reports }, null, 2) + '\n',
       'utf8',
     );
-    console.log(`[data-reports] generated ${reports.length} reports (2025=${fin2025.length}, 2026=${fin2026.length}, monthly=${monthly.map((r) => r.periodLabel).join(', ')})`);
+    console.log(`[data-reports] generated ${reports.length} reports (2025=${fin2025.length}, 2026=${fin2026.length}, big5=${big5.length}, monthly=${monthly.length}, h2h=${rivalries.length})`);
   } catch (err) {
     if (fs.existsSync(SNAPSHOT_PATH)) {
       console.warn(`[data-reports] fetch skipped, keeping existing snapshot: ${err.message}`);

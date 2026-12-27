@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#090B0E"/>
+  <rect x="64" y="64" width="1072" height="502" rx="28" fill="#12141A" stroke="#DFFF00" stroke-opacity="0.35" stroke-width="2"/>
+  <text x="112" y="138" fill="#DFFF00" font-family="Arial, sans-serif" font-size="19" font-weight="800" letter-spacing="2">HEAD-TO-HEAD  •  LIGUE 1</text>
+  <text x="112" y="218" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="38" font-weight="900">PSG vs Marseille: Recent Le</text>
+  <text x="112" y="270" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="38" font-weight="900">Classique Record &amp; Goals</text>
+  <rect x="112" y="388" width="290" height="122" rx="20" fill="#0A0A0C" stroke="#10B981" stroke-opacity="0.5"/>
+  <text x="142" y="458" fill="#DFFF00" font-family="Arial, sans-serif" font-size="54" font-weight="900">3</text>
+  <text x="142" y="490" fill="#CBD5E1" font-family="Arial, sans-serif" font-size="18" font-weight="600">goals/meeting</text>
+  <rect x="745" y="373" width="28" height="127" rx="6" fill="#DFFF00" fill-opacity="0.95"/>
+  <rect x="787" y="471" width="28" height="29" rx="6" fill="#38BDF8" fill-opacity="0.6"/>
+  <rect x="829" y="437" width="28" height="63" rx="6" fill="#38BDF8" fill-opacity="0.6"/>
+  <rect x="871" y="397" width="28" height="103" rx="6" fill="#38BDF8" fill-opacity="0.6"/>
+  <rect x="913" y="329" width="28" height="171" rx="6" fill="#38BDF8" fill-opacity="0.6"/>
+  <rect x="955" y="466" width="28" height="34" rx="6" fill="#38BDF8" fill-opacity="0.6"/>
+  <text x="112" y="540" fill="#94A3B8" font-family="Arial, sans-serif" font-size="16" font-weight="600">Source: Football Highlights &amp; Clips Match Archive</text>
+</svg>

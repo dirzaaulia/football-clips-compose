@@ -17,9 +17,8 @@ interface TopHeaderNavProps {
 
 const NAV_LINKS = [
   { href: '/', label: 'Home' },
-  { href: '/articles', label: 'Match Reports' },
-  { href: '/data-reports', label: 'Data Reports' },
   { href: '/#highlights', label: 'Highlights' },
+  { href: '/articles', label: 'Articles' },
   { href: '/fixtures', label: 'Fixtures' },
   { href: '/standings', label: 'Standings' },
   { href: '/about', label: 'About' },

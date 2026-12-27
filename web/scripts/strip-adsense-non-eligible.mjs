@@ -18,20 +18,10 @@ const REQUIRED_VERIFICATION_META = 'name="google-adsense-account"';
 export function isEligibleAdSenseHtml(relPosixPath) {
   const normalized = relPosixPath.replace(/^\/+/, '').replace(/\\/g, '/');
   const withoutExt = normalized.replace(/\.(html|txt)$/i, '');
-  if (
-    withoutExt === 'index' ||
-    withoutExt === 'articles' ||
-    withoutExt === 'articles/index' ||
-    withoutExt === 'data-reports' ||
-    withoutExt === 'data-reports/index'
-  ) {
+  if (withoutExt === 'index' || withoutExt === 'articles' || withoutExt === 'articles/index') {
     return true;
   }
-  if (
-    withoutExt.startsWith('articles/') ||
-    withoutExt.startsWith('author/') ||
-    withoutExt.startsWith('data-reports/')
-  ) {
+  if (withoutExt.startsWith('articles/') || withoutExt.startsWith('author/')) {
     return true;
   }
   return false;

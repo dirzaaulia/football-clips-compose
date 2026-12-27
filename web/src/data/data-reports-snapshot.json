@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T14:48:22.175Z",
+  "generatedAt": "2026-12-27T17:59:22.971Z",
   "sourceLabel": "Football Highlights & Clips match archive",
   "reports": [
     {
@@ -24,7 +24,7 @@
       ],
       "readTime": "5 min read",
       "publishedAt": "2026-12-27T08:00:00Z",
-      "updatedAt": "2026-12-27T14:48:22.175Z",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
       "methodology": "Calculated directly from 8,102 finished 2025/26 matches in our football archive across competitions with at least 25 completed games.",
       "keyFindings": [
         "UEFA Champions League led all tracked leagues and cups at 3.47 goals per match (655 total goals).",
@@ -415,7 +415,7 @@
       ],
       "readTime": "5 min read",
       "publishedAt": "2026-12-27T08:05:00Z",
-      "updatedAt": "2026-12-27T14:48:22.175Z",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
       "methodology": "Aggregated from all finished 2025/26 league matches (minimum 28 league games played) in Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Eredivisie, and Liga Portugal in our football archive.",
       "keyFindings": [
         "Bayern Munich (Bundesliga) averaged 3.59 goals scored per match (122 in 34 games).",
@@ -649,7 +649,7 @@
       ],
       "readTime": "5 min read",
       "publishedAt": "2026-12-27T08:10:00Z",
-      "updatedAt": "2026-12-27T14:48:22.175Z",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
       "methodology": "Computed from all 8,102 finished 2025/26 fixtures in our football archive (monthly trend includes months from August 2025 through May 2026 with >= 100 completed matches).",
       "keyFindings": [
         "Across all tracked competitions, home teams won 44.4%, draws accounted for 24.9%, and away teams won 30.6%.",
@@ -849,7 +849,7 @@
       "slug": "worldwide-highlight-availability-2025-26",
       "title": "Official Highlight Availability by League (Exclusive Data)",
       "subtitle": "Original multi-country reach measurements across official YouTube club, league, and broadcaster uploads.",
-      "category": "Original Research",
+      "category": "Stats & Reviews",
       "seasonLabel": "2025/26 & 2026/27",
       "periodLabel": "Measured Dec 2026",
       "excerpt": "Liga Portugal led primary global availability at 100% of countries, while secondary European cups relied much more heavily on regional backup uploads.",
@@ -863,11 +863,11 @@
         96,
         95,
         94,
-        94
+        92
       ],
       "readTime": "5 min read",
       "publishedAt": "2026-12-27T08:15:00Z",
-      "updatedAt": "2026-12-27T14:48:22.175Z",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
       "methodology": "Original dataset collected by Football Highlights & Clips from public YouTube video metadata across 200+ countries. Values show primary-video average reach; alternate and backup uploads raise effective viewer coverage further.",
       "keyFindings": [
         "Liga Portugal recorded the highest average primary global reach (100%) among tracked major competitions.",
@@ -891,7 +891,7 @@
                 "label": "Liga Portugal",
                 "value": 100,
                 "displayValue": "100%",
-                "secondary": "134 finished"
+                "secondary": "135 finished"
               },
               {
                 "label": "Major League Soccer",
@@ -907,38 +907,38 @@
               },
               {
                 "label": "Ligue 1",
-                "value": 98.6,
-                "displayValue": "98.6%",
+                "value": 98.9,
+                "displayValue": "98.9%",
                 "secondary": "128 finished"
               },
               {
-                "label": "Bundesliga",
+                "label": "LaLiga",
                 "value": 95.6,
                 "displayValue": "95.6%",
-                "secondary": "126 finished"
-              },
-              {
-                "label": "Premier League",
-                "value": 95,
-                "displayValue": "95%",
-                "secondary": "167 finished"
-              },
-              {
-                "label": "Serie A",
-                "value": 94.4,
-                "displayValue": "94.4%",
-                "secondary": "161 finished"
-              },
-              {
-                "label": "LaLiga",
-                "value": 93.9,
-                "displayValue": "93.9%",
                 "secondary": "173 finished"
               },
               {
+                "label": "Premier League",
+                "value": 94.8,
+                "displayValue": "94.8%",
+                "secondary": "168 finished"
+              },
+              {
+                "label": "Serie A",
+                "value": 94.2,
+                "displayValue": "94.2%",
+                "secondary": "161 finished"
+              },
+              {
+                "label": "Bundesliga",
+                "value": 92.2,
+                "displayValue": "92.2%",
+                "secondary": "126 finished"
+              },
+              {
                 "label": "Eredivisie",
-                "value": 89.7,
-                "displayValue": "89.7%",
+                "value": 89.9,
+                "displayValue": "89.9%",
                 "secondary": "151 finished"
               },
               {
@@ -949,14 +949,14 @@
               },
               {
                 "label": "UEFA Europa League",
-                "value": 67.4,
-                "displayValue": "67.4%",
+                "value": 67.2,
+                "displayValue": "67.2%",
                 "secondary": "108 finished"
               },
               {
                 "label": "UEFA Conference League",
-                "value": 59.6,
-                "displayValue": "59.6%",
+                "value": 49.4,
+                "displayValue": "49.4%",
                 "secondary": "108 finished"
               }
             ]
@@ -982,8 +982,8 @@
                 "Liga Portugal",
                 "306",
                 "78.1%",
-                "134",
-                "50.7%",
+                "135",
+                "71.1%",
                 "100%"
               ],
               [
@@ -991,7 +991,7 @@
                 "541",
                 "72.6%",
                 "533",
-                "15.8%",
+                "34.1%",
                 "100%"
               ],
               [
@@ -999,7 +999,7 @@
                 "306",
                 "41.5%",
                 "62",
-                "98.4%",
+                "100%",
                 "100%"
               ],
               [
@@ -1007,55 +1007,55 @@
                 "306",
                 "33%",
                 "128",
-                "63.3%",
-                "98.6%"
-              ],
-              [
-                "Bundesliga",
-                "306",
-                "47.1%",
-                "126",
-                "69.8%",
-                "95.6%"
-              ],
-              [
-                "Premier League",
-                "379",
-                "80.5%",
-                "167",
-                "70.1%",
-                "95%"
-              ],
-              [
-                "Serie A",
-                "380",
-                "86.6%",
-                "161",
-                "68.3%",
-                "94.4%"
+                "85.9%",
+                "98.9%"
               ],
               [
                 "LaLiga",
                 "380",
                 "77.6%",
                 "173",
-                "59.5%",
-                "93.9%"
+                "81.5%",
+                "95.6%"
+              ],
+              [
+                "Premier League",
+                "379",
+                "80.5%",
+                "168",
+                "88.1%",
+                "94.8%"
+              ],
+              [
+                "Serie A",
+                "380",
+                "86.6%",
+                "161",
+                "87.6%",
+                "94.2%"
+              ],
+              [
+                "Bundesliga",
+                "306",
+                "47.1%",
+                "126",
+                "81%",
+                "92.2%"
               ],
               [
                 "Eredivisie",
                 "309",
                 "27.8%",
                 "151",
-                "51%",
-                "89.7%"
+                "71.5%",
+                "89.9%"
               ],
               [
                 "UEFA Champions League",
                 "189",
                 "30.7%",
                 "108",
-                "83.3%",
+                "95.4%",
                 "86.3%"
               ],
               [
@@ -1063,16 +1063,16 @@
                 "189",
                 "0%",
                 "108",
-                "81.5%",
-                "67.4%"
+                "88.9%",
+                "67.2%"
               ],
               [
                 "UEFA Conference League",
                 "153",
                 "0.7%",
                 "108",
-                "77.8%",
-                "59.6%"
+                "93.5%",
+                "49.4%"
               ]
             ]
           }
@@ -1101,7 +1101,7 @@
       ],
       "readTime": "5 min read",
       "publishedAt": "2026-12-27T08:20:00Z",
-      "updatedAt": "2026-12-27T14:48:22.175Z",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
       "methodology": "Only fully completed calendar months of 2026/27 (ending prior to today, excluding the active month in progress) are compared against full-season 2025/26 data in our match archive.",
       "keyFindings": [
         "Eredivisie recorded the largest scoring jump compared to 2025/26 (3.17 → 3.83 goals per match).",
@@ -1211,6 +1211,941 @@
       ]
     },
     {
+      "slug": "premier-league-2026-27-mid-season-review",
+      "title": "Premier League 2026/27 So Far: Goals, Clean Sheets & Club Form",
+      "subtitle": "How Premier League matches through Aug – November 2026 compare with the full 2025/26 campaign.",
+      "category": "Stats & Reviews",
+      "seasonLabel": "2026/27 Season",
+      "periodLabel": "Aug – November 2026",
+      "excerpt": "Through Aug – November 2026, Premier League averaged 2.8 goals per match (+0.05 vs 2025/26), with Brighton & Hove Albion leading the attack at 2.17 per game.",
+      "heroMetric": "2.8",
+      "heroMetricLabel": "goals/match",
+      "heroBars": [
+        100,
+        92,
+        92,
+        84,
+        77,
+        73
+      ],
+      "readTime": "4 min read",
+      "publishedAt": "2026-12-27T10:00:00Z",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Covers 120 finished Premier League matches from completed 2026/27 calendar months (Aug – November 2026) compared against 379 full-season 2025/26 matches. Incomplete current-month fixtures are excluded.",
+      "keyFindings": [
+        "Premier League is scoring virtually level so far: 2.8 goals per match vs 2.75 across full 2025/26.",
+        "Brighton & Hove Albion leads the league in scoring at 2.17 goals per game (26 in 12 completed matches).",
+        "Arsenal owns the tightest back line, conceding 0.75 per game with 7 clean sheets."
+      ],
+      "sections": [
+        {
+          "heading": "Scoring Pace vs Last Season",
+          "paragraphs": [
+            "Across 120 completed matches in Aug – November 2026, Premier League recorded 336 total goals (2.8 per game), compared with 2.75 across 379 matches last season. Clean-sheet games stand at 50.8% versus 43.8% in 2025/26."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Premier League Result Split (Aug – November 2026)",
+            "items": [
+              {
+                "label": "2026/27 So Far",
+                "segments": [
+                  {
+                    "label": "Home Win",
+                    "value": 41.7,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 27.5,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Away Win",
+                    "value": 30.8,
+                    "color": "#38BDF8"
+                  }
+                ]
+              },
+              {
+                "label": "Full 2025/26",
+                "segments": [
+                  {
+                    "label": "Home Win",
+                    "value": 42.7,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 27.4,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Away Win",
+                    "value": 29.8,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "Top Attacks & Tightest Defenses",
+          "paragraphs": [
+            "Brighton & Hove Albion sets the attacking benchmark early in the season, while Arsenal has kept games tightest at the other end."
+          ],
+          "chart": {
+            "type": "bars",
+            "title": "Premier League Top 6 Attacks (Goals Scored/Match)",
+            "unit": "GF/match",
+            "max": 3,
+            "color": "#DFFF00",
+            "items": [
+              {
+                "label": "Brighton & Hove Albion",
+                "value": 2.17,
+                "displayValue": "2.17",
+                "secondary": "26 GF in 12"
+              },
+              {
+                "label": "Brentford",
+                "value": 2,
+                "displayValue": "2.00",
+                "secondary": "24 GF in 12"
+              },
+              {
+                "label": "Manchester City",
+                "value": 2,
+                "displayValue": "2.00",
+                "secondary": "24 GF in 12"
+              },
+              {
+                "label": "Chelsea",
+                "value": 1.83,
+                "displayValue": "1.83",
+                "secondary": "22 GF in 12"
+              },
+              {
+                "label": "AFC Bournemouth",
+                "value": 1.67,
+                "displayValue": "1.67",
+                "secondary": "20 GF in 12"
+              },
+              {
+                "label": "Arsenal",
+                "value": 1.58,
+                "displayValue": "1.58",
+                "secondary": "19 GF in 12"
+              }
+            ]
+          },
+          "table": {
+            "caption": "Tightest 6 defenses in Premier League (Aug – November 2026)",
+            "columns": [
+              "Club",
+              "Matches",
+              "Conceded",
+              "GA/Match",
+              "Clean Sheets"
+            ],
+            "rows": [
+              [
+                "Arsenal",
+                "12",
+                "9",
+                "0.75",
+                "7"
+              ],
+              [
+                "Leeds United",
+                "12",
+                "9",
+                "0.75",
+                "5"
+              ],
+              [
+                "Brighton & Hove Albion",
+                "12",
+                "10",
+                "0.83",
+                "7"
+              ],
+              [
+                "Brentford",
+                "12",
+                "11",
+                "0.92",
+                "5"
+              ],
+              [
+                "Tottenham Hotspur",
+                "12",
+                "11",
+                "0.92",
+                "6"
+              ],
+              [
+                "Liverpool",
+                "12",
+                "11",
+                "0.92",
+                "5"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "laliga-2026-27-mid-season-review",
+      "title": "LaLiga 2026/27 So Far: Goals, Clean Sheets & Club Form",
+      "subtitle": "How LaLiga matches through Aug – November 2026 compare with the full 2025/26 campaign.",
+      "category": "Stats & Reviews",
+      "seasonLabel": "2026/27 Season",
+      "periodLabel": "Aug – November 2026",
+      "excerpt": "Through Aug – November 2026, LaLiga averaged 2.91 goals per match (+0.22 vs 2025/26), with Barcelona leading the attack at 4 per game.",
+      "heroMetric": "2.91",
+      "heroMetricLabel": "goals/match",
+      "heroBars": [
+        100,
+        61,
+        52,
+        45,
+        41,
+        39
+      ],
+      "readTime": "4 min read",
+      "publishedAt": "2026-12-27T10:00:00Z",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Covers 140 finished LaLiga matches from completed 2026/27 calendar months (Aug – November 2026) compared against 380 full-season 2025/26 matches. Incomplete current-month fixtures are excluded.",
+      "keyFindings": [
+        "LaLiga is scoring higher so far: 2.91 goals per match vs 2.69 across full 2025/26.",
+        "Barcelona leads the league in scoring at 4 goals per game (56 in 14 completed matches).",
+        "Atlético Madrid owns the tightest back line, conceding 0.86 per game with 7 clean sheets."
+      ],
+      "sections": [
+        {
+          "heading": "Scoring Pace vs Last Season",
+          "paragraphs": [
+            "Across 140 completed matches in Aug – November 2026, LaLiga recorded 408 total goals (2.91 per game), compared with 2.69 across 380 matches last season. Clean-sheet games stand at 42.9% versus 43.4% in 2025/26."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "LaLiga Result Split (Aug – November 2026)",
+            "items": [
+              {
+                "label": "2026/27 So Far",
+                "segments": [
+                  {
+                    "label": "Home Win",
+                    "value": 40.7,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 25.7,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Away Win",
+                    "value": 33.6,
+                    "color": "#38BDF8"
+                  }
+                ]
+              },
+              {
+                "label": "Full 2025/26",
+                "segments": [
+                  {
+                    "label": "Home Win",
+                    "value": 48.9,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 24.5,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Away Win",
+                    "value": 26.6,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "Top Attacks & Tightest Defenses",
+          "paragraphs": [
+            "Barcelona sets the attacking benchmark early in the season, while Atlético Madrid has kept games tightest at the other end."
+          ],
+          "chart": {
+            "type": "bars",
+            "title": "LaLiga Top 6 Attacks (Goals Scored/Match)",
+            "unit": "GF/match",
+            "max": 5,
+            "color": "#DFFF00",
+            "items": [
+              {
+                "label": "Barcelona",
+                "value": 4,
+                "displayValue": "4.00",
+                "secondary": "56 GF in 14"
+              },
+              {
+                "label": "Real Madrid",
+                "value": 2.43,
+                "displayValue": "2.43",
+                "secondary": "34 GF in 14"
+              },
+              {
+                "label": "Atlético Madrid",
+                "value": 2.07,
+                "displayValue": "2.07",
+                "secondary": "29 GF in 14"
+              },
+              {
+                "label": "Real Sociedad",
+                "value": 1.79,
+                "displayValue": "1.79",
+                "secondary": "25 GF in 14"
+              },
+              {
+                "label": "Racing Santander",
+                "value": 1.64,
+                "displayValue": "1.64",
+                "secondary": "23 GF in 14"
+              },
+              {
+                "label": "Sevilla",
+                "value": 1.57,
+                "displayValue": "1.57",
+                "secondary": "22 GF in 14"
+              }
+            ]
+          },
+          "table": {
+            "caption": "Tightest 6 defenses in LaLiga (Aug – November 2026)",
+            "columns": [
+              "Club",
+              "Matches",
+              "Conceded",
+              "GA/Match",
+              "Clean Sheets"
+            ],
+            "rows": [
+              [
+                "Atlético Madrid",
+                "14",
+                "12",
+                "0.86",
+                "7"
+              ],
+              [
+                "Real Madrid",
+                "14",
+                "13",
+                "0.93",
+                "4"
+              ],
+              [
+                "Espanyol",
+                "14",
+                "14",
+                "1.00",
+                "6"
+              ],
+              [
+                "Celta Vigo",
+                "14",
+                "14",
+                "1.00",
+                "6"
+              ],
+              [
+                "Athletic Club",
+                "14",
+                "15",
+                "1.07",
+                "6"
+              ],
+              [
+                "Barcelona",
+                "14",
+                "16",
+                "1.14",
+                "4"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "serie-a-2026-27-mid-season-review",
+      "title": "Serie A 2026/27 So Far: Goals, Clean Sheets & Club Form",
+      "subtitle": "How Serie A matches through Aug – November 2026 compare with the full 2025/26 campaign.",
+      "category": "Stats & Reviews",
+      "seasonLabel": "2026/27 Season",
+      "periodLabel": "Aug – November 2026",
+      "excerpt": "Through Aug – November 2026, Serie A averaged 3.06 goals per match (+0.63 vs 2025/26), with AS Roma leading the attack at 2.86 per game.",
+      "heroMetric": "3.06",
+      "heroMetricLabel": "goals/match",
+      "heroBars": [
+        100,
+        97,
+        81,
+        78,
+        75,
+        62
+      ],
+      "readTime": "4 min read",
+      "publishedAt": "2026-12-27T10:00:00Z",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Covers 131 finished Serie A matches from completed 2026/27 calendar months (Aug – November 2026) compared against 380 full-season 2025/26 matches. Incomplete current-month fixtures are excluded.",
+      "keyFindings": [
+        "Serie A is scoring higher so far: 3.06 goals per match vs 2.43 across full 2025/26.",
+        "AS Roma leads the league in scoring at 2.86 goals per game (40 in 14 completed matches).",
+        "Como owns the tightest back line, conceding 0.77 per game with 5 clean sheets."
+      ],
+      "sections": [
+        {
+          "heading": "Scoring Pace vs Last Season",
+          "paragraphs": [
+            "Across 131 completed matches in Aug – November 2026, Serie A recorded 401 total goals (3.06 per game), compared with 2.43 across 380 matches last season. Clean-sheet games stand at 46.6% versus 54.7% in 2025/26."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Serie A Result Split (Aug – November 2026)",
+            "items": [
+              {
+                "label": "2026/27 So Far",
+                "segments": [
+                  {
+                    "label": "Home Win",
+                    "value": 47.3,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 18.3,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Away Win",
+                    "value": 34.4,
+                    "color": "#38BDF8"
+                  }
+                ]
+              },
+              {
+                "label": "Full 2025/26",
+                "segments": [
+                  {
+                    "label": "Home Win",
+                    "value": 38.9,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 26.1,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Away Win",
+                    "value": 35,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "Top Attacks & Tightest Defenses",
+          "paragraphs": [
+            "AS Roma sets the attacking benchmark early in the season, while Como has kept games tightest at the other end."
+          ],
+          "chart": {
+            "type": "bars",
+            "title": "Serie A Top 6 Attacks (Goals Scored/Match)",
+            "unit": "GF/match",
+            "max": 4,
+            "color": "#DFFF00",
+            "items": [
+              {
+                "label": "AS Roma",
+                "value": 2.86,
+                "displayValue": "2.86",
+                "secondary": "40 GF in 14"
+              },
+              {
+                "label": "Internazionale",
+                "value": 2.77,
+                "displayValue": "2.77",
+                "secondary": "36 GF in 13"
+              },
+              {
+                "label": "Lazio",
+                "value": 2.31,
+                "displayValue": "2.31",
+                "secondary": "30 GF in 13"
+              },
+              {
+                "label": "AC Milan",
+                "value": 2.23,
+                "displayValue": "2.23",
+                "secondary": "29 GF in 13"
+              },
+              {
+                "label": "Frosinone",
+                "value": 2.15,
+                "displayValue": "2.15",
+                "secondary": "28 GF in 13"
+              },
+              {
+                "label": "Como",
+                "value": 1.77,
+                "displayValue": "1.77",
+                "secondary": "23 GF in 13"
+              }
+            ]
+          },
+          "table": {
+            "caption": "Tightest 6 defenses in Serie A (Aug – November 2026)",
+            "columns": [
+              "Club",
+              "Matches",
+              "Conceded",
+              "GA/Match",
+              "Clean Sheets"
+            ],
+            "rows": [
+              [
+                "Como",
+                "13",
+                "10",
+                "0.77",
+                "5"
+              ],
+              [
+                "Lazio",
+                "13",
+                "10",
+                "0.77",
+                "5"
+              ],
+              [
+                "AS Roma",
+                "14",
+                "11",
+                "0.79",
+                "8"
+              ],
+              [
+                "Napoli",
+                "13",
+                "14",
+                "1.08",
+                "5"
+              ],
+              [
+                "AC Milan",
+                "13",
+                "14",
+                "1.08",
+                "4"
+              ],
+              [
+                "Juventus",
+                "13",
+                "15",
+                "1.15",
+                "6"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "bundesliga-2026-27-mid-season-review",
+      "title": "Bundesliga 2026/27 So Far: Goals, Clean Sheets & Club Form",
+      "subtitle": "How Bundesliga matches through Aug – November 2026 compare with the full 2025/26 campaign.",
+      "category": "Stats & Reviews",
+      "seasonLabel": "2026/27 Season",
+      "periodLabel": "Aug – November 2026",
+      "excerpt": "Through Aug – November 2026, Bundesliga averaged 3.46 goals per match (+0.22 vs 2025/26), with RB Leipzig leading the attack at 3.09 per game.",
+      "heroMetric": "3.46",
+      "heroMetricLabel": "goals/match",
+      "heroBars": [
+        100,
+        88,
+        79,
+        76,
+        71,
+        68
+      ],
+      "readTime": "4 min read",
+      "publishedAt": "2026-12-27T10:00:00Z",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Covers 99 finished Bundesliga matches from completed 2026/27 calendar months (Aug – November 2026) compared against 306 full-season 2025/26 matches. Incomplete current-month fixtures are excluded.",
+      "keyFindings": [
+        "Bundesliga is scoring higher so far: 3.46 goals per match vs 3.24 across full 2025/26.",
+        "RB Leipzig leads the league in scoring at 3.09 goals per game (34 in 11 completed matches).",
+        "Borussia Dortmund owns the tightest back line, conceding 0.82 per game with 6 clean sheets."
+      ],
+      "sections": [
+        {
+          "heading": "Scoring Pace vs Last Season",
+          "paragraphs": [
+            "Across 99 completed matches in Aug – November 2026, Bundesliga recorded 343 total goals (3.46 per game), compared with 3.24 across 306 matches last season. Clean-sheet games stand at 41.4% versus 38.2% in 2025/26."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Bundesliga Result Split (Aug – November 2026)",
+            "items": [
+              {
+                "label": "2026/27 So Far",
+                "segments": [
+                  {
+                    "label": "Home Win",
+                    "value": 48.5,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 23.2,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Away Win",
+                    "value": 28.3,
+                    "color": "#38BDF8"
+                  }
+                ]
+              },
+              {
+                "label": "Full 2025/26",
+                "segments": [
+                  {
+                    "label": "Home Win",
+                    "value": 43.8,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 24.5,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Away Win",
+                    "value": 31.7,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "Top Attacks & Tightest Defenses",
+          "paragraphs": [
+            "RB Leipzig sets the attacking benchmark early in the season, while Borussia Dortmund has kept games tightest at the other end."
+          ],
+          "chart": {
+            "type": "bars",
+            "title": "Bundesliga Top 6 Attacks (Goals Scored/Match)",
+            "unit": "GF/match",
+            "max": 4,
+            "color": "#DFFF00",
+            "items": [
+              {
+                "label": "RB Leipzig",
+                "value": 3.09,
+                "displayValue": "3.09",
+                "secondary": "34 GF in 11"
+              },
+              {
+                "label": "Bayern Munich",
+                "value": 2.73,
+                "displayValue": "2.73",
+                "secondary": "30 GF in 11"
+              },
+              {
+                "label": "FC Augsburg",
+                "value": 2.45,
+                "displayValue": "2.45",
+                "secondary": "27 GF in 11"
+              },
+              {
+                "label": "Bayer Leverkusen",
+                "value": 2.36,
+                "displayValue": "2.36",
+                "secondary": "26 GF in 11"
+              },
+              {
+                "label": "Werder Bremen",
+                "value": 2.18,
+                "displayValue": "2.18",
+                "secondary": "24 GF in 11"
+              },
+              {
+                "label": "SC Freiburg",
+                "value": 2.09,
+                "displayValue": "2.09",
+                "secondary": "23 GF in 11"
+              }
+            ]
+          },
+          "table": {
+            "caption": "Tightest 6 defenses in Bundesliga (Aug – November 2026)",
+            "columns": [
+              "Club",
+              "Matches",
+              "Conceded",
+              "GA/Match",
+              "Clean Sheets"
+            ],
+            "rows": [
+              [
+                "Borussia Dortmund",
+                "11",
+                "9",
+                "0.82",
+                "6"
+              ],
+              [
+                "Bayern Munich",
+                "11",
+                "10",
+                "0.91",
+                "3"
+              ],
+              [
+                "SC Freiburg",
+                "11",
+                "12",
+                "1.09",
+                "4"
+              ],
+              [
+                "FC Cologne",
+                "11",
+                "15",
+                "1.36",
+                "2"
+              ],
+              [
+                "SC Paderborn 07",
+                "11",
+                "16",
+                "1.45",
+                "3"
+              ],
+              [
+                "RB Leipzig",
+                "11",
+                "16",
+                "1.45",
+                "5"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "ligue-1-2026-27-mid-season-review",
+      "title": "Ligue 1 2026/27 So Far: Goals, Clean Sheets & Club Form",
+      "subtitle": "How Ligue 1 matches through Aug – November 2026 compare with the full 2025/26 campaign.",
+      "category": "Stats & Reviews",
+      "seasonLabel": "2026/27 Season",
+      "periodLabel": "Aug – November 2026",
+      "excerpt": "Through Aug – November 2026, Ligue 1 averaged 3.03 goals per match (+0.21 vs 2025/26), with Paris Saint-Germain leading the attack at 2.25 per game.",
+      "heroMetric": "3.03",
+      "heroMetricLabel": "goals/match",
+      "heroBars": [
+        100,
+        96,
+        89,
+        85,
+        78,
+        78
+      ],
+      "readTime": "4 min read",
+      "publishedAt": "2026-12-27T10:00:00Z",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Covers 110 finished Ligue 1 matches from completed 2026/27 calendar months (Aug – November 2026) compared against 306 full-season 2025/26 matches. Incomplete current-month fixtures are excluded.",
+      "keyFindings": [
+        "Ligue 1 is scoring higher so far: 3.03 goals per match vs 2.82 across full 2025/26.",
+        "Paris Saint-Germain leads the league in scoring at 2.25 goals per game (27 in 12 completed matches).",
+        "Lille owns the tightest back line, conceding 0.83 per game with 5 clean sheets."
+      ],
+      "sections": [
+        {
+          "heading": "Scoring Pace vs Last Season",
+          "paragraphs": [
+            "Across 110 completed matches in Aug – November 2026, Ligue 1 recorded 333 total goals (3.03 per game), compared with 2.82 across 306 matches last season. Clean-sheet games stand at 39.1% versus 49.3% in 2025/26."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Ligue 1 Result Split (Aug – November 2026)",
+            "items": [
+              {
+                "label": "2026/27 So Far",
+                "segments": [
+                  {
+                    "label": "Home Win",
+                    "value": 45.5,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 21.8,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Away Win",
+                    "value": 32.7,
+                    "color": "#38BDF8"
+                  }
+                ]
+              },
+              {
+                "label": "Full 2025/26",
+                "segments": [
+                  {
+                    "label": "Home Win",
+                    "value": 46.1,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 24.5,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Away Win",
+                    "value": 29.4,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "Top Attacks & Tightest Defenses",
+          "paragraphs": [
+            "Paris Saint-Germain sets the attacking benchmark early in the season, while Lille has kept games tightest at the other end."
+          ],
+          "chart": {
+            "type": "bars",
+            "title": "Ligue 1 Top 6 Attacks (Goals Scored/Match)",
+            "unit": "GF/match",
+            "max": 3,
+            "color": "#DFFF00",
+            "items": [
+              {
+                "label": "Paris Saint-Germain",
+                "value": 2.25,
+                "displayValue": "2.25",
+                "secondary": "27 GF in 12"
+              },
+              {
+                "label": "Marseille",
+                "value": 2.17,
+                "displayValue": "2.17",
+                "secondary": "26 GF in 12"
+              },
+              {
+                "label": "Stade Rennais",
+                "value": 2,
+                "displayValue": "2.00",
+                "secondary": "24 GF in 12"
+              },
+              {
+                "label": "Lens",
+                "value": 1.92,
+                "displayValue": "1.92",
+                "secondary": "23 GF in 12"
+              },
+              {
+                "label": "Strasbourg",
+                "value": 1.75,
+                "displayValue": "1.75",
+                "secondary": "21 GF in 12"
+              },
+              {
+                "label": "Nice",
+                "value": 1.75,
+                "displayValue": "1.75",
+                "secondary": "21 GF in 12"
+              }
+            ]
+          },
+          "table": {
+            "caption": "Tightest 6 defenses in Ligue 1 (Aug – November 2026)",
+            "columns": [
+              "Club",
+              "Matches",
+              "Conceded",
+              "GA/Match",
+              "Clean Sheets"
+            ],
+            "rows": [
+              [
+                "Lille",
+                "12",
+                "10",
+                "0.83",
+                "5"
+              ],
+              [
+                "Lorient",
+                "12",
+                "11",
+                "0.92",
+                "6"
+              ],
+              [
+                "Paris FC",
+                "12",
+                "11",
+                "0.92",
+                "5"
+              ],
+              [
+                "Brest",
+                "12",
+                "12",
+                "1.00",
+                "4"
+              ],
+              [
+                "Lyon",
+                "12",
+                "12",
+                "1.00",
+                "5"
+              ],
+              [
+                "Paris Saint-Germain",
+                "12",
+                "12",
+                "1.00",
+                "4"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
       "slug": "monthly-review-august-2026",
       "title": "August 2026 Football in Numbers",
       "subtitle": "663 completed matches across 20 active competitions.",
@@ -1232,7 +2167,7 @@
       ],
       "readTime": "4 min read",
       "publishedAt": "2026-08-28T12:00:00Z",
-      "updatedAt": "2026-12-27T14:48:22.175Z",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
       "methodology": "Generated automatically once August 2026 ended, using all 663 finished matches across competitions with at least 8 games played during the month.",
       "keyFindings": [
         "DFB-Pokal led all competitions in August 2026 at 4.6 goals per match (30 games).",
@@ -1404,7 +2339,7 @@
       ],
       "readTime": "4 min read",
       "publishedAt": "2026-09-28T12:00:00Z",
-      "updatedAt": "2026-12-27T14:48:22.175Z",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
       "methodology": "Generated automatically once September 2026 ended, using all 780 finished matches across competitions with at least 8 games played during the month.",
       "keyFindings": [
         "Carabao Cup led all competitions in September 2026 at 3.88 goals per match (16 games).",
@@ -1576,7 +2511,7 @@
       ],
       "readTime": "4 min read",
       "publishedAt": "2026-10-28T12:00:00Z",
-      "updatedAt": "2026-12-27T14:48:22.175Z",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
       "methodology": "Generated automatically once October 2026 ended, using all 1014 finished matches across competitions with at least 8 games played during the month.",
       "keyFindings": [
         "UEFA Champions League led all competitions in October 2026 at 4.22 goals per match (36 games).",
@@ -1748,7 +2683,7 @@
       ],
       "readTime": "4 min read",
       "publishedAt": "2026-11-28T12:00:00Z",
-      "updatedAt": "2026-12-27T14:48:22.175Z",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
       "methodology": "Generated automatically once November 2026 ended, using all 857 finished matches across competitions with at least 8 games played during the month.",
       "keyFindings": [
         "Eredivisie led all competitions in November 2026 at 4.03 goals per match (31 games).",
@@ -1876,15 +2811,15 @@
                 "9"
               ],
               [
-                "EFL Championship",
-                "Cardiff City vs Burnley",
-                "5-4",
-                "9"
-              ],
-              [
                 "FA Cup",
                 "Barnsley vs Aldershot Town",
                 "7-2",
+                "9"
+              ],
+              [
+                "EFL Championship",
+                "Cardiff City vs Burnley",
+                "5-4",
                 "9"
               ],
               [
@@ -1892,6 +2827,1461 @@
                 "Finland vs San Marino",
                 "7-2",
                 "9"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "el-clasico-real-madrid-vs-barcelona-stats",
+      "title": "Real Madrid vs Barcelona: Recent Results & Goal Trends",
+      "subtitle": "Real Madrid vs Barcelona across 3 recent meetings in 2025/26 and 2026/27.",
+      "category": "Head-to-Head",
+      "seasonLabel": "LaLiga",
+      "periodLabel": "3 Recent Meetings",
+      "excerpt": "Real Madrid hold the edge across the last 3 finished meetings (2W-0D-1L), averaging 2.67 goals per game.",
+      "heroMetric": "2.67",
+      "heroMetricLabel": "goals/meeting",
+      "heroBars": [
+        67,
+        15,
+        33,
+        54,
+        36,
+        54
+      ],
+      "readTime": "3 min read",
+      "publishedAt": "2026-10-25T20:00:00+00:00",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Compiled strictly from 3 completed official fixtures between Real Madrid and Barcelona across the 2025/26 and 2026/27 seasons in our match archive (including domestic league and cup ties where played).",
+      "keyFindings": [
+        "Real Madrid record: 2 wins, 0 draws, 1 losses (4 scored, 4 conceded).",
+        "Average total goals across these 3 meetings: 2.67 per match (8 total goals).",
+        "Clean sheets: Real Madrid kept 0, while Barcelona kept 1."
+      ],
+      "sections": [
+        {
+          "heading": "Recent Result Balance",
+          "paragraphs": [
+            "Across their 3 most recent completed meetings in our archive, real madrid hold the edge with Real Madrid claiming 2 wins, Barcelona taking 1, and 0 finishing level."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Real Madrid vs Barcelona (3 Meetings)",
+            "items": [
+              {
+                "label": "Head-to-Head",
+                "segments": [
+                  {
+                    "label": "Real Madrid Win",
+                    "value": 66.7,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 0,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Barcelona Win",
+                    "value": 33.3,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "All Recent Results",
+          "paragraphs": [
+            "Every completed fixture between Real Madrid and Barcelona recorded during the 2025/26 and 2026/27 seasons is listed below, ordered from most recent."
+          ],
+          "table": {
+            "caption": "Real Madrid vs Barcelona match log (2025/26 – 2026/27)",
+            "columns": [
+              "Date",
+              "Competition",
+              "Fixture",
+              "Score"
+            ],
+            "rows": [
+              [
+                "25/10/2026",
+                "LaLiga",
+                "Barcelona vs Real Madrid",
+                "1-2"
+              ],
+              [
+                "10/05/2026",
+                "LaLiga",
+                "Barcelona vs Real Madrid",
+                "2-0"
+              ],
+              [
+                "26/10/2025",
+                "LaLiga",
+                "Real Madrid vs Barcelona",
+                "2-1"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "madrid-derby-atletico-vs-real-madrid-stats",
+      "title": "Atlético Madrid vs Real Madrid: Recent Head-to-Head Numbers",
+      "subtitle": "Atlético Madrid vs Real Madrid across 3 recent meetings in 2025/26 and 2026/27.",
+      "category": "Head-to-Head",
+      "seasonLabel": "LaLiga",
+      "periodLabel": "3 Recent Meetings",
+      "excerpt": "Atlético Madrid hold the edge across the last 3 finished meetings (2W-0D-1L), averaging 5 goals per game.",
+      "heroMetric": "5",
+      "heroMetricLabel": "goals/meeting",
+      "heroBars": [
+        67,
+        15,
+        33,
+        54,
+        90,
+        100
+      ],
+      "readTime": "3 min read",
+      "publishedAt": "2026-09-20T14:15:00+00:00",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Compiled strictly from 3 completed official fixtures between Atlético Madrid and Real Madrid across the 2025/26 and 2026/27 seasons in our match archive (including domestic league and cup ties where played).",
+      "keyFindings": [
+        "Atlético Madrid record: 2 wins, 0 draws, 1 losses (9 scored, 6 conceded).",
+        "Average total goals across these 3 meetings: 5 per match (15 total goals).",
+        "Clean sheets: Atlético Madrid kept 0, while Real Madrid kept 0."
+      ],
+      "sections": [
+        {
+          "heading": "Recent Result Balance",
+          "paragraphs": [
+            "Across their 3 most recent completed meetings in our archive, atlético madrid hold the edge with Atlético Madrid claiming 2 wins, Real Madrid taking 1, and 0 finishing level."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Atlético Madrid vs Real Madrid (3 Meetings)",
+            "items": [
+              {
+                "label": "Head-to-Head",
+                "segments": [
+                  {
+                    "label": "Atlético Madrid Win",
+                    "value": 66.7,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 0,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Real Madrid Win",
+                    "value": 33.3,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "All Recent Results",
+          "paragraphs": [
+            "Every completed fixture between Atlético Madrid and Real Madrid recorded during the 2025/26 and 2026/27 seasons is listed below, ordered from most recent."
+          ],
+          "table": {
+            "caption": "Atlético Madrid vs Real Madrid match log (2025/26 – 2026/27)",
+            "columns": [
+              "Date",
+              "Competition",
+              "Fixture",
+              "Score"
+            ],
+            "rows": [
+              [
+                "20/09/2026",
+                "LaLiga",
+                "Atlético Madrid vs Real Madrid",
+                "2-1"
+              ],
+              [
+                "22/03/2026",
+                "LaLiga",
+                "Real Madrid vs Atlético Madrid",
+                "3-2"
+              ],
+              [
+                "27/09/2025",
+                "LaLiga",
+                "Atlético Madrid vs Real Madrid",
+                "5-2"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "north-london-derby-arsenal-vs-tottenham-stats",
+      "title": "Arsenal vs Tottenham: Recent Derby Results & Scoring",
+      "subtitle": "Arsenal vs Tottenham Hotspur across 3 recent meetings in 2025/26 and 2026/27.",
+      "category": "Head-to-Head",
+      "seasonLabel": "Premier League",
+      "periodLabel": "3 Recent Meetings",
+      "excerpt": "Arsenal hold the edge across the last 3 finished meetings (2W-1D-0L), averaging 4 goals per game.",
+      "heroMetric": "4",
+      "heroMetricLabel": "goals/meeting",
+      "heroBars": [
+        67,
+        33,
+        15,
+        36,
+        90,
+        90
+      ],
+      "readTime": "3 min read",
+      "publishedAt": "2026-12-06T16:30:00+00:00",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Compiled strictly from 3 completed official fixtures between Arsenal and Tottenham Hotspur across the 2025/26 and 2026/27 seasons in our match archive (including domestic league and cup ties where played).",
+      "keyFindings": [
+        "Arsenal record: 2 wins, 1 draws, 0 losses (9 scored, 3 conceded).",
+        "Average total goals across these 3 meetings: 4 per match (12 total goals).",
+        "Clean sheets: Arsenal kept 0, while Tottenham Hotspur kept 0."
+      ],
+      "sections": [
+        {
+          "heading": "Recent Result Balance",
+          "paragraphs": [
+            "Across their 3 most recent completed meetings in our archive, arsenal hold the edge with Arsenal claiming 2 wins, Tottenham Hotspur taking 0, and 1 finishing level."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Arsenal vs Tottenham Hotspur (3 Meetings)",
+            "items": [
+              {
+                "label": "Head-to-Head",
+                "segments": [
+                  {
+                    "label": "Arsenal Win",
+                    "value": 66.7,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 33.3,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Tottenham Hotspur Win",
+                    "value": 0,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "All Recent Results",
+          "paragraphs": [
+            "Every completed fixture between Arsenal and Tottenham Hotspur recorded during the 2025/26 and 2026/27 seasons is listed below, ordered from most recent."
+          ],
+          "table": {
+            "caption": "Arsenal vs Tottenham Hotspur match log (2025/26 – 2026/27)",
+            "columns": [
+              "Date",
+              "Competition",
+              "Fixture",
+              "Score"
+            ],
+            "rows": [
+              [
+                "06/12/2026",
+                "Premier League",
+                "Tottenham Hotspur vs Arsenal",
+                "1-1"
+              ],
+              [
+                "22/02/2026",
+                "Premier League",
+                "Tottenham Hotspur vs Arsenal",
+                "1-4"
+              ],
+              [
+                "23/11/2025",
+                "Premier League",
+                "Arsenal vs Tottenham Hotspur",
+                "4-1"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "london-rivalry-arsenal-vs-chelsea-stats",
+      "title": "Arsenal vs Chelsea: Recent Head-to-Head Breakdown",
+      "subtitle": "Arsenal vs Chelsea across 3 recent meetings in 2025/26 and 2026/27.",
+      "category": "Head-to-Head",
+      "seasonLabel": "Premier League",
+      "periodLabel": "3 Recent Meetings",
+      "excerpt": "Arsenal hold the edge across the last 3 finished meetings (2W-1D-0L), averaging 2.67 goals per game.",
+      "heroMetric": "2.67",
+      "heroMetricLabel": "goals/meeting",
+      "heroBars": [
+        67,
+        33,
+        15,
+        54,
+        54,
+        36
+      ],
+      "readTime": "3 min read",
+      "publishedAt": "2026-09-06T15:30:00+00:00",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Compiled strictly from 3 completed official fixtures between Arsenal and Chelsea across the 2025/26 and 2026/27 seasons in our match archive (including domestic league and cup ties where played).",
+      "keyFindings": [
+        "Arsenal record: 2 wins, 1 draws, 0 losses (5 scored, 3 conceded).",
+        "Average total goals across these 3 meetings: 2.67 per match (8 total goals).",
+        "Clean sheets: Arsenal kept 0, while Chelsea kept 0."
+      ],
+      "sections": [
+        {
+          "heading": "Recent Result Balance",
+          "paragraphs": [
+            "Across their 3 most recent completed meetings in our archive, arsenal hold the edge with Arsenal claiming 2 wins, Chelsea taking 0, and 1 finishing level."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Arsenal vs Chelsea (3 Meetings)",
+            "items": [
+              {
+                "label": "Head-to-Head",
+                "segments": [
+                  {
+                    "label": "Arsenal Win",
+                    "value": 66.7,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 33.3,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Chelsea Win",
+                    "value": 0,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "All Recent Results",
+          "paragraphs": [
+            "Every completed fixture between Arsenal and Chelsea recorded during the 2025/26 and 2026/27 seasons is listed below, ordered from most recent."
+          ],
+          "table": {
+            "caption": "Arsenal vs Chelsea match log (2025/26 – 2026/27)",
+            "columns": [
+              "Date",
+              "Competition",
+              "Fixture",
+              "Score"
+            ],
+            "rows": [
+              [
+                "06/09/2026",
+                "Premier League",
+                "Arsenal vs Chelsea",
+                "2-1"
+              ],
+              [
+                "01/03/2026",
+                "Premier League",
+                "Arsenal vs Chelsea",
+                "2-1"
+              ],
+              [
+                "30/11/2025",
+                "Premier League",
+                "Chelsea vs Arsenal",
+                "1-1"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "manchester-city-vs-liverpool-recent-results",
+      "title": "Manchester City vs Liverpool: Recent Meetings & Trends",
+      "subtitle": "Manchester City vs Liverpool across 4 recent meetings in 2025/26 and 2026/27.",
+      "category": "Head-to-Head",
+      "seasonLabel": "Premier League",
+      "periodLabel": "4 Recent Meetings",
+      "excerpt": "Manchester City hold the edge across the last 4 finished meetings (4W-0D-0L), averaging 3.25 goals per game.",
+      "heroMetric": "3.25",
+      "heroMetricLabel": "goals/meeting",
+      "heroBars": [
+        100,
+        15,
+        15,
+        54,
+        72,
+        54,
+        54
+      ],
+      "readTime": "3 min read",
+      "publishedAt": "2026-10-11T15:30:00+00:00",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Compiled strictly from 4 completed official fixtures between Manchester City and Liverpool across the 2025/26 and 2026/27 seasons in our match archive (including domestic league and cup ties where played).",
+      "keyFindings": [
+        "Manchester City record: 4 wins, 0 draws, 0 losses (12 scored, 1 conceded).",
+        "Average total goals across these 4 meetings: 3.25 per match (13 total goals).",
+        "Clean sheets: Manchester City kept 3, while Liverpool kept 0."
+      ],
+      "sections": [
+        {
+          "heading": "Recent Result Balance",
+          "paragraphs": [
+            "Across their 4 most recent completed meetings in our archive, manchester city hold the edge with Manchester City claiming 4 wins, Liverpool taking 0, and 0 finishing level."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Manchester City vs Liverpool (4 Meetings)",
+            "items": [
+              {
+                "label": "Head-to-Head",
+                "segments": [
+                  {
+                    "label": "Manchester City Win",
+                    "value": 100,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 0,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Liverpool Win",
+                    "value": 0,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "All Recent Results",
+          "paragraphs": [
+            "Every completed fixture between Manchester City and Liverpool recorded during the 2025/26 and 2026/27 seasons is listed below, ordered from most recent."
+          ],
+          "table": {
+            "caption": "Manchester City vs Liverpool match log (2025/26 – 2026/27)",
+            "columns": [
+              "Date",
+              "Competition",
+              "Fixture",
+              "Score"
+            ],
+            "rows": [
+              [
+                "11/10/2026",
+                "Premier League",
+                "Liverpool vs Manchester City",
+                "0-3"
+              ],
+              [
+                "04/04/2026",
+                "FA Cup",
+                "Manchester City vs Liverpool",
+                "4-0"
+              ],
+              [
+                "08/02/2026",
+                "Premier League",
+                "Liverpool vs Manchester City",
+                "1-2"
+              ],
+              [
+                "09/11/2025",
+                "Premier League",
+                "Manchester City vs Liverpool",
+                "3-0"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "manchester-derby-city-vs-united-stats",
+      "title": "Manchester City vs Manchester United: Recent Derby Record",
+      "subtitle": "Manchester City vs Manchester United across 3 recent meetings in 2025/26 and 2026/27.",
+      "category": "Head-to-Head",
+      "seasonLabel": "Premier League",
+      "periodLabel": "3 Recent Meetings",
+      "excerpt": "Manchester City hold the edge across the last 3 finished meetings (2W-0D-1L), averaging 2 goals per game.",
+      "heroMetric": "2",
+      "heroMetricLabel": "goals/meeting",
+      "heroBars": [
+        67,
+        15,
+        33,
+        18,
+        36,
+        54
+      ],
+      "readTime": "3 min read",
+      "publishedAt": "2026-09-13T15:30:00+00:00",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Compiled strictly from 3 completed official fixtures between Manchester City and Manchester United across the 2025/26 and 2026/27 seasons in our match archive (including domestic league and cup ties where played).",
+      "keyFindings": [
+        "Manchester City record: 2 wins, 0 draws, 1 losses (4 scored, 2 conceded).",
+        "Average total goals across these 3 meetings: 2 per match (6 total goals).",
+        "Clean sheets: Manchester City kept 2, while Manchester United kept 1."
+      ],
+      "sections": [
+        {
+          "heading": "Recent Result Balance",
+          "paragraphs": [
+            "Across their 3 most recent completed meetings in our archive, manchester city hold the edge with Manchester City claiming 2 wins, Manchester United taking 1, and 0 finishing level."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Manchester City vs Manchester United (3 Meetings)",
+            "items": [
+              {
+                "label": "Head-to-Head",
+                "segments": [
+                  {
+                    "label": "Manchester City Win",
+                    "value": 66.7,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 0,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Manchester United Win",
+                    "value": 33.3,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "All Recent Results",
+          "paragraphs": [
+            "Every completed fixture between Manchester City and Manchester United recorded during the 2025/26 and 2026/27 seasons is listed below, ordered from most recent."
+          ],
+          "table": {
+            "caption": "Manchester City vs Manchester United match log (2025/26 – 2026/27)",
+            "columns": [
+              "Date",
+              "Competition",
+              "Fixture",
+              "Score"
+            ],
+            "rows": [
+              [
+                "13/09/2026",
+                "Premier League",
+                "Manchester United vs Manchester City",
+                "0-1"
+              ],
+              [
+                "17/01/2026",
+                "Premier League",
+                "Manchester United vs Manchester City",
+                "2-0"
+              ],
+              [
+                "14/09/2025",
+                "Premier League",
+                "Manchester City vs Manchester United",
+                "3-0"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "liverpool-vs-manchester-united-recent-stats",
+      "title": "Liverpool vs Manchester United: Recent Results & Goals",
+      "subtitle": "Liverpool vs Manchester United across 3 recent meetings in 2025/26 and 2026/27.",
+      "category": "Head-to-Head",
+      "seasonLabel": "Premier League",
+      "periodLabel": "3 Recent Meetings",
+      "excerpt": "Manchester United hold the edge across the last 3 finished meetings (1W-0D-2L), averaging 4 goals per game.",
+      "heroMetric": "4",
+      "heroMetricLabel": "goals/meeting",
+      "heroBars": [
+        33,
+        15,
+        67,
+        72,
+        90,
+        54
+      ],
+      "readTime": "3 min read",
+      "publishedAt": "2026-11-22T16:30:00+00:00",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Compiled strictly from 3 completed official fixtures between Liverpool and Manchester United across the 2025/26 and 2026/27 seasons in our match archive (including domestic league and cup ties where played).",
+      "keyFindings": [
+        "Liverpool record: 1 wins, 0 draws, 2 losses (7 scored, 5 conceded).",
+        "Average total goals across these 3 meetings: 4 per match (12 total goals).",
+        "Clean sheets: Liverpool kept 1, while Manchester United kept 0."
+      ],
+      "sections": [
+        {
+          "heading": "Recent Result Balance",
+          "paragraphs": [
+            "Across their 3 most recent completed meetings in our archive, manchester united hold the edge with Liverpool claiming 1 win, Manchester United taking 2, and 0 finishing level."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Liverpool vs Manchester United (3 Meetings)",
+            "items": [
+              {
+                "label": "Head-to-Head",
+                "segments": [
+                  {
+                    "label": "Liverpool Win",
+                    "value": 33.3,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 0,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Manchester United Win",
+                    "value": 66.7,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "All Recent Results",
+          "paragraphs": [
+            "Every completed fixture between Liverpool and Manchester United recorded during the 2025/26 and 2026/27 seasons is listed below, ordered from most recent."
+          ],
+          "table": {
+            "caption": "Liverpool vs Manchester United match log (2025/26 – 2026/27)",
+            "columns": [
+              "Date",
+              "Competition",
+              "Fixture",
+              "Score"
+            ],
+            "rows": [
+              [
+                "22/11/2026",
+                "Premier League",
+                "Liverpool vs Manchester United",
+                "4-0"
+              ],
+              [
+                "03/05/2026",
+                "Premier League",
+                "Manchester United vs Liverpool",
+                "3-2"
+              ],
+              [
+                "19/10/2025",
+                "Premier League",
+                "Liverpool vs Manchester United",
+                "1-2"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "merseyside-derby-liverpool-vs-everton-stats",
+      "title": "Liverpool vs Everton: Recent Merseyside Derby Record",
+      "subtitle": "Liverpool vs Everton across 3 recent meetings in 2025/26 and 2026/27.",
+      "category": "Head-to-Head",
+      "seasonLabel": "Premier League",
+      "periodLabel": "3 Recent Meetings",
+      "excerpt": "Liverpool hold the edge across the last 3 finished meetings (2W-1D-0L), averaging 2.67 goals per game.",
+      "heroMetric": "2.67",
+      "heroMetricLabel": "goals/meeting",
+      "heroBars": [
+        67,
+        33,
+        15,
+        36,
+        54,
+        54
+      ],
+      "readTime": "3 min read",
+      "publishedAt": "2026-11-29T12:00:00+00:00",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Compiled strictly from 3 completed official fixtures between Liverpool and Everton across the 2025/26 and 2026/27 seasons in our match archive (including domestic league and cup ties where played).",
+      "keyFindings": [
+        "Liverpool record: 2 wins, 1 draws, 0 losses (5 scored, 3 conceded).",
+        "Average total goals across these 3 meetings: 2.67 per match (8 total goals).",
+        "Clean sheets: Liverpool kept 0, while Everton kept 0."
+      ],
+      "sections": [
+        {
+          "heading": "Recent Result Balance",
+          "paragraphs": [
+            "Across their 3 most recent completed meetings in our archive, liverpool hold the edge with Liverpool claiming 2 wins, Everton taking 0, and 1 finishing level."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Liverpool vs Everton (3 Meetings)",
+            "items": [
+              {
+                "label": "Head-to-Head",
+                "segments": [
+                  {
+                    "label": "Liverpool Win",
+                    "value": 66.7,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 33.3,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Everton Win",
+                    "value": 0,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "All Recent Results",
+          "paragraphs": [
+            "Every completed fixture between Liverpool and Everton recorded during the 2025/26 and 2026/27 seasons is listed below, ordered from most recent."
+          ],
+          "table": {
+            "caption": "Liverpool vs Everton match log (2025/26 – 2026/27)",
+            "columns": [
+              "Date",
+              "Competition",
+              "Fixture",
+              "Score"
+            ],
+            "rows": [
+              [
+                "29/11/2026",
+                "Premier League",
+                "Everton vs Liverpool",
+                "1-1"
+              ],
+              [
+                "19/04/2026",
+                "Premier League",
+                "Everton vs Liverpool",
+                "1-2"
+              ],
+              [
+                "20/09/2025",
+                "Premier League",
+                "Liverpool vs Everton",
+                "2-1"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "milan-derby-inter-vs-ac-milan-stats",
+      "title": "Inter vs AC Milan: Recent Derby della Madonnina Record",
+      "subtitle": "Internazionale vs AC Milan across 3 recent meetings in 2025/26 and 2026/27.",
+      "category": "Head-to-Head",
+      "seasonLabel": "Serie A",
+      "periodLabel": "3 Recent Meetings",
+      "excerpt": "AC Milan hold the edge across the last 3 finished meetings (0W-0D-3L), averaging 2 goals per game.",
+      "heroMetric": "2",
+      "heroMetricLabel": "goals/meeting",
+      "heroBars": [
+        15,
+        15,
+        100,
+        72,
+        18,
+        18
+      ],
+      "readTime": "3 min read",
+      "publishedAt": "2026-10-31T19:45:00+00:00",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Compiled strictly from 3 completed official fixtures between Internazionale and AC Milan across the 2025/26 and 2026/27 seasons in our match archive (including domestic league and cup ties where played).",
+      "keyFindings": [
+        "Internazionale record: 0 wins, 0 draws, 3 losses (1 scored, 5 conceded).",
+        "Average total goals across these 3 meetings: 2 per match (6 total goals).",
+        "Clean sheets: Internazionale kept 0, while AC Milan kept 2."
+      ],
+      "sections": [
+        {
+          "heading": "Recent Result Balance",
+          "paragraphs": [
+            "Across their 3 most recent completed meetings in our archive, ac milan hold the edge with Internazionale claiming 0 wins, AC Milan taking 3, and 0 finishing level."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Internazionale vs AC Milan (3 Meetings)",
+            "items": [
+              {
+                "label": "Head-to-Head",
+                "segments": [
+                  {
+                    "label": "Internazionale Win",
+                    "value": 0,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 0,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "AC Milan Win",
+                    "value": 100,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "All Recent Results",
+          "paragraphs": [
+            "Every completed fixture between Internazionale and AC Milan recorded during the 2025/26 and 2026/27 seasons is listed below, ordered from most recent."
+          ],
+          "table": {
+            "caption": "Internazionale vs AC Milan match log (2025/26 – 2026/27)",
+            "columns": [
+              "Date",
+              "Competition",
+              "Fixture",
+              "Score"
+            ],
+            "rows": [
+              [
+                "31/10/2026",
+                "Serie A",
+                "AC Milan vs Internazionale",
+                "3-1"
+              ],
+              [
+                "08/03/2026",
+                "Serie A",
+                "AC Milan vs Internazionale",
+                "1-0"
+              ],
+              [
+                "23/11/2025",
+                "Serie A",
+                "Internazionale vs AC Milan",
+                "0-1"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "derby-ditalia-juventus-vs-inter-stats",
+      "title": "Juventus vs Inter: Recent Meetings & Clean Sheets",
+      "subtitle": "Juventus vs Internazionale across 2 recent meetings in 2025/26 and 2026/27.",
+      "category": "Head-to-Head",
+      "seasonLabel": "Serie A",
+      "periodLabel": "2 Recent Meetings",
+      "excerpt": "Both sides are level across the last 2 finished meetings (1W-0D-1L), averaging 6 goals per game.",
+      "heroMetric": "6",
+      "heroMetricLabel": "goals/meeting",
+      "heroBars": [
+        50,
+        15,
+        50,
+        90,
+        100
+      ],
+      "readTime": "3 min read",
+      "publishedAt": "2026-02-14T19:45:00+00:00",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Compiled strictly from 2 completed official fixtures between Juventus and Internazionale across the 2025/26 and 2026/27 seasons in our match archive (including domestic league and cup ties where played).",
+      "keyFindings": [
+        "Juventus record: 1 wins, 0 draws, 1 losses (6 scored, 6 conceded).",
+        "Average total goals across these 2 meetings: 6 per match (12 total goals).",
+        "Clean sheets: Juventus kept 0, while Internazionale kept 0."
+      ],
+      "sections": [
+        {
+          "heading": "Recent Result Balance",
+          "paragraphs": [
+            "Across their 2 most recent completed meetings in our archive, both sides are level with Juventus claiming 1 win, Internazionale taking 1, and 0 finishing level."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Juventus vs Internazionale (2 Meetings)",
+            "items": [
+              {
+                "label": "Head-to-Head",
+                "segments": [
+                  {
+                    "label": "Juventus Win",
+                    "value": 50,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 0,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Internazionale Win",
+                    "value": 50,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "All Recent Results",
+          "paragraphs": [
+            "Every completed fixture between Juventus and Internazionale recorded during the 2025/26 and 2026/27 seasons is listed below, ordered from most recent."
+          ],
+          "table": {
+            "caption": "Juventus vs Internazionale match log (2025/26 – 2026/27)",
+            "columns": [
+              "Date",
+              "Competition",
+              "Fixture",
+              "Score"
+            ],
+            "rows": [
+              [
+                "14/02/2026",
+                "Serie A",
+                "Internazionale vs Juventus",
+                "3-2"
+              ],
+              [
+                "13/09/2025",
+                "Serie A",
+                "Juventus vs Internazionale",
+                "4-3"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "rome-derby-roma-vs-lazio-stats",
+      "title": "AS Roma vs Lazio: Recent Rome Derby Results",
+      "subtitle": "AS Roma vs Lazio across 3 recent meetings in 2025/26 and 2026/27.",
+      "category": "Head-to-Head",
+      "seasonLabel": "Serie A",
+      "periodLabel": "3 Recent Meetings",
+      "excerpt": "AS Roma hold the edge across the last 3 finished meetings (2W-0D-1L), averaging 2 goals per game.",
+      "heroMetric": "2",
+      "heroMetricLabel": "goals/meeting",
+      "heroBars": [
+        67,
+        15,
+        33,
+        54,
+        36,
+        18
+      ],
+      "readTime": "3 min read",
+      "publishedAt": "2026-12-13T11:30:00+00:00",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Compiled strictly from 3 completed official fixtures between AS Roma and Lazio across the 2025/26 and 2026/27 seasons in our match archive (including domestic league and cup ties where played).",
+      "keyFindings": [
+        "AS Roma record: 2 wins, 0 draws, 1 losses (4 scored, 2 conceded).",
+        "Average total goals across these 3 meetings: 2 per match (6 total goals).",
+        "Clean sheets: AS Roma kept 2, while Lazio kept 0."
+      ],
+      "sections": [
+        {
+          "heading": "Recent Result Balance",
+          "paragraphs": [
+            "Across their 3 most recent completed meetings in our archive, as roma hold the edge with AS Roma claiming 2 wins, Lazio taking 1, and 0 finishing level."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "AS Roma vs Lazio (3 Meetings)",
+            "items": [
+              {
+                "label": "Head-to-Head",
+                "segments": [
+                  {
+                    "label": "AS Roma Win",
+                    "value": 66.7,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 0,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Lazio Win",
+                    "value": 33.3,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "All Recent Results",
+          "paragraphs": [
+            "Every completed fixture between AS Roma and Lazio recorded during the 2025/26 and 2026/27 seasons is listed below, ordered from most recent."
+          ],
+          "table": {
+            "caption": "AS Roma vs Lazio match log (2025/26 – 2026/27)",
+            "columns": [
+              "Date",
+              "Competition",
+              "Fixture",
+              "Score"
+            ],
+            "rows": [
+              [
+                "13/12/2026",
+                "Serie A",
+                "Lazio vs AS Roma",
+                "2-1"
+              ],
+              [
+                "17/05/2026",
+                "Serie A",
+                "AS Roma vs Lazio",
+                "2-0"
+              ],
+              [
+                "21/09/2025",
+                "Serie A",
+                "Lazio vs AS Roma",
+                "0-1"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "der-klassiker-bayern-vs-dortmund-stats",
+      "title": "Bayern Munich vs Borussia Dortmund: Recent Klassiker Stats",
+      "subtitle": "Bayern Munich vs Borussia Dortmund across 3 recent meetings in 2025/26 and 2026/27.",
+      "category": "Head-to-Head",
+      "seasonLabel": "Bundesliga",
+      "periodLabel": "3 Recent Meetings",
+      "excerpt": "Bayern Munich hold the edge across the last 3 finished meetings (2W-1D-0L), averaging 4 goals per game.",
+      "heroMetric": "4",
+      "heroMetricLabel": "goals/meeting",
+      "heroBars": [
+        67,
+        33,
+        15,
+        72,
+        90,
+        54
+      ],
+      "readTime": "3 min read",
+      "publishedAt": "2026-10-31T17:30:00+00:00",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Compiled strictly from 3 completed official fixtures between Bayern Munich and Borussia Dortmund across the 2025/26 and 2026/27 seasons in our match archive (including domestic league and cup ties where played).",
+      "keyFindings": [
+        "Bayern Munich record: 2 wins, 1 draws, 0 losses (7 scored, 5 conceded).",
+        "Average total goals across these 3 meetings: 4 per match (12 total goals).",
+        "Clean sheets: Bayern Munich kept 0, while Borussia Dortmund kept 0."
+      ],
+      "sections": [
+        {
+          "heading": "Recent Result Balance",
+          "paragraphs": [
+            "Across their 3 most recent completed meetings in our archive, bayern munich hold the edge with Bayern Munich claiming 2 wins, Borussia Dortmund taking 0, and 1 finishing level."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Bayern Munich vs Borussia Dortmund (3 Meetings)",
+            "items": [
+              {
+                "label": "Head-to-Head",
+                "segments": [
+                  {
+                    "label": "Bayern Munich Win",
+                    "value": 66.7,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 33.3,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Borussia Dortmund Win",
+                    "value": 0,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "All Recent Results",
+          "paragraphs": [
+            "Every completed fixture between Bayern Munich and Borussia Dortmund recorded during the 2025/26 and 2026/27 seasons is listed below, ordered from most recent."
+          ],
+          "table": {
+            "caption": "Bayern Munich vs Borussia Dortmund match log (2025/26 – 2026/27)",
+            "columns": [
+              "Date",
+              "Competition",
+              "Fixture",
+              "Score"
+            ],
+            "rows": [
+              [
+                "31/10/2026",
+                "Bundesliga",
+                "Bayern Munich vs Borussia Dortmund",
+                "2-2"
+              ],
+              [
+                "28/02/2026",
+                "Bundesliga",
+                "Borussia Dortmund vs Bayern Munich",
+                "2-3"
+              ],
+              [
+                "18/10/2025",
+                "Bundesliga",
+                "Bayern Munich vs Borussia Dortmund",
+                "2-1"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "le-classique-psg-vs-marseille-stats",
+      "title": "PSG vs Marseille: Recent Le Classique Record & Goals",
+      "subtitle": "Paris Saint-Germain vs Marseille across 3 recent meetings in 2025/26 and 2026/27.",
+      "category": "Head-to-Head",
+      "seasonLabel": "Ligue 1",
+      "periodLabel": "3 Recent Meetings",
+      "excerpt": "Paris Saint-Germain hold the edge across the last 3 finished meetings (2W-0D-1L), averaging 3 goals per game.",
+      "heroMetric": "3",
+      "heroMetricLabel": "goals/meeting",
+      "heroBars": [
+        67,
+        15,
+        33,
+        54,
+        90,
+        18
+      ],
+      "readTime": "3 min read",
+      "publishedAt": "2026-09-20T18:45:00+00:00",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Compiled strictly from 3 completed official fixtures between Paris Saint-Germain and Marseille across the 2025/26 and 2026/27 seasons in our match archive (including domestic league and cup ties where played).",
+      "keyFindings": [
+        "Paris Saint-Germain record: 2 wins, 0 draws, 1 losses (7 scored, 2 conceded).",
+        "Average total goals across these 3 meetings: 3 per match (9 total goals).",
+        "Clean sheets: Paris Saint-Germain kept 1, while Marseille kept 1."
+      ],
+      "sections": [
+        {
+          "heading": "Recent Result Balance",
+          "paragraphs": [
+            "Across their 3 most recent completed meetings in our archive, paris saint-germain hold the edge with Paris Saint-Germain claiming 2 wins, Marseille taking 1, and 0 finishing level."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Paris Saint-Germain vs Marseille (3 Meetings)",
+            "items": [
+              {
+                "label": "Head-to-Head",
+                "segments": [
+                  {
+                    "label": "Paris Saint-Germain Win",
+                    "value": 66.7,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 0,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Marseille Win",
+                    "value": 33.3,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "All Recent Results",
+          "paragraphs": [
+            "Every completed fixture between Paris Saint-Germain and Marseille recorded during the 2025/26 and 2026/27 seasons is listed below, ordered from most recent."
+          ],
+          "table": {
+            "caption": "Paris Saint-Germain vs Marseille match log (2025/26 – 2026/27)",
+            "columns": [
+              "Date",
+              "Competition",
+              "Fixture",
+              "Score"
+            ],
+            "rows": [
+              [
+                "20/09/2026",
+                "Ligue 1",
+                "Marseille vs Paris Saint-Germain",
+                "1-2"
+              ],
+              [
+                "08/02/2026",
+                "Ligue 1",
+                "Paris Saint-Germain vs Marseille",
+                "5-0"
+              ],
+              [
+                "22/09/2025",
+                "Ligue 1",
+                "Marseille vs Paris Saint-Germain",
+                "1-0"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "de-topper-ajax-vs-psv-stats",
+      "title": "Ajax vs PSV: Recent Head-to-Head Results & Scoring",
+      "subtitle": "Ajax Amsterdam vs PSV Eindhoven across 3 recent meetings in 2025/26 and 2026/27.",
+      "category": "Head-to-Head",
+      "seasonLabel": "Eredivisie",
+      "periodLabel": "3 Recent Meetings",
+      "excerpt": "PSV Eindhoven hold the edge across the last 3 finished meetings (0W-2D-1L), averaging 4 goals per game.",
+      "heroMetric": "4",
+      "heroMetricLabel": "goals/meeting",
+      "heroBars": [
+        15,
+        67,
+        33,
+        72,
+        72,
+        72
+      ],
+      "readTime": "3 min read",
+      "publishedAt": "2026-09-05T18:00:00+00:00",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Compiled strictly from 3 completed official fixtures between Ajax Amsterdam and PSV Eindhoven across the 2025/26 and 2026/27 seasons in our match archive (including domestic league and cup ties where played).",
+      "keyFindings": [
+        "Ajax Amsterdam record: 0 wins, 2 draws, 1 losses (5 scored, 7 conceded).",
+        "Average total goals across these 3 meetings: 4 per match (12 total goals).",
+        "Clean sheets: Ajax Amsterdam kept 0, while PSV Eindhoven kept 0."
+      ],
+      "sections": [
+        {
+          "heading": "Recent Result Balance",
+          "paragraphs": [
+            "Across their 3 most recent completed meetings in our archive, psv eindhoven hold the edge with Ajax Amsterdam claiming 0 wins, PSV Eindhoven taking 1, and 2 finishing level."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Ajax Amsterdam vs PSV Eindhoven (3 Meetings)",
+            "items": [
+              {
+                "label": "Head-to-Head",
+                "segments": [
+                  {
+                    "label": "Ajax Amsterdam Win",
+                    "value": 0,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 66.7,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "PSV Eindhoven Win",
+                    "value": 33.3,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "All Recent Results",
+          "paragraphs": [
+            "Every completed fixture between Ajax Amsterdam and PSV Eindhoven recorded during the 2025/26 and 2026/27 seasons is listed below, ordered from most recent."
+          ],
+          "table": {
+            "caption": "Ajax Amsterdam vs PSV Eindhoven match log (2025/26 – 2026/27)",
+            "columns": [
+              "Date",
+              "Competition",
+              "Fixture",
+              "Score"
+            ],
+            "rows": [
+              [
+                "05/09/2026",
+                "Eredivisie",
+                "Ajax Amsterdam vs PSV Eindhoven",
+                "1-3"
+              ],
+              [
+                "02/05/2026",
+                "Eredivisie",
+                "Ajax Amsterdam vs PSV Eindhoven",
+                "2-2"
+              ],
+              [
+                "21/09/2025",
+                "Eredivisie",
+                "PSV Eindhoven vs Ajax Amsterdam",
+                "2-2"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "o-classico-benfica-vs-porto-stats",
+      "title": "Benfica vs FC Porto: Recent Meetings & Defensive Record",
+      "subtitle": "Benfica vs FC Porto across 3 recent meetings in 2025/26 and 2026/27.",
+      "category": "Head-to-Head",
+      "seasonLabel": "Liga Portugal",
+      "periodLabel": "3 Recent Meetings",
+      "excerpt": "FC Porto hold the edge across the last 3 finished meetings (0W-2D-1L), averaging 2.67 goals per game.",
+      "heroMetric": "2.67",
+      "heroMetricLabel": "goals/meeting",
+      "heroBars": [
+        15,
+        67,
+        33,
+        72,
+        72,
+        15
+      ],
+      "readTime": "3 min read",
+      "publishedAt": "2026-09-20T19:30:00+00:00",
+      "updatedAt": "2026-12-27T17:59:22.971Z",
+      "methodology": "Compiled strictly from 3 completed official fixtures between Benfica and FC Porto across the 2025/26 and 2026/27 seasons in our match archive (including domestic league and cup ties where played).",
+      "keyFindings": [
+        "Benfica record: 0 wins, 2 draws, 1 losses (3 scored, 5 conceded).",
+        "Average total goals across these 3 meetings: 2.67 per match (8 total goals).",
+        "Clean sheets: Benfica kept 1, while FC Porto kept 1."
+      ],
+      "sections": [
+        {
+          "heading": "Recent Result Balance",
+          "paragraphs": [
+            "Across their 3 most recent completed meetings in our archive, fc porto hold the edge with Benfica claiming 0 wins, FC Porto taking 1, and 2 finishing level."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Benfica vs FC Porto (3 Meetings)",
+            "items": [
+              {
+                "label": "Head-to-Head",
+                "segments": [
+                  {
+                    "label": "Benfica Win",
+                    "value": 0,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 66.7,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "FC Porto Win",
+                    "value": 33.3,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "All Recent Results",
+          "paragraphs": [
+            "Every completed fixture between Benfica and FC Porto recorded during the 2025/26 and 2026/27 seasons is listed below, ordered from most recent."
+          ],
+          "table": {
+            "caption": "Benfica vs FC Porto match log (2025/26 – 2026/27)",
+            "columns": [
+              "Date",
+              "Competition",
+              "Fixture",
+              "Score"
+            ],
+            "rows": [
+              [
+                "20/09/2026",
+                "Liga Portugal",
+                "FC Porto vs Benfica",
+                "3-1"
+              ],
+              [
+                "08/03/2026",
+                "Liga Portugal",
+                "Benfica vs FC Porto",
+                "2-2"
+              ],
+              [
+                "05/10/2025",
+                "Liga Portugal",
+                "FC Porto vs Benfica",
+                "0-0"
               ]
             ]
           }

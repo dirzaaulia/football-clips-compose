@@ -8,6 +8,8 @@ import ArticleHeader from '@/components/articles/ArticleHeader';
 import ArticleProseBody from '@/components/articles/ArticleProseBody';
 import RelatedArticlesGrid from '@/components/articles/RelatedArticlesGrid';
 import { getArticleBySlug, getPublishedArticles, getRelatedArticles } from '@/lib/editorial-repository';
+import { getAllDataReports, getDataReportBySlug } from '@/lib/data-reports';
+import DataReportArticleBody from '@/components/data-reports/DataReportArticleBody';
 import { resolveEditorialImage } from '@/components/articles/ArticleTacticalBanner';
 import { SITE_URL } from '@/lib/site-config';
 
@@ -17,16 +19,35 @@ interface ArticlePageProps {
 
 export async function generateStaticParams() {
   const articles = await getPublishedArticles();
-  if (articles.length > 0) {
-    return articles.map((article) => ({ slug: article.slug }));
-  }
-  // `output: export` requires at least one param; keep the build green when the
-  // editorial feed is unreachable. The page resolves this slug to notFound().
-  return [{ slug: 'unavailable' }];
+  const dataSlugs = getAllDataReports().map((r) => ({ slug: r.slug }));
+  const editorialSlugs = articles.map((article) => ({ slug: article.slug }));
+  const combined = [...editorialSlugs, ...dataSlugs];
+  return combined.length > 0 ? combined : [{ slug: 'unavailable' }];
+}
+
+function buildDataReportMetadata(slug: string): Metadata | null {
+  const dataReport = getDataReportBySlug(slug);
+  if (!dataReport) return null;
+  const canonicalUrl = `${SITE_URL}/articles/${dataReport.slug}`;
+  const coverUrl = `${SITE_URL}/editorial/covers/${dataReport.slug}.svg`;
+  return {
+    title: `${dataReport.title} | Football Highlights & Clips`,
+    description: dataReport.excerpt,
+    alternates: { canonical: canonicalUrl },
+    openGraph: {
+      title: dataReport.title, description: dataReport.excerpt, url: canonicalUrl,
+      siteName: 'Football Highlights & Clips', type: 'article',
+      publishedTime: dataReport.publishedAt, modifiedTime: dataReport.updatedAt,
+      images: [{ url: coverUrl, width: 1200, height: 630, alt: dataReport.title }],
+    },
+    twitter: { card: 'summary_large_image', title: dataReport.title, description: dataReport.excerpt, images: [coverUrl], creator: '@dirzaaulia' },
+  };
 }
 
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
   const { slug } = await params;
+  const dataMeta = buildDataReportMetadata(slug);
+  if (dataMeta) return dataMeta;
   const article = await getArticleBySlug(slug);
 
   if (!article) {
@@ -66,6 +87,8 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
 
 export default async function ArticleDetailPage({ params }: ArticlePageProps) {
   const { slug } = await params;
+  const dataReport = getDataReportBySlug(slug);
+  if (dataReport) return <DataReportArticleBody report={dataReport} others={getAllDataReports().filter((r) => r.slug !== dataReport.slug).slice(0, 3)} />;
   const article = await getArticleBySlug(slug);
 
   if (!article) {
@@ -198,7 +221,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
           className="inline-flex items-center gap-2 text-xs font-bold text-[#7098F8] hover:text-[#93C5FD] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to Match Reports
+          Back to Articles
         </Link>
         <Link
           href="/fixtures"

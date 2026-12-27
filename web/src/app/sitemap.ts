@@ -24,12 +24,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
-      url: `${baseUrl}/data-reports`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.9,
-    },
-    {
       url: `${baseUrl}/author/dirza-aulia`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
@@ -82,7 +76,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const dataReportRoutes: MetadataRoute.Sitemap = getAllDataReports().map((rep) => ({
-    url: `${baseUrl}/data-reports/${rep.slug}`,
+    url: `${baseUrl}/articles/${rep.slug}`,
     lastModified: new Date(rep.updatedAt || rep.publishedAt),
     changeFrequency: 'weekly',
     priority: 0.9,

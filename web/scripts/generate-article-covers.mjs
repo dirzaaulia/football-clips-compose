@@ -85,7 +85,7 @@ function renderMatchCover(art) {
   <rect x="470" y="185" width="260" height="106" rx="22" fill="#0A0A0C" stroke="${a2}" stroke-opacity="0.55" stroke-width="2"/>
   <text x="600" y="256" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="64" font-weight="900" letter-spacing="3">${escXml(score)}</text>
   ${titleLines.map((ln, i) => `<text x="600" y="${365 + i * 54}" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="40" font-weight="800">${escXml(ln)}</text>`).join('\n  ')}
-  <text x="600" y="518" text-anchor="middle" fill="#94A3B8" font-family="Arial, sans-serif" font-size="19" font-weight="600" letter-spacing="1">FOOTBALL HIGHLIGHTS &amp; CLIPS  •  NEUTRAL MATCH RECAP</text>
+  <text x="600" y="518" text-anchor="middle" fill="#94A3B8" font-family="Arial, sans-serif" font-size="19" font-weight="600" letter-spacing="1">FOOTBALL HIGHLIGHTS &amp; CLIPS  •  MATCH REPORT</text>
 </svg>`;
 }
 
@@ -113,7 +113,7 @@ function renderDataReportCover(rep) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
   <rect width="1200" height="630" fill="#090B0E"/>
   <rect x="64" y="64" width="1072" height="502" rx="28" fill="#12141A" stroke="#DFFF00" stroke-opacity="0.35" stroke-width="2"/>
-  <text x="112" y="138" fill="#DFFF00" font-family="Arial, sans-serif" font-size="19" font-weight="800" letter-spacing="2">DATA REPORT  •  ${escXml(rep.seasonLabel.toUpperCase())}</text>
+  <text x="112" y="138" fill="#DFFF00" font-family="Arial, sans-serif" font-size="19" font-weight="800" letter-spacing="2">${escXml((rep.category || 'STATS & REVIEWS').toUpperCase())}  •  ${escXml(rep.seasonLabel.toUpperCase())}</text>
   ${lines.map((ln, i) => `<text x="112" y="${218 + i * 52}" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="38" font-weight="900">${escXml(ln)}</text>`).join('\n  ')}
   <rect x="112" y="388" width="290" height="122" rx="20" fill="#0A0A0C" stroke="${a2}" stroke-opacity="0.5"/>
   <text x="142" y="458" fill="#DFFF00" font-family="Arial, sans-serif" font-size="54" font-weight="900">${escXml(rep.heroMetric)}</text>

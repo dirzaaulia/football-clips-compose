@@ -1,38 +1,9 @@
 import React from 'react';
-import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 import { ArrowLeft, Calendar, CheckCircle, ChevronRight, Database } from 'lucide-react';
-import { getAllDataReports, getDataReportBySlug, type DataReport, type DataReportSection, type DataReportTable } from '@/lib/data-reports';
-import { HorizontalBarChart, StackedSplitBarChart } from '@/components/data-reports/DataReportCharts';
+import type { DataReport, DataReportSection, DataReportTable } from '@/lib/data-reports';
+import { HorizontalBarChart, StackedSplitBarChart } from './DataReportCharts';
 import { SITE_URL } from '@/lib/site-config';
-
-interface DataReportPageProps {
-  params: Promise<{ slug: string }>;
-}
-
-export function generateStaticParams() {
-  return getAllDataReports().map((r) => ({ slug: r.slug }));
-}
-
-export async function generateMetadata({ params }: DataReportPageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const report = getDataReportBySlug(slug);
-  if (!report) return { title: 'Data Report Not Found | Football Highlights & Clips' };
-  const canonical = `${SITE_URL}/data-reports/${report.slug}`;
-  return {
-    title: `${report.title} | Football Highlights & Clips`,
-    description: report.excerpt,
-    alternates: { canonical },
-    openGraph: {
-      title: report.title,
-      description: report.excerpt,
-      url: canonical,
-      type: 'article',
-      images: [{ url: `${SITE_URL}/editorial/covers/${report.slug}.svg`, width: 1200, height: 630, alt: report.title }],
-    },
-  };
-}
 
 function ReportHeader({ report }: { report: DataReport }) {
   return (
@@ -87,18 +58,18 @@ function ReportSectionBlock({ sec }: { sec: DataReportSection }) {
   );
 }
 
-function ReportFooterNav({ others }: { others: DataReport[] }) {
+function RelatedReportsFooter({ others }: { others: DataReport[] }) {
   return (
     <div className="pt-4 border-t border-white/10 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/data-reports" className="inline-flex items-center gap-2 text-xs font-bold text-[#7098F8] hover:text-white">
-          <ArrowLeft className="w-4 h-4" />All Data Reports
+        <Link href="/articles" className="inline-flex items-center gap-2 text-xs font-bold text-[#7098F8] hover:text-white">
+          <ArrowLeft className="w-4 h-4" />All Articles
         </Link>
-        <Link href="/articles" className="text-xs font-bold text-[#DFFF00] hover:underline">Browse Match Reports &rarr;</Link>
+        <Link href="/fixtures" className="text-xs font-bold text-[#DFFF00] hover:underline">Upcoming Fixtures &rarr;</Link>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {others.map((o) => (
-          <Link key={o.slug} href={`/data-reports/${o.slug}`} className="p-4 rounded-2xl bg-[#121316] border border-white/10 hover:border-[#DFFF00]/40 space-y-1.5">
+          <Link key={o.slug} href={`/articles/${o.slug}`} className="p-4 rounded-2xl bg-[#121316] border border-white/10 hover:border-[#DFFF00]/40 space-y-1.5">
             <span className="text-xs font-tech font-bold text-[#DFFF00] uppercase">{o.periodLabel}</span>
             <h3 className="text-sm font-bold text-white leading-snug">{o.title}</h3>
           </Link>
@@ -108,11 +79,7 @@ function ReportFooterNav({ others }: { others: DataReport[] }) {
   );
 }
 
-export default async function DataReportDetailPage({ params }: DataReportPageProps) {
-  const { slug } = await params;
-  const report = getDataReportBySlug(slug);
-  if (!report) notFound();
-  const others = getAllDataReports().filter((r) => r.slug !== report.slug).slice(0, 3);
+export default function DataReportArticleBody({ report, others }: { report: DataReport; others: DataReport[] }) {
   const jsonLd = {
     '@context': 'https://schema.org', '@type': 'Article', headline: report.title, description: report.excerpt,
     datePublished: report.publishedAt, dateModified: report.updatedAt,
@@ -124,12 +91,12 @@ export default async function DataReportDetailPage({ params }: DataReportPagePro
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <nav className="flex items-center gap-2 text-xs text-[#94A3B8]">
         <Link href="/" className="hover:text-white">Home</Link><ChevronRight className="w-3.5 h-3.5 text-[#475569]" />
-        <Link href="/data-reports" className="hover:text-white">Data Reports</Link><ChevronRight className="w-3.5 h-3.5 text-[#475569]" />
+        <Link href="/articles" className="hover:text-white">Articles</Link><ChevronRight className="w-3.5 h-3.5 text-[#475569]" />
         <span className="text-[#DFFF00] font-semibold truncate">{report.periodLabel}</span>
       </nav>
       <ReportHeader report={report} />
       <section className="p-5 sm:p-6 rounded-2xl bg-[#121316] border border-white/10 space-y-3">
-        <h2 className="text-sm font-black text-white uppercase tracking-wider">Key Findings</h2>
+        <h2 className="text-sm font-black text-white uppercase tracking-wider">Key Numbers</h2>
         <ul className="space-y-2 text-xs sm:text-sm text-[#CBD5E1]">
           {report.keyFindings.map((item) => (
             <li key={item} className="flex items-start gap-2.5"><CheckCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" /><span>{item}</span></li>
@@ -139,9 +106,9 @@ export default async function DataReportDetailPage({ params }: DataReportPagePro
       {report.sections.map((sec) => <ReportSectionBlock key={sec.heading} sec={sec} />)}
       <section className="rounded-2xl bg-[#121316] border border-white/10 p-5 flex items-start gap-3 text-xs sm:text-sm text-[#A1A1AA]">
         <Database className="w-4 h-4 text-[#38BDF8] shrink-0 mt-1" />
-        <div><span className="font-bold text-white block mb-1">Data Methodology</span><p className="leading-relaxed">{report.methodology}</p></div>
+        <div><span className="font-bold text-white block mb-1">How These Numbers Are Calculated</span><p className="leading-relaxed">{report.methodology}</p></div>
       </section>
-      <ReportFooterNav others={others} />
+      <RelatedReportsFooter others={others} />
     </article>
   );
 }
