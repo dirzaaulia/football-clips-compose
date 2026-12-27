@@ -15,7 +15,7 @@ var falseComebackPhrases = []string{
 }
 
 // ValidateAgainstFacts checks deterministic factual invariants on a generated match report
-// against the verified ESPN fact sheet (final score, real scorer surname, and comeback claim).
+// against the verified ESPN fact sheet (final score, scorer, comeback claim, duplicates, headings).
 func (f MatchFactSheet) ValidateAgainstFacts(a *EditorialArticle) error {
 	if a == nil {
 		return fmt.Errorf("article is nil")
@@ -32,6 +32,30 @@ func (f MatchFactSheet) ValidateAgainstFacts(a *EditorialArticle) error {
 			if strings.Contains(combined, phrase) {
 				return fmt.Errorf("article falsely claims %q even though the winner never trailed", phrase)
 			}
+		}
+	}
+	if err := checkHeadingAndParagraphIntegrity(a.Content); err != nil {
+		return err
+	}
+	return nil
+}
+
+func checkHeadingAndParagraphIntegrity(paragraphs []string) error {
+	seenPrefixes := map[string]bool{}
+	for _, p := range paragraphs {
+		trimmed := strings.TrimSpace(p)
+		if trimmed == "" {
+			continue
+		}
+		if (strings.HasPrefix(trimmed, "## ") || strings.HasPrefix(trimmed, "### ")) && strings.Contains(trimmed, "\n") {
+			return fmt.Errorf("heading element must not contain embedded newlines")
+		}
+		if len(trimmed) >= 60 {
+			prefix := strings.ToLower(trimmed[:60])
+			if seenPrefixes[prefix] {
+				return fmt.Errorf("duplicate paragraph prefix detected")
+			}
+			seenPrefixes[prefix] = true
 		}
 	}
 	return nil

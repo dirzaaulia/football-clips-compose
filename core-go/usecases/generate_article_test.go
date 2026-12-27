@@ -62,7 +62,7 @@ func (s *stubSynth) SynthesizeMatchReport(_ context.Context, m domain.Match, _ d
 		KeyTacticalTakeaways: []string{"A", "B", "C"},
 		Content:              []string{strings.Join(words, " ")},
 		Status:               "published",
-		Source:               "ai_tactical_lab",
+		Source:               "automated_match_report",
 	}, nil
 }
 
@@ -119,19 +119,19 @@ func TestGenerateEditorialArticleUseCase(t *testing.T) {
 			wantCalls:     0,
 		},
 		{
-			name:          "rejects generated article below 750-word quality gate",
+			name:          "rejects generated article below 420-word quality gate",
 			lastAt:        now.Add(-24 * time.Hour),
 			raw:           groundedRaw,
-			synthWords:    450,
+			synthWords:    300,
 			wantPublished: false,
 			wantErr:       true,
-			wantCalls:     1,
+			wantCalls:     2,
 		},
 		{
-			name:          "publishes valid grounded 820-word match report",
+			name:          "publishes valid grounded 520-word match report",
 			lastAt:        now.Add(-24 * time.Hour),
 			raw:           groundedRaw,
-			synthWords:    820,
+			synthWords:    520,
 			wantPublished: true,
 			wantCalls:     1,
 		},

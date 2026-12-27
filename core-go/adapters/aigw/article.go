@@ -26,7 +26,6 @@ var softClicheRules = []softClicheRule{
 	{regexp.MustCompile(`(?i)\ba testament to\b`), "clear proof of"},
 	{regexp.MustCompile(`(?i)\btestament to\b`), "clear sign of"},
 	{regexp.MustCompile(`(?i)\bdelve into\b`), "look closely at"},
-	{regexp.MustCompile(`(?i)\bin conclusion,\s*`), "Overall, "},
 	{regexp.MustCompile(`(?i)\bmasterclass\b`), "standout display"},
 	{regexp.MustCompile(`(?i)\btapestry\b`), "mix"},
 }
@@ -74,16 +73,16 @@ type chatCompletionResp struct {
 }
 
 type generatedArticleJSON struct {
-	Title                string   `json:"title"`
-	Subtitle             string   `json:"subtitle"`
-	Category             string   `json:"category"`
-	Tags                 []string `json:"tags"`
-	Excerpt              string   `json:"excerpt"`
-	Content              []string `json:"content"`
-	KeyTacticalTakeaways []string `json:"key_tactical_takeaways"`
+	Title                flexString      `json:"title"`
+	Subtitle             flexString      `json:"subtitle"`
+	Category             flexString      `json:"category"`
+	Tags                 flexStringSlice `json:"tags"`
+	Excerpt              flexString      `json:"excerpt"`
+	Content              flexStringSlice `json:"content"`
+	KeyTacticalTakeaways flexStringSlice `json:"key_tactical_takeaways"`
 }
 
-// SynthesizeMatchReport generates an 800-1000 word fan-style match report strictly from verified match facts.
+// SynthesizeMatchReport generates a neutral 450-650 word third-person match recap from verified facts.
 func (c *Client) SynthesizeMatchReport(
 	ctx context.Context,
 	match domain.Match,
@@ -104,23 +103,22 @@ func (c *Client) SynthesizeMatchReport(
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse editorial json: %w", err)
 	}
-
 	return buildEditorialEntity(match, parsed), nil
 }
 
 func buildEditorialEntity(match domain.Match, parsed *generatedArticleJSON) *domain.EditorialArticle {
 	now := time.Now().UTC()
-	category := normalizeSoftCliches(parsed.Category)
+	category := normalizeSoftCliches(string(parsed.Category))
 	if category == "" {
 		category = "Match Report"
 	}
-	content := normalizeSoftSlice(parsed.Content)
+	content := normalizeSoftSlice([]string(parsed.Content))
 	wc := domain.CountWords(content)
-	readMin := max(4, (wc+100)/200)
+	readMin := max(3, (wc+100)/200)
 	return &domain.EditorialArticle{
 		Slug:                 domain.BuildEditorialSlug(match),
-		Title:                normalizeSoftCliches(parsed.Title),
-		Subtitle:             normalizeSoftCliches(parsed.Subtitle),
+		Title:                normalizeSoftCliches(string(parsed.Title)),
+		Subtitle:             normalizeSoftCliches(string(parsed.Subtitle)),
 		AuthorName:           "Dirza Aulia",
 		AuthorRole:           "Founder & Football Fan",
 		AuthorAvatar:         "/app_icon.png",
@@ -129,38 +127,40 @@ func buildEditorialEntity(match domain.Match, parsed *generatedArticleJSON) *dom
 		UpdatedAt:            now,
 		ReadTime:             fmt.Sprintf("%d min read", readMin),
 		Category:             category,
-		Tags:                 normalizeSoftSlice(parsed.Tags),
-		Excerpt:              normalizeSoftCliches(parsed.Excerpt),
+		Tags:                 normalizeSoftSlice([]string(parsed.Tags)),
+		Excerpt:              normalizeSoftCliches(string(parsed.Excerpt)),
 		HeroImage:            domain.HeroImageForLeague(match.CompetitionName),
 		Content:              content,
-		KeyTacticalTakeaways: normalizeSoftSlice(parsed.KeyTacticalTakeaways),
+		KeyTacticalTakeaways: normalizeSoftSlice([]string(parsed.KeyTacticalTakeaways)),
 		RelatedLeague:        match.CompetitionName,
 		Status:               "published",
-		Source:               "ai_tactical_lab",
+		Source:               "automated_match_report",
 	}
 }
 
 func buildEditorialPrompt(facts domain.MatchFactSheet) string {
 	return fmt.Sprintf(
-		"Write a natural, straightforward 880-1050 word football match report from the perspective of an everyday football fan covering %s vs %s (%s, %s, final score %d-%d).\n\n"+
-			"Use ONLY the verified facts below. Do NOT invent any players, managers, goal minutes, injuries, quotes, or statistics not listed here:\n%s\n"+
-			"Style rules:\n"+
-			"- Write casually and clearly for fellow supporters—explain how the score developed, the key goals and cards, what the stats show, and what the result means next.\n"+
-			"- Keep paragraphs substantial and use simple everyday football language. Zero emojis.\n"+
-			"- Return ONLY valid JSON with keys: title, subtitle, category ('Match Report'), tags (array of 5 strings), excerpt (1-2 clear sentences), "+
-			"content (array of 12-15 strings totaling 880-1050 words, with 4 headings starting with '## ': '## How the Match Unfolded', '## Key Moments', '## By the Numbers', '## What It Means Next'), "+
+		"Write a neutral, easy-to-read 480-640 word football match recap for %s vs %s (%s, %s, final score %d-%d).\n\n"+
+			"Verified match record (use ONLY these facts; never invent players, goal minutes, weather, crowd mood, injuries, quotes, or foul motives):\n%s\n"+
+			"Strict voice and accuracy rules:\n"+
+			"- Use neutral third-person ONLY. Always refer to clubs by name (%s or %s). Never take sides and never write first-person words (avoid first-person plural or singular pronouns).\n"+
+			"- Focus on the story of the game: the biggest moments from commentary, saves, substitutions that paid off, key players involved, and what the recent form/table means.\n"+
+			"- Mention statistics only lightly as context (with '%%' percentages exactly as shown). Never turn the report into a list of numbers.\n"+
+			"- Keep paragraphs clean and readable with zero emojis. Return ONLY valid JSON with keys: title, subtitle, category ('Match Report'), tags (array of 5 strings), excerpt (1-2 clear sentences), "+
+			"content (array of 8-12 strings totaling 480-640 words; each heading MUST be its own array element starting with '## ' and no newlines inside), "+
 			"and key_tactical_takeaways (array of 3-4 short plain-English takeaways).",
-		facts.HomeTeam, facts.AwayTeam, facts.CompetitionName, facts.MatchDate, facts.HomeScore, facts.AwayScore, facts.FormatForPrompt(),
+		facts.HomeTeam, facts.AwayTeam, facts.CompetitionName, facts.MatchDate, facts.HomeScore, facts.AwayScore,
+		facts.FormatForPrompt(), facts.HomeTeam, facts.AwayTeam,
 	)
 }
 
 func (c *Client) callEditorialGateway(ctx context.Context, prompt string) (string, error) {
 	reqBody, err := json.Marshal(chatCompletionReq{
 		Model:          "auto",
-		MaxTokens:      8000,
+		MaxTokens:      4000,
 		ResponseFormat: &responseFormatSpec{Type: "json_object"},
 		Messages: []chatMessage{
-			{Role: "system", Content: "You are a football supporter writing friendly, factual, plain-English match reports strictly from supplied match facts. Never invent names, minutes, quotes, injuries, or stats. Respond with strict JSON only."},
+			{Role: "system", Content: "You are a neutral football reporter writing concise, accurate, third-person match recaps strictly from verified match facts and commentary. Never take sides, never use first-person pronouns, and never invent unverified scenes or numbers. Respond with strict JSON only."},
 			{Role: "user", Content: prompt},
 		},
 	})

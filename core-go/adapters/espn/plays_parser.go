@@ -8,11 +8,14 @@ import (
 )
 
 type rawEspnSummaryDoc struct {
-	Header     rawSummaryHeader       `json:"header"`
-	Rosters    []rawSummaryRoster     `json:"rosters"`
-	Boxscore   rawSummaryBoxscore     `json:"boxscore"`
-	Commentary []rawSummaryCommentary `json:"commentary"`
-	KeyEvents  []rawCorePlayItem      `json:"keyEvents"`
+	Header        rawSummaryHeader       `json:"header"`
+	GameInfo      rawSummaryGameInfo     `json:"gameInfo"`
+	Rosters       []rawSummaryRoster     `json:"rosters"`
+	Boxscore      rawSummaryBoxscore     `json:"boxscore"`
+	Commentary    []rawSummaryCommentary `json:"commentary"`
+	KeyEvents     []rawCorePlayItem      `json:"keyEvents"`
+	LastFiveGames []rawLastFiveTeam      `json:"lastFiveGames"`
+	Standings     rawSummaryStandings    `json:"standings"`
 }
 
 type rawSummaryHeader struct {
@@ -139,6 +142,7 @@ func parseSummaryAndPlays(
 	plays := mergePlays(summary, corePlays, homeTeam, awayTeam, athleteNames)
 	plays = appendMissingKeyEvents(plays, summary.KeyEvents, homeTeam, awayTeam, athleteNames)
 	status := resolveHeaderStatus(meta, summary)
+	narrativeCtx := extractMatchNarrativeContext(summary, homeTeam, awayTeam)
 
 	return &domain.RawTacticsInput{
 		MatchID:         matchID,
@@ -149,6 +153,7 @@ func parseSummaryAndPlays(
 		TeamStats:       stats,
 		Rosters:         rosters,
 		Plays:           plays,
+		Context:         narrativeCtx,
 		SummaryCount:    len(summary.Commentary),
 		CorePlaysCount:  len(corePlays),
 	}
@@ -175,7 +180,6 @@ func extractTeamMetas(meta *domain.Match, summary *rawEspnSummaryDoc) (domain.Ta
 	return home, away
 }
 
-// baseTeamMetas seeds team metadata from the stored match row (if any).
 func baseTeamMetas(meta *domain.Match) (domain.TacticsTeamMeta, domain.TacticsTeamMeta) {
 	home := domain.TacticsTeamMeta{Color: "#DFFF00"}
 	away := domain.TacticsTeamMeta{Color: "#38BDF8"}
@@ -198,8 +202,6 @@ func baseTeamMetas(meta *domain.Match) (domain.TacticsTeamMeta, domain.TacticsTe
 	return home, away
 }
 
-// mergeCompetitorMeta overlays ESPN competitor data on prev, keeping prev values
-// where ESPN omits them. Formation is reset; it is filled from rosters later.
 func mergeCompetitorMeta(prev domain.TacticsTeamMeta, comp rawSummaryCompetitor, defaultColor string) domain.TacticsTeamMeta {
 	score := prev.Score
 	if parsed, err := strconv.Atoi(comp.Score); err == nil {
@@ -210,43 +212,4 @@ func mergeCompetitorMeta(prev domain.TacticsTeamMeta, comp rawSummaryCompetitor,
 		ShortName: comp.Team.Abbreviation, Crest: nonEmptyStr(comp.Team.Logo, prev.Crest),
 		Color: normalizeHexColor(comp.Team.Color, defaultColor), Score: score,
 	}
-}
-
-func appendMissingKeyEvents(
-	plays []domain.RawPlayItem,
-	keyEvents []rawCorePlayItem,
-	homeTeam, awayTeam domain.TacticsTeamMeta,
-	athleteNames map[string]string,
-) []domain.RawPlayItem {
-	if len(keyEvents) == 0 {
-		return plays
-	}
-	seenID := make(map[string]bool, len(plays))
-	seenSig := make(map[string]bool, len(plays))
-	for _, p := range plays {
-		if p.ID != "" {
-			seenID[p.ID] = true
-		}
-		seenSig[playDedupSig(p.Minute, p.TypeText, p.PlayerName)] = true
-	}
-	for idx, ke := range keyEvents {
-		if ke.ID != "" && seenID[ke.ID] {
-			continue
-		}
-		item := convertRawPlay(ke, len(plays)+idx+1, homeTeam, awayTeam, athleteNames, false)
-		sig := playDedupSig(item.Minute, item.TypeText, item.PlayerName)
-		if seenSig[sig] {
-			continue
-		}
-		if item.ID != "" {
-			seenID[item.ID] = true
-		}
-		seenSig[sig] = true
-		plays = append(plays, item)
-	}
-	return plays
-}
-
-func playDedupSig(minute int, typeText, player string) string {
-	return strconv.Itoa(minute) + "|" + strings.ToLower(strings.TrimSpace(typeText)) + "|" + strings.ToLower(strings.TrimSpace(player))
 }

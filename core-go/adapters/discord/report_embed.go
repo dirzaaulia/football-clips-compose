@@ -139,7 +139,7 @@ func buildReportActionRows(reportID, matchID int64, videoID string, disabled, pr
 				Type:  2,
 				Style: 5,
 				Label: "Open Match Centre",
-				URL:   fmt.Sprintf("https://fc.dirzaaulia.com/match/%d", matchID),
+				URL:   fmt.Sprintf("https://dirzaaulia.com/match/%d", matchID),
 			},
 		},
 	}}

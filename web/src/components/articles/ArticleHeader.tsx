@@ -15,7 +15,7 @@ export default function ArticleHeader({ article, formattedDate }: ArticleHeaderP
       <nav className="flex items-center gap-2 text-xs text-[#94A3B8] mb-6">
         <Link href="/" className="hover:text-white transition-colors">Home</Link>
         <ChevronRight className="w-3.5 h-3.5 text-[#475569]" />
-        <Link href="/articles" className="hover:text-white transition-colors">Match Reports &amp; Analysis</Link>
+        <Link href="/articles" className="hover:text-white transition-colors">Match Reports</Link>
         <ChevronRight className="w-3.5 h-3.5 text-[#475569]" />
         <span className="text-[#4FC3F7] font-semibold truncate max-w-[200px] sm:max-w-none">
           {article.category}
@@ -54,11 +54,8 @@ export default function ArticleHeader({ article, formattedDate }: ArticleHeaderP
             <div>
               <div className="text-sm font-bold text-white flex items-center gap-1.5 group-hover:text-[#DFFF00] transition-colors">
                 {article.author.name}
-                <span className="text-xs px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30">
-                  Verified Editor
-                </span>
               </div>
-              <div className="text-xs text-[#94A3B8]">{article.author.role}</div>
+              <div className="text-xs text-[#94A3B8]">Founder &amp; Football Fan</div>
             </div>
           </Link>
 
@@ -66,9 +63,17 @@ export default function ArticleHeader({ article, formattedDate }: ArticleHeaderP
             href="/editorial-standards"
             className="text-xs text-[#7098F8] hover:underline hidden sm:inline-block font-semibold"
           >
-            Editorial Policy &amp; Standards
+            How We Write
           </Link>
         </div>
+
+        {(article.source === 'automated_match_report' ||
+          article.source === 'ai_tactical_lab' ||
+          article.slug.startsWith('match-report-')) && (
+          <p className="text-xs text-[#94A3B8] bg-[#121316] border border-white/10 rounded-xl px-3.5 py-2 leading-relaxed">
+            Compiled from verified ESPN match data and live commentary with automated drafting assistance, then reviewed for accuracy.
+          </p>
+        )}
       </header>
 
       <div className="mb-8">

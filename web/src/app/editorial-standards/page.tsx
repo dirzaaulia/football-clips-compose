@@ -1,12 +1,12 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ShieldCheck, FileCheck, Video, HelpCircle, ArrowRight } from 'lucide-react';
+import { ShieldCheck, FileCheck, Video, HelpCircle, ArrowRight, Scale, RefreshCw } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'How We Write & Source Match Data - Football Highlights & Clips',
   description:
-    'Honest explanation of how Football Highlights & Clips gathers match scores, prepares fan-style match reports, and embeds official YouTube highlights.',
+    'Honest explanation of how Football Highlights & Clips gathers match data, drafts neutral recaps, verifies facts, handles corrections, and embeds official YouTube highlights.',
   alternates: {
     canonical: '/editorial-standards',
   },
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function EditorialStandardsPage() {
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 text-zinc-300 space-y-10">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 text-zinc-300 space-y-8">
       <header className="border-b border-[#334155]/60 pb-6 space-y-2">
         <span className="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-[#1E3A8A]/50 text-[#4FC3F7] border border-[#7098F8]/40">
           Trust &amp; Transparency
@@ -23,67 +23,77 @@ export default function EditorialStandardsPage() {
           How We Write &amp; Source Match Data
         </h1>
         <p className="text-xs sm:text-sm text-[#94A3B8]">
-          Plain transparency on how an independent fan-run football website works.
+          Clear, plain transparency on how an independent fan-run football site gathers data, writes neutral recaps, and fixes mistakes.
         </p>
       </header>
 
       <section className="bg-[#181C20] border border-[#334155] rounded-3xl p-6 sm:p-8 space-y-4 shadow-xl">
         <div className="flex items-center gap-3 text-[#7098F8]">
           <FileCheck className="w-6 h-6 text-[#4FC3F7]" />
-          <h2 className="text-lg font-bold text-white">1. Match Scores, Goals &amp; Stats</h2>
+          <h2 className="text-lg font-bold text-white">1. Match Scores, Events &amp; Stats</h2>
         </div>
         <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-          Fixtures, final scores, goalscorers, minutes, cards, shots, and possession figures shown on Football Highlights &amp; Clips are pulled automatically from public ESPN soccer data feeds. We do not claim licensed access to private commercial data providers.
+          Fixtures, final scores, goalscorers, minutes, assists, yellow and red cards, substitutions, live play commentary, recent form, and basic match statistics are collected from public ESPN soccer data feeds. We do not claim licensed access to private scouting databases or paid commercial statistics providers.
         </p>
         <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-          Our updater includes sanity checks so completed match scores are not accidentally overwritten by stale or incomplete responses.
+          Before displaying numbers or passing them into match recaps, our pipeline normalizes decimal ratio fields into true percentages (for example, turning completed passes out of total attempts into accurate pass completion percentages rather than ambiguous decimal numbers), filters out disallowed goals, and protects completed final scores from being overwritten by stale feed glitches.
+        </p>
+      </section>
+
+      <section className="bg-[#181C20] border border-[#334155] rounded-3xl p-6 sm:p-8 space-y-4 shadow-xl">
+        <div className="flex items-center gap-3 text-[#7098F8]">
+          <Scale className="w-6 h-6 text-amber-400" />
+          <h2 className="text-lg font-bold text-white">2. Strict Neutral Voice</h2>
+        </div>
+        <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
+          Football Highlights &amp; Clips never backs one club over another. Every match recap is written strictly in neutral third-person English, referring to both teams by name and giving fair attention to both sides&apos; goals, saves, chances, and key players. Articles that drift into first-person partisan language (such as taking one team&apos;s point of view) are rejected automatically before publishing.
         </p>
       </section>
 
       <section className="bg-[#181C20] border border-[#334155] rounded-3xl p-6 sm:p-8 space-y-4 shadow-xl">
         <div className="flex items-center gap-3 text-[#7098F8]">
           <ShieldCheck className="w-6 h-6 text-emerald-400" />
-          <h2 className="text-lg font-bold text-white">2. Fan-Style Match Reports &amp; Automated Drafting</h2>
+          <h2 className="text-lg font-bold text-white">3. Automated Drafting Assistance &amp; Quality Checks</h2>
         </div>
         <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-          Football Highlights &amp; Clips is an independent project run by a football fan—not a newsroom or coaching agency. Our match reports are written in plain, everyday English to give supporters a quick, honest recap of how a match played out.
+          Because Football Highlights &amp; Clips is run by one independent developer rather than a newsroom, we use automated drafting assistance to produce timely, consistent match recaps across busy weekends. Every automated match recap carries a clear note directly beneath the headline disclosing this process.
         </p>
         <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-          We use automated drafting assistance strictly grounded in verified ESPN match facts (real goalscorers, minutes, cards, shots, and possession). If a fixture does not have verified match events yet, our system skips generating a report rather than guessing. Every report also passes automated checks for minimum depth, factual completeness, and plain tone before going live.
+          Reports are built strictly from verified ESPN match events, commentary highlights (key saves, woodwork, counter-attacks, VAR or penalty moments, and substitute impacts), venue details, recent five-game form, and league table context. We never invent crowd moods, weather, quotes, injury details, or player motives. Automated checks reject drafts that omit the verified final score, fail to name an actual scorer, claim a false comeback, duplicate paragraphs, contain raw decimal ratios, or slip into biased pronouns. If a fixture lacks verified events, we skip publishing a report rather than guessing.
         </p>
       </section>
 
       <section className="bg-[#181C20] border border-[#334155] rounded-3xl p-6 sm:p-8 space-y-4 shadow-xl">
         <div className="flex items-center gap-3 text-[#7098F8]">
           <Video className="w-6 h-6 text-[#7098F8]" />
-          <h2 className="text-lg font-bold text-white">3. Official YouTube Highlight Embeds</h2>
+          <h2 className="text-lg font-bold text-white">4. Official YouTube Highlight Embeds</h2>
         </div>
         <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-          We never host, copy, or re-upload video files. All highlight clips are embedded through the official YouTube IFrame Player API from public official club, league, and rights-holder channels. Views, playback controls, and ad revenue remain with the original uploaders on YouTube.
+          We never host, copy, download, or re-upload video files. All match highlights are embedded using the official YouTube IFrame Player API from public official club, league, and rights-holder channels. Playback, copyright ownership, and video ad revenue remain entirely with the original uploaders on YouTube. We track regional availability across countries so visitors are shown a highlight that plays in their location whenever one exists.
         </p>
       </section>
 
       <section className="bg-[#181C20] border border-[#334155] rounded-3xl p-6 sm:p-8 space-y-4 shadow-xl">
         <div className="flex items-center gap-3 text-[#7098F8]">
-          <ShieldCheck className="w-6 h-6 text-[#38BDF8]" />
-          <h2 className="text-lg font-bold text-white">4. Ads &amp; Disclosures</h2>
+          <RefreshCw className="w-6 h-6 text-[#38BDF8]" />
+          <h2 className="text-lg font-bold text-white">5. Advertising &amp; Affiliate Disclosures</h2>
         </div>
         <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-          To cover hosting costs, the site uses Google AdSense on web and Google AdMob on Android, with an optional FC Pro membership to remove ads. Any optional merchandise affiliate links are disclosed clearly and do not affect which matches or highlights we feature.
+          Hosting and maintenance are funded through Google AdSense on web and Google AdMob on Android, alongside an optional FC Pro membership to remove ads. Optional jersey and gear search links participate in the Amazon Associates Program and the Shopee Affiliate Program; these links are labeled clearly as affiliate links and do not influence which fixtures, recaps, or highlights appear on the site.
         </p>
       </section>
 
       <section className="bg-[#181C20] border border-[#334155] rounded-3xl p-6 sm:p-8 space-y-4 shadow-xl">
         <div className="flex items-center gap-3 text-[#7098F8]">
           <HelpCircle className="w-6 h-6 text-amber-400" />
-          <h2 className="text-lg font-bold text-white">5. Corrections &amp; Takedown Requests</h2>
+          <h2 className="text-lg font-bold text-white">6. Corrections &amp; Takedown Requests</h2>
         </div>
         <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-          Spotted a wrong score, outdated detail, or broken highlight link? Let us know and we will review and update it promptly.
+          Spotted a wrong score, typo, outdated detail, neutral-tone issue, or broken highlight link? Send us the page URL and match date and we will double-check against official match records and update or remove the content promptly—typically within 24 to 48 hours.
         </p>
         <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-[#334155]/60">
           <div>
-            <span className="text-xs text-white font-bold block">Contact &amp; Corrections</span>
+            <span className="text-xs text-white font-bold block">Direct Email</span>
             <a href="mailto:hello@dirzaaulia.com" className="text-xs text-[#7098F8] hover:underline font-mono">
               hello@dirzaaulia.com
             </a>

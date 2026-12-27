@@ -74,7 +74,8 @@ async function fetchHomePageData() {
 export default async function HomePage() {
   const { initialMatches, initialLiveMatches, recentHighlights, snapshotStandings, snapshotLabel, compactArticles, totalArticles } =
     await fetchHomePageData();
-  const featuredArticles = compactArticles.slice(0, 6);
+  const featuredArticles = compactArticles.slice(0, 10);
+  const homeTabArticles = compactArticles.slice(0, 12);
   const websiteSchema = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
@@ -108,7 +109,7 @@ export default async function HomePage() {
           initialMatches={initialMatches}
           initialLiveMatches={initialLiveMatches}
           recentMatches={recentHighlights}
-          articles={featuredArticles}
+          articles={homeTabArticles}
         />
       </div>
       <div className="max-w-[1600px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-10 py-8 space-y-8">

@@ -12,7 +12,8 @@ import (
 
 const (
 	defaultEditorialCooldown = 12 * time.Hour // ~2 grounded match reports per day
-	minEditorialWordCount    = 750
+	minEditorialWordCount    = 420
+	maxSynthesisAttempts     = 2
 )
 
 // GenerateEditorialArticleUseCase synthesizes and publishes fact-grounded fan match reports.
@@ -57,15 +58,28 @@ func (uc *GenerateEditorialArticleUseCase) Execute(ctx context.Context, now time
 		return false, err
 	}
 
-	article, err := uc.synth.SynthesizeMatchReport(ctx, *target, facts)
-	if err != nil {
-		return false, fmt.Errorf("synthesize match report: %w", err)
+	var article *domain.EditorialArticle
+	var lastErr error
+	for attempt := 1; attempt <= maxSynthesisAttempts; attempt++ {
+		candidate, synErr := uc.synth.SynthesizeMatchReport(ctx, *target, facts)
+		if synErr != nil {
+			lastErr = fmt.Errorf("synthesize match report: %w", synErr)
+			continue
+		}
+		if vErr := candidate.Validate(minEditorialWordCount); vErr != nil {
+			lastErr = fmt.Errorf("editorial quality gate rejected article %q: %w", candidate.Slug, vErr)
+			continue
+		}
+		if fErr := facts.ValidateAgainstFacts(candidate); fErr != nil {
+			lastErr = fmt.Errorf("editorial fact check rejected article %q: %w", candidate.Slug, fErr)
+			continue
+		}
+		article = candidate
+		lastErr = nil
+		break
 	}
-	if err := article.Validate(minEditorialWordCount); err != nil {
-		return false, fmt.Errorf("editorial quality gate rejected article %q: %w", article.Slug, err)
-	}
-	if err := facts.ValidateAgainstFacts(article); err != nil {
-		return false, fmt.Errorf("editorial fact check rejected article %q: %w", article.Slug, err)
+	if lastErr != nil {
+		return false, lastErr
 	}
 	if err := uc.repo.InsertEditorialArticle(ctx, *article); err != nil {
 		return false, fmt.Errorf("persist editorial article: %w", err)
@@ -105,6 +119,7 @@ func (uc *GenerateEditorialArticleUseCase) pickGroundedCandidate(
 			continue
 		}
 		facts := domain.BuildMatchFactSheet(m, domain.BuildMatchTactics(*raw, now))
+		facts.EnrichWithContext(raw.Context)
 		if !facts.IsGrounded() {
 			uc.logger.Info("[EDITORIAL_SKIP_UNGROUNDED]", slog.Int64("match_id", m.ID), slog.String("match", m.HomeTeamName+" vs "+m.AwayTeamName))
 			continue

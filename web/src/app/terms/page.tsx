@@ -18,7 +18,7 @@ export default function TermsPage() {
         </span>
         <h1 className="text-3xl font-black text-white tracking-tight">Terms and Conditions</h1>
         <p className="text-xs text-zinc-400">
-          Last updated: September 5, 2026 • Effective date: September 5, 2026
+          Last updated: December 27, 2026 • Effective date: December 27, 2026
         </p>
       </header>
 
@@ -125,7 +125,7 @@ export default function TermsPage() {
           5. Affiliate Links &amp; Merchandise Recommendations
         </h2>
         <p className="text-sm leading-relaxed">
-          Football Highlights &amp; Clips participates in the <strong className="text-white">Amazon Associates Program</strong>. Certain links to official jerseys, kits, and football equipment in the app and website are affiliate links. As an Amazon Associate, Football Highlights &amp; Clips earns from qualifying purchases at no extra expense to you. We do not sell or fulfill physical merchandise directly; all transactions are handled entirely by Amazon and its respective merchants. You may toggle off merchandise recommendations at any time within the app settings.
+          Football Highlights &amp; Clips participates in the <strong className="text-white">Amazon Associates Program</strong> and the <strong className="text-white">Shopee Affiliate Program</strong>. Optional search links to football kits, scarves, and gear are affiliate links that may earn a small commission on qualifying purchases at no extra cost to you. We do not sell, store, verify authenticity of, or fulfill physical merchandise; all transactions are handled directly by third-party retailers and their sellers. You may turn off merchandise links anytime in Settings.
         </p>
       </section>
 

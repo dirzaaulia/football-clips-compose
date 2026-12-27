@@ -3,7 +3,8 @@ import { SITE_URL } from '@/lib/site-config';
 
 export const dynamic = 'force-static';
 
-const DISALLOWED_PATHS = ['/api/', '/admin/', '/telemetry', '/store'];
+const SEARCH_DISALLOWED_PATHS = ['/api/', '/admin/', '/telemetry', '/store'];
+const ADS_DISALLOWED_PATHS = ['/api/', '/admin/', '/telemetry'];
 
 export default function robots(): MetadataRoute.Robots {
   const baseUrl = SITE_URL;
@@ -13,27 +14,27 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: DISALLOWED_PATHS,
+        disallow: SEARCH_DISALLOWED_PATHS,
       },
       {
         userAgent: 'Mediapartners-Google',
         allow: '/',
-        disallow: DISALLOWED_PATHS,
+        disallow: ADS_DISALLOWED_PATHS,
       },
       {
         userAgent: 'AdsBot-Google',
         allow: '/',
-        disallow: DISALLOWED_PATHS,
+        disallow: ADS_DISALLOWED_PATHS,
       },
       {
         userAgent: 'AdsBot-Google-Mobile',
         allow: '/',
-        disallow: DISALLOWED_PATHS,
+        disallow: ADS_DISALLOWED_PATHS,
       },
       {
         userAgent: 'Googlebot',
         allow: '/',
-        disallow: DISALLOWED_PATHS,
+        disallow: SEARCH_DISALLOWED_PATHS,
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

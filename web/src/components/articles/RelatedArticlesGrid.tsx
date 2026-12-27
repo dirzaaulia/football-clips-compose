@@ -14,13 +14,13 @@ export default function RelatedArticlesGrid({ articles }: RelatedArticlesGridPro
     <section className="my-10 pt-8 border-t border-white/10 space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="font-scoreboard text-xl sm:text-2xl text-white uppercase tracking-wider">
-          Related Tactical Dossiers
+          More Match Reports &amp; Guides
         </h2>
         <Link
           href="/articles"
           className="text-xs font-tech font-bold text-[#DFFF00] underline underline-offset-2 hover:text-white inline-flex items-center gap-1"
         >
-          <span>All Dossiers</span>
+          <span>All Reports</span>
           <ChevronRight className="w-3.5 h-3.5" />
         </Link>
       </div>
@@ -47,7 +47,7 @@ export default function RelatedArticlesGrid({ articles }: RelatedArticlesGridPro
               </p>
             </div>
             <span className="text-xs font-tech font-bold text-[#DFFF00] inline-flex items-center gap-1">
-              Read analysis <ChevronRight className="w-3 h-3" />
+              Read report <ChevronRight className="w-3 h-3" />
             </span>
           </Link>
         ))}

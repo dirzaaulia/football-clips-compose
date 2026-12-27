@@ -10,20 +10,20 @@ interface HomeEditorialFeedTabProps {
 }
 
 const CATEGORIES = [
-  'All Dossiers',
+  'All Reports',
   'Premier League',
   'Champions League',
   'LaLiga',
   'Serie A',
   'Bundesliga',
-  'Tactical Science',
+  'Football Guides',
 ];
 
 export default function HomeEditorialFeedTab({ articles }: HomeEditorialFeedTabProps) {
-  const [selectedCategory, setSelectedCategory] = useState('All Dossiers');
+  const [selectedCategory, setSelectedCategory] = useState('All Reports');
 
   const filteredArticles = useMemo(() => {
-    if (selectedCategory === 'All Dossiers') return articles;
+    if (selectedCategory === 'All Reports') return articles;
     return articles.filter(
       (a) =>
         a.category.toLowerCase().includes(selectedCategory.toLowerCase()) ||
@@ -93,7 +93,7 @@ export default function HomeEditorialFeedTab({ articles }: HomeEditorialFeedTabP
                 href={`/articles/${article.slug}`}
                 className="font-bold text-[#DFFF00] underline underline-offset-2 hover:text-white inline-flex items-center gap-0.5"
               >
-                <span>Read dossier</span>
+                <span>Read report</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </div>

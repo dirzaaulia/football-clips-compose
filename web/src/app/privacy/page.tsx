@@ -19,7 +19,7 @@ export default function PrivacyPage() {
         </span>
         <h1 className="text-3xl font-black text-white tracking-tight">Privacy Policy</h1>
         <p className="text-xs text-zinc-400">
-          Last updated: September 5, 2026 • Effective date: September 5, 2026
+          Last updated: December 27, 2026 • Effective date: December 27, 2026
         </p>
       </header>
 
@@ -105,6 +105,18 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <strong className="text-white">Personalized vs. Non-Personalized Ads (Consent Mode):</strong> By default, visitors receive non-personalized ads based on contextual page topics until they grant advertising consent via our Cookie Settings control. You may update or revoke your consent preference at any time using the Cookie Settings link in the website footer.
+              </li>
+              <li>
+                <strong className="text-white">How Google Uses Data:</strong> Learn more about how Google processes information from sites and apps that use its advertising and analytics services at{' '}
+                <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer" className="text-sky-400 underline underline-offset-2 hover:text-white">
+                  policies.google.com/technologies/partner-sites
+                </a>.
+              </li>
+              <li>
+                <strong className="text-white">Web Analytics (Google Analytics 4):</strong> When analytics consent is granted, we use Google Analytics 4 and privacy-friendly web vitals metrics to understand aggregate page traffic, device types, and loading speed. Advertising cookies may be set under Google/DoubleClick domains (such as <code>doubleclick.net</code>) only as permitted by your consent choice.
+              </li>
+              <li>
+                <strong className="text-white">EEA, UK, Switzerland &amp; California Rights:</strong> Visitors in the European Economic Area, United Kingdom, and Switzerland are presented with consent options in accordance with GDPR and Google&apos;s EU User Consent Policy; legal basis for optional personalized advertising and analytics cookies is explicit consent, which you can withdraw anytime via Cookie Settings. California residents may opt out of personalized advertising sharing under CCPA/CPRA via Google Ads Settings or our Cookie Settings control.
               </li>
               <li>
                 <strong className="text-white">Opt-Out Mechanisms:</strong> Users may opt out of personalized advertising by visiting{' '}

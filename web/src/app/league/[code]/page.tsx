@@ -16,13 +16,25 @@ export function generateStaticParams() {
   return ALL_SEO_COMPETITIONS.map((comp) => ({ code: comp.code }));
 }
 
+function formatLeagueBadge(code: string): string {
+  const LABELS: Record<string, string> = {
+    WCQ_AFC: 'World Cup Qualifiers (AFC)',
+    WCQ_CAF: 'World Cup Qualifiers (CAF)',
+    WCQ_CONCACAF: 'World Cup Qualifiers (CONCACAF)',
+    WCQ_CONMEBOL: 'World Cup Qualifiers (CONMEBOL)',
+    WCQ_UEFA: 'World Cup Qualifiers (UEFA)',
+  };
+  return LABELS[code.toUpperCase()] || code.replace(/_/g, ' ');
+}
+
 export async function generateMetadata({ params }: LeaguePageProps): Promise<Metadata> {
   const { code } = await params;
   const league = resolveSeoLeague(code);
   if (!league) return { title: 'Competition Not Found' };
 
-  const title = `${league.name} (${league.code}) Highlights, Standings & Match Hub`;
-  const description = `Official ${league.name} match highlights, live fixtures, verified standings, and season form guides on Football Highlights & Clips.`;
+  const codeLabel = formatLeagueBadge(league.code);
+  const title = `${league.name} (${codeLabel}) Highlights, Standings & Match Hub`;
+  const description = `Official ${league.name} match highlights, live fixtures, standings, and recent form on Football Highlights & Clips.`;
   const canonical = `${SITE_URL}/league/${encodeURIComponent(league.code)}`;
 
   return {
@@ -85,10 +97,10 @@ export default async function LeagueSeoPage({ params }: LeaguePageProps) {
             <Trophy className="w-3.5 h-3.5" /> {league.category}
           </span>
           <h1 className="font-scoreboard text-3xl sm:text-4xl text-white uppercase tracking-wide">
-            {league.name} ({league.code})
+            {league.name}
           </h1>
           <p className="text-sm font-tech text-white/65 max-w-2xl">
-            Verified broadcaster match highlights, fixture countdowns, standings, and 2D xG tactical maps for {league.name}.
+            Official club and league highlights, fixtures, standings, and recent match results for {league.name} ({formatLeagueBadge(league.code)}).
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

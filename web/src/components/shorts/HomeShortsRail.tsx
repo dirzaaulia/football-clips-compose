@@ -6,7 +6,7 @@ import { Zap, ArrowRight } from 'lucide-react';
 import { FootballShortRecord, getShorts } from '@/lib/shorts';
 import HomeShortRailCard from './HomeShortRailCard';
 
-export default function HomeShortsRail() {
+export default function HomeShortsRail({ className = '' }: { className?: string }) {
   const [shorts, setShorts] = useState<FootballShortRecord[]>([]);
 
   useEffect(() => {
@@ -20,7 +20,7 @@ export default function HomeShortsRail() {
   if (shorts.length === 0) return null;
 
   return (
-    <section className="w-full py-6 space-y-4 select-none">
+    <section className={`w-full py-6 space-y-4 select-none ${className}`}>
       {/* Header */}
       <div className="w-full flex items-end justify-between px-1">
         <div>

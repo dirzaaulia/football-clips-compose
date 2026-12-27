@@ -130,9 +130,11 @@ export default function CompetitionFeedRail({
                 <HighlightGridCard match={m} onPlay={onPlay} />
               </div>
               {idx > 0 && idx % 4 === 0 && (
-                <div className="w-[280px] sm:w-[320px] shrink-0 flex items-stretch">
-                  <NativeInFeedAdCard slotId="5616816386" />
-                </div>
+                <NativeInFeedAdCard
+                  slotId="5616816386"
+                  variant="carousel"
+                  className="w-[280px] sm:w-[320px] shrink-0 self-stretch"
+                />
               )}
             </React.Fragment>
           ))}

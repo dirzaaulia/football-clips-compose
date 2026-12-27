@@ -119,9 +119,11 @@ export default function ExcitementCarousel({
 
             {/* In-feed Ad placed between carousel items (after 2nd and 5th items) */}
             {(index === 1 || index === 4) && (
-              <div className="snap-start shrink-0">
-                <NativeInFeedAdCard slotId="5616816386" variant="carousel" />
-              </div>
+              <NativeInFeedAdCard
+                slotId="5616816386"
+                variant="carousel"
+                className="w-[310px] sm:w-[360px] h-[310px] sm:h-[330px] snap-start shrink-0"
+              />
             )}
           </React.Fragment>
         ))}

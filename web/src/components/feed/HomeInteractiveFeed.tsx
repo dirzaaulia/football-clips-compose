@@ -36,7 +36,7 @@ export default function HomeInteractiveFeed({
   recentMatches,
   articles = [],
 }: HomeInteractiveFeedProps) {
-  const [feedTab, setFeedTab] = useState<'highlights' | 'editorial'>('highlights');
+  const [feedTab, setFeedTab] = useState<'highlights' | 'editorial'>('editorial');
   const { selectedSeason } = useSeason();
   const { playVideo, closePlayer, isSideSheetOpen, activeMatch } = useVideoPlayer();
   const [selectedComp, setSelectedComp] = useState('ALL');
@@ -125,21 +125,9 @@ export default function HomeInteractiveFeed({
         isLoading={(isMountEntrance || isFeedLoading) && heroCandidateMatches.length === 0}
       />
 
-      {/* 2. Top-Level Tab Selector (Highlights & Clips vs Editorial & Analysis) */}
+      {/* 2. Top-Level Tab Selector (Match Reports vs Highlights & Clips) */}
       <div className="max-w-[1600px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-10 pt-4 pb-2">
         <div className="flex items-center gap-2 p-1 bg-[#121316] border border-white/10 rounded-2xl w-fit shadow-lg">
-          <button
-            type="button"
-            onClick={() => setFeedTab('highlights')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer ${
-              feedTab === 'highlights'
-                ? 'bg-[#DFFF00] text-[#0A0A0C] shadow-[0_0_12px_rgba(223,255,0,0.3)]'
-                : 'text-white/60 hover:text-white'
-            }`}
-          >
-            <Tv className="w-4 h-4" />
-            <span>Highlights &amp; Clips</span>
-          </button>
           <button
             type="button"
             onClick={() => setFeedTab('editorial')}
@@ -162,6 +150,18 @@ export default function HomeInteractiveFeed({
                 {articles.length}
               </span>
             )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setFeedTab('highlights')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer ${
+              feedTab === 'highlights'
+                ? 'bg-[#DFFF00] text-[#0A0A0C] shadow-[0_0_12px_rgba(223,255,0,0.3)]'
+                : 'text-white/60 hover:text-white'
+            }`}
+          >
+            <Tv className="w-4 h-4" />
+            <span>Highlights &amp; Clips</span>
           </button>
         </div>
       </div>

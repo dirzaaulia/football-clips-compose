@@ -109,9 +109,11 @@ export default function RecentMatchesSection({
                 <HighlightGridCard match={m} onPlay={onPlay} />
               </div>
               {idx > 0 && idx % 3 === 0 && (
-                <div className="w-[280px] sm:w-[320px] shrink-0 flex items-stretch">
-                  <NativeInFeedAdCard slotId="5616816386" variant="carousel" />
-                </div>
+                <NativeInFeedAdCard
+                  slotId="5616816386"
+                  variant="carousel"
+                  className="w-[280px] sm:w-[320px] shrink-0 self-stretch"
+                />
               )}
             </React.Fragment>
           ))}

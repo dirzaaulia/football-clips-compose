@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
   if (!article) {
     return {
       title: 'Article Not Found | Football Highlights & Clips',
-      description: 'The requested tactical article could not be located.',
+      description: 'The requested match report could not be located.',
     };
   }
 
@@ -140,9 +140,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
       <ArticleHeader article={article} formattedDate={formattedDate} />
 
       {/* AdSense Top Banner */}
-      <div className="my-6">
-        <AdSenseBanner slotId="5616816386" format="horizontal" />
-      </div>
+      <AdSenseBanner slotId="5616816386" format="horizontal" className="my-6" />
 
       {/* Key Takeaways Callout Box */}
       <div className="my-8 p-5 sm:p-6 rounded-2xl bg-[#181C20] border border-[#334155] shadow-xl">
@@ -181,9 +179,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
       </div>
 
       {/* AdSense Bottom Banner */}
-      <div className="my-8">
-        <AdSenseBanner slotId="5616816386" format="horizontal" />
-      </div>
+      <AdSenseBanner slotId="5616816386" format="horizontal" className="my-8" />
 
       {/* Author Bio Card */}
       <div className="my-8 p-6 rounded-2xl bg-[#181C20] border border-[#334155]/80 flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">

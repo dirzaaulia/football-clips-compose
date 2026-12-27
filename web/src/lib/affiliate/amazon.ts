@@ -135,8 +135,8 @@ export function buildRegionalFallbackOffer(club?: string | null, country?: strin
   if (cc === 'ID') {
     return {
       network: 'shopee_id',
-      title: `${label} Official Gear`,
-      subtitle: 'Shopee Official Store • Indonesia',
+      title: `${label} Kits & Gear`,
+      subtitle: 'Search on Shopee Indonesia',
       cta: 'Shop Shopee',
       destination_url: url,
       disclosure: AFFILIATE_SUPPORT_DISCLOSURE,
@@ -147,8 +147,8 @@ export function buildRegionalFallbackOffer(club?: string | null, country?: strin
   if (SEA_SHOPEE_DOMAINS[cc]) {
     return {
       network: `shopee_${cc.toLowerCase()}`,
-      title: `${label} Official Gear`,
-      subtitle: `Shopee ${cc} Official Store`,
+      title: `${label} Kits & Gear`,
+      subtitle: `Search on Shopee ${cc}`,
       cta: 'Shop Shopee',
       destination_url: url,
       disclosure: AFFILIATE_SUPPORT_DISCLOSURE,
@@ -158,8 +158,8 @@ export function buildRegionalFallbackOffer(club?: string | null, country?: strin
   }
   return {
     network: 'amazon',
-    title: `${label} Matchday Gear`,
-    subtitle: 'Authentic kits, scarves & gear via regional partner',
+    title: `${label} Kits & Gear`,
+    subtitle: 'Search kits & gear via regional partner',
     cta: 'Shop Gear',
     destination_url: url,
     disclosure: AMAZON_AFFILIATE_DISCLOSURE,

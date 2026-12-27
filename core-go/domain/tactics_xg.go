@@ -17,6 +17,7 @@ type RawTacticsInput struct {
 	TeamStats       []RawTeamStat
 	Rosters         []RawRosterEntry
 	Plays           []RawPlayItem
+	Context         MatchNarrativeContext
 	SummaryCount    int
 	CorePlaysCount  int
 }

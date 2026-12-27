@@ -21,11 +21,12 @@ export default function NativeInFeedAdCard({
   if (hasPro || !MANUAL_AD_SLOTS_ENABLED) return null;
 
   const isCarousel = variant === 'carousel';
-  const sizeClass = isCarousel ? 'w-[310px] sm:w-[360px] h-[310px] sm:h-[330px] shrink-0' : 'min-h-[310px] w-full';
+  const defaultSize = isCarousel ? 'w-[310px] sm:w-[360px] h-[310px] sm:h-[330px] shrink-0' : 'min-h-[310px] w-full';
+  const sizeClass = className ? className : defaultSize;
 
   return (
     <div
-      className={`relative bg-[#1E2227] border border-[#334155] rounded-3xl overflow-hidden p-4 flex flex-col justify-between transition-all duration-300 select-none ${sizeClass} ${className}`}
+      className={`relative bg-[#1E2227] border border-[#334155] rounded-3xl overflow-hidden p-4 flex flex-col justify-between transition-all duration-300 select-none ${sizeClass}`}
     >
       <div className="flex items-center justify-between pb-2 border-b border-[#334155]/60 mb-2">
         <span className="text-xs font-bold uppercase tracking-wider text-[#94A3B8]">Advertisement</span>

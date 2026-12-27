@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { formatMatchStatus } from '@/lib/format';
 
 interface SearchResult {
   id: number;
@@ -137,7 +138,7 @@ export default function QuickCommandPalette() {
                   {match.home_team_name} vs {match.away_team_name}
                 </span>
                 <span className="text-xs text-gray-400 font-mono">
-                  {match.competition_name} · {match.status}
+                  {match.competition_name} · {formatMatchStatus(match.status)}
                 </span>
               </div>
               <span className="text-xs font-mono bg-white/5 px-2 py-0.5 rounded text-gray-400">

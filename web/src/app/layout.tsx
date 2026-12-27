@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   manifest: '/manifest.json',
   openGraph: {
     title: 'Football Highlights & Clips - Match Reports & Highlights',
-    description: 'Honest fan-written football match reports, official match highlights, live scores, and league tables.',
+    description: 'Neutral football match recaps, official match highlights, live scores, and league tables.',
     url: SITE_URL,
     siteName: 'Football Highlights & Clips',
     type: 'website',

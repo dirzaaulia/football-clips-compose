@@ -169,6 +169,84 @@ func TestValidateAgainstFacts(t *testing.T) {
 	}
 }
 
+func TestEditorialArticleNeutralityAndDecimals(t *testing.T) {
+	base := func(sub string) EditorialArticle {
+		return EditorialArticle{
+			Slug:                 "match-report-genoa-vs-udinese-2026-12-20",
+			Title:                "Genoa 0-2 Udinese",
+			Subtitle:             sub,
+			Excerpt:              "Udinese won 2-0 away at Genoa.",
+			Category:             "Match Report",
+			RelatedLeague:        "Serie A",
+			KeyTacticalTakeaways: []string{"A", "B", "C"},
+			Content:              buildParagraphs(450),
+		}
+	}
+	for _, bad := range []string{
+		"Why we lost at home",
+		"Our team pushed forward",
+		"Late blow for us in stoppage time",
+		"Completion rate of 0.9 for Genoa",
+		"Shot accuracy at 0.2",
+		"Hello fellow football fans",
+	} {
+		a := base(bad)
+		if err := a.Validate(420); err == nil {
+			t.Fatalf("expected %q to be rejected", bad)
+		}
+	}
+	// Uppercase US (United States) must pass neutrality guard.
+	us := base("US Men's team beat Jamaica 2-1 with 86.9% pass accuracy")
+	if err := us.Validate(420); err != nil {
+		t.Fatalf("expected uppercase US and clean percentage to pass, got %v", err)
+	}
+}
+
+func TestBuildEditorialSlugTransliteratesLatin(t *testing.T) {
+	m1 := Match{HomeTeamName: "Alavés", AwayTeamName: "Elche"}
+	if got := BuildEditorialSlug(m1); !strings.HasPrefix(got, "match-report-alaves-vs-elche-") {
+		t.Fatalf("Alavés slug = %q", got)
+	}
+	m2 := Match{HomeTeamName: "Schalke 04", AwayTeamName: "Borussia Mönchengladbach"}
+	if got := BuildEditorialSlug(m2); !strings.HasPrefix(got, "match-report-schalke-04-vs-borussia-monchengladbach-") {
+		t.Fatalf("Gladbach slug = %q", got)
+	}
+}
+
+func TestEnrichFactSheetSuperSubAndGoalFilter(t *testing.T) {
+	s0, s2 := 0, 2
+	m := Match{CompetitionName: "Serie A", HomeTeamName: "Genoa", AwayTeamName: "Udinese", HomeScore: &s0, AwayScore: &s2}
+	assist := "Jurgen Ekkelenkamp"
+	sheet := BuildMatchFactSheet(m, MatchTactics{
+		TeamStats: []TeamStatRow{
+			{Key: "possessionPct", Label: "Possession", HomeValue: "56.8", AwayValue: "43.2"},
+			{Key: "passPct", Label: "Pass Completion %", HomeValue: "0.9", AwayValue: "0.8"},
+		},
+		KeyEvents: []KeyTacticalEvent{
+			{Side: "away", Type: "goal", TypeText: "Goal", Player: "Oier Zarraga", Assist: &assist, Clock: "68'"},
+			{Side: "home", Type: "goal", TypeText: "Goal", Text: "Goal disallowed for offside", Player: "Vitinha", Clock: "40'"},
+		},
+	})
+	if len(sheet.Goals) != 1 || sheet.Goals[0].Player != "Oier Zarraga" {
+		t.Fatalf("expected disallowed goal filtered out, got %+v", sheet.Goals)
+	}
+	if len(sheet.Stats) != 1 || sheet.Stats[0].Key != "possessionPct" {
+		t.Fatalf("expected raw 0.x passPct filtered out, got %+v", sheet.Stats)
+	}
+	sheet.EnrichWithContext(MatchNarrativeContext{
+		Venue: "Stadio Luigi Ferraris",
+		Substitutions: []MatchSubEvent{
+			{Minute: "61'", Team: "Udinese", Text: "Substitution, Udinese. Oier Zarraga replaces Sandi Lovric."},
+		},
+	})
+	if len(sheet.SuperSubNotes) != 1 {
+		t.Fatalf("expected super-sub note for Zarraga, got %+v", sheet.SuperSubNotes)
+	}
+	if len(sheet.KeyPlayers) < 2 || sheet.KeyPlayers[0] != "Oier Zarraga" {
+		t.Fatalf("expected Zarraga ranked top key player, got %+v", sheet.KeyPlayers)
+	}
+}
+
 func TestHeroImageForLeague(t *testing.T) {
 	if got := HeroImageForLeague("LaLiga"); got != "/editorial/la-liga.svg" {
 		t.Fatalf("LaLiga -> %q", got)

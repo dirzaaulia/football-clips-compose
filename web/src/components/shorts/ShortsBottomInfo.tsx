@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Sparkles } from 'lucide-react';
+import { formatShortCategory } from '@/lib/format';
 
 interface ShortsBottomInfoProps {
   channelName: string;
@@ -14,7 +15,7 @@ export default function ShortsBottomInfo({
   category,
   title,
 }: ShortsBottomInfoProps) {
-  const formattedCategory = category.replace(/_/g, ' ');
+  const formattedCategory = formatShortCategory(category);
 
   return (
     <div className="space-y-2 flex-1 max-w-[80%] pr-2">

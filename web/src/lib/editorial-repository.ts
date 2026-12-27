@@ -21,6 +21,7 @@ export interface EditorialArticle {
   content: string[];
   keyTacticalTakeaways: string[];
   relatedLeague: string;
+  source?: string;
 }
 
 interface EditorialArticleRow {
@@ -41,6 +42,7 @@ interface EditorialArticleRow {
   content: string[] | null;
   key_tactical_takeaways: string[] | null;
   related_league: string;
+  source?: string | null;
 }
 
 function mapRowToArticle(row: EditorialArticleRow): EditorialArticle {
@@ -50,13 +52,13 @@ function mapRowToArticle(row: EditorialArticleRow): EditorialArticle {
     subtitle: row.subtitle,
     author: {
       name: row.author_name || 'Dirza Aulia',
-      role: row.author_role || 'Lead Tactical Analyst & Football Editor',
+      role: row.author_role || 'Founder & Football Fan',
       avatar: row.author_avatar || '/app_icon.png',
       bio: row.author_bio || '',
     },
     publishedAt: row.published_at,
     updatedAt: row.updated_at,
-    readTime: row.read_time || '8 min read',
+    readTime: row.read_time || '4 min read',
     category: row.category,
     tags: Array.isArray(row.tags) ? row.tags : [],
     excerpt: row.excerpt,
@@ -64,6 +66,7 @@ function mapRowToArticle(row: EditorialArticleRow): EditorialArticle {
     content: Array.isArray(row.content) ? row.content : [],
     keyTacticalTakeaways: Array.isArray(row.key_tactical_takeaways) ? row.key_tactical_takeaways : [],
     relatedLeague: row.related_league,
+    source: row.source || 'editorial',
   };
 }
 

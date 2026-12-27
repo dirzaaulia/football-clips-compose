@@ -4,6 +4,63 @@ interface ArticleProseBodyProps {
   content: string[];
 }
 
+/** Splits embedded newlines and separates markdown headings from body paragraphs. */
+export function expandArticleBlocks(content: string[]): string[] {
+  const expanded: string[] = [];
+  for (const raw of content) {
+    const lines = raw.replace(/\r\n/g, '\n').split('\n');
+    let paraBuf: string[] = [];
+    const flush = () => {
+      if (paraBuf.length > 0) {
+        const joined = paraBuf.join(' ').trim();
+        if (joined) expanded.push(joined);
+        paraBuf = [];
+      }
+    };
+    for (const line of lines) {
+      const t = line.trim();
+      if (!t) {
+        flush();
+        continue;
+      }
+      if (t.startsWith('|')) {
+        flush();
+        expanded.push(t);
+        continue;
+      }
+      if (t.startsWith('## ') || t.startsWith('### ')) {
+        flush();
+        expanded.push(t);
+        continue;
+      }
+      paraBuf.push(t);
+    }
+    flush();
+  }
+  return groupTableLines(expanded);
+}
+
+function groupTableLines(blocks: string[]): string[] {
+  const grouped: string[] = [];
+  let tableBuf: string[] = [];
+  const flushTable = () => {
+    if (tableBuf.length > 0) {
+      grouped.push(tableBuf.join('\n'));
+      tableBuf = [];
+    }
+  };
+  for (const b of blocks) {
+    if (b.startsWith('|')) {
+      tableBuf.push(b);
+    } else {
+      flushTable();
+      grouped.push(b);
+    }
+  }
+  flushTable();
+  return grouped;
+}
+
 function ArticleMarkdownTable({ block }: { block: string }) {
   const lines = block
     .split('\n')
@@ -49,35 +106,36 @@ function ArticleMarkdownTable({ block }: { block: string }) {
 }
 
 export default function ArticleProseBody({ content }: ArticleProseBodyProps) {
+  const blocks = expandArticleBlocks(content);
   return (
     <div className="space-y-6 text-sm sm:text-base text-[#CBD5E1] leading-relaxed font-sans">
-      {content.map((paragraph, index) => {
-        if (paragraph.startsWith('### ')) {
+      {blocks.map((block, index) => {
+        if (block.startsWith('### ')) {
           return (
             <h3
               key={index}
               className="text-lg sm:text-xl font-scoreboard uppercase tracking-wider text-[#DFFF00] pt-6 pb-1 border-b border-white/10"
             >
-              {paragraph.replace('### ', '')}
+              {block.slice(4).trim()}
             </h3>
           );
         }
-        if (paragraph.startsWith('## ')) {
+        if (block.startsWith('## ')) {
           return (
             <h2
               key={index}
               className="text-xl sm:text-2xl font-scoreboard uppercase tracking-wider text-white pt-8 pb-2 border-b border-[#DFFF00]/30"
             >
-              {paragraph.replace('## ', '')}
+              {block.slice(3).trim()}
             </h2>
           );
         }
-        if (paragraph.trim().startsWith('|') && paragraph.includes('\n')) {
-          return <ArticleMarkdownTable key={index} block={paragraph} />;
+        if (block.trim().startsWith('|') && block.includes('\n')) {
+          return <ArticleMarkdownTable key={index} block={block} />;
         }
         return (
           <p key={index} className="tracking-wide leading-relaxed">
-            {paragraph}
+            {block}
           </p>
         );
       })}

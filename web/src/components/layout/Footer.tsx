@@ -9,7 +9,7 @@ import { openCookieSettings } from '@/lib/consent';
 
 export default function Footer() {
   return (
-    <footer className="mt-16 border-t border-white/10 bg-[#0A0A0C] text-white/60 select-none">
+    <footer className="mt-16 border-t border-white/10 bg-[#0A0A0C] text-white/60">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
         {/* Brand & Editorial Standards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs">
@@ -101,7 +101,7 @@ export default function Footer() {
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
             <Link href="/contact" className="hover:text-white transition-colors">Contact</Link>
             <span>•</span>
-            <Link href="/info" className="hover:text-white transition-colors">Support Hub</Link>
+            <Link href="/about" className="hover:text-white transition-colors">About</Link>
             <span>•</span>
             <Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link>
             <span>•</span>

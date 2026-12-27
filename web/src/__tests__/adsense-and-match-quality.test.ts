@@ -131,6 +131,7 @@ describe('AdSense Content Quality & Match Integrity', () => {
     expect(isAdSenseEligiblePath('/')).toBe(true);
     expect(isAdSenseEligiblePath('/articles')).toBe(true);
     expect(isAdSenseEligiblePath('/articles/some-essay')).toBe(true);
+    expect(isAdSenseEligiblePath('/author/dirza-aulia')).toBe(true);
     expect(isAdSenseEligiblePath('/match/401885371')).toBe(false);
     expect(isAdSenseEligiblePath('/fixtures')).toBe(false);
     expect(isAdSenseEligiblePath('/standings')).toBe(false);
@@ -186,6 +187,17 @@ describe('AdSense Content Quality & Match Integrity', () => {
     expect(robotsSrc).not.toContain('/_next/');
     const layoutSrc = readFileSync(join(process.cwd(), 'src/app/layout.tsx'), 'utf8');
     expect(layoutSrc).toContain('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6717632447198427');
+    const adScriptSrc = readFileSync(join(process.cwd(), 'src/components/common/AdSenseScript.tsx'), 'utf8');
+    expect(adScriptSrc).not.toContain('void pathname;');
+    expect(adScriptSrc).toContain('pauseAdRequests');
+    const headerSrc = readFileSync(join(process.cwd(), 'src/components/articles/ArticleHeader.tsx'), 'utf8');
+    expect(headerSrc).not.toContain('Verified Editor');
+    const relatedSrc = readFileSync(join(process.cwd(), 'src/components/articles/RelatedArticlesGrid.tsx'), 'utf8');
+    expect(relatedSrc).not.toContain('Tactical Dossiers');
+    const feedTabSrc = readFileSync(join(process.cwd(), 'src/components/feed/HomeEditorialFeedTab.tsx'), 'utf8');
+    expect(feedTabSrc).not.toContain('All Dossiers');
+    const footerSrc = readFileSync(join(process.cwd(), 'src/components/layout/Footer.tsx'), 'utf8');
+    expect(footerSrc).not.toContain('href="/info"');
   });
 
   it('removes false Opta, Football-Data.org, and fake credential claims from public pages', () => {

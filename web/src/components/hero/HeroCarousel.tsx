@@ -235,9 +235,7 @@ export default function HeroCarousel({
             ))}
           </div>
 
-          <div className="mt-1">
-            <AdSenseBanner slotId="5616816386" format="horizontal" className="my-0 py-2" />
-          </div>
+          <AdSenseBanner slotId="5616816386" format="horizontal" className="mt-1 my-0 py-2" />
         </div>
       </div>
     </section>

@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 export default function DmcaPage() {
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 text-zinc-300 space-y-10 select-none">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 text-zinc-300 space-y-10">
       {/* Breadcrumb Navigation */}
       <nav className="flex items-center gap-2 text-xs text-[#94A3B8]">
         <Link href="/" className="hover:text-white transition-colors">Home</Link>
@@ -34,7 +34,7 @@ export default function DmcaPage() {
       <header className="border-b border-white/10 pb-6 space-y-2">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-tech font-bold bg-[#1E3A8A]/50 text-[#4FC3F7] border border-[#7098F8]/40 uppercase tracking-wider">
           <ShieldCheck className="w-3.5 h-3.5" />
-          Intellectual Property Governance
+          Copyright &amp; Embed Notice
         </div>
         <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
           DMCA &amp; Copyright Compliance Policy
@@ -51,7 +51,7 @@ export default function DmcaPage() {
           <h2>1. Video Sourcing &amp; YouTube API Terms Compliance</h2>
         </div>
         <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed font-tech">
-          Football Highlights &amp; Clips is an independent sports analytics and editorial portal. We do <strong>not</strong> host, stream, upload, or store video files on our proprietary servers. All video highlights displayed across our platform are integrated through the official <strong>YouTube Embedded Player API</strong> directly referencing broadcasts published by verified sports networks, tournament organizers, and official club channels.
+          Football Highlights &amp; Clips is an independent fan-run football website operated by Dirza Aulia from Indonesia. We do <strong>not</strong> host, stream, upload, or store video files on our servers. All highlight videos displayed across the site are embedded through the official <strong>YouTube IFrame Player API</strong> from public club, league, and rights-holder channels.
         </p>
         <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed font-tech">
           All embeds fully adhere to the{' '}
@@ -96,9 +96,7 @@ export default function DmcaPage() {
           All DMCA notifications, licensing inquiries, and intellectual property notices must be directed to our designated agent:
         </p>
         <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 space-y-1.5 text-xs font-tech">
-          <p><strong className="text-white">Designated Agent:</strong> Dirza Aulia</p>
-          <p><strong className="text-white">Title:</strong> Publisher &amp; Copyright Compliance Officer</p>
-          <p><strong className="text-white">Organization:</strong> Football Highlights &amp; Clips</p>
+          <p><strong className="text-white">Contact:</strong> Dirza Aulia (Founder, Football Highlights &amp; Clips — Indonesia)</p>
           <p>
             <strong className="text-white">Email:</strong>{' '}
             <a href="mailto:hello@dirzaaulia.com?subject=DMCA%20Takedown%20Notice" className="text-[#DFFF00] underline underline-offset-2 hover:text-white font-bold">
@@ -112,7 +110,7 @@ export default function DmcaPage() {
       <section className="bg-[#121316] border border-white/10 rounded-2xl p-6 sm:p-7 space-y-3 shadow-xl">
         <div className="flex items-center gap-2 text-white font-bold text-lg">
           <Clock className="w-5 h-5 text-emerald-400" />
-          <h2>4. Expeditious Action (24-Hour SLA)</h2>
+          <h2>4. Response Time (24–48 Hours)</h2>
         </div>
         <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed font-tech">
           Upon receipt of a valid and complete DMCA notice, Football Highlights &amp; Clips will act expeditiously to remove or disable access to the infringing video link within <strong>24 to 48 hours</strong>.

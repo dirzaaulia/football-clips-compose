@@ -8,7 +8,7 @@ import { getPublishedArticles, EditorialArticle } from '@/lib/editorial-reposito
 export const metadata: Metadata = {
   title: 'Match Reports & Football Guides | Football Highlights & Clips',
   description:
-    'Honest, easy-to-read football match reports, key match moments, and league guides written from a supporter perspective.',
+    'Honest, easy-to-read football match recaps, key match moments, and league guides from a neutral supporter perspective.',
   alternates: {
     canonical: '/articles',
   },
@@ -18,7 +18,7 @@ export default async function ArticlesPage() {
   const editorialArticles: EditorialArticle[] = await getPublishedArticles();
 
   return (
-    <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10 py-6 select-none space-y-8">
+    <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10 py-6 space-y-8">
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#121316] via-[#1A1C22] to-[#121316] border border-white/10 p-6 sm:p-8 shadow-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="absolute -top-16 -left-16 w-56 h-56 bg-[#DFFF00]/10 rounded-full blur-3xl pointer-events-none" />
         <div className="relative z-10 space-y-2.5 max-w-2xl">
@@ -28,7 +28,7 @@ export default async function ArticlesPage() {
               Match Reports
             </span>
             <span className="text-xs text-white/60 font-tech font-bold">
-              Fan-Written Recaps &amp; Guides
+              Plain-English Recaps &amp; Guides
             </span>
           </div>
 

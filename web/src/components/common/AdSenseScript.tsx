@@ -8,7 +8,10 @@ import { useProStatus } from '@/hooks/useProStatus';
 interface WindowWithAds extends Window {
   dataLayer?: unknown[];
   gtag?: (...args: unknown[]) => void;
-  adsbygoogle?: unknown[] & { requestNonPersonalizedAds?: number };
+  adsbygoogle?: unknown[] & {
+    requestNonPersonalizedAds?: number;
+    pauseAdRequests?: number;
+  };
 }
 
 function subscribeConsent(callback: () => void) {
@@ -48,7 +51,12 @@ export function isAdSenseEligiblePath(pathname: string | null): boolean {
   if (ADSENSE_BLOCKED_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
     return false;
   }
-  return pathname === '/' || pathname === '/articles' || pathname.startsWith('/articles/');
+  return (
+    pathname === '/' ||
+    pathname === '/articles' ||
+    pathname.startsWith('/articles/') ||
+    pathname.startsWith('/author/')
+  );
 }
 
 function checkDomNoIndex(): boolean {
@@ -118,6 +126,15 @@ function useDomNoIndex(pathname: string | null): boolean {
   return isNoIndex;
 }
 
+function syncPauseAdRequests(paused: boolean): void {
+  if (typeof window === 'undefined') return;
+  const w = window as WindowWithAds;
+  w.adsbygoogle = w.adsbygoogle || ([] as unknown as WindowWithAds['adsbygoogle']);
+  if (w.adsbygoogle) {
+    w.adsbygoogle.pauseAdRequests = paused ? 1 : 0;
+  }
+}
+
 export default function AdSenseScript() {
   const pathname = usePathname();
   const isPro = useProStatus();
@@ -127,15 +144,15 @@ export default function AdSenseScript() {
     getServerConsentSnapshot,
   );
   const isNoIndex = useDomNoIndex(pathname);
+  const eligible = isAdSenseEligiblePath(pathname) && !isPro && !isNoIndex;
 
   useEffect(() => {
     syncAdsConsentState(hasConsent);
   }, [hasConsent]);
 
-  // AdSense tag is now rendered statically in RootLayout <head> so crawlers see it
-  // immediately without waiting for hydration. This component only syncs Consent Mode v2.
-  void pathname;
-  void isPro;
-  void isNoIndex;
+  useEffect(() => {
+    syncPauseAdRequests(!eligible);
+  }, [eligible]);
+
   return null;
 }

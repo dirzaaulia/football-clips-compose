@@ -14,6 +14,7 @@ export default function HomeEditorialHero({ articles, totalCount }: HomeEditoria
 
   const lead = articles[0];
   const secondary = articles.slice(1, 4);
+  const moreReads = articles.slice(4, 10);
 
   return (
     <section className="max-w-[1600px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-10 pt-5 pb-4 space-y-4">
@@ -26,6 +27,9 @@ export default function HomeEditorialHero({ articles, totalCount }: HomeEditoria
           <h1 className="font-scoreboard text-2xl sm:text-4xl text-white uppercase tracking-wider leading-none">
             Match Reports, Highlights &amp; Scores
           </h1>
+          <p className="text-xs sm:text-sm text-[#A1A1AA] max-w-2xl leading-relaxed font-tech">
+            Neutral, plain-English recaps of recent football matches alongside official club and league highlights, fixtures in your local time, and live tables.
+          </p>
         </div>
         <div className="flex items-center gap-2.5 text-xs font-tech shrink-0">
           <Link
@@ -119,6 +123,56 @@ export default function HomeEditorialHero({ articles, totalCount }: HomeEditoria
               </div>
             </article>
           ))}
+        </div>
+      </div>
+
+      {moreReads.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+          {moreReads.map((art) => (
+            <article
+              key={art.slug}
+              className="p-4 rounded-2xl bg-[#121316] border border-white/10 hover:border-[#DFFF00]/40 transition-all flex flex-col justify-between gap-2"
+            >
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-tech font-bold">
+                  <span className="text-[#DFFF00] uppercase tracking-wider">{art.relatedLeague}</span>
+                  <span className="text-[#A1A1AA]">{art.readTime}</span>
+                </div>
+                <h3 className="text-sm font-bold text-white leading-snug hover:text-[#DFFF00] transition-colors">
+                  <Link href={`/articles/${art.slug}`}>{art.title}</Link>
+                </h3>
+                <p className="text-xs text-[#A1A1AA] line-clamp-3 leading-relaxed">{art.excerpt}</p>
+              </div>
+              <Link
+                href={`/articles/${art.slug}`}
+                className="text-xs font-tech font-bold text-[#DFFF00] hover:text-white inline-flex items-center gap-0.5 pt-1"
+              >
+                <span>Read recap</span>
+                <ChevronRight className="w-3 h-3" />
+              </Link>
+            </article>
+          ))}
+        </div>
+      )}
+
+      <div className="rounded-2xl bg-[#121316]/80 border border-white/10 p-5 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-5 text-xs sm:text-sm text-[#A1A1AA] leading-relaxed font-tech">
+        <div className="space-y-1.5">
+          <h2 className="text-sm font-bold text-white">What We Cover Every Matchweek</h2>
+          <p>
+            Follow results and post-match recaps across the Premier League, La Liga, Serie A, Bundesliga, Ligue 1, UEFA Champions League, Europa League, Conference League, domestic cups, and selected international fixtures.
+          </p>
+        </div>
+        <div className="space-y-1.5">
+          <h2 className="text-sm font-bold text-white">Neutral Reports From Real Events</h2>
+          <p>
+            Every match recap stays strictly third-person and neutral—no club bias and no made-up storylines. Reports highlight key goals, saves, substitutions, and standout players verified from public ESPN match records and commentary.
+          </p>
+        </div>
+        <div className="space-y-1.5">
+          <h2 className="text-sm font-bold text-white">Official Video Links Only</h2>
+          <p>
+            We never host or re-upload video files. Highlights are embedded via the official YouTube Player API from club, league, and rights-holder channels, with region-aware alternatives when a clip is blocked in your country.
+          </p>
         </div>
       </div>
     </section>

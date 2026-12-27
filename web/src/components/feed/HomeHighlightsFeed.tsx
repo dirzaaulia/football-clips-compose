@@ -38,11 +38,7 @@ export default function HomeHighlightsFeed({
           <HighlightGridCard match={m} onPlay={onPlay} />
 
           {/* 9:16 Shorts Rail injected cleanly across full grid width after 4 cards */}
-          {idx === 3 && (
-            <div className="col-span-full my-2">
-              <HomeShortsRail />
-            </div>
-          )}
+          {idx === 3 && <HomeShortsRail className="col-span-full my-2" />}
 
           {/* Native In-Feed Ad Card every 8 items */}
           {idx > 0 && idx % 8 === 0 && (
@@ -51,9 +47,7 @@ export default function HomeHighlightsFeed({
 
           {/* Responsive AdSense Banner across full width every 16 items */}
           {idx > 0 && idx % 16 === 0 && idx < displayedMatches.length - 1 && (
-            <div className="col-span-full my-2">
-              <AdSenseBanner slotId="5616816386" format="auto" />
-            </div>
+            <AdSenseBanner slotId="5616816386" format="auto" className="col-span-full my-2" />
           )}
         </React.Fragment>
       ))}

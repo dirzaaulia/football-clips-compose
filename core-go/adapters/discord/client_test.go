@@ -124,7 +124,7 @@ func TestSendHighlightReport(t *testing.T) {
 	if embed.Color != colorCurrentSeason {
 		t.Fatalf("expected Volt Lime color %x, got %x", colorCurrentSeason, embed.Color)
 	}
-	if gotPayload.Components[0].Components[2].URL != "https://fc.dirzaaulia.com/match/5501" {
+	if gotPayload.Components[0].Components[2].URL != "https://dirzaaulia.com/match/5501" {
 		t.Fatalf("unexpected match centre URL: %+v", gotPayload.Components[0].Components[2])
 	}
 	if embed.Fields[0].Value != "Current Season (2026/27)" || !strings.HasPrefix(embed.Fields[1].Value, "<t:") || embed.Fields[3].Value != "2 - 1 (FINISHED)" {

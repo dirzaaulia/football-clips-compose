@@ -70,7 +70,7 @@ function clubFixtureClauses(club: SeoClubEntry, matches: MatchRecord[], finished
 
 function clubFormParagraph(club: SeoClubEntry, finishedCount: number, form: ClubFormStats, formSequence: string, latestClause: string): string {
   if (finishedCount === 0) {
-    return `${club.name}'s current fixture tracker monitors kickoff times, competition rounds, and verified broadcaster highlight availability across league and cup appearances. ${latestClause}`;
+    return `${club.name}'s fixture tracker keeps kickoff times, competition rounds, and official highlight links across league and cup matches. ${latestClause}`;
   }
   const avgScored = (form.goalsFor / finishedCount).toFixed(2);
   const avgConceded = (form.goalsAgainst / finishedCount).toFixed(2);
@@ -89,10 +89,10 @@ export function buildClubEditorialSummary(
   const { latestClause, nextClause } = clubFixtureClauses(club, matches, finished);
 
   const paragraphs = [
-    `${club.name} competes in ${club.leagueName} (${club.leagueCode}), one of football's most demanding domestic and continental calendars. On Football Highlights & Clips, supporters can follow verified full-time match highlights, live score timelines, confirmed starting formations, and upcoming fixture dates without spoiler risk or misleading external links.`,
+    `${club.name} competes in ${club.leagueName}, following a full domestic and cup calendar. On Football Highlights & Clips, supporters can check official match highlights, score timelines, starting lineups, and upcoming fixtures in local time.`,
     clubFormParagraph(club, finished.length, { ...form, formChars }, formSequence, latestClause),
-    `Supporters who prefer watching full match recaps before checking final scorelines can enable Spoiler-Free Mode from the navigation bar, hiding scores and thumbnails until revealed. ${nextClause}`,
-    `Every video linked on ${club.name}'s club hub originates exclusively from official league rights holders, club media channels, and verified broadcast partners so fans get reliable playback and accurate tactical context across every matchday.`,
+    `Supporters who prefer watching match highlights before seeing final scorelines can enable Spoiler-Free Mode from the navigation bar, hiding scores and thumbnails until revealed. ${nextClause}`,
+    `Every video linked on ${club.name}'s page comes from official club, league, and rights-holder YouTube channels so playback stays reliable across matchdays.`,
   ];
 
   return {
@@ -124,12 +124,13 @@ export function buildLeagueEditorialSummary(
       }.`
     : `League standings update automatically after each completed matchday across the ${league.name} campaign.`;
 
+  const displayCode = league.code.replace(/_/g, ' ');
   const paragraphs = [
-    `${league.name} (${league.code}) brings together clubs competing across ${league.category} action. This competition hub centralizes verified match highlights, up-to-date standings, upcoming fixture schedules, and official broadcaster directories in one distraction-free view.`,
+    `${league.name} brings together clubs competing across ${league.category.toLowerCase()}. This page gathers official match highlights, updated standings, and upcoming fixtures in one clean view.`,
     finished.length > 0
-      ? `In the most recent ${finished.length} completed ${league.name} fixtures tracked on Football Highlights & Clips, teams have combined for ${totalGoals} goals—an average of ${avgGoalsPerMatch} goals per match—with ${highlightsCount} official highlight packages currently available for replay. ${standingsClause}`
-      : `Matchday fixtures and official highlight clips for ${league.name} are updated continuously throughout the season. ${standingsClause}`,
-    `Every ${league.code} match page provides verified timeline events, confirmed starting lineups, shot-map visualizations when match data is available, and Spoiler-Free Mode support so supporters can catch up on late kickoffs without seeing final scores prematurely.`,
+      ? `In the most recent ${finished.length} completed ${league.name} fixtures tracked on Football Highlights & Clips, teams have combined for ${totalGoals} goals—an average of ${avgGoalsPerMatch} goals per match—with ${highlightsCount} official highlight videos available to watch. ${standingsClause}`
+      : `Fixtures and official highlight links for ${league.name} update throughout the season. ${standingsClause}`,
+    `Each ${displayCode} match page includes goal and card timelines, starting lineups, basic match stats when available, and Spoiler-Free Mode so fans can catch up without seeing final scores early. Regional availability checks help point supporters toward official highlight videos that play where they live.`,
   ];
 
   return {

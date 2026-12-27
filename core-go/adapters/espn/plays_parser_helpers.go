@@ -73,6 +73,7 @@ func extractAlignedTeamStats(summary *rawEspnSummaryDoc, homeTeamID, awayTeamID 
 			HomeValue: p.homeVal, AwayValue: p.awayVal,
 		})
 	}
+	normalizePercentStats(out)
 	return out
 }
 

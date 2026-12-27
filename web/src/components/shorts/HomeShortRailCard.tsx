@@ -2,7 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { FootballShortRecord } from '@/lib/shorts';
-import { formatCompactCount } from '@/lib/format';
+import { formatCompactCount, formatShortCategory } from '@/lib/format';
 import { hasFreshLikes } from '@/lib/shortStats';
 
 export default function HomeShortRailCard({ short }: { short: FootballShortRecord }) {
@@ -26,7 +26,7 @@ export default function HomeShortRailCard({ short }: { short: FootballShortRecor
 
       <div className="relative z-10 space-y-1.5">
         <span className="inline-block px-2 py-0.5 rounded bg-[#DFFF00] text-[#0A0A0C] font-tech text-xs uppercase font-black tracking-wider">
-          {short.category || 'FAST CLIP'}
+          {formatShortCategory(short.category)}
         </span>
 
         <h4 className="font-tech text-sm sm:text-base font-extrabold text-white line-clamp-2 leading-snug group-hover:text-[#DFFF00] transition-colors">
