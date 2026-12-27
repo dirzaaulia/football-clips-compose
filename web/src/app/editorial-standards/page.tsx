@@ -6,7 +6,7 @@ import { ShieldCheck, FileCheck, Video, HelpCircle, ArrowRight, Scale, RefreshCw
 export const metadata: Metadata = {
   title: 'How We Write & Source Match Data - Football Highlights & Clips',
   description:
-    'Honest explanation of how Football Highlights & Clips gathers match data, drafts neutral recaps, verifies facts, handles corrections, and embeds official YouTube highlights.',
+    'Honest explanation of how Football Highlights & Clips gathers match data, drafts match recaps, verifies facts, handles corrections, and embeds official YouTube highlights.',
   alternates: {
     canonical: '/editorial-standards',
   },
@@ -23,7 +23,7 @@ export default function EditorialStandardsPage() {
           How We Write &amp; Source Match Data
         </h1>
         <p className="text-xs sm:text-sm text-[#94A3B8]">
-          Clear, plain transparency on how an independent fan-run football site gathers data, writes neutral recaps, and fixes mistakes.
+          Clear, plain transparency on how an independent fan-run football site gathers data, writes match recaps, and fixes mistakes.
         </p>
       </header>
 
@@ -43,10 +43,10 @@ export default function EditorialStandardsPage() {
       <section className="bg-[#181C20] border border-[#334155] rounded-3xl p-6 sm:p-8 space-y-4 shadow-xl">
         <div className="flex items-center gap-3 text-[#7098F8]">
           <Scale className="w-6 h-6 text-amber-400" />
-          <h2 className="text-lg font-bold text-white">2. Strict Neutral Voice</h2>
+          <h2 className="text-lg font-bold text-white">2. Balanced Coverage</h2>
         </div>
         <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-          Football Highlights &amp; Clips never backs one club over another. Every match recap is written strictly in neutral third-person English, referring to both teams by name and giving fair attention to both sides&apos; goals, saves, chances, and key players. Articles that drift into first-person partisan language (such as taking one team&apos;s point of view) are rejected automatically before publishing.
+          Football Highlights &amp; Clips never backs one club over another. Every match recap is written in balanced third-person English, referring to both teams by name and giving fair attention to both sides&apos; goals, saves, chances, and key players. Articles that drift into first-person partisan language (such as taking one team&apos;s point of view) are rejected automatically before publishing.
         </p>
       </section>
 
@@ -89,7 +89,7 @@ export default function EditorialStandardsPage() {
           <h2 className="text-lg font-bold text-white">6. Corrections &amp; Takedown Requests</h2>
         </div>
         <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-          Spotted a wrong score, typo, outdated detail, neutral-tone issue, or broken highlight link? Send us the page URL and match date and we will double-check against official match records and update or remove the content promptly—typically within 24 to 48 hours.
+          Spotted a wrong score, typo, outdated detail, tone issue, or broken highlight link? Send us the page URL and match date and we will double-check against official match records and update or remove the content promptly—typically within 24 to 48 hours.
         </p>
         <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-[#334155]/60">
           <div>
