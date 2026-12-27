@@ -15,7 +15,7 @@ func TestNormalizeSoftCliches(t *testing.T) {
 			t.Fatalf("expected %q to be normalized out of %q", banned, got)
 		}
 	}
-	if !strings.Contains(got, "teamwork") || !strings.Contains(got, "clear proof of") {
+	if !strings.Contains(got, "teamwork") || !strings.Contains(got, "clear sign of") {
 		t.Fatalf("expected factual prose preserved, got %q", got)
 	}
 }

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Sparkles, ArrowRight, BookOpen, Clock } from 'lucide-react';
 import AdSenseBanner from '@/components/ads/AdSenseBanner';
 import { getPublishedArticles, EditorialArticle } from '@/lib/editorial-repository';
+import { resolveEditorialImage } from '@/components/articles/ArticleTacticalBanner';
 
 export const metadata: Metadata = {
   title: 'Match Reports & Football Guides | Football Highlights & Clips',
@@ -82,7 +83,7 @@ export default async function ArticlesPage() {
               <div className="w-full aspect-[1200/630] bg-[#0B0C10] overflow-hidden border-b border-white/10">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={art.heroImage && art.heroImage.startsWith('/editorial/') ? art.heroImage : '/editorial/match-report.svg'}
+                  src={resolveEditorialImage(art.slug, art.heroImage, art.relatedLeague, art.category)}
                   alt={`${art.relatedLeague} — ${art.title}`}
                   width={1200}
                   height={630}

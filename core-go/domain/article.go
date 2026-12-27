@@ -72,6 +72,9 @@ func (a *EditorialArticle) Validate(minWords int) error {
 	if rawRatio := detectRawDecimalRatio(a); rawRatio != "" {
 		return fmt.Errorf("article contains raw decimal ratio %q instead of percentage", rawRatio)
 	}
+	if iso := rawISODateRe.FindString(a.Title + " " + a.Subtitle + " " + a.Excerpt + " " + strings.Join(a.Content, " ")); iso != "" {
+		return fmt.Errorf("article contains raw ISO date %q; use human-readable date", iso)
+	}
 	return nil
 }
 
@@ -103,12 +106,17 @@ var bannedEditorialCliches = []string{
 	"our beloved",
 	"our own ",
 	"why we lost",
+	"from the centre of the box",
+	"right footed shot from the",
+	"clean sheet until the first goal",
+	"clear proof of",
 }
 
 // Case-sensitive so uppercase "US" (United States) is allowed while biased "us/we/our" is blocked.
 var biasedPronounRe = regexp.MustCompile(`\b(?:we|We|we're|We're|we've|We've|we'll|We'll|our|Our|ours|Ours|ourselves|us|I|my|My)\b`)
 
 var rawDecimalRatioRe = regexp.MustCompile(`(?i)\b(?:pct|percent|percentage|accuracy|accuracies|rate|completion)\D{0,20}\b0\.\d+\b`)
+var rawISODateRe = regexp.MustCompile(`\b202\d-\d{2}-\d{2}\b`)
 
 func detectEditorialCliche(a *EditorialArticle) string {
 	combined := strings.ToLower(a.Title + " " + a.Subtitle + " " + a.Excerpt + " " + strings.Join(a.Content, " "))

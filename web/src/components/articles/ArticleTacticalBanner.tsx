@@ -1,6 +1,12 @@
 import React from 'react';
+import coverManifest from '@/data/generated-covers.json';
 
-function resolveEditorialImage(heroImage: string | undefined, relatedLeague: string, category: string): string {
+const COVERS = coverManifest as Record<string, string>;
+
+export function resolveEditorialImage(slug: string, heroImage: string | undefined, relatedLeague: string, category: string): string {
+  if (slug && COVERS[slug]) {
+    return COVERS[slug];
+  }
   if (heroImage && heroImage.startsWith('/editorial/')) {
     return heroImage;
   }
@@ -24,12 +30,13 @@ interface ArticleTacticalBannerProps {
 }
 
 export default function ArticleTacticalBanner({
+  slug,
   category,
   relatedLeague,
   title,
   heroImage,
 }: ArticleTacticalBannerProps) {
-  const imageSrc = resolveEditorialImage(heroImage, relatedLeague, category);
+  const imageSrc = resolveEditorialImage(slug, heroImage, relatedLeague, category);
 
   return (
     <figure className="relative w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0B0C10] shadow-xl">

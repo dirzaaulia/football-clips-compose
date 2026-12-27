@@ -56,7 +56,7 @@ func BuildMatchFactSheet(m Match, t MatchTactics) MatchFactSheet {
 	homeScore, awayScore := resolveFinalScores(m, t)
 	sheet := MatchFactSheet{
 		CompetitionName: m.CompetitionName,
-		MatchDate:       m.UTCDate.UTC().Format("2006-01-02"),
+		MatchDate:       m.UTCDate.UTC().Format("January 2, 2006"),
 		HomeTeam:        m.HomeTeamName,
 		AwayTeam:        m.AwayTeamName,
 		HomeScore:       homeScore,

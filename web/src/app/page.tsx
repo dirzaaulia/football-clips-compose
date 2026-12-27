@@ -13,6 +13,7 @@ import { enrichDatabaseMatch } from '@/lib/middleware-highlights';
 import { getPublishedArticles, EditorialArticle } from '@/lib/editorial-repository';
 import HomeInteractiveFeed from '@/components/feed/HomeInteractiveFeed';
 import HomeEditorialHero from '@/components/feed/HomeEditorialHero';
+import HomeDataReportsStrip from '@/components/feed/HomeDataReportsStrip';
 import HomeStandingsSnapshotRail from '@/components/feed/HomeStandingsSnapshotRail';
 import { SITE_URL } from '@/lib/site-config';
 import { ChevronRight } from 'lucide-react';
@@ -104,19 +105,12 @@ export default async function HomePage() {
         </div>
       </div>
       <HomeEditorialHero articles={featuredArticles} totalCount={totalArticles} />
+      <HomeDataReportsStrip />
       <div id="highlights" className="scroll-mt-16">
-        <HomeInteractiveFeed
-          initialMatches={initialMatches}
-          initialLiveMatches={initialLiveMatches}
-          recentMatches={recentHighlights}
-          articles={homeTabArticles}
-        />
+        <HomeInteractiveFeed initialMatches={initialMatches} initialLiveMatches={initialLiveMatches} recentMatches={recentHighlights} articles={homeTabArticles} />
       </div>
       <div className="max-w-[1600px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-10 py-8 space-y-8">
-        <HomeStandingsSnapshotRail
-          standings={snapshotStandings}
-          competitionLabel={snapshotLabel}
-        />
+        <HomeStandingsSnapshotRail standings={snapshotStandings} competitionLabel={snapshotLabel} />
       </div>
     </div>
   );

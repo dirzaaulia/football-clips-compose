@@ -23,7 +23,7 @@ type softClicheRule struct {
 }
 
 var softClicheRules = []softClicheRule{
-	{regexp.MustCompile(`(?i)\ba testament to\b`), "clear proof of"},
+	{regexp.MustCompile(`(?i)\ba testament to\b`), "a clear sign of"},
 	{regexp.MustCompile(`(?i)\btestament to\b`), "clear sign of"},
 	{regexp.MustCompile(`(?i)\bdelve into\b`), "look closely at"},
 	{regexp.MustCompile(`(?i)\bmasterclass\b`), "standout display"},
@@ -145,7 +145,10 @@ func buildEditorialPrompt(facts domain.MatchFactSheet) string {
 			"Strict voice and accuracy rules:\n"+
 			"- Use neutral third-person ONLY. Always refer to clubs by name (%s or %s). Never take sides and never write first-person words (avoid first-person plural or singular pronouns).\n"+
 			"- Focus on the story of the game: the biggest moments from commentary, saves, substitutions that paid off, key players involved, and what the recent form/table means.\n"+
+			"- Always write dates in readable English (e.g. 'December 26, 2026'), never ISO format.\n"+
+			"- Keep every player attached strictly to the team shown in parentheses; write natural fresh sentences instead of repeating verbatim shot descriptions.\n"+
 			"- Mention statistics only lightly as context (with '%%' percentages exactly as shown). Never turn the report into a list of numbers.\n"+
+			"- Use EXACTLY 4 concise '## ' section headings (with only ONE closing section at the end — never add separate Conclusion + Verdict + Summary headings).\n"+
 			"- Keep paragraphs clean and readable with zero emojis. Return ONLY valid JSON with keys: title, subtitle, category ('Match Report'), tags (array of 5 strings), excerpt (1-2 clear sentences), "+
 			"content (array of 8-12 strings totaling 480-640 words; each heading MUST be its own array element starting with '## ' and no newlines inside), "+
 			"and key_tactical_takeaways (array of 3-4 short plain-English takeaways).",
@@ -168,8 +171,7 @@ func (c *Client) callEditorialGateway(ctx context.Context, prompt string) (strin
 		return "", fmt.Errorf("marshal editorial request: %w", err)
 	}
 
-	url := fmt.Sprintf("%s/v1/chat/completions", c.gatewayURL)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(reqBody))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, fmt.Sprintf("%s/v1/chat/completions", c.gatewayURL), bytes.NewReader(reqBody))
 	if err != nil {
 		return "", fmt.Errorf("create editorial request: %w", err)
 	}
@@ -177,13 +179,11 @@ func (c *Client) callEditorialGateway(ctx context.Context, prompt string) (strin
 	if c.authToken != "" {
 		req.Header.Set("Authorization", "Bearer "+c.authToken)
 	}
-
 	resp, err := c.articleHTTPClient().Do(req)
 	if err != nil {
 		return "", err
 	}
 	defer func() { _ = resp.Body.Close() }()
-
 	if resp.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("status %d", resp.StatusCode)
 	}

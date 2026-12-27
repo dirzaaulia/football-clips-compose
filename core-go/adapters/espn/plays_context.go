@@ -86,11 +86,6 @@ func extractSubstitutions(
 }
 
 func extractNotableCommentary(items []rawSummaryCommentary) []string {
-	keywords := []string{
-		"goal!", "saved", "crossbar", "woodwork", "hits the post",
-		"off the post", "fast break", "penalty", "var ", "red card",
-		"injury", "own goal", "sent off",
-	}
 	var out []string
 	seen := map[string]bool{}
 	for _, c := range items {
@@ -98,24 +93,13 @@ func extractNotableCommentary(items []rawSummaryCommentary) []string {
 		if txt == "" {
 			continue
 		}
-		low := strings.ToLower(txt)
-		matched := false
-		for _, kw := range keywords {
-			if strings.Contains(low, kw) {
-				matched = true
-				break
-			}
-		}
-		if !matched || seen[txt] {
+		clock := strings.TrimSpace(c.Time.DisplayValue)
+		structured := formatStructuredMoment(clock, txt)
+		if structured == "" || seen[structured] {
 			continue
 		}
-		seen[txt] = true
-		clock := strings.TrimSpace(c.Time.DisplayValue)
-		if clock != "" {
-			out = append(out, fmt.Sprintf("[%s] %s", clock, txt))
-		} else {
-			out = append(out, txt)
-		}
+		seen[structured] = true
+		out = append(out, structured)
 	}
 	return out
 }

@@ -40,8 +40,20 @@ func (f MatchFactSheet) ValidateAgainstFacts(a *EditorialArticle) error {
 	return nil
 }
 
+var closingHeadingTokens = []string{
+	"conclusion",
+	"final verdict",
+	"match summary",
+	"final whistle",
+	"post-match reflections",
+	"post match reflections",
+	"what it means",
+}
+
 func checkHeadingAndParagraphIntegrity(paragraphs []string) error {
 	seenPrefixes := map[string]bool{}
+	h2Count := 0
+	closingCount := 0
 	for _, p := range paragraphs {
 		trimmed := strings.TrimSpace(p)
 		if trimmed == "" {
@@ -50,6 +62,16 @@ func checkHeadingAndParagraphIntegrity(paragraphs []string) error {
 		if (strings.HasPrefix(trimmed, "## ") || strings.HasPrefix(trimmed, "### ")) && strings.Contains(trimmed, "\n") {
 			return fmt.Errorf("heading element must not contain embedded newlines")
 		}
+		if strings.HasPrefix(trimmed, "## ") {
+			h2Count++
+			lowH := strings.ToLower(trimmed)
+			for _, tok := range closingHeadingTokens {
+				if strings.Contains(lowH, tok) {
+					closingCount++
+					break
+				}
+			}
+		}
 		if len(trimmed) >= 60 {
 			prefix := strings.ToLower(trimmed[:60])
 			if seenPrefixes[prefix] {
@@ -57,6 +79,12 @@ func checkHeadingAndParagraphIntegrity(paragraphs []string) error {
 			}
 			seenPrefixes[prefix] = true
 		}
+	}
+	if h2Count > 5 {
+		return fmt.Errorf("too many ## headings (%d > 5); keep exactly 4 concise sections", h2Count)
+	}
+	if closingCount > 1 {
+		return fmt.Errorf("multiple closing headings detected (%d)", closingCount)
 	}
 	return nil
 }

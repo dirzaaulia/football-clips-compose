@@ -1,0 +1,1902 @@
+{
+  "generatedAt": "2026-12-27T14:48:22.175Z",
+  "sourceLabel": "Football Highlights & Clips match archive",
+  "reports": [
+    {
+      "slug": "attacking-vs-defending-leagues-2025-26",
+      "title": "Attacking vs Defending Across Supported Leagues (2025/26)",
+      "subtitle": "Full-season scoring rates, clean-sheet matches, and goalless draws across 30 completed competitions.",
+      "category": "Season Review",
+      "seasonLabel": "2025/26 Season",
+      "periodLabel": "Full Season 2025/26",
+      "excerpt": "UEFA Champions League topped the 2025/26 scoring chart at 3.47 goals per game, while Argentine Liga Profesional stayed the tightest at 1.95 across 8,102 matches.",
+      "heroMetric": "3.47",
+      "heroMetricLabel": "CL goals/game",
+      "heroBars": [
+        100,
+        99,
+        95,
+        94,
+        93,
+        91,
+        87,
+        87
+      ],
+      "readTime": "5 min read",
+      "publishedAt": "2026-12-27T08:00:00Z",
+      "updatedAt": "2026-12-27T14:48:22.175Z",
+      "methodology": "Calculated directly from 8,102 finished 2025/26 matches in our football archive across competitions with at least 25 completed games.",
+      "keyFindings": [
+        "UEFA Champions League led all tracked leagues and cups at 3.47 goals per match (655 total goals).",
+        "Argentine Liga Profesional produced the lowest scoring rate at 1.95 goals per match with 62% of games featuring a clean sheet.",
+        "Overall across 8,102 completed matches, games averaged 2.73 goals with 7.1% ending 0-0."
+      ],
+      "sections": [
+        {
+          "heading": "Scoring Output by Competition",
+          "paragraphs": [
+            "Across the full 2025/26 campaign, Football Highlights & Clips recorded 8,102 finished fixtures with at least 25 matches per competition. The spread between open, end-to-end leagues and cagey defensive divisions remained wide from start to finish.",
+            "At the top end, UEFA Champions League averaged 3.47 goals per game (45% of matches reached four or more goals). At the tighter end, Argentine Liga Profesional averaged just 1.95 goals per game, proving that low-scoring contests still define major parts of the calendar."
+          ],
+          "chart": {
+            "type": "bars",
+            "title": "Average Goals per Match (Top 14 Competitions, 2025/26)",
+            "unit": "goals/match",
+            "max": 4,
+            "color": "#DFFF00",
+            "items": [
+              {
+                "label": "UEFA Champions League",
+                "value": 3.47,
+                "displayValue": "3.47",
+                "secondary": "189 matches"
+              },
+              {
+                "label": "FA Cup",
+                "value": 3.44,
+                "displayValue": "3.44",
+                "secondary": "123 matches"
+              },
+              {
+                "label": "DFB-Pokal",
+                "value": 3.3,
+                "displayValue": "3.30",
+                "secondary": "63 matches"
+              },
+              {
+                "label": "Copa del Rey",
+                "value": 3.27,
+                "displayValue": "3.27",
+                "secondary": "137 matches"
+              },
+              {
+                "label": "Bundesliga",
+                "value": 3.24,
+                "displayValue": "3.24",
+                "secondary": "306 matches"
+              },
+              {
+                "label": "Eredivisie",
+                "value": 3.17,
+                "displayValue": "3.17",
+                "secondary": "309 matches"
+              },
+              {
+                "label": "Major League Soccer",
+                "value": 3.02,
+                "displayValue": "3.02",
+                "secondary": "541 matches"
+              },
+              {
+                "label": "Saudi Pro League",
+                "value": 3.01,
+                "displayValue": "3.01",
+                "secondary": "307 matches"
+              },
+              {
+                "label": "Liga MX",
+                "value": 2.91,
+                "displayValue": "2.91",
+                "secondary": "337 matches"
+              },
+              {
+                "label": "AFC Champions League Two",
+                "value": 2.88,
+                "displayValue": "2.88",
+                "secondary": "117 matches"
+              },
+              {
+                "label": "UEFA Europa League",
+                "value": 2.87,
+                "displayValue": "2.87",
+                "secondary": "189 matches"
+              },
+              {
+                "label": "Ligue 1",
+                "value": 2.82,
+                "displayValue": "2.82",
+                "secondary": "306 matches"
+              },
+              {
+                "label": "Liga 1 Indonesia",
+                "value": 2.8,
+                "displayValue": "2.80",
+                "secondary": "306 matches"
+              },
+              {
+                "label": "Carabao Cup",
+                "value": 2.77,
+                "displayValue": "2.77",
+                "secondary": "93 matches"
+              }
+            ]
+          }
+        },
+        {
+          "heading": "Clean Sheets & Goalless Draws",
+          "paragraphs": [
+            "Average goals alone do not capture how often matches stay shut down. A match is counted as a clean-sheet game when at least one side fails to score. Comparing goalless draws alongside clean-sheet rates highlights where defending dominated week after week."
+          ],
+          "table": {
+            "caption": "Full 2025/26 attacking and defensive summary (competitions with >= 25 finished matches)",
+            "columns": [
+              "Competition",
+              "Matches",
+              "Goals/Match",
+              "Clean Sheet %",
+              "0-0 %",
+              "4+ Goals %"
+            ],
+            "rows": [
+              [
+                "UEFA Champions League",
+                "189",
+                "3.47",
+                "43.4%",
+                "5.3%",
+                "45%"
+              ],
+              [
+                "FA Cup",
+                "123",
+                "3.44",
+                "39%",
+                "1.6%",
+                "46.3%"
+              ],
+              [
+                "DFB-Pokal",
+                "63",
+                "3.30",
+                "57.1%",
+                "3.2%",
+                "42.9%"
+              ],
+              [
+                "Copa del Rey",
+                "137",
+                "3.27",
+                "46.7%",
+                "2.2%",
+                "40.1%"
+              ],
+              [
+                "Bundesliga",
+                "306",
+                "3.24",
+                "38.2%",
+                "3.9%",
+                "42.8%"
+              ],
+              [
+                "Eredivisie",
+                "309",
+                "3.17",
+                "37.2%",
+                "3.2%",
+                "37.9%"
+              ],
+              [
+                "Major League Soccer",
+                "541",
+                "3.02",
+                "40.3%",
+                "6.5%",
+                "35.9%"
+              ],
+              [
+                "Saudi Pro League",
+                "307",
+                "3.01",
+                "41.7%",
+                "4.9%",
+                "36.8%"
+              ],
+              [
+                "Liga MX",
+                "337",
+                "2.91",
+                "41.2%",
+                "6.5%",
+                "33.8%"
+              ],
+              [
+                "AFC Champions League Two",
+                "117",
+                "2.88",
+                "51.3%",
+                "4.3%",
+                "29.9%"
+              ],
+              [
+                "UEFA Europa League",
+                "189",
+                "2.87",
+                "46%",
+                "4.8%",
+                "30.2%"
+              ],
+              [
+                "Ligue 1",
+                "306",
+                "2.82",
+                "49.3%",
+                "7.8%",
+                "32.7%"
+              ],
+              [
+                "Liga 1 Indonesia",
+                "306",
+                "2.80",
+                "47.7%",
+                "6.5%",
+                "30.1%"
+              ],
+              [
+                "Carabao Cup",
+                "93",
+                "2.77",
+                "47.3%",
+                "2.2%",
+                "28%"
+              ],
+              [
+                "Premier League",
+                "379",
+                "2.75",
+                "43.8%",
+                "7.1%",
+                "28.5%"
+              ],
+              [
+                "LaLiga",
+                "380",
+                "2.69",
+                "43.4%",
+                "3.9%",
+                "25.5%"
+              ],
+              [
+                "Liga Portugal",
+                "306",
+                "2.68",
+                "52%",
+                "6.5%",
+                "30.4%"
+              ],
+              [
+                "International Friendly",
+                "265",
+                "2.67",
+                "55.1%",
+                "10.6%",
+                "27.9%"
+              ],
+              [
+                "Belgian Pro League",
+                "313",
+                "2.67",
+                "46%",
+                "7.7%",
+                "26.5%"
+              ],
+              [
+                "Turkish Super Lig",
+                "306",
+                "2.65",
+                "45.4%",
+                "9.2%",
+                "27.5%"
+              ],
+              [
+                "AFC Champions League Elite",
+                "115",
+                "2.63",
+                "50.4%",
+                "10.4%",
+                "28.7%"
+              ],
+              [
+                "EFL Championship",
+                "557",
+                "2.59",
+                "43.4%",
+                "6.5%",
+                "24.8%"
+              ],
+              [
+                "UEFA Conference League",
+                "153",
+                "2.53",
+                "51.6%",
+                "6.5%",
+                "23.5%"
+              ],
+              [
+                "Brasileirão Série A",
+                "380",
+                "2.52",
+                "52.6%",
+                "7.1%",
+                "24.5%"
+              ],
+              [
+                "Coppa Italia",
+                "45",
+                "2.47",
+                "55.6%",
+                "8.9%",
+                "26.7%"
+              ],
+              [
+                "Serie A",
+                "380",
+                "2.43",
+                "54.7%",
+                "9.5%",
+                "22.1%"
+              ],
+              [
+                "CONMEBOL Libertadores",
+                "154",
+                "2.40",
+                "60.4%",
+                "9.1%",
+                "23.4%"
+              ],
+              [
+                "J1 League",
+                "380",
+                "2.40",
+                "53.2%",
+                "8.7%",
+                "21.1%"
+              ],
+              [
+                "CONMEBOL Sudamericana",
+                "156",
+                "2.39",
+                "56.4%",
+                "9.6%",
+                "25%"
+              ],
+              [
+                "Argentine Liga Profesional",
+                "510",
+                "1.95",
+                "62%",
+                "15.5%",
+                "12.7%"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "best-attacks-vs-tightest-defenses-2025-26",
+      "title": "Strongest Attacks vs Tightest Defenses in Europe (2025/26)",
+      "subtitle": "Full-season club rankings across Europe’s Big Five, Eredivisie, and Liga Portugal.",
+      "category": "Club Data",
+      "seasonLabel": "2025/26 Season",
+      "periodLabel": "Full Season 2025/26",
+      "excerpt": "Bayern Munich led European league scoring at 3.59 goals per game, while FC Porto conceded just 0.53 per game.",
+      "heroMetric": "3.59",
+      "heroMetricLabel": "Bayern Munich GF/match",
+      "heroBars": [
+        100,
+        83,
+        73,
+        70,
+        65,
+        63,
+        61,
+        61
+      ],
+      "readTime": "5 min read",
+      "publishedAt": "2026-12-27T08:05:00Z",
+      "updatedAt": "2026-12-27T14:48:22.175Z",
+      "methodology": "Aggregated from all finished 2025/26 league matches (minimum 28 league games played) in Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Eredivisie, and Liga Portugal in our football archive.",
+      "keyFindings": [
+        "Bayern Munich (Bundesliga) averaged 3.59 goals scored per match (122 in 34 games).",
+        "FC Porto (Liga Portugal) recorded the tightest defense at 0.53 goals conceded per match (21 clean sheets).",
+        "Attacking dominance often crossed borders: multiple leagues placed clubs inside the top 12 for both scoring and defending."
+      ],
+      "sections": [
+        {
+          "heading": "Most Productive League Attacks",
+          "paragraphs": [
+            "Looking only at completed domestic league fixtures avoids skewed samples from early cup rounds. Bayern Munich set the pace across the seven tracked leagues with 122 goals in 34 matches (3.59 per game)."
+          ],
+          "chart": {
+            "type": "bars",
+            "title": "Top 12 Attacks — Goals Scored per League Match (2025/26)",
+            "unit": "GF/match",
+            "max": 4,
+            "color": "#DFFF00",
+            "items": [
+              {
+                "label": "Bayern Munich",
+                "value": 3.59,
+                "displayValue": "3.59",
+                "secondary": "Bundesliga • 122 GF"
+              },
+              {
+                "label": "PSV Eindhoven",
+                "value": 2.97,
+                "displayValue": "2.97",
+                "secondary": "Eredivisie • 101 GF"
+              },
+              {
+                "label": "Sporting CP",
+                "value": 2.62,
+                "displayValue": "2.62",
+                "secondary": "Liga Portugal • 89 GF"
+              },
+              {
+                "label": "Barcelona",
+                "value": 2.5,
+                "displayValue": "2.50",
+                "secondary": "LaLiga • 95 GF"
+              },
+              {
+                "label": "Internazionale",
+                "value": 2.34,
+                "displayValue": "2.34",
+                "secondary": "Serie A • 89 GF"
+              },
+              {
+                "label": "NEC Nijmegen",
+                "value": 2.26,
+                "displayValue": "2.26",
+                "secondary": "Eredivisie • 77 GF"
+              },
+              {
+                "label": "Benfica",
+                "value": 2.18,
+                "displayValue": "2.18",
+                "secondary": "Liga Portugal • 74 GF"
+              },
+              {
+                "label": "Paris Saint-Germain",
+                "value": 2.18,
+                "displayValue": "2.18",
+                "secondary": "Ligue 1 • 74 GF"
+              },
+              {
+                "label": "VfB Stuttgart",
+                "value": 2.09,
+                "displayValue": "2.09",
+                "secondary": "Bundesliga • 71 GF"
+              },
+              {
+                "label": "Feyenoord Rotterdam",
+                "value": 2.06,
+                "displayValue": "2.06",
+                "secondary": "Eredivisie • 70 GF"
+              },
+              {
+                "label": "Borussia Dortmund",
+                "value": 2.06,
+                "displayValue": "2.06",
+                "secondary": "Bundesliga • 70 GF"
+              },
+              {
+                "label": "Manchester City",
+                "value": 2.03,
+                "displayValue": "2.03",
+                "secondary": "Premier League • 77 GF"
+              }
+            ]
+          }
+        },
+        {
+          "heading": "Tightest Defenses Over a Full Season",
+          "paragraphs": [
+            "Keeping goals out across 30+ league matches demands consistency week after week. FC Porto conceded only 18 goals in 34 games while posting 21 clean sheets."
+          ],
+          "table": {
+            "caption": "Top 12 defenses by goals conceded per league match (2025/26)",
+            "columns": [
+              "Club",
+              "League",
+              "Matches",
+              "Conceded",
+              "GA/Match",
+              "Clean Sheets"
+            ],
+            "rows": [
+              [
+                "FC Porto",
+                "Liga Portugal",
+                "34",
+                "18",
+                "0.53",
+                "21"
+              ],
+              [
+                "Sporting CP",
+                "Liga Portugal",
+                "34",
+                "24",
+                "0.71",
+                "15"
+              ],
+              [
+                "Arsenal",
+                "Premier League",
+                "38",
+                "27",
+                "0.71",
+                "19"
+              ],
+              [
+                "Benfica",
+                "Liga Portugal",
+                "34",
+                "25",
+                "0.74",
+                "14"
+              ],
+              [
+                "Como",
+                "Serie A",
+                "38",
+                "29",
+                "0.76",
+                "19"
+              ],
+              [
+                "AS Roma",
+                "Serie A",
+                "38",
+                "31",
+                "0.82",
+                "18"
+              ],
+              [
+                "FC Famalicao",
+                "Liga Portugal",
+                "34",
+                "29",
+                "0.85",
+                "17"
+              ],
+              [
+                "Paris Saint-Germain",
+                "Ligue 1",
+                "34",
+                "29",
+                "0.85",
+                "18"
+              ],
+              [
+                "Juventus",
+                "Serie A",
+                "38",
+                "34",
+                "0.89",
+                "16"
+              ],
+              [
+                "Manchester City",
+                "Premier League",
+                "38",
+                "35",
+                "0.92",
+                "16"
+              ],
+              [
+                "Real Madrid",
+                "LaLiga",
+                "38",
+                "35",
+                "0.92",
+                "14"
+              ],
+              [
+                "AC Milan",
+                "Serie A",
+                "38",
+                "35",
+                "0.92",
+                "15"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "home-advantage-and-clean-sheets-2025-26",
+      "title": "Home Advantage & Monthly Goal Trends (2025/26)",
+      "subtitle": "How often home sides won, drew, or lost across 8,102 full-season games, plus 10-month scoring shifts.",
+      "category": "Trends",
+      "seasonLabel": "2025/26 Season",
+      "periodLabel": "August 2025 – May 2026",
+      "excerpt": "Home teams won 44.4% of completed 2025/26 matches while away teams took 30.6%. Scoring peaked at 2.93 goals per game.",
+      "heroMetric": "44.4%",
+      "heroMetricLabel": "home win rate",
+      "heroBars": [
+        87,
+        85,
+        86,
+        92,
+        87,
+        87,
+        88,
+        90
+      ],
+      "readTime": "5 min read",
+      "publishedAt": "2026-12-27T08:10:00Z",
+      "updatedAt": "2026-12-27T14:48:22.175Z",
+      "methodology": "Computed from all 8,102 finished 2025/26 fixtures in our football archive (monthly trend includes months from August 2025 through May 2026 with >= 100 completed matches).",
+      "keyFindings": [
+        "Across all tracked competitions, home teams won 44.4%, draws accounted for 24.9%, and away teams won 30.6%.",
+        "Home sides scored 1.51 goals per game on average versus 1.21 for visiting teams.",
+        "The highest-scoring match of the dataset finished Manchester City 10-1 Exeter City."
+      ],
+      "sections": [
+        {
+          "heading": "Home vs Draw vs Away Across the Big Five",
+          "paragraphs": [
+            "Playing at home still delivers a clear statistical edge across Europe’s top five divisions, though strong away teams continue to pick up roughly three wins in every ten fixtures."
+          ],
+          "chart": {
+            "type": "split",
+            "title": "Result Breakdown in Europe’s Big Five (2025/26)",
+            "items": [
+              {
+                "label": "Premier League",
+                "segments": [
+                  {
+                    "label": "Home Win",
+                    "value": 42.7,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 27.4,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Away Win",
+                    "value": 29.8,
+                    "color": "#38BDF8"
+                  }
+                ]
+              },
+              {
+                "label": "LaLiga",
+                "segments": [
+                  {
+                    "label": "Home Win",
+                    "value": 48.9,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 24.5,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Away Win",
+                    "value": 26.6,
+                    "color": "#38BDF8"
+                  }
+                ]
+              },
+              {
+                "label": "Serie A",
+                "segments": [
+                  {
+                    "label": "Home Win",
+                    "value": 38.9,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 26.1,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Away Win",
+                    "value": 35,
+                    "color": "#38BDF8"
+                  }
+                ]
+              },
+              {
+                "label": "Bundesliga",
+                "segments": [
+                  {
+                    "label": "Home Win",
+                    "value": 43.8,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 24.5,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Away Win",
+                    "value": 31.7,
+                    "color": "#38BDF8"
+                  }
+                ]
+              },
+              {
+                "label": "Ligue 1",
+                "segments": [
+                  {
+                    "label": "Home Win",
+                    "value": 46.1,
+                    "color": "#DFFF00"
+                  },
+                  {
+                    "label": "Draw",
+                    "value": 24.5,
+                    "color": "#7098F8"
+                  },
+                  {
+                    "label": "Away Win",
+                    "value": 29.4,
+                    "color": "#38BDF8"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "Month-by-Month Goal Pace & Biggest Thrillers",
+          "paragraphs": [
+            "Tracking goals per match from August through May shows how scoring shifts as weather cools, cups intensify, and spring title/relegation races tighten."
+          ],
+          "table": {
+            "caption": "Highest-scoring completed matches of 2025/26",
+            "columns": [
+              "Date",
+              "Competition",
+              "Fixture",
+              "Score",
+              "Total Goals"
+            ],
+            "rows": [
+              [
+                "10 Jan 2026",
+                "FA Cup",
+                "Manchester City vs Exeter City",
+                "10-1",
+                "11"
+              ],
+              [
+                "28 Oct 2025",
+                "Copa del Rey",
+                "Inter de Valdemoro vs Getafe",
+                "0-11",
+                "11"
+              ],
+              [
+                "22 Mar 2026",
+                "Belgian Pro League",
+                "RAAL La Louvière vs Racing Genk",
+                "5-5",
+                "10"
+              ],
+              [
+                "2 Nov 2025",
+                "Eredivisie",
+                "Heracles Almelo vs PEC Zwolle",
+                "8-2",
+                "10"
+              ],
+              [
+                "27 Sep 2025",
+                "Bundesliga",
+                "Borussia Mönchengladbach vs Eintracht Frankfurt",
+                "4-6",
+                "10"
+              ],
+              [
+                "24 Sep 2025",
+                "Belgian Pro League",
+                "Club Brugge vs KVC Westerlo",
+                "5-5",
+                "10"
+              ],
+              [
+                "17 May 2026",
+                "Ligue 1",
+                "Strasbourg vs AS Monaco",
+                "5-4",
+                "9"
+              ],
+              [
+                "28 Apr 2026",
+                "UEFA Champions League",
+                "Paris Saint-Germain vs Bayern Munich",
+                "5-4",
+                "9"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "worldwide-highlight-availability-2025-26",
+      "title": "Official Highlight Availability by League (Exclusive Data)",
+      "subtitle": "Original multi-country reach measurements across official YouTube club, league, and broadcaster uploads.",
+      "category": "Original Research",
+      "seasonLabel": "2025/26 & 2026/27",
+      "periodLabel": "Measured Dec 2026",
+      "excerpt": "Liga Portugal led primary global availability at 100% of countries, while secondary European cups relied much more heavily on regional backup uploads.",
+      "heroMetric": "100%",
+      "heroMetricLabel": "PPL primary reach",
+      "heroBars": [
+        100,
+        100,
+        100,
+        99,
+        96,
+        95,
+        94,
+        94
+      ],
+      "readTime": "5 min read",
+      "publishedAt": "2026-12-27T08:15:00Z",
+      "updatedAt": "2026-12-27T14:48:22.175Z",
+      "methodology": "Original dataset collected by Football Highlights & Clips from public YouTube video metadata across 200+ countries. Values show primary-video average reach; alternate and backup uploads raise effective viewer coverage further.",
+      "keyFindings": [
+        "Liga Portugal recorded the highest average primary global reach (100%) among tracked major competitions.",
+        "Domestic top-five leagues generally post stronger open highlight coverage than UEFA Europa League and Conference League due to tighter broadcast territories.",
+        "Football Highlights & Clips combines official club, league, and regional broadcaster uploads so viewers only see clips open in their country."
+      ],
+      "sections": [
+        {
+          "heading": "Average Worldwide Reach of Primary Official Highlights",
+          "paragraphs": [
+            "Unlike league tables or match stats, official highlight geo-blocking varies sharply from competition to competition and rarely gets reported publicly. The chart below measures the average percentage of countries able to watch each match’s primary linked official YouTube video in the active 2026/27 season."
+          ],
+          "chart": {
+            "type": "bars",
+            "title": "Primary Official Highlight Reach by League (% of Countries)",
+            "unit": "% countries",
+            "max": 100,
+            "color": "#38BDF8",
+            "items": [
+              {
+                "label": "Liga Portugal",
+                "value": 100,
+                "displayValue": "100%",
+                "secondary": "134 finished"
+              },
+              {
+                "label": "Major League Soccer",
+                "value": 100,
+                "displayValue": "100%",
+                "secondary": "533 finished"
+              },
+              {
+                "label": "BRI Super League (Liga Indonesia)",
+                "value": 100,
+                "displayValue": "100%",
+                "secondary": "62 finished"
+              },
+              {
+                "label": "Ligue 1",
+                "value": 98.6,
+                "displayValue": "98.6%",
+                "secondary": "128 finished"
+              },
+              {
+                "label": "Bundesliga",
+                "value": 95.6,
+                "displayValue": "95.6%",
+                "secondary": "126 finished"
+              },
+              {
+                "label": "Premier League",
+                "value": 95,
+                "displayValue": "95%",
+                "secondary": "167 finished"
+              },
+              {
+                "label": "Serie A",
+                "value": 94.4,
+                "displayValue": "94.4%",
+                "secondary": "161 finished"
+              },
+              {
+                "label": "LaLiga",
+                "value": 93.9,
+                "displayValue": "93.9%",
+                "secondary": "173 finished"
+              },
+              {
+                "label": "Eredivisie",
+                "value": 89.7,
+                "displayValue": "89.7%",
+                "secondary": "151 finished"
+              },
+              {
+                "label": "UEFA Champions League",
+                "value": 86.3,
+                "displayValue": "86.3%",
+                "secondary": "108 finished"
+              },
+              {
+                "label": "UEFA Europa League",
+                "value": 67.4,
+                "displayValue": "67.4%",
+                "secondary": "108 finished"
+              },
+              {
+                "label": "UEFA Conference League",
+                "value": 59.6,
+                "displayValue": "59.6%",
+                "secondary": "108 finished"
+              }
+            ]
+          }
+        },
+        {
+          "heading": "Season Coverage Comparison (2025/26 vs 2026/27)",
+          "paragraphs": [
+            "Tracking linked highlight coverage side by side across both seasons shows where official channels archive older games reliably versus where older fixtures are harder to recover without regional backups."
+          ],
+          "table": {
+            "caption": "Official highlight coverage measured directly from our match archive",
+            "columns": [
+              "Competition",
+              "2025/26 Matches",
+              "2025/26 Linked %",
+              "2026/27 Matches",
+              "2026/27 Linked %",
+              "Avg WW Reach %"
+            ],
+            "rows": [
+              [
+                "Liga Portugal",
+                "306",
+                "78.1%",
+                "134",
+                "50.7%",
+                "100%"
+              ],
+              [
+                "Major League Soccer",
+                "541",
+                "72.6%",
+                "533",
+                "15.8%",
+                "100%"
+              ],
+              [
+                "BRI Super League (Liga Indonesia)",
+                "306",
+                "41.5%",
+                "62",
+                "98.4%",
+                "100%"
+              ],
+              [
+                "Ligue 1",
+                "306",
+                "33%",
+                "128",
+                "63.3%",
+                "98.6%"
+              ],
+              [
+                "Bundesliga",
+                "306",
+                "47.1%",
+                "126",
+                "69.8%",
+                "95.6%"
+              ],
+              [
+                "Premier League",
+                "379",
+                "80.5%",
+                "167",
+                "70.1%",
+                "95%"
+              ],
+              [
+                "Serie A",
+                "380",
+                "86.6%",
+                "161",
+                "68.3%",
+                "94.4%"
+              ],
+              [
+                "LaLiga",
+                "380",
+                "77.6%",
+                "173",
+                "59.5%",
+                "93.9%"
+              ],
+              [
+                "Eredivisie",
+                "309",
+                "27.8%",
+                "151",
+                "51%",
+                "89.7%"
+              ],
+              [
+                "UEFA Champions League",
+                "189",
+                "30.7%",
+                "108",
+                "83.3%",
+                "86.3%"
+              ],
+              [
+                "UEFA Europa League",
+                "189",
+                "0%",
+                "108",
+                "81.5%",
+                "67.4%"
+              ],
+              [
+                "UEFA Conference League",
+                "153",
+                "0.7%",
+                "108",
+                "77.8%",
+                "59.6%"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "season-2026-so-far-vs-2025-26",
+      "title": "Are Goals Up or Down? 2026/27 vs Full 2025/26 Season",
+      "subtitle": "Comparing completed 2026/27 months (Through November 2026) against the complete 2025/26 benchmark.",
+      "category": "Comparison",
+      "seasonLabel": "2026/27 vs 2025/26",
+      "periodLabel": "Through November 2026",
+      "excerpt": "Eredivisie saw the sharpest scoring swing (3.17 → 3.83 goals/game, +0.66) across completed 2026/27 months.",
+      "heroMetric": "+0.66",
+      "heroMetricLabel": "DED goals/game swing",
+      "heroBars": [
+        96,
+        77,
+        94,
+        81,
+        73,
+        87,
+        76,
+        70
+      ],
+      "readTime": "5 min read",
+      "publishedAt": "2026-12-27T08:20:00Z",
+      "updatedAt": "2026-12-27T14:48:22.175Z",
+      "methodology": "Only fully completed calendar months of 2026/27 (ending prior to today, excluding the active month in progress) are compared against full-season 2025/26 data in our match archive.",
+      "keyFindings": [
+        "Eredivisie recorded the largest scoring jump compared to 2025/26 (3.17 → 3.83 goals per match).",
+        "Incomplete current-month fixtures are intentionally excluded so comparisons stay fair and reproducible.",
+        "8 of 10 tracked leagues are currently scoring above their 2025/26 full-season pace."
+      ],
+      "sections": [
+        {
+          "heading": "Scoring Change vs Full 2025/26 Season",
+          "paragraphs": [
+            "Early-season trends can swing wildly, which is why this comparison includes only completed calendar months (Through November 2026) and measures them against full-season 2025/26 averages. Active-month matches are added automatically only once the month ends."
+          ],
+          "table": {
+            "caption": "Completed 2026/27 months (Through November 2026) vs full 2025/26 season",
+            "columns": [
+              "Competition",
+              "2025/26 Matches",
+              "2025/26 G/M",
+              "2026/27 Matches",
+              "2026/27 G/M",
+              "Change"
+            ],
+            "rows": [
+              [
+                "Eredivisie",
+                "309",
+                "3.17",
+                "126",
+                "3.83",
+                "+0.66"
+              ],
+              [
+                "Serie A",
+                "380",
+                "2.43",
+                "131",
+                "3.06",
+                "+0.63"
+              ],
+              [
+                "UEFA Champions League",
+                "189",
+                "3.47",
+                "90",
+                "3.76",
+                "+0.29"
+              ],
+              [
+                "Major League Soccer",
+                "541",
+                "3.02",
+                "525",
+                "3.25",
+                "+0.23"
+              ],
+              [
+                "LaLiga",
+                "380",
+                "2.69",
+                "140",
+                "2.91",
+                "+0.22"
+              ],
+              [
+                "Bundesliga",
+                "306",
+                "3.24",
+                "99",
+                "3.46",
+                "+0.22"
+              ],
+              [
+                "Ligue 1",
+                "306",
+                "2.82",
+                "110",
+                "3.03",
+                "+0.21"
+              ],
+              [
+                "Premier League",
+                "379",
+                "2.75",
+                "120",
+                "2.80",
+                "+0.05"
+              ],
+              [
+                "Saudi Pro League",
+                "307",
+                "3.01",
+                "114",
+                "2.98",
+                "-0.03"
+              ],
+              [
+                "Liga Portugal",
+                "306",
+                "2.68",
+                "107",
+                "2.63",
+                "-0.05"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "monthly-review-august-2026",
+      "title": "August 2026 Football in Numbers",
+      "subtitle": "663 completed matches across 20 active competitions.",
+      "category": "Monthly Review",
+      "seasonLabel": "2026/27 Season",
+      "periodLabel": "August 2026",
+      "excerpt": "In August 2026, tracked matches averaged 2.95 goals per game with DFB-Pokal leading at 4.6.",
+      "heroMetric": "2.95",
+      "heroMetricLabel": "August goals/game",
+      "heroBars": [
+        100,
+        88,
+        85,
+        72,
+        68,
+        67,
+        67,
+        66
+      ],
+      "readTime": "4 min read",
+      "publishedAt": "2026-08-28T12:00:00Z",
+      "updatedAt": "2026-12-27T14:48:22.175Z",
+      "methodology": "Generated automatically once August 2026 ended, using all 663 finished matches across competitions with at least 8 games played during the month.",
+      "keyFindings": [
+        "DFB-Pokal led all competitions in August 2026 at 4.6 goals per match (30 games).",
+        "Home teams won 40%, draws accounted for 26.2%, and away sides won 33.8% across 663 fixtures.",
+        "Highest-scoring match of August 2026: SC St. Tönis 0-11 Eintracht Frankfurt."
+      ],
+      "sections": [
+        {
+          "heading": "Highest-Scoring Leagues in August 2026",
+          "paragraphs": [
+            "A total of 1959 goals were scored across 663 finished matches during August 2026 (43.3% featured a clean sheet). The chart below ranks active competitions with at least 8 games completed in the month."
+          ],
+          "chart": {
+            "type": "bars",
+            "title": "Goals per Match by Competition (August 2026)",
+            "unit": "goals/match",
+            "max": 6,
+            "color": "#DFFF00",
+            "items": [
+              {
+                "label": "DFB-Pokal",
+                "value": 4.6,
+                "displayValue": "4.60",
+                "secondary": "30 matches"
+              },
+              {
+                "label": "Eredivisie",
+                "value": 4.03,
+                "displayValue": "4.03",
+                "secondary": "33 matches"
+              },
+              {
+                "label": "Bundesliga",
+                "value": 3.89,
+                "displayValue": "3.89",
+                "secondary": "9 matches"
+              },
+              {
+                "label": "Belgian Pro League",
+                "value": 3.33,
+                "displayValue": "3.33",
+                "secondary": "33 matches"
+              },
+              {
+                "label": "Coppa Italia",
+                "value": 3.15,
+                "displayValue": "3.15",
+                "secondary": "20 matches"
+              },
+              {
+                "label": "Premier League",
+                "value": 3.1,
+                "displayValue": "3.10",
+                "secondary": "20 matches"
+              },
+              {
+                "label": "Major League Soccer",
+                "value": 3.09,
+                "displayValue": "3.09",
+                "secondary": "75 matches"
+              },
+              {
+                "label": "EFL Championship",
+                "value": 3.03,
+                "displayValue": "3.03",
+                "secondary": "36 matches"
+              },
+              {
+                "label": "Ligue 1",
+                "value": 3,
+                "displayValue": "3.00",
+                "secondary": "18 matches"
+              },
+              {
+                "label": "LaLiga",
+                "value": 2.93,
+                "displayValue": "2.93",
+                "secondary": "30 matches"
+              },
+              {
+                "label": "Liga MX",
+                "value": 2.92,
+                "displayValue": "2.92",
+                "secondary": "36 matches"
+              },
+              {
+                "label": "Brasileirão Série A",
+                "value": 2.9,
+                "displayValue": "2.90",
+                "secondary": "40 matches"
+              }
+            ]
+          }
+        },
+        {
+          "heading": "Biggest Scoring Matches of August 2026",
+          "paragraphs": [
+            "These fixtures delivered the highest combined goal totals across the tracked calendar during August 2026."
+          ],
+          "table": {
+            "caption": "Top 6 scoring fixtures in August 2026",
+            "columns": [
+              "Competition",
+              "Fixture",
+              "Score",
+              "Total Goals"
+            ],
+            "rows": [
+              [
+                "DFB-Pokal",
+                "SC St. Tönis vs Eintracht Frankfurt",
+                "0-11",
+                "11"
+              ],
+              [
+                "DFB-Pokal",
+                "Hemelingen vs Hannover 96",
+                "1-9",
+                "10"
+              ],
+              [
+                "DFB-Pokal",
+                "VFB Krieschow vs Mainz",
+                "0-9",
+                "9"
+              ],
+              [
+                "Coppa Italia",
+                "Benevento vs Ravenna",
+                "5-3",
+                "8"
+              ],
+              [
+                "Belgian Pro League",
+                "Antwerp vs Racing Genk",
+                "4-4",
+                "8"
+              ],
+              [
+                "Major League Soccer",
+                "Inter Miami CF vs CF Montréal",
+                "7-1",
+                "8"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "monthly-review-september-2026",
+      "title": "September 2026 Football in Numbers",
+      "subtitle": "780 completed matches across 27 active competitions.",
+      "category": "Monthly Review",
+      "seasonLabel": "2026/27 Season",
+      "periodLabel": "September 2026",
+      "excerpt": "In September 2026, tracked matches averaged 2.97 goals per game with Carabao Cup leading at 3.88.",
+      "heroMetric": "2.97",
+      "heroMetricLabel": "September goals/game",
+      "heroBars": [
+        100,
+        99,
+        97,
+        92,
+        90,
+        89,
+        86,
+        84
+      ],
+      "readTime": "4 min read",
+      "publishedAt": "2026-09-28T12:00:00Z",
+      "updatedAt": "2026-12-27T14:48:22.175Z",
+      "methodology": "Generated automatically once September 2026 ended, using all 780 finished matches across competitions with at least 8 games played during the month.",
+      "keyFindings": [
+        "Carabao Cup led all competitions in September 2026 at 3.88 goals per match (16 games).",
+        "Home teams won 44.1%, draws accounted for 24.6%, and away sides won 31.3% across 780 fixtures.",
+        "Highest-scoring match of September 2026: Ratchaburi FC 4-6 Shanghai Port FC."
+      ],
+      "sections": [
+        {
+          "heading": "Highest-Scoring Leagues in September 2026",
+          "paragraphs": [
+            "A total of 2315 goals were scored across 780 finished matches during September 2026 (45% featured a clean sheet). The chart below ranks active competitions with at least 8 games completed in the month."
+          ],
+          "chart": {
+            "type": "bars",
+            "title": "Goals per Match by Competition (September 2026)",
+            "unit": "goals/match",
+            "max": 5,
+            "color": "#DFFF00",
+            "items": [
+              {
+                "label": "Carabao Cup",
+                "value": 3.88,
+                "displayValue": "3.88",
+                "secondary": "16 matches"
+              },
+              {
+                "label": "UEFA Champions League",
+                "value": 3.83,
+                "displayValue": "3.83",
+                "secondary": "18 matches"
+              },
+              {
+                "label": "Bundesliga",
+                "value": 3.78,
+                "displayValue": "3.78",
+                "secondary": "27 matches"
+              },
+              {
+                "label": "Eredivisie",
+                "value": 3.57,
+                "displayValue": "3.57",
+                "secondary": "30 matches"
+              },
+              {
+                "label": "Copa del Rey",
+                "value": 3.5,
+                "displayValue": "3.50",
+                "secondary": "10 matches"
+              },
+              {
+                "label": "AFC Champions League Elite",
+                "value": 3.44,
+                "displayValue": "3.44",
+                "secondary": "16 matches"
+              },
+              {
+                "label": "Major League Soccer",
+                "value": 3.32,
+                "displayValue": "3.32",
+                "secondary": "74 matches"
+              },
+              {
+                "label": "Concacaf Nations League",
+                "value": 3.27,
+                "displayValue": "3.27",
+                "secondary": "37 matches"
+              },
+              {
+                "label": "Serie A",
+                "value": 3.2,
+                "displayValue": "3.20",
+                "secondary": "30 matches"
+              },
+              {
+                "label": "Turkish Super Lig",
+                "value": 3.15,
+                "displayValue": "3.15",
+                "secondary": "27 matches"
+              },
+              {
+                "label": "LaLiga",
+                "value": 3.13,
+                "displayValue": "3.13",
+                "secondary": "39 matches"
+              },
+              {
+                "label": "Liga MX",
+                "value": 3.03,
+                "displayValue": "3.03",
+                "secondary": "34 matches"
+              }
+            ]
+          }
+        },
+        {
+          "heading": "Biggest Scoring Matches of September 2026",
+          "paragraphs": [
+            "These fixtures delivered the highest combined goal totals across the tracked calendar during September 2026."
+          ],
+          "table": {
+            "caption": "Top 6 scoring fixtures in September 2026",
+            "columns": [
+              "Competition",
+              "Fixture",
+              "Score",
+              "Total Goals"
+            ],
+            "rows": [
+              [
+                "AFC Champions League Elite",
+                "Ratchaburi FC vs Shanghai Port FC",
+                "4-6",
+                "10"
+              ],
+              [
+                "Major League Soccer",
+                "Portland Timbers vs Minnesota United FC",
+                "5-4",
+                "9"
+              ],
+              [
+                "Carabao Cup",
+                "Chelsea vs Leeds United",
+                "6-3",
+                "9"
+              ],
+              [
+                "LaLiga",
+                "Barcelona vs Racing Santander",
+                "7-2",
+                "9"
+              ],
+              [
+                "Major League Soccer",
+                "Toronto FC vs Chicago Fire FC",
+                "4-4",
+                "8"
+              ],
+              [
+                "Ligue 1",
+                "Troyes vs Strasbourg",
+                "2-6",
+                "8"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "monthly-review-october-2026",
+      "title": "October 2026 Football in Numbers",
+      "subtitle": "1014 completed matches across 26 active competitions.",
+      "category": "Monthly Review",
+      "seasonLabel": "2026/27 Season",
+      "periodLabel": "October 2026",
+      "excerpt": "In October 2026, tracked matches averaged 3.08 goals per game with UEFA Champions League leading at 4.22.",
+      "heroMetric": "3.08",
+      "heroMetricLabel": "October goals/game",
+      "heroBars": [
+        100,
+        94,
+        87,
+        84,
+        83,
+        83,
+        82,
+        82
+      ],
+      "readTime": "4 min read",
+      "publishedAt": "2026-10-28T12:00:00Z",
+      "updatedAt": "2026-12-27T14:48:22.175Z",
+      "methodology": "Generated automatically once October 2026 ended, using all 1014 finished matches across competitions with at least 8 games played during the month.",
+      "keyFindings": [
+        "UEFA Champions League led all competitions in October 2026 at 4.22 goals per match (36 games).",
+        "Home teams won 43.1%, draws accounted for 22.5%, and away sides won 34.4% across 1014 fixtures.",
+        "Highest-scoring match of October 2026: Guyana 8-1 Dominica."
+      ],
+      "sections": [
+        {
+          "heading": "Highest-Scoring Leagues in October 2026",
+          "paragraphs": [
+            "A total of 3125 goals were scored across 1014 finished matches during October 2026 (43.6% featured a clean sheet). The chart below ranks active competitions with at least 8 games completed in the month."
+          ],
+          "chart": {
+            "type": "bars",
+            "title": "Goals per Match by Competition (October 2026)",
+            "unit": "goals/match",
+            "max": 5,
+            "color": "#DFFF00",
+            "items": [
+              {
+                "label": "UEFA Champions League",
+                "value": 4.22,
+                "displayValue": "4.22",
+                "secondary": "36 matches"
+              },
+              {
+                "label": "Belgian Pro League",
+                "value": 3.95,
+                "displayValue": "3.95",
+                "secondary": "22 matches"
+              },
+              {
+                "label": "Eredivisie",
+                "value": 3.66,
+                "displayValue": "3.66",
+                "secondary": "32 matches"
+              },
+              {
+                "label": "DFB-Pokal",
+                "value": 3.56,
+                "displayValue": "3.56",
+                "secondary": "16 matches"
+              },
+              {
+                "label": "Copa del Rey",
+                "value": 3.5,
+                "displayValue": "3.50",
+                "secondary": "50 matches"
+              },
+              {
+                "label": "Concacaf Nations League",
+                "value": 3.49,
+                "displayValue": "3.49",
+                "secondary": "37 matches"
+              },
+              {
+                "label": "Serie A",
+                "value": 3.48,
+                "displayValue": "3.48",
+                "secondary": "44 matches"
+              },
+              {
+                "label": "Saudi Pro League",
+                "value": 3.44,
+                "displayValue": "3.44",
+                "secondary": "41 matches"
+              },
+              {
+                "label": "Ligue 1",
+                "value": 3.33,
+                "displayValue": "3.33",
+                "secondary": "33 matches"
+              },
+              {
+                "label": "Major League Soccer",
+                "value": 3.31,
+                "displayValue": "3.31",
+                "secondary": "85 matches"
+              },
+              {
+                "label": "UEFA Europa League",
+                "value": 3.31,
+                "displayValue": "3.31",
+                "secondary": "36 matches"
+              },
+              {
+                "label": "Bundesliga",
+                "value": 3.21,
+                "displayValue": "3.21",
+                "secondary": "34 matches"
+              }
+            ]
+          }
+        },
+        {
+          "heading": "Biggest Scoring Matches of October 2026",
+          "paragraphs": [
+            "These fixtures delivered the highest combined goal totals across the tracked calendar during October 2026."
+          ],
+          "table": {
+            "caption": "Top 6 scoring fixtures in October 2026",
+            "columns": [
+              "Competition",
+              "Fixture",
+              "Score",
+              "Total Goals"
+            ],
+            "rows": [
+              [
+                "Concacaf Nations League",
+                "Guyana vs Dominica",
+                "8-1",
+                "9"
+              ],
+              [
+                "UEFA Champions League",
+                "LASK Linz vs Liverpool",
+                "3-6",
+                "9"
+              ],
+              [
+                "Major League Soccer",
+                "St. Louis CITY SC vs LA Galaxy",
+                "6-2",
+                "8"
+              ],
+              [
+                "Liga MX",
+                "León vs América",
+                "3-5",
+                "8"
+              ],
+              [
+                "Belgian Pro League",
+                "KVC Westerlo vs Waasland-Beveren",
+                "4-4",
+                "8"
+              ],
+              [
+                "Serie A",
+                "Atalanta vs Frosinone",
+                "4-4",
+                "8"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "monthly-review-november-2026",
+      "title": "November 2026 Football in Numbers",
+      "subtitle": "857 completed matches across 26 active competitions.",
+      "category": "Monthly Review",
+      "seasonLabel": "2026/27 Season",
+      "periodLabel": "November 2026",
+      "excerpt": "In November 2026, tracked matches averaged 3.04 goals per game with Eredivisie leading at 4.03.",
+      "heroMetric": "3.04",
+      "heroMetricLabel": "November goals/game",
+      "heroBars": [
+        100,
+        93,
+        92,
+        89,
+        87,
+        83,
+        83,
+        81
+      ],
+      "readTime": "4 min read",
+      "publishedAt": "2026-11-28T12:00:00Z",
+      "updatedAt": "2026-12-27T14:48:22.175Z",
+      "methodology": "Generated automatically once November 2026 ended, using all 857 finished matches across competitions with at least 8 games played during the month.",
+      "keyFindings": [
+        "Eredivisie led all competitions in November 2026 at 4.03 goals per match (31 games).",
+        "Home teams won 47.4%, draws accounted for 18.8%, and away sides won 33.8% across 857 fixtures.",
+        "Highest-scoring match of November 2026: Port FC 7-4 Beijing Guoan."
+      ],
+      "sections": [
+        {
+          "heading": "Highest-Scoring Leagues in November 2026",
+          "paragraphs": [
+            "A total of 2607 goals were scored across 857 finished matches during November 2026 (47.1% featured a clean sheet). The chart below ranks active competitions with at least 8 games completed in the month."
+          ],
+          "chart": {
+            "type": "bars",
+            "title": "Goals per Match by Competition (November 2026)",
+            "unit": "goals/match",
+            "max": 5,
+            "color": "#DFFF00",
+            "items": [
+              {
+                "label": "Eredivisie",
+                "value": 4.03,
+                "displayValue": "4.03",
+                "secondary": "31 matches"
+              },
+              {
+                "label": "Concacaf Nations League",
+                "value": 3.75,
+                "displayValue": "3.75",
+                "secondary": "32 matches"
+              },
+              {
+                "label": "AFC Champions League Elite",
+                "value": 3.72,
+                "displayValue": "3.72",
+                "secondary": "32 matches"
+              },
+              {
+                "label": "FA Cup",
+                "value": 3.58,
+                "displayValue": "3.58",
+                "secondary": "40 matches"
+              },
+              {
+                "label": "Copa del Rey",
+                "value": 3.5,
+                "displayValue": "3.50",
+                "secondary": "16 matches"
+              },
+              {
+                "label": "Turkish Super Lig",
+                "value": 3.34,
+                "displayValue": "3.34",
+                "secondary": "32 matches"
+              },
+              {
+                "label": "Bundesliga",
+                "value": 3.34,
+                "displayValue": "3.34",
+                "secondary": "29 matches"
+              },
+              {
+                "label": "Major League Soccer",
+                "value": 3.25,
+                "displayValue": "3.25",
+                "secondary": "36 matches"
+              },
+              {
+                "label": "UEFA Champions League",
+                "value": 3.25,
+                "displayValue": "3.25",
+                "secondary": "36 matches"
+              },
+              {
+                "label": "International Friendly",
+                "value": 3.16,
+                "displayValue": "3.16",
+                "secondary": "37 matches"
+              },
+              {
+                "label": "AFC Champions League Two",
+                "value": 3.03,
+                "displayValue": "3.03",
+                "secondary": "32 matches"
+              },
+              {
+                "label": "UEFA Nations League",
+                "value": 3,
+                "displayValue": "3.00",
+                "secondary": "52 matches"
+              }
+            ]
+          }
+        },
+        {
+          "heading": "Biggest Scoring Matches of November 2026",
+          "paragraphs": [
+            "These fixtures delivered the highest combined goal totals across the tracked calendar during November 2026."
+          ],
+          "table": {
+            "caption": "Top 6 scoring fixtures in November 2026",
+            "columns": [
+              "Competition",
+              "Fixture",
+              "Score",
+              "Total Goals"
+            ],
+            "rows": [
+              [
+                "AFC Champions League Elite",
+                "Port FC vs Beijing Guoan",
+                "7-4",
+                "11"
+              ],
+              [
+                "UEFA Champions League",
+                "Lens vs Como",
+                "1-9",
+                "10"
+              ],
+              [
+                "Eredivisie",
+                "Excelsior vs FC Twente",
+                "0-9",
+                "9"
+              ],
+              [
+                "EFL Championship",
+                "Cardiff City vs Burnley",
+                "5-4",
+                "9"
+              ],
+              [
+                "FA Cup",
+                "Barnsley vs Aldershot Town",
+                "7-2",
+                "9"
+              ],
+              [
+                "UEFA Nations League",
+                "Finland vs San Marino",
+                "7-2",
+                "9"
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

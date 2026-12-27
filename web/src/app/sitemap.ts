@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
 import { database, MatchRecord } from '@/lib/database';
 import { getPublishedArticles } from '@/lib/editorial-repository';
+import { getAllDataReports } from '@/lib/data-reports';
 import { isSubstantiveMatchContent } from '@/lib/match-analysis';
 import { SITE_URL } from '@/lib/site-config';
 
@@ -20,6 +21,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${baseUrl}/articles`,
       lastModified: new Date(),
       changeFrequency: 'hourly',
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/data-reports`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
       priority: 0.9,
     },
     {
@@ -74,6 +81,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
+  const dataReportRoutes: MetadataRoute.Sitemap = getAllDataReports().map((rep) => ({
+    url: `${baseUrl}/data-reports/${rep.slug}`,
+    lastModified: new Date(rep.updatedAt || rep.publishedAt),
+    changeFrequency: 'weekly',
+    priority: 0.9,
+  }));
+
   let matchRoutes: MetadataRoute.Sitemap = [];
   try {
     const { data } = await database
@@ -94,5 +108,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     matchRoutes = [];
   }
 
-  return [...staticRoutes, ...articleRoutes, ...matchRoutes];
+  return [...staticRoutes, ...articleRoutes, ...dataReportRoutes, ...matchRoutes];
 }

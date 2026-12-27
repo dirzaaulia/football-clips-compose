@@ -8,6 +8,7 @@ import ArticleHeader from '@/components/articles/ArticleHeader';
 import ArticleProseBody from '@/components/articles/ArticleProseBody';
 import RelatedArticlesGrid from '@/components/articles/RelatedArticlesGrid';
 import { getArticleBySlug, getPublishedArticles, getRelatedArticles } from '@/lib/editorial-repository';
+import { resolveEditorialImage } from '@/components/articles/ArticleTacticalBanner';
 import { SITE_URL } from '@/lib/site-config';
 
 interface ArticlePageProps {
@@ -37,9 +38,7 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
 
   const siteUrl = SITE_URL;
   const canonicalUrl = `${siteUrl}/articles/${article.slug}`;
-  const resolvedHero = article.heroImage?.startsWith('/editorial/')
-    ? `${siteUrl}${article.heroImage}`
-    : `${siteUrl}/editorial/match-report.svg`;
+  const resolvedHero = `${siteUrl}${resolveEditorialImage(article.slug, article.heroImage, article.relatedLeague, article.category)}`;
 
   return {
     title: `${article.title} | Football Highlights & Clips`,
@@ -59,22 +58,9 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
       modifiedTime: article.updatedAt,
       authors: [article.author.name],
       tags: article.tags,
-      images: [
-        {
-          url: resolvedHero,
-          width: 1200,
-          height: 630,
-          alt: article.title,
-        },
-      ],
+      images: [{ url: resolvedHero, width: 1200, height: 630, alt: article.title }],
     },
-    twitter: {
-      card: 'summary_large_image',
-      title: article.title,
-      description: article.excerpt,
-      images: [resolvedHero],
-      creator: '@dirzaaulia',
-    },
+    twitter: { card: 'summary_large_image', title: article.title, description: article.excerpt, images: [resolvedHero], creator: '@dirzaaulia' },
   };
 }
 
@@ -88,9 +74,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
 
   const siteUrl = SITE_URL;
   const articleUrl = `${siteUrl}/articles/${article.slug}`;
-  const resolvedHero = article.heroImage?.startsWith('/editorial/')
-    ? `${siteUrl}${article.heroImage}`
-    : `${siteUrl}/editorial/match-report.svg`;
+  const resolvedHero = `${siteUrl}${resolveEditorialImage(article.slug, article.heroImage, article.relatedLeague, article.category)}`;
 
   const jsonLd = {
     '@context': 'https://schema.org',
