@@ -20,8 +20,9 @@ type report struct {
 	repo    *postgres.Repository
 	yt      *youtube.Client
 	uc      *usecases.FindHighlightUseCase
-	apply   bool
-	verbose bool
+	apply         bool
+	onlyProjected bool
+	verbose       bool
 	leagues map[string]*leagueStats
 }
 
@@ -55,7 +56,7 @@ func (r *report) visit(ctx context.Context, m domain.Match) {
 	cataloged := r.uc.CatalogCandidates(ctx, m, channels)
 	r.checkRecall(ctx, m, s, channels, cataloged)
 	if bad := r.junkLinks(ctx, m); len(bad) > 0 {
-		if r.apply {
+		if r.apply && !r.onlyProjected {
 			r.replaceJunk(ctx, m, bad)
 		}
 		return
@@ -69,13 +70,14 @@ func (r *report) visit(ctx context.Context, m domain.Match) {
 		return
 	}
 	s.unmetWithCatalog++
-	if r.project(ctx, m, cataloged) >= 99.0 {
+	projected := r.project(ctx, m, cataloged) >= 99.0
+	if projected {
 		s.projected++
 		if r.verbose {
 			fmt.Printf("PROJECTED %s %d %s - %s\n", m.CompetitionID, m.ID, m.HomeTeamName, m.AwayTeamName)
 		}
 	}
-	if r.apply {
+	if r.apply && (!r.onlyProjected || projected) {
 		if trace, err := r.uc.ResyncMatch(ctx, m, nil); err == nil && trace.LinkedVideoID != nil {
 			s.applied++
 		}

@@ -23,6 +23,7 @@ func main() {
 	verbose := flag.Bool("missed", false, "list linked videos that title matching does not recognize")
 	since := flag.String("since", "", "only matches kicked off on or after this date (YYYY-MM-DD)")
 	only := flag.Int64("match", 0, "print the cataloged candidates of one match and exit")
+	onlyProjected := flag.Bool("only-projected", false, "with -apply, only link matches whose catalog reaches >=99% worldwide and skip junk replacement")
 	flag.Parse()
 	level := slog.LevelWarn
 	if *only != 0 {
@@ -32,13 +33,13 @@ func main() {
 	slog.SetDefault(logger)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Hour)
 	defer cancel()
-	if err := run(ctx, logger, *apply, *verbose, *comp, *since, *only); err != nil {
+	if err := run(ctx, logger, *apply, *onlyProjected, *verbose, *comp, *since, *only); err != nil {
 		logger.Error("[CATALOG_FAILED]", slog.String("err", err.Error()))
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context, logger *slog.Logger, apply, verbose bool, comp, since string, only int64) error {
+func run(ctx context.Context, logger *slog.Logger, apply, onlyProjected, verbose bool, comp, since string, only int64) error {
 	repo, err := postgres.NewRepository(ctx, os.Getenv("DATABASE_URL"))
 	if err != nil {
 		return err
@@ -59,7 +60,7 @@ func run(ctx context.Context, logger *slog.Logger, apply, verbose bool, comp, si
 	if err != nil {
 		return err
 	}
-	r := &report{repo: repo, yt: yt, uc: uc, apply: apply, verbose: verbose, leagues: map[string]*leagueStats{}}
+	r := &report{repo: repo, yt: yt, uc: uc, apply: apply, onlyProjected: onlyProjected, verbose: verbose, leagues: map[string]*leagueStats{}}
 	for _, m := range matches {
 		if only != 0 {
 			if m.ID == only {
