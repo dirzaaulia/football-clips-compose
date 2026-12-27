@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { getContrastTextColor } from '@/lib/colors';
 import { PassNetworkSideDto } from '@/lib/tactics-client';
 
 interface WebPitchPassNetworkOverlayProps {
@@ -26,7 +27,7 @@ export default function WebPitchPassNetworkOverlay({
           Pass Network Unavailable for {teamName}
         </text>
         <text x="52.5" y="38.2" textAnchor="middle" fill="#94A3B8" fontSize="2.2">
-          Upstream play coordinates omit minimum passing pair volume for this feed tier.
+          Not enough pass position events recorded for this side yet.
         </text>
       </g>
     );
@@ -78,17 +79,29 @@ export default function WebPitchPassNetworkOverlay({
         );
         const lastName = node.name.split(' ').slice(-1)[0];
 
+        const nodeFill = isSelected ? '#FFFFFF' : teamColor;
+        const labelFg = getContrastTextColor(nodeFill);
         return (
           <g
             key={node.id}
-            className="cursor-pointer"
+            role="button"
+            tabIndex={0}
+            aria-label={`${node.name}, ${node.touches} touches`}
+            aria-pressed={isSelected}
+            className="cursor-pointer outline-none"
             onClick={() => onSelectPlayer?.(isSelected ? null : node.name)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelectPlayer?.(isSelected ? null : node.name);
+              }
+            }}
           >
             <circle
               cx={cx}
               cy={cy}
               r={radius}
-              fill={isSelected ? '#FFFFFF' : teamColor}
+              fill={nodeFill}
               fillOpacity={0.92}
               stroke="#0B0C10"
               strokeWidth="0.45"
@@ -97,7 +110,7 @@ export default function WebPitchPassNetworkOverlay({
               x={cx}
               y={cy + 0.85}
               textAnchor="middle"
-              fill="#0B0C10"
+              fill={labelFg}
               fontSize="2.2"
               fontWeight="900"
             >

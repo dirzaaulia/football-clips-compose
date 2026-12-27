@@ -45,7 +45,8 @@ function renderSideColumn(
       </div>
       <div className="space-y-1.5">
         {(starters || []).map((p, idx) => {
-          const rated = ratingMap.get(p.name.toLowerCase());
+          const rated = ratingMap.get(p.name.toLowerCase()) ||
+            (p.jersey ? ratingMap.get(`#${p.jersey}`) : undefined);
           const isMotm = rated && rated.id === topPlayerId && rated.rating >= 7.2;
           return (
             <div key={`${p.name}-${idx}`} className="flex items-center justify-between text-xs py-1.5 px-2 rounded-xl hover:bg-[#1A1C22] transition-colors">
@@ -63,8 +64,11 @@ function renderSideColumn(
               </div>
               <div className="flex items-center gap-2 shrink-0 ml-2">
                 <span className="text-xs text-white/60 font-bold font-mono">{p.position || ''}</span>
-                {rated && (
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-mono font-black ${getRatingPillStyle(rated.rating)}`}>
+                {rated && rated.rating > 0 && (
+                  <span
+                    title={rated.is_estimated !== false ? 'Estimated match rating from recorded events' : 'Match rating'}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-mono font-black ${getRatingPillStyle(rated.rating)}`}
+                  >
                     {isMotm && <Crown className="w-3 h-3" />}
                     {rated.rating.toFixed(1)}
                   </span>
@@ -86,14 +90,21 @@ export default function MatchLineupsView({
   homeColor,
   awayColor,
 }: MatchLineupsViewProps) {
-  const { ratingMap, topPlayerId } = useMemo(() => {
+  const { ratingMap, topPlayerId, hasEstimated } = useMemo(() => {
     const map = new Map<string, PlayerRatingDto>();
+    const jerseyCounts = new Map<string, number>();
     let best: PlayerRatingDto | undefined;
+    let est = false;
     for (const r of playerRatings) {
       map.set(r.name.toLowerCase(), r);
+      if (r.jersey) jerseyCounts.set(r.jersey, (jerseyCounts.get(r.jersey) || 0) + 1);
+      if (r.is_estimated !== false) est = true;
       if (!best || r.rating > best.rating) best = r;
     }
-    return { ratingMap: map, topPlayerId: best?.id };
+    for (const r of playerRatings) {
+      if (r.jersey && jerseyCounts.get(r.jersey) === 1) map.set(`#${r.jersey}`, r);
+    }
+    return { ratingMap: map, topPlayerId: best?.id, hasEstimated: est };
   }, [playerRatings]);
 
   if (!formations) return null;
@@ -101,9 +112,16 @@ export default function MatchLineupsView({
   const aColor = ensureLegibleHex(formations?.away?.color || awayColor, '#38BDF8');
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 select-none">
-      {renderSideColumn(homeName, formations?.home?.formation, formations?.home?.starters, hColor, ratingMap, topPlayerId)}
-      {renderSideColumn(awayName, formations?.away?.formation, formations?.away?.starters, aColor, ratingMap, topPlayerId)}
+    <div className="space-y-3 select-none p-4 sm:p-5">
+      {hasEstimated && (
+        <p className="text-xs text-white/65 font-tech">
+          Player ratings shown here are estimated from recorded match events.
+        </p>
+      )}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {renderSideColumn(homeName, formations?.home?.formation, formations?.home?.starters, hColor, ratingMap, topPlayerId)}
+        {renderSideColumn(awayName, formations?.away?.formation, formations?.away?.starters, aColor, ratingMap, topPlayerId)}
+      </div>
     </div>
   );
 }

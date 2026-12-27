@@ -105,7 +105,9 @@ private fun buildFallbackShots(match: Match): List<ShotEventDto> {
 
 private fun isShotEvent(ev: MatchEvent): Boolean {
     val label = "${ev.type.orEmpty()} ${ev.typeText.orEmpty()}".lowercase()
-    return ev.scoringPlay || label.contains("shot") || label.contains("goal") || label.contains("attempt")
+    if (label.contains("goal kick") || label.contains("goalkeeper")) return false
+    return ev.scoringPlay || label.contains("shot") || label.contains("attempt") ||
+        (label.contains("goal") && !label.contains("kick"))
 }
 
 private fun MatchEvent.toShotDto(match: Match, index: Int): ShotEventDto {

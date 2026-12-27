@@ -32,23 +32,33 @@ export default function MatchStatsView({
   const resolvedStats = useMemo(() => {
     const rawH = { ...(match.statistics?.home || {}) };
     const rawA = { ...(match.statistics?.away || {}) };
-    if (Object.keys(rawH).length === 0 && Object.keys(rawA).length === 0 && tactics?.team_stats?.length) {
+    // Normalized rows from Go override raw ESPN values (e.g. passPct 0.87 -> 87%)
+    if (tactics?.team_stats?.length) {
       for (const row of tactics.team_stats) {
-        rawH[row.key] = row.home_value;
-        rawA[row.key] = row.away_value;
+        if (row.home_value) rawH[row.key] = row.home_value;
+        if (row.away_value) rawA[row.key] = row.away_value;
       }
     }
     return { home: rawH, away: rawA };
   }, [match.statistics, tactics]);
 
   const hasPoss = resolvedStats.home.possessionPct !== undefined && resolvedStats.away.possessionPct !== undefined;
-  const possHome = Math.round(parseFloat(resolvedStats.home.possessionPct || '50') || 50);
-  const possAway = Math.round(parseFloat(resolvedStats.away.possessionPct || '50') || 50);
+  const possHomeRaw = parseFloat(resolvedStats.home.possessionPct || '50') || 50;
+  const possHome = Math.max(0, Math.min(100, Math.round(possHomeRaw)));
+  const possAway = 100 - possHome;
   const hasAnyStats = Object.keys(resolvedStats.home).length > 0 || Object.keys(resolvedStats.away).length > 0;
+  const hasXg = Boolean(tactics?.xg_summary && (tactics.xg_summary.home > 0 || tactics.xg_summary.away > 0 || tactics.shot_map.length > 0));
+  const statusBadge = isLive
+    ? 'LIVE MATCH'
+    : match.status === 'FINISHED' || match.status === 'AWARDED'
+      ? 'FULL TIME'
+      : match.status.replace(/_/g, ' ');
+  const venue = tactics?.venue;
+  const officials = tactics?.officials || [];
 
   return (
     <div className="space-y-5 bg-[#121316] p-4 sm:p-5 select-none">
-      {tactics?.xg_summary && (
+      {hasXg && tactics?.xg_summary && (
         <HeroXgBanner
           homeName={homeName}
           awayName={awayName}
@@ -79,7 +89,7 @@ export default function MatchStatsView({
         <div className="space-y-2 p-4 rounded-xl bg-[#0A0A0C] border border-white/10">
           <div className="flex items-center justify-between text-xs sm:text-sm font-tech">
             <span className="font-bold uppercase tracking-wider text-white/80">Ball Possession</span>
-            <span className="text-[#DFFF00] font-mono text-xs font-black">{isLive ? 'LIVE MATCH' : 'FULL TIME'}</span>
+            <span className="text-[#DFFF00] font-mono text-xs font-black">{statusBadge}</span>
           </div>
           <div className="flex justify-between items-baseline font-scoreboard text-2xl sm:text-3xl text-white">
             <span style={{ color: homeColor }}>{possHome}%</span>
@@ -106,6 +116,27 @@ export default function MatchStatsView({
             homeColor={homeColor}
             awayColor={awayColor}
           />
+        </div>
+      )}
+
+      {(venue?.name || venue?.attendance || officials.length > 0) && (
+        <div className="rounded-xl bg-[#0A0A0C] border border-white/10 p-3.5 space-y-2 font-tech text-xs">
+          <h4 className="font-extrabold uppercase tracking-wider text-white/75 border-b border-white/5 pb-1.5">Match Info</h4>
+          {venue?.name && (
+            <p className="text-white font-bold">
+              {[venue.name, venue.city, venue.country].filter(Boolean).join(', ')}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2 text-white/80">
+            {venue?.attendance ? <span className="px-2 py-1 rounded bg-[#14161B]">Attendance: {venue.attendance.toLocaleString()}</span> : null}
+            {venue?.capacity ? <span className="px-2 py-1 rounded bg-[#14161B]">Capacity: {venue.capacity.toLocaleString()}</span> : null}
+            {venue?.year_built ? <span className="px-2 py-1 rounded bg-[#14161B]">Opened: {venue.year_built}</span> : null}
+            {officials.slice(0, 3).map((off, idx) => (
+              <span key={`${off.name}-${idx}`} className="px-2 py-1 rounded bg-[#14161B]">
+                {off.role ? `${off.role}: ` : ''}{off.name}
+              </span>
+            ))}
+          </div>
         </div>
       )}
     </div>

@@ -45,6 +45,13 @@ export function ensureLegibleHex(
 
 const CONTRAST_ALTERNATIVES = ['#38BDF8', '#F59E0B', '#DFFF00', '#FB7185'];
 
+export function getContrastTextColor(hex: string | null | undefined): string {
+  const rgb = hex ? parseRgb(hex) : null;
+  if (!rgb) return '#FFFFFF';
+  const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+  return lum >= 0.55 ? '#0A0A0C' : '#FFFFFF';
+}
+
 export function resolveDistinctTeamColors(
   homeHex: string | null | undefined,
   awayHex: string | null | undefined,

@@ -24,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dirzaaulia.footballclips.domain.model.MatchEvent
 
-private val GOAL_VOLT_LIME = Color(0xFFDFFF00)
 private val RED_CARD_ROSE = Color(0xFFFF2E4D)
 private val YELLOW_CARD_AMBER = Color(0xFFF59E0B)
 private val SUB_SKY_BLUE = Color(0xFF38BDF8)
@@ -45,7 +46,7 @@ internal fun CentralSpineEventRow(
     awayColor: Color,
     isLast: Boolean,
 ) {
-    val isHome = event.side == "home"
+    val isHome = event.side.equals("home", ignoreCase = true)
     val clubColor = if (isHome) homeColor else awayColor
     val clockText = event.clock?.ifBlank { "•" } ?: "•"
 
@@ -117,10 +118,12 @@ private fun SpineBroadcastCard(
     teamName: String,
     isHome: Boolean,
 ) {
-    val isGoal = event.scoringPlay || (event.type?.contains("goal", ignoreCase = true) == true)
-    val isRed = event.type?.contains("red-card", ignoreCase = true) == true
-    val isYellow = event.type?.contains("yellow-card", ignoreCase = true) == true && !isRed
-    val isSub = event.type?.contains("sub", ignoreCase = true) == true
+    val evLabel = "${event.type.orEmpty()} ${event.typeText.orEmpty()}".lowercase()
+    val isGoalKick = evLabel.contains("goal kick") || evLabel.contains("goalkeeper")
+    val isGoal = !isGoalKick && (event.scoringPlay || (evLabel.contains("goal") && !evLabel.contains("kick")))
+    val isRed = evLabel.contains("red-card") || evLabel.contains("red card")
+    val isYellow = (evLabel.contains("yellow-card") || evLabel.contains("yellow card")) && !isRed
+    val isSub = evLabel.contains("sub")
 
     Surface(
         shape = RoundedCornerShape(10.dp),
@@ -136,7 +139,7 @@ private fun SpineBroadcastCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                if (!isHome) TimelineEventGlyph(isGoal = isGoal, isRed = isRed, isYellow = isYellow, isSub = isSub)
+                if (!isHome) TimelineEventGlyph(isGoal = isGoal, isRed = isRed, isYellow = isYellow, isSub = isSub, clubColor = clubColor)
                 Text(
                     text = event.player.ifBlank { teamName },
                     style = MaterialTheme.typography.bodySmall,
@@ -145,7 +148,7 @@ private fun SpineBroadcastCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (isHome) TimelineEventGlyph(isGoal = isGoal, isRed = isRed, isYellow = isYellow, isSub = isSub)
+                if (isHome) TimelineEventGlyph(isGoal = isGoal, isRed = isRed, isYellow = isYellow, isSub = isSub, clubColor = clubColor)
             }
             TimelineEventSecondaryLine(isGoal = isGoal, isSub = isSub, assist = event.assist, clubColor = clubColor)
         }
@@ -153,23 +156,31 @@ private fun SpineBroadcastCard(
 }
 
 @Composable
-private fun TimelineEventGlyph(isGoal: Boolean, isRed: Boolean, isYellow: Boolean, isSub: Boolean) {
+private fun TimelineEventGlyph(
+    isGoal: Boolean,
+    isRed: Boolean,
+    isYellow: Boolean,
+    isSub: Boolean,
+    clubColor: Color,
+) {
     when {
         isGoal -> Icon(
             imageVector = Icons.Rounded.SportsSoccer,
             contentDescription = "Goal",
-            tint = GOAL_VOLT_LIME,
+            tint = clubColor,
             modifier = Modifier.size(14.dp),
         )
         isRed -> Box(
             modifier = Modifier
                 .size(width = 8.dp, height = 11.dp)
-                .background(RED_CARD_ROSE, RoundedCornerShape(2.dp)),
+                .background(RED_CARD_ROSE, RoundedCornerShape(2.dp))
+                .semantics { contentDescription = "Red card" },
         )
         isYellow -> Box(
             modifier = Modifier
                 .size(width = 8.dp, height = 11.dp)
-                .background(YELLOW_CARD_AMBER, RoundedCornerShape(2.dp)),
+                .background(YELLOW_CARD_AMBER, RoundedCornerShape(2.dp))
+                .semantics { contentDescription = "Yellow card" },
         )
         isSub -> Icon(
             imageVector = Icons.Rounded.SwapHoriz,

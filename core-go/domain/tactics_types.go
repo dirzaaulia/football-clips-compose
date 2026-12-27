@@ -13,13 +13,15 @@ const (
 
 // TacticsTeamMeta identifies home or away team display metadata inside a tactical payload.
 type TacticsTeamMeta struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	ShortName string `json:"short_name"`
-	Crest     string `json:"crest"`
-	Color     string `json:"color"`
-	Score     int    `json:"score"`
-	Formation string `json:"formation"`
+	ID             string `json:"id"`
+	Name           string `json:"name"`
+	ShortName      string `json:"short_name"`
+	Crest          string `json:"crest"`
+	Color          string `json:"color"`
+	AlternateColor string `json:"alternate_color,omitempty"`
+	Score          int    `json:"score"`
+	ShootoutScore  *int   `json:"shootout_score,omitempty"`
+	Formation      string `json:"formation"`
 }
 
 // XGSummary captures match-level Expected Goals totals and shot danger breakdown.
@@ -142,23 +144,28 @@ type TeamStatRow struct {
 	AwayNumeric *float64 `json:"away_numeric,omitempty"`
 }
 
-// PlayerRatingItem models per-player synthetic rating and tactical metrics.
+// PlayerRatingItem models per-player metrics (official ESPN stats + labeled estimated rating).
 type PlayerRatingItem struct {
-	ID          string  `json:"id"`
-	Name        string  `json:"name"`
-	Jersey      *string `json:"jersey,omitempty"`
-	Position    *string `json:"position,omitempty"`
-	Side        string  `json:"side"`
-	Starter     bool    `json:"starter"`
-	Rating      float64 `json:"rating"`
-	Goals       int     `json:"goals"`
-	Assists     int     `json:"assists"`
-	Shots       int     `json:"shots"`
-	XG          float64 `json:"xg"`
-	Passes      int     `json:"passes"`
-	Tackles     int     `json:"tackles"`
-	YellowCards int     `json:"yellow_cards"`
-	RedCards    int     `json:"red_cards"`
+	ID             string  `json:"id"`
+	Name           string  `json:"name"`
+	Jersey         *string `json:"jersey,omitempty"`
+	Position       *string `json:"position,omitempty"`
+	FormationPlace int     `json:"formation_place,omitempty"`
+	Side           string  `json:"side"`
+	Starter        bool    `json:"starter"`
+	Rating         float64 `json:"rating"`
+	IsEstimated    bool    `json:"is_estimated"`
+	Goals          int     `json:"goals"`
+	Assists        int     `json:"assists"`
+	Shots          int     `json:"shots"`
+	ShotsOnTarget  int     `json:"shots_on_target,omitempty"`
+	Saves          int     `json:"saves,omitempty"`
+	XG             float64 `json:"xg"`
+	Passes         int     `json:"passes"`
+	Tackles        int     `json:"tackles"`
+	FoulsCommitted int     `json:"fouls_committed,omitempty"`
+	YellowCards    int     `json:"yellow_cards"`
+	RedCards       int     `json:"red_cards"`
 }
 
 // KeyTacticalEvent represents a key timeline action with optional coordinates and xG.
@@ -213,6 +220,9 @@ type MatchTactics struct {
 	TeamStats       []TeamStatRow       `json:"team_stats"`
 	PlayerRatings   []PlayerRatingItem  `json:"player_ratings"`
 	KeyEvents       []KeyTacticalEvent  `json:"key_events"`
+	XGRace          []XGRacePoint       `json:"xg_race,omitempty"`
+	Venue           *VenueInfo          `json:"venue,omitempty"`
+	Officials       []OfficialInfo      `json:"officials,omitempty"`
 	AiTacticalBrief AiTacticalBrief     `json:"ai_tactical_brief"`
 	GeneratedAt     time.Time           `json:"generated_at"`
 	SourceCounts    TacticsSourceCounts `json:"source_counts"`

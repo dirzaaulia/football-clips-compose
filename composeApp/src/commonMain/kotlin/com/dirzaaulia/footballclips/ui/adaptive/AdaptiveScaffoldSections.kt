@@ -180,6 +180,8 @@ private fun BoxScope.AdaptiveScaffoldOverlays(
     val isScoreMyClubsSheetVisible by deps.fixturesViewModel.showMyClubsSheet.collectAsStateWithLifecycle()
     val competitions by deps.homeViewModel.competitions.collectAsStateWithLifecycle()
     val isPremium by deps.homeViewModel.isPremium.collectAsStateWithLifecycle()
+    val profile by deps.homeViewModel.currentUserProfile.collectAsStateWithLifecycle(initialValue = null)
+    var showVideoPaywall by remember { mutableStateOf(false) }
     if (showMyClubsSheet || isScoreMyClubsSheetVisible) {
         MyClubsBottomSheet(
             selectedClubIds = favoriteClubs,
@@ -200,5 +202,17 @@ private fun BoxScope.AdaptiveScaffoldOverlays(
         fixturesViewModel = deps.fixturesViewModel,
         isLandscape = isLandscape,
         bottomPadding = bottomNavPadding,
+        onUpgradeToPro = {
+            deps.homeViewModel.appAnalytics.trackPaywallView("pro_pitch_lab")
+            showVideoPaywall = true
+        },
     )
+    if (showVideoPaywall) {
+        AdaptivePaywallSheetHost(
+            homeViewModel = deps.homeViewModel,
+            isPremium = isPremium,
+            profile = profile,
+            onDismissPaywall = { showVideoPaywall = false },
+        )
+    }
 }

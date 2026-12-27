@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { ActivePassNodeStrip, BoxscoreTacticalNotice, WebPitchRadarHeader, ZeroMinuteShotsNotice } from './WebPitchRadarComponents';
 import { MatchFormations } from '@/lib/database';
 import { MatchTacticsResponse } from '@/lib/tactics-client';
@@ -64,12 +64,17 @@ export default function WebPitchRadar({
   const [selectedPlayerName, setSelectedPlayerName] = useState<string | null>(null);
   const [heatmapTeam, setHeatmapTeam] = useState<'ALL' | 'HOME' | 'AWAY'>('ALL');
   const [shotFilter, setShotFilter] = useState<ShotFilterType>('ALL');
-  const [internalMinute, setInternalMinute] = useState(0);
+  const [internalMinute, setInternalMinute] = useState(120);
   const [isPlayingTimeline, setIsPlayingTimeline] = useState(false);
 
   const timelineMinute = controlledMinute ?? internalMinute;
+  const minuteRef = useRef(timelineMinute);
+  useEffect(() => {
+    minuteRef.current = timelineMinute;
+  }, [timelineMinute]);
   const setMinuteValue = useCallback(
     (next: number) => {
+      minuteRef.current = next;
       setInternalMinute(next);
       onTimelineMinuteChange?.(next);
     },
@@ -94,7 +99,8 @@ export default function WebPitchRadar({
     return mergedPlays.filter((p) => {
       const t = (p.type_text || p.type || '').toLowerCase();
       const txt = (p.text || '').toLowerCase();
-      const isGoal = t.includes('goal');
+      if (t.includes('goal kick') || t.includes('goalkeeper')) return false;
+      const isGoal = t.includes('goal') && !t.includes('kick');
       if (!t.includes('shot') && !isGoal && !t.includes('attempt') && !t.includes('save') && !txt.includes('saved')) return false;
       const m = p.clock.match(/(\d+)/);
       if ((m ? parseInt(m[1], 10) : 0) > timelineMinute) return false;
@@ -121,8 +127,9 @@ export default function WebPitchRadar({
     if (selectedPlay && (m ? parseInt(m[1], 10) : 0) > minute) {
       const latest = mergedPlays.filter((p) => {
         const t = (p.type_text || p.type || '').toLowerCase();
+        if (t.includes('goal kick') || t.includes('goalkeeper')) return false;
         const mm = p.clock.match(/(\d+)/);
-        return (t.includes('shot') || t.includes('goal') || t.includes('attempt')) && (mm ? parseInt(mm[1], 10) <= minute : false);
+        return (t.includes('shot') || t.includes('attempt') || (t.includes('goal') && !t.includes('kick'))) && (mm ? parseInt(mm[1], 10) <= minute : false);
       }).slice(-1)[0] || null;
       setSelectedPlay(latest);
     }
@@ -131,16 +138,16 @@ export default function WebPitchRadar({
   useEffect(() => {
     if (!isPlayingTimeline) return;
     const interval = setInterval(() => {
-      const next = timelineMinute + 2;
+      const next = minuteRef.current + 2;
       if (next >= 120) {
         setIsPlayingTimeline(false);
         setMinuteValue(120);
       } else {
         setMinuteValue(next);
       }
-    }, 350);
+    }, 300);
     return () => clearInterval(interval);
-  }, [isPlayingTimeline, timelineMinute, setMinuteValue]);
+  }, [isPlayingTimeline, setMinuteValue]);
 
   return (
     <div className="space-y-3.5 bg-[#121316] border border-white/10 rounded-2xl p-3.5 sm:p-4 shadow-xl select-none">
@@ -199,7 +206,8 @@ export default function WebPitchRadar({
       {tactics && (
         <MatchTacticalIntelligenceFooter
           homeTeam={homeTeam} awayTeam={awayTeam} homeColor={hColor} awayColor={aColor}
-          xgSummary={tactics.xg_summary} zoneControl={tactics.zone_control}
+          xgSummary={tactics.xg_summary} xgRace={tactics.xg_race} shotMap={tactics.shot_map}
+          zoneControl={tactics.zone_control}
           playerRatings={tactics.player_ratings} aiBrief={tactics.ai_tactical_brief}
         />
       )}

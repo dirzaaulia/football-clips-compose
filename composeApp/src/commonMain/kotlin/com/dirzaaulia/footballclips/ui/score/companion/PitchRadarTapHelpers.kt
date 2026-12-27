@@ -69,6 +69,8 @@ internal fun resolvePlayTeamColor(
     awayColor: Color,
     fallbackX: Float,
 ): Color {
+    if (play.side.equals("away", ignoreCase = true)) return awayColor
+    if (play.side.equals("home", ignoreCase = true)) return homeColor
     val name = play.teamName.orEmpty()
     if (name.isNotBlank()) {
         if (awayTeamName.isNotBlank() && name.equals(awayTeamName, ignoreCase = true)) return awayColor

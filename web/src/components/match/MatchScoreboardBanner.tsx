@@ -25,22 +25,8 @@ function isTrueGoalEvent(e: MatchEvent): boolean {
   if (e.period != null && Number(e.period) >= 5) return false;
   const t = (e.type || e.type_text || '').toLowerCase();
   const txt = (e.text || '').toLowerCase();
-  if (
-    t.includes('shootout') ||
-    t.includes('disallowed') ||
-    t.includes('no goal') ||
-    t.includes('kick') ||
-    t.includes('attempt') ||
-    t.includes('miss') ||
-    t.includes('save') ||
-    t.includes('blocked') ||
-    txt.includes('disallowed') ||
-    txt.includes('no goal')
-  ) {
-    return false;
-  }
-  if (e.scoring_play === true) return true;
-  return t.includes('goal') || txt.startsWith('goal!');
+  if (/shootout|disallowed|no goal|kick|attempt|miss|save|blocked/.test(t) || /disallowed|no goal/.test(txt)) return false;
+  return e.scoring_play === true || t.includes('goal') || txt.startsWith('goal!');
 }
 
 function dedupeAndSortGoals(events: MatchEvent[]): MatchEvent[] {
@@ -160,7 +146,13 @@ export default function MatchScoreboardBanner({
               </div>
               <div className="flex items-center gap-1.5 mt-1">
                 <span className="font-tech text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded bg-[#1A1C22] text-[#DFFF00] border border-white/10">
-                  {isLive ? `LIVE ${match.display_clock || ''}` : 'FULL TIME'}
+                  {isLive
+                    ? `LIVE ${match.display_clock || ''}`
+                    : isFinished
+                      ? match.home_penalties != null && match.away_penalties != null
+                        ? `FT (PEN ${match.home_penalties}-${match.away_penalties})`
+                        : 'FULL TIME'
+                      : match.status.replace(/_/g, ' ')}
                 </span>
                 {isHidden ? (
                   <Eye className="w-3.5 h-3.5 text-[#DFFF00]" />

@@ -42,8 +42,10 @@ fun MatchEventsTimeline(
         events.filter { event ->
             val type = (event.type ?: "").lowercase()
             val text = event.text.lowercase()
-            type.contains("goal") || type.contains("card") || type.contains("sub") ||
-                type.contains("penalty") || text.contains("goal") || text.contains("card")
+            val isGoalKick = type.contains("goal kick") || text.contains("goal kick") || type.contains("goalkeeper")
+            !isGoalKick && (event.scoringPlay || (type.contains("goal") && !type.contains("kick")) ||
+                type.contains("card") || type.contains("sub") || type.contains("penalty") ||
+                text.contains("red card") || text.contains("yellow card"))
         }
     }
 

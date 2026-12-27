@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-const XGModelVersion = "fc-spatial-logit-v1"
+const XGModelVersion = "fc-spatial-logit-v2"
 
 // RawTacticsInput carries raw normalized ESPN match events and statistics into domain analytics.
 type RawTacticsInput struct {
@@ -17,6 +17,8 @@ type RawTacticsInput struct {
 	TeamStats       []RawTeamStat
 	Rosters         []RawRosterEntry
 	Plays           []RawPlayItem
+	Venue           *VenueInfo
+	Officials       []OfficialInfo
 	Context         MatchNarrativeContext
 	SummaryCount    int
 	CorePlaysCount  int
@@ -32,14 +34,24 @@ type RawTeamStat struct {
 	AwayValue   *float64
 }
 
-// RawRosterEntry captures a player listed on ESPN team rosters.
+// RawRosterEntry captures a player listed on ESPN team rosters with optional official stats.
 type RawRosterEntry struct {
-	ID       string
-	Name     string
-	Jersey   string
-	Position string
-	Side     string
-	Starter  bool
+	ID             string
+	Name           string
+	Jersey         string
+	Position       string
+	FormationPlace int
+	Side           string
+	Starter        bool
+	Goals          int
+	Assists        int
+	Shots          int
+	ShotsOnTarget  int
+	Saves          int
+	FoulsCommitted int
+	YellowCards    int
+	RedCards       int
+	HasStats       bool
 }
 
 // RawPlayItem is an adapter-agnostic football play event with optional coordinates.
@@ -72,13 +84,14 @@ type RawPlayItem struct {
 
 // ShotXGInput captures spatial and contextual shot parameters for xG scoring.
 type ShotXGInput struct {
-	X           float64
-	Y           float64
-	BodyPart    string
-	IsPenalty   bool
-	IsBigChance bool
-	IsFastBreak bool
-	IsCorner    bool
+	X              float64
+	Y              float64
+	AttackingRight bool
+	BodyPart       string
+	IsPenalty      bool
+	IsBigChance    bool
+	IsFastBreak    bool
+	IsCorner       bool
 }
 
 // NormalizeEspnCoord converts both 0..1 and 0..100 ESPN floats to a clamped 0..100 pitch coordinate.
@@ -93,13 +106,13 @@ func NormalizeEspnCoord(v *float64) (float64, bool) {
 	return clampFloat(raw, 0, 100), true
 }
 
-// ComputeSpatialXG returns a calibrated Expected Goals probability [0.01..0.96] using FIFA pitch geometry.
+// ComputeSpatialXG returns an estimated Expected Goals probability [0.01..0.96] using FIFA pitch geometry.
 func ComputeSpatialXG(in ShotXGInput) float64 {
 	if in.IsPenalty {
 		return 0.79
 	}
 	goalX := 100.0
-	if in.X < 50.0 {
+	if !in.AttackingRight {
 		goalX = 0.0
 	}
 	dx := math.Abs(goalX-in.X) * 1.05

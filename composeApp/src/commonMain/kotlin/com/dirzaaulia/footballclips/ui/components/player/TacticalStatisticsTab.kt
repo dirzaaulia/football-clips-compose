@@ -17,23 +17,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dirzaaulia.footballclips.data.model.remote.MatchTacticsDto
 import com.dirzaaulia.footballclips.domain.model.Match
 import com.dirzaaulia.footballclips.ui.score.companion.formatOneDecimal
+import com.dirzaaulia.footballclips.util.resolveDistinctTeamColors
 import com.dirzaaulia.footballclips.util.toLegibleColor
 
-private data class StatSectionGroup(
-    val title: String,
-    val metrics: List<Pair<String, String>>,
-)
+private data class StatSectionGroup(val title: String, val metrics: List<Pair<String, String>>)
 
 @Composable
 internal fun TacticalStatisticsTab(
@@ -42,23 +42,17 @@ internal fun TacticalStatisticsTab(
     selectedMinute: Int? = null,
     onMinuteSelected: ((Int) -> Unit)? = null,
 ) {
-    val stats = match.statistics ?: return
-    val homeStats = stats["home"] ?: emptyMap()
-    val awayStats = stats["away"] ?: emptyMap()
-    val homeColor = match.homeColor.toLegibleColor(Color(0xFF7098F8))
-    val awayColor = match.awayColor.toLegibleColor(Color(0xFF4FC3F7))
-
+    val (homeStats, awayStats) = remember(match.statistics, tactics?.teamStats) {
+        mergeNormalizedTeamStats(match.statistics, tactics)
+    }
+    if (homeStats.isEmpty() && awayStats.isEmpty() && tactics?.momentumBins.isNullOrEmpty()) return
+    val (homeColor, awayColor) = resolveDistinctTeamColors(
+        match.homeColor?.toLegibleColor(Color(0xFF7098F8)),
+        match.awayColor?.toLegibleColor(Color(0xFF4FC3F7)),
+    )
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         tactics?.let {
-            StatisticsHeroOverview(
-                tactics = it,
-                homeStats = homeStats,
-                awayStats = awayStats,
-                homeTeam = match.homeTeamName,
-                awayTeam = match.awayTeamName,
-                homeColor = homeColor,
-                awayColor = awayColor,
-            )
+            StatisticsHeroOverview(it, homeStats, awayStats, match.homeTeamName, match.awayTeamName, homeColor, awayColor)
         }
         MatchMomentumCanvas(
             homeTeam = match.homeTeamName,
@@ -69,13 +63,26 @@ internal fun TacticalStatisticsTab(
             selectedMinute = selectedMinute,
             onMinuteSelected = onMinuteSelected,
         )
-        GroupedStatisticsSections(
-            homeStats = homeStats,
-            awayStats = awayStats,
-            homeColor = homeColor,
-            awayColor = awayColor,
-        )
+        GroupedStatisticsSections(homeStats, awayStats, homeColor, awayColor)
+        tactics?.let { MatchVenueOfficialsCard(venue = it.venue, officials = it.officials) }
     }
+}
+
+private fun mergeNormalizedTeamStats(
+    raw: Map<String, Map<String, String>>?,
+    tactics: MatchTacticsDto?,
+): Pair<Map<String, String>, Map<String, String>> {
+    val h = raw?.get("home")?.toMutableMap() ?: mutableMapOf()
+    val a = raw?.get("away")?.toMutableMap() ?: mutableMapOf()
+    // Normalized rows from Go override raw ESPN values (e.g. passPct 0.87 -> 87%)
+    tactics?.teamStats.orEmpty().forEach { row ->
+        val k = row.key.trim()
+        if (k.isNotBlank()) {
+            if (row.homeValue.isNotBlank()) h[k] = row.homeValue
+            if (row.awayValue.isNotBlank()) a[k] = row.awayValue
+        }
+    }
+    return h to a
 }
 
 @Composable
@@ -97,7 +104,7 @@ private fun StatisticsHeroOverview(
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(homeTeam, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = homeColor, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text(awayTeam, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = awayColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(awayTeam, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = awayColor, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
             }
             StatisticsHeroChipsRow(tactics, homeStats, awayStats, homeColor, awayColor)
         }
@@ -112,9 +119,12 @@ private fun StatisticsHeroChipsRow(
     homeColor: Color,
     awayColor: Color,
 ) {
-    val xgLabel = if (tactics.xgSummary.isEstimated) "EST. xG" else "SHOT QUALITY (xG)"
+    val hasXg = tactics.xgSummary.home > 0.0 || tactics.xgSummary.away > 0.0 || tactics.shotMap.isNotEmpty()
+    val xgLabel = if (tactics.xgSummary.isEstimated) "EST. xG" else "xG"
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        HeroStatChip(xgLabel, formatOneDecimal(tactics.xgSummary.home), formatOneDecimal(tactics.xgSummary.away), homeColor, awayColor, Modifier.weight(1f))
+        if (hasXg) {
+            HeroStatChip(xgLabel, formatOneDecimal(tactics.xgSummary.home), formatOneDecimal(tactics.xgSummary.away), homeColor, awayColor, Modifier.weight(1f))
+        }
         HeroStatChip("POSSESSION", homeStats["possessionPct"] ?: "-", awayStats["possessionPct"] ?: "-", homeColor, awayColor, Modifier.weight(1f))
         HeroStatChip("ON TARGET", homeStats["shotsOnTarget"] ?: "${tactics.xgSummary.homeOnTarget}", awayStats["shotsOnTarget"] ?: "${tactics.xgSummary.awayOnTarget}", homeColor, awayColor, Modifier.weight(1f))
     }
@@ -129,11 +139,7 @@ private fun HeroStatChip(
     awayColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = modifier,
-    ) {
+    Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier) {
         Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(text = label, style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -153,8 +159,9 @@ private fun GroupedStatisticsSections(
     awayColor: Color,
 ) {
     val groups = listOf(
-        StatSectionGroup("ATTACKING", listOf("totalShots" to "Total Shots", "shotsOnTarget" to "Shots on Target", "wonCorners" to "Corner Kicks", "offsides" to "Offsides")),
-        StatSectionGroup("POSSESSION & PASSING", listOf("possessionPct" to "Possession %", "passPct" to "Pass Accuracy %", "totalPasses" to "Total Passes")),
+        StatSectionGroup("ATTACKING", listOf("totalShots" to "Total Shots", "shotsOnTarget" to "Shots on Target", "blockedShots" to "Blocked Shots", "wonCorners" to "Corner Kicks", "offsides" to "Offsides")),
+        StatSectionGroup("POSSESSION & PASSING", listOf("possessionPct" to "Possession %", "passPct" to "Pass Accuracy %", "totalPasses" to "Total Passes", "accurateCrosses" to "Accurate Crosses", "totalLongBalls" to "Long Balls")),
+        StatSectionGroup("DEFENDING", listOf("effectiveTackles" to "Tackles Won", "tacklePct" to "Tackle Success %", "interceptions" to "Interceptions", "effectiveClearance" to "Clearances")),
         StatSectionGroup("DISCIPLINE & KEEPING", listOf("saves" to "Goalkeeper Saves", "foulsCommitted" to "Fouls", "yellowCards" to "Yellow Cards", "redCards" to "Red Cards")),
     )
     groups.forEach { group ->
@@ -163,13 +170,7 @@ private fun GroupedStatisticsSections(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(text = group.title, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 0.7.sp)
                 rows.forEach { (key, label) ->
-                    StatDuelRow(
-                        label = label,
-                        homeValue = homeStats[key] ?: "-",
-                        awayValue = awayStats[key] ?: "-",
-                        homeColor = homeColor,
-                        awayColor = awayColor,
-                    )
+                    StatDuelRow(label, homeStats[key] ?: "-", awayStats[key] ?: "-", homeColor, awayColor)
                 }
             }
         }
@@ -184,11 +185,11 @@ private fun StatDuelRow(
     homeColor: Color,
     awayColor: Color,
 ) {
-    val homeNum = homeValue.filter { it.isDigit() || it == '.' }.toFloatOrNull() ?: 1f
-    val awayNum = awayValue.filter { it.isDigit() || it == '.' }.toFloatOrNull() ?: 1f
-    val total = (homeNum + awayNum).coerceAtLeast(1f)
-    val homeRatio = (homeNum / total).coerceIn(0.1f, 0.9f)
-
+    val homeNum = homeValue.filter { it.isDigit() || it == '.' }.toFloatOrNull() ?: 0f
+    val awayNum = awayValue.filter { it.isDigit() || it == '.' }.toFloatOrNull() ?: 0f
+    val sum = homeNum + awayNum
+    val isNeutral = sum <= 0f
+    val homeRatio = if (isNeutral) 0.5f else (homeNum / sum).coerceIn(0.08f, 0.92f)
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(text = homeValue, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold, color = homeColor)
@@ -196,9 +197,12 @@ private fun StatDuelRow(
             Text(text = awayValue, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold, color = awayColor)
         }
         Row(modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-            Box(modifier = Modifier.weight(homeRatio).fillMaxHeight().background(homeColor))
+            val hBar = if (isNeutral) MaterialTheme.colorScheme.outlineVariant else homeColor
+            val aBar = if (isNeutral) MaterialTheme.colorScheme.outlineVariant else awayColor
+            Box(modifier = Modifier.weight(homeRatio).fillMaxHeight().background(hBar))
             Spacer(modifier = Modifier.width(2.dp))
-            Box(modifier = Modifier.weight(1f - homeRatio).fillMaxHeight().background(awayColor))
+            Box(modifier = Modifier.weight(1f - homeRatio).fillMaxHeight().background(aBar))
         }
     }
 }
+

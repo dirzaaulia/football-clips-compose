@@ -71,10 +71,20 @@ internal fun LiveMatchTelemetryTab(match: Match) {
 }
 
 @Composable
-internal fun TacticalReportTab(match: Match) {
-    val story = match.editorialStory ?: return
-    val headline = match.editorialHeadline
-    val source = match.editorialSource ?: "ESPN"
+internal fun TacticalReportTab(
+    match: Match,
+    brief: com.dirzaaulia.footballclips.data.model.remote.AiTacticalBriefDto? = null,
+) {
+    val story = match.editorialStory?.takeIf { it.isNotBlank() }
+    val headline = match.editorialHeadline?.takeIf { it.isNotBlank() } ?: brief?.headline?.takeIf { it.isNotBlank() }
+    val sourceLabel = when {
+        story != null && !match.editorialSource.isNullOrBlank() -> "SOURCE: ${match.editorialSource}"
+        story != null -> "MATCH REPORT"
+        brief?.source == "deterministic_grounded" -> "AUTO-GENERATED SUMMARY"
+        brief != null -> "MATCH SUMMARY"
+        else -> return
+    }
+    val bodyText = story ?: brief?.summary?.takeIf { it.isNotBlank() } ?: return
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -85,7 +95,7 @@ internal fun TacticalReportTab(match: Match) {
             shape = RoundedCornerShape(6.dp),
         ) {
             Text(
-                text = "ACCREDITED JOURNALISM • $source",
+                text = sourceLabel,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Black,
                 color = MaterialTheme.colorScheme.primary,
@@ -104,6 +114,13 @@ internal fun TacticalReportTab(match: Match) {
             )
         }
 
-        MarkdownText(markdown = story)
+        MarkdownText(markdown = bodyText)
+        brief?.keyPoints.takeIf { story == null && !it.isNullOrEmpty() }?.forEach { pt ->
+            Text(
+                text = "• $pt",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }

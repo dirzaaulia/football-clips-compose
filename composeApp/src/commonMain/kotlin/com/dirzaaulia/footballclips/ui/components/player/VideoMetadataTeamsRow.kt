@@ -35,6 +35,8 @@ internal fun VideoMetadataTeamsRow(
     awayName: String,
     awayCrest: String,
     awayScore: Int?,
+    homePenalties: Int? = null,
+    awayPenalties: Int? = null,
     homeColor: Color? = null,
     awayColor: Color? = null,
     isSpoilerFree: Boolean,
@@ -101,6 +103,8 @@ internal fun VideoMetadataTeamsRow(
             VideoScoreColumn(
                 homeScore = homeScore,
                 awayScore = awayScore,
+                homePenalties = homePenalties,
+                awayPenalties = awayPenalties,
                 homeColor = homeColor,
                 awayColor = awayColor,
                 isSpoilerFree = isSpoilerFree,
@@ -114,6 +118,8 @@ internal fun VideoMetadataTeamsRow(
 private fun VideoScoreColumn(
     homeScore: Int?,
     awayScore: Int?,
+    homePenalties: Int?,
+    awayPenalties: Int?,
     homeColor: Color?,
     awayColor: Color?,
     isSpoilerFree: Boolean,
@@ -149,14 +155,15 @@ private fun VideoScoreColumn(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            val hasPens = homePenalties != null && awayPenalties != null
             Text(
-                text = (homeScore ?: "-").toString(),
+                text = (homeScore ?: "-").toString() + if (hasPens) " ($homePenalties)" else "",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Black,
                 color = homeColor ?: MaterialTheme.colorScheme.primary,
             )
             Text(
-                text = (awayScore ?: "-").toString(),
+                text = (awayScore ?: "-").toString() + if (hasPens) " ($awayPenalties)" else "",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Black,
                 color = awayColor ?: MaterialTheme.colorScheme.primary,

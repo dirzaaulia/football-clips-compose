@@ -39,6 +39,8 @@ internal fun MatchFanPollCard(
     homeName: String,
     awayName: String,
     playerRatings: List<PlayerRatingDto> = emptyList(),
+    homeColor: Color = Color(0xFFDFFF00),
+    awayColor: Color = Color(0xFF38BDF8),
     modifier: Modifier = Modifier,
 ) {
     val repo = remember { GlobalContext.getOrNull()?.runCatching { get<MatchPollRepository>() }?.getOrNull() }
@@ -70,6 +72,8 @@ internal fun MatchFanPollCard(
                 poll = poll,
                 homeName = homeName,
                 awayName = awayName,
+                homeColor = homeColor,
+                awayColor = awayColor,
                 activeChoice = activeChoice,
                 onVote = { choice ->
                     if (activeChoice == null) {
@@ -130,21 +134,24 @@ private fun PollOutcomeRow(
     poll: MatchPollDto,
     homeName: String,
     awayName: String,
+    homeColor: Color,
+    awayColor: Color,
     activeChoice: String?,
     onVote: (String) -> Unit,
 ) {
     val options = listOf(
-        Triple("home", homeName.substringBefore(' '), poll.homePct),
-        Triple("draw", "Draw", poll.drawPct),
-        Triple("away", awayName.substringBefore(' '), poll.awayPct),
+        Triple("home", homeName, poll.homePct) to homeColor,
+        Triple("draw", "Draw", poll.drawPct) to Color(0xFFCBD5E1),
+        Triple("away", awayName, poll.awayPct) to awayColor,
     )
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        options.forEach { (key, label, pct) ->
+        options.forEach { (triple, accent) ->
+            val (key, label, pct) = triple
             val selected = activeChoice == key
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = if (selected) Color(0xFFDFFF00).copy(alpha = 0.14f) else Color(0xFF0A0A0C),
-                border = BorderStroke(1.dp, if (selected) Color(0xFFDFFF00) else Color.White.copy(alpha = 0.1f)),
+                color = if (selected) accent.copy(alpha = 0.16f) else Color(0xFF0A0A0C),
+                border = BorderStroke(1.dp, if (selected) accent else Color.White.copy(alpha = 0.1f)),
                 modifier = Modifier
                     .weight(1f)
                     .minimumInteractiveComponentSize()
@@ -154,7 +161,7 @@ private fun PollOutcomeRow(
                     Text(text = label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(
                         text = if (activeChoice != null || poll.totalVotes > 0) "${pct.roundToInt()}%" else "Vote",
-                        color = Color(0xFFDFFF00),
+                        color = accent,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Black,
                     )

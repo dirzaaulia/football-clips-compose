@@ -10,8 +10,34 @@ data class TacticsTeamMetaDto(
     @SerialName("short_name") val shortName: String? = null,
     @SerialName("crest") val crest: String? = null,
     @SerialName("color") val color: String = "#DFFF00",
+    @SerialName("alternate_color") val alternateColor: String? = null,
     @SerialName("score") val score: Int = 0,
+    @SerialName("shootout_score") val shootoutScore: Int? = null,
     @SerialName("formation") val formation: String? = null,
+)
+
+@Serializable
+data class VenueInfoDto(
+    @SerialName("name") val name: String = "",
+    @SerialName("city") val city: String = "",
+    @SerialName("country") val country: String = "",
+    @SerialName("capacity") val capacity: Int = 0,
+    @SerialName("year_built") val yearBuilt: Int = 0,
+    @SerialName("attendance") val attendance: Int = 0,
+    @SerialName("source") val source: String = "",
+)
+
+@Serializable
+data class OfficialInfoDto(
+    @SerialName("name") val name: String = "",
+    @SerialName("role") val role: String = "",
+)
+
+@Serializable
+data class XGRacePointDto(
+    @SerialName("minute") val minute: Int = 0,
+    @SerialName("home_xg") val homeXg: Double = 0.0,
+    @SerialName("away_xg") val awayXg: Double = 0.0,
 )
 
 @Serializable
@@ -56,7 +82,7 @@ data class ShotEventDto(
     @SerialName("is_on_target") val isOnTarget: Boolean = false,
     @SerialName("is_big_chance") val isBigChance: Boolean = false,
     @SerialName("outcome") val outcome: String = "",
-    @SerialName("body_part") val bodyPart: String = "right_foot",
+    @SerialName("body_part") val bodyPart: String = "",
 )
 
 @Serializable
@@ -140,15 +166,20 @@ data class PlayerRatingDto(
     @SerialName("name") val name: String = "",
     @SerialName("jersey") val jersey: String? = null,
     @SerialName("position") val position: String? = null,
+    @SerialName("formation_place") val formationPlace: Int? = null,
     @SerialName("side") val side: String = "home",
     @SerialName("starter") val starter: Boolean = true,
     @SerialName("rating") val rating: Double = 6.0,
+    @SerialName("is_estimated") val isEstimated: Boolean = true,
     @SerialName("goals") val goals: Int = 0,
     @SerialName("assists") val assists: Int = 0,
     @SerialName("shots") val shots: Int = 0,
+    @SerialName("shots_on_target") val shotsOnTarget: Int = 0,
+    @SerialName("saves") val saves: Int = 0,
     @SerialName("xg") val xg: Double = 0.0,
     @SerialName("passes") val passes: Int = 0,
     @SerialName("tackles") val tackles: Int = 0,
+    @SerialName("fouls_committed") val foulsCommitted: Int = 0,
     @SerialName("yellow_cards") val yellowCards: Int = 0,
     @SerialName("red_cards") val redCards: Int = 0,
 )
@@ -197,6 +228,9 @@ data class MatchTacticsDto(
     @SerialName("team_stats") val teamStats: List<TeamStatRowDto> = emptyList(),
     @SerialName("player_ratings") val playerRatings: List<PlayerRatingDto> = emptyList(),
     @SerialName("key_events") val keyEvents: List<TacticalKeyEventDto> = emptyList(),
+    @SerialName("xg_race") val xgRace: List<XGRacePointDto> = emptyList(),
+    @SerialName("venue") val venue: VenueInfoDto? = null,
+    @SerialName("officials") val officials: List<OfficialInfoDto> = emptyList(),
     @SerialName("ai_tactical_brief") val aiTacticalBrief: AiTacticalBriefDto = AiTacticalBriefDto(),
     @SerialName("generated_at") val generatedAt: String = "",
 )

@@ -46,7 +46,8 @@ export function buildClientFallbackTactics(
     .filter((ev) => ev.x_coord != null && ev.y_coord != null && (ev.side === 'home' || ev.side === 'away'))
     .filter((ev) => {
       const t = (ev.type_text || ev.type || '').toLowerCase();
-      return ev.scoring_play || t.includes('shot') || t.includes('goal') || t.includes('attempt');
+      if (t.includes('goal kick') || t.includes('goalkeeper')) return false;
+      return ev.scoring_play || t.includes('shot') || t.includes('attempt') || (t.includes('goal') && !t.includes('kick'));
     })
     .map((ev) => mapFallbackShotEvent(ev, match));
 
@@ -78,11 +79,11 @@ export function buildClientFallbackTactics(
       score: match.away_score ?? 0,
     },
     xg_summary: {
-      home: Number((hShots * 0.11).toFixed(2)),
-      away: Number((aShots * 0.11).toFixed(2)),
+      home: 0,
+      away: 0,
       home_shots: hShots,
       away_shots: aShots,
-      is_estimated: tier !== 'TIER_1_SPATIAL',
+      is_estimated: true,
     },
     momentum_bins: [],
     shot_map: shotEvents,
@@ -115,7 +116,7 @@ export function buildClientFallbackTactics(
       summary:
         tier === 'TIER_1_SPATIAL'
           ? 'Built from available spatial match events.'
-          : 'Boxscore telemetry summary; granular spatial coordinates are unavailable for this competition.',
+          : 'Match statistics summary; pitch coordinates are unavailable for this competition.',
       key_points: [],
       generated_at: new Date().toISOString(),
     },
@@ -142,11 +143,11 @@ function mapFallbackShotEvent(
     assist: ev.assist ?? null,
     x: scale(Number(ev.x_coord)),
     y: scale(Number(ev.y_coord)),
-    xg: isGoal ? 0.38 : 0.11,
+    xg: 0,
     is_goal: isGoal,
     is_on_target: isGoal || ev.type === 'shot_saved' || Boolean(ev.type_text?.toLowerCase().includes('save')),
-    is_big_chance: isGoal,
+    is_big_chance: false,
     outcome: isGoal ? 'Goal' : ev.type_text || ev.text || ev.type,
-    body_part: 'Right Foot',
+    body_part: '',
   };
 }

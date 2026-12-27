@@ -9,7 +9,8 @@ import kotlinx.serialization.Serializable
 data class StarterPlayerDto(
     @SerialName("name") val name: String,
     @SerialName("jersey") val jersey: String = "",
-    @SerialName("position") val position: String = ""
+    @SerialName("position") val position: String = "",
+    @SerialName("formation_place") val formationPlace: Int? = null,
 )
 
 @Serializable

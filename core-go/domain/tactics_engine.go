@@ -41,6 +41,9 @@ func BuildMatchTactics(in RawTacticsInput, now time.Time) MatchTactics {
 		TeamStats:       teamStats,
 		PlayerRatings:   ratings,
 		KeyEvents:       keyEvents,
+		XGRace:          buildCumulativeXGRace(shots, momentumMaxMinute(oriented)),
+		Venue:           in.Venue,
+		Officials:       in.Officials,
 		GeneratedAt:     now.UTC(),
 		SourceCounts: TacticsSourceCounts{
 			SummaryCommentary: in.SummaryCount,
@@ -96,9 +99,9 @@ func extractShotsAndEvents(plays []RawPlayItem, in RawTacticsInput) ([]ShotEvent
 	events := []KeyTacticalEvent{}
 	var xg XGSummary
 	seenIDs := map[string]bool{}
-	for _, p := range plays {
+	for idx, p := range plays {
 		isShot := isShotPlay(p)
-		isGoal := p.ScoringPlay || containsAny(p.TypeText, "goal") || containsAny(p.TypeCode, "goal")
+		isGoal := isGoalPlay(p)
 		isKey := isGoal || isShot || containsAny(p.TypeText, "card", "sub", "corner", "var", "penalty")
 		var shotXGPtr *float64
 		if (isShot || isGoal) && p.HasCoords {
@@ -108,10 +111,10 @@ func extractShotsAndEvents(plays []RawPlayItem, in RawTacticsInput) ([]ShotEvent
 			shotXGPtr = &xgVal
 			accumulateShotXG(&xg, shot)
 		}
-		if isKey && len(events) < 80 {
+		if isKey && len(events) < 120 {
 			evID := p.ID
 			if evID == "" || seenIDs[evID] {
-				evID = p.Side + "_" + p.Clock + "_" + p.TypeCode
+				evID = p.Side + "_" + p.Clock + "_" + p.TypeCode + "_" + string(rune('a'+(idx%26))) + "_" + itoaSimple(idx)
 			}
 			if !seenIDs[evID] {
 				seenIDs[evID] = true
@@ -126,17 +129,21 @@ func extractShotsAndEvents(plays []RawPlayItem, in RawTacticsInput) ([]ShotEvent
 
 func buildShotEvent(p RawPlayItem, in RawTacticsInput, isGoal bool) ShotEvent {
 	txt := strings.ToLower(p.Text + " " + p.TypeText + " " + p.ContactType)
-	isPenalty := strings.Contains(txt, "penalty") && !strings.Contains(txt, "conceded")
+	isPenalty := isPenaltyShotText(p.TypeText, txt)
 	isOnTarget := isGoal || strings.Contains(txt, "saved") || strings.Contains(txt, "on target")
-	isBigChance := isGoal || isPenalty || (p.X >= 86.0 || p.X <= 14.0) && math.Abs(p.Y-50.0) <= 14.0
+	attackingRight := p.Side != "away"
+	closeCenter := (attackingRight && p.X >= 86.0) || (!attackingRight && p.X <= 14.0)
+	isBigChance := isPenalty || (closeCenter && math.Abs(p.Y-50.0) <= 14.0)
+	bodyPart := resolveBodyPart(txt)
 	xgVal := ComputeSpatialXG(ShotXGInput{
-		X:           p.X,
-		Y:           p.Y,
-		BodyPart:    p.ContactType,
-		IsPenalty:   isPenalty,
-		IsBigChance: isBigChance,
-		IsFastBreak: strings.Contains(txt, "fast break") || strings.Contains(txt, "counter"),
-		IsCorner:    strings.Contains(txt, "corner"),
+		X:              p.X,
+		Y:              p.Y,
+		AttackingRight: attackingRight,
+		BodyPart:       bodyPart,
+		IsPenalty:      isPenalty,
+		IsBigChance:    isBigChance,
+		IsFastBreak:    strings.Contains(txt, "fast break") || strings.Contains(txt, "counter"),
+		IsCorner:       strings.Contains(txt, "corner"),
 	})
 	teamName := in.HomeTeam.Name
 	if p.Side == "away" {
@@ -174,41 +181,8 @@ func buildShotEvent(p RawPlayItem, in RawTacticsInput, isGoal bool) ShotEvent {
 		IsOnTarget:  isOnTarget,
 		IsBigChance: isBigChance,
 		Outcome:     resolveShotOutcome(isGoal, txt),
-		BodyPart:    resolveBodyPart(txt),
+		BodyPart:    bodyPart,
 	}
-}
-
-func accumulateShotXG(s *XGSummary, shot ShotEvent) {
-	if shot.Side == "away" {
-		s.Away += shot.XG
-		s.AwayShots++
-		if shot.IsOnTarget {
-			s.AwayOnTarget++
-		}
-		if shot.IsBigChance {
-			s.AwayBigChances++
-		}
-		return
-	}
-	s.Home += shot.XG
-	s.HomeShots++
-	if shot.IsOnTarget {
-		s.HomeOnTarget++
-	}
-	if shot.IsBigChance {
-		s.HomeBigChances++
-	}
-}
-
-// momentumMaxMinute is the chart's last minute: >= 90, extended for added time, capped at 125.
-func momentumMaxMinute(plays []RawPlayItem) int {
-	maxMin := 90
-	for _, p := range plays {
-		if p.Minute > maxMin {
-			maxMin = p.Minute
-		}
-	}
-	return min(maxMin, 125)
 }
 
 func buildMomentumBins(plays []RawPlayItem, shots []ShotEvent) []MomentumBin {

@@ -142,7 +142,7 @@ private fun WidgetSurface(rows: List<WidgetRowModel>) {
         Spacer(modifier = GlanceModifier.height(6.dp))
         if (rows.isEmpty()) {
             Text(
-                text = "Tap to open live scores & tactical radar",
+                text = "Tap to open live scores & highlights",
                 style = TextStyle(color = emptyTextColor, fontSize = 11.sp),
             )
         } else {

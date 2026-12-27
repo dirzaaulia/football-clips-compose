@@ -117,7 +117,8 @@ data class Match(
 data class StarterPlayer(
     val name: String,
     val jersey: String = "",
-    val position: String = ""
+    val position: String = "",
+    val formationPlace: Int? = null,
 )
 
 data class TeamFormation(
@@ -135,6 +136,7 @@ fun com.dirzaaulia.footballclips.data.model.remote.StarterPlayerDto.toDomain() =
     name = name,
     jersey = jersey,
     position = position,
+    formationPlace = formationPlace,
 )
 
 fun com.dirzaaulia.footballclips.data.model.remote.TeamFormationDto.toDomain() = TeamFormation(

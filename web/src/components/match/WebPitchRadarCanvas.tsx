@@ -105,7 +105,7 @@ export default function WebPitchRadarCanvas({
 
         {viewMode === 'ZONES' && (
           <WebPitchHeatmapOverlay
-            plays={plays}
+            plays={allPlays.length > 0 ? allPlays : plays}
             heatmapPoints={tactics?.heatmap_points}
             timelineMinute={timelineMinute}
             selectedPlayerName={selectedPlayerName}

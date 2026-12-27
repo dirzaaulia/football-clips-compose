@@ -6,6 +6,7 @@ import { Wrench, ArrowRight } from 'lucide-react';
 import { MatchRecord } from '@/lib/database';
 import { EspnSummaryResult } from '@/lib/espn';
 import { fetchHistoricalH2HFromDatabase } from '@/lib/free-stats';
+import { resolveDistinctTeamColors } from '@/lib/colors';
 import {
   MatchFormGuideSection,
   MatchH2HMeetingsSection,
@@ -20,6 +21,7 @@ interface MatchH2HAndLeadersViewProps {
 export default function MatchH2HAndLeadersView({ match, espnSummary }: MatchH2HAndLeadersViewProps) {
   const homeName = match.home_team_name || match.home_team;
   const awayName = match.away_team_name || match.away_team;
+  const { homeColor, awayColor } = resolveDistinctTeamColors(match.home_color, match.away_color);
   const [dbH2H, setDbH2H] = useState<MatchRecord[]>([]);
 
   useEffect(() => {
@@ -67,6 +69,8 @@ export default function MatchH2HAndLeadersView({ match, espnSummary }: MatchH2HA
         awayName={awayName}
         homeCrest={match.home_team_crest}
         awayCrest={match.away_team_crest}
+        homeColor={homeColor}
+        awayColor={awayColor}
         homeLeaders={espnSummary?.leaders?.home || []}
         awayLeaders={espnSummary?.leaders?.away || []}
       />

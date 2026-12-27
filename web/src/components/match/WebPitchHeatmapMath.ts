@@ -52,7 +52,6 @@ export function buildDensityDots(
     return heatmapPoints
       .filter((pt) => pt.minute <= timelineMinute)
       .filter((pt) => filter === 'ALL' || (filter === 'HOME' ? pt.side === 'home' : pt.side === 'away'))
-      .slice(0, 80)
       .map((pt, idx) => ({
         key: `hp-${idx}-${pt.minute}`,
         x: pt.x,
@@ -64,7 +63,6 @@ export function buildDensityDots(
   return plays
     .filter(isPositioned)
     .filter((p) => matchesTeamFilter(p, filter, teams.home, teams.away))
-    .slice(0, 60)
     .map((p) => ({ key: p.id, x: p.x_percent, y: p.y_percent, isHome: isHomePlay(p, teams.home), radius: 9.0 }));
 }
 
@@ -72,7 +70,8 @@ export function buildDensityDots(
 export function countZone14(plays: WebPitchPlay[], homeTeam: string) {
   const out = { homeEntries: 0, awayEntries: 0, homeShots: 0, awayShots: 0 };
   for (const p of plays.filter(isPositioned)) {
-    const isShot = (p.type_text || p.type || '').toLowerCase().includes('shot');
+    const t = (p.type_text || p.type || '').toLowerCase();
+    const isShot = !t.includes('goal kick') && !t.includes('goalkeeper') && (t.includes('shot') || t.includes('attempt'));
     const inCentralBand = p.y_percent >= 30 && p.y_percent <= 70;
     if (!inCentralBand) continue;
     if (isHomePlay(p, homeTeam) && p.x_percent >= 66 && p.x_percent <= 84) {
@@ -121,19 +120,25 @@ export function buildThermalCells(dots: DensityDot[]): ThermalCell[] {
   return cells;
 }
 
-/** Share of activity per third, plus final-third territorial tilt clamped to 15–85%. */
-export function summarizeThirds(dots: DensityDot[]) {
-  if (dots.length === 0) return { homeThird: 33, middleThird: 34, awayThird: 33, homeTilt: 50, awayTilt: 50 };
+/** Share of activity per third, plus final-third territorial share (flips labels for AWAY). */
+export function summarizeThirds(dots: DensityDot[], filter: HeatmapTeamFilter = 'ALL') {
+  if (dots.length === 0) return { homeThird: 0, middleThird: 0, awayThird: 0, homeTilt: 50, awayTilt: 50, empty: true };
   const total = dots.length;
   const share = (n: number) => Math.round((n / total) * 100);
   const homeFin = dots.filter((d) => d.isHome && d.x > 66.6).length;
   const awayFin = dots.filter((d) => !d.isHome && d.x < 33.4).length;
-  const homeTilt = Math.min(85, Math.max(15, Math.round((homeFin / Math.max(1, homeFin + awayFin)) * 100)));
+  const finTotal = homeFin + awayFin;
+  const homeTilt = finTotal > 0 ? Math.round((homeFin / finTotal) * 100) : 50;
+  const rawLeft = share(dots.filter((d) => d.x < 33.4).length);
+  const middleThird = share(dots.filter((d) => d.x >= 33.4 && d.x <= 66.6).length);
+  const rawRight = Math.max(0, 100 - rawLeft - middleThird);
+  const isAwayView = filter === 'AWAY';
   return {
-    homeThird: share(dots.filter((d) => d.x < 33.4).length),
-    middleThird: share(dots.filter((d) => d.x >= 33.4 && d.x <= 66.6).length),
-    awayThird: share(dots.filter((d) => d.x > 66.6).length),
+    homeThird: isAwayView ? rawRight : rawLeft,
+    middleThird,
+    awayThird: isAwayView ? rawLeft : rawRight,
     homeTilt,
     awayTilt: 100 - homeTilt,
+    empty: false,
   };
 }

@@ -12,6 +12,8 @@ export function MatchLeadersSection({
   awayName,
   homeCrest,
   awayCrest,
+  homeColor = '#DFFF00',
+  awayColor = '#38BDF8',
   homeLeaders,
   awayLeaders,
 }: {
@@ -19,6 +21,8 @@ export function MatchLeadersSection({
   awayName: string;
   homeCrest?: string | null;
   awayCrest?: string | null;
+  homeColor?: string;
+  awayColor?: string;
   homeLeaders: EspnLeaderEntry[];
   awayLeaders: EspnLeaderEntry[];
 }) {
@@ -34,13 +38,13 @@ export function MatchLeadersSection({
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {[
-          { title: `${homeName} Leaders`, crest: homeCrest, list: homeLeaders, accent: 'text-[#DFFF00]' },
-          { title: `${awayName} Leaders`, crest: awayCrest, list: awayLeaders, accent: 'text-sky-400' },
+          { title: `${homeName} Leaders`, crest: homeCrest, list: homeLeaders, color: homeColor },
+          { title: `${awayName} Leaders`, crest: awayCrest, list: awayLeaders, color: awayColor },
         ].map((col) => (
           <div key={col.title} className="bg-[#16181D] rounded-xl border border-white/10 p-4 space-y-2.5">
             <div className="flex items-center gap-2 pb-2 border-b border-white/5">
               <GlassLogoBadge src={col.crest} alt={col.title} size={24} />
-              <span className={`font-tech text-xs sm:text-sm font-extrabold uppercase ${col.accent}`}>{col.title}</span>
+              <span className="font-tech text-xs sm:text-sm font-extrabold uppercase" style={{ color: col.color }}>{col.title}</span>
             </div>
             {col.list.slice(0, 3).map((ldr, idx) => (
               <div key={idx} className="flex items-center justify-between py-1.5 border-b border-white/5 last:border-none font-tech text-xs sm:text-sm">
@@ -50,7 +54,7 @@ export function MatchLeadersSection({
                     {ldr.playerName} {ldr.jersey ? `#${ldr.jersey}` : ''}
                   </span>
                 </div>
-                <span className={`px-2.5 py-1 rounded bg-[#0D0E11] border border-white/10 font-black ${col.accent}`}>{ldr.displayValue}</span>
+                <span className="px-2.5 py-1 rounded bg-[#0D0E11] border border-white/10 font-black" style={{ color: col.color }}>{ldr.displayValue}</span>
               </div>
             ))}
           </div>

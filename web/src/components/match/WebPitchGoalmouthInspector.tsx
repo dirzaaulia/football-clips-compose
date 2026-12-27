@@ -10,7 +10,7 @@ import { calculateShotXg, calculateShotXgot } from './WebPitchXgHelper';
 
 interface GoalmouthPayload {
   xgVal: number;
-  xgotVal: number;
+  xgotVal: number | null;
   outcomeLabel: string;
 }
 

@@ -1,6 +1,7 @@
 package espn
 
 import (
+	"encoding/json"
 	"strconv"
 	"strings"
 
@@ -31,15 +32,22 @@ type rawSummaryHeader struct {
 }
 
 type rawSummaryCompetitor struct {
-	HomeAway string `json:"homeAway"`
-	Score    string `json:"score"`
-	Team     struct {
-		ID           string `json:"id"`
-		DisplayName  string `json:"displayName"`
-		Abbreviation string `json:"abbreviation"`
-		Color        string `json:"color"`
-		Logo         string `json:"logo"`
+	HomeAway      string          `json:"homeAway"`
+	Score         json.RawMessage `json:"score"`
+	ShootoutScore json.RawMessage `json:"shootoutScore"`
+	Team          struct {
+		ID             string `json:"id"`
+		DisplayName    string `json:"displayName"`
+		Abbreviation   string `json:"abbreviation"`
+		Color          string `json:"color"`
+		AlternateColor string `json:"alternateColor"`
+		Logo           string `json:"logo"`
 	} `json:"team"`
+}
+
+type rawSummaryRosterStat struct {
+	Name         string `json:"name"`
+	DisplayValue string `json:"displayValue"`
 }
 
 type rawSummaryRoster struct {
@@ -51,30 +59,22 @@ type rawSummaryRoster struct {
 		Color       string `json:"color"`
 	} `json:"team"`
 	Roster []struct {
-		Starter bool   `json:"starter"`
-		Jersey  string `json:"jersey"`
-		Athlete struct {
+		Starter        bool   `json:"starter"`
+		Jersey         string `json:"jersey"`
+		FormationPlace string `json:"formationPlace"`
+		Athlete        struct {
 			ID          string `json:"id"`
 			DisplayName string `json:"displayName"`
 		} `json:"athlete"`
 		Position struct {
 			Abbreviation string `json:"abbreviation"`
 		} `json:"position"`
+		Stats []rawSummaryRosterStat `json:"stats"`
 	} `json:"roster"`
 }
 
 type rawSummaryBoxscore struct {
-	Teams []struct {
-		HomeAway string `json:"homeAway"`
-		Team     struct {
-			ID string `json:"id"`
-		} `json:"team"`
-		Statistics []struct {
-			Name         string `json:"name"`
-			Label        string `json:"label"`
-			DisplayValue string `json:"displayValue"`
-		} `json:"statistics"`
-	} `json:"teams"`
+	Teams []rawSummaryBoxTeam `json:"teams"`
 }
 
 type rawSummaryCommentary struct {
@@ -103,6 +103,10 @@ type rawCorePlayItem struct {
 	FieldPos2X     *float64 `json:"fieldPosition2X"`
 	FieldPos2Y     *float64 `json:"fieldPosition2Y"`
 	GoalPosY       *float64 `json:"goalPositionY"`
+	Coordinate     *struct {
+		X *float64 `json:"x"`
+		Y *float64 `json:"y"`
+	} `json:"coordinate"`
 	ContactType    string   `json:"contactType"`
 	Period         struct {
 		Number int `json:"number"`
@@ -121,6 +125,8 @@ type rawCorePlayItem struct {
 		DisplayName string `json:"displayName"`
 	} `json:"team"`
 	Participants []struct {
+		Role    string `json:"role"`
+		Type    string `json:"type"`
 		Athlete struct {
 			Ref         string `json:"$ref"`
 			ID          string `json:"id"`
@@ -143,6 +149,7 @@ func parseSummaryAndPlays(
 	plays = appendMissingKeyEvents(plays, summary.KeyEvents, homeTeam, awayTeam, athleteNames)
 	status := resolveHeaderStatus(meta, summary)
 	narrativeCtx := extractMatchNarrativeContext(summary, homeTeam, awayTeam)
+	venueInfo, officials := extractVenueAndOfficials(summary)
 
 	return &domain.RawTacticsInput{
 		MatchID:         matchID,
@@ -153,6 +160,8 @@ func parseSummaryAndPlays(
 		TeamStats:       stats,
 		Rosters:         rosters,
 		Plays:           plays,
+		Venue:           venueInfo,
+		Officials:       officials,
 		Context:         narrativeCtx,
 		SummaryCount:    len(summary.Commentary),
 		CorePlaysCount:  len(corePlays),
@@ -204,12 +213,25 @@ func baseTeamMetas(meta *domain.Match) (domain.TacticsTeamMeta, domain.TacticsTe
 
 func mergeCompetitorMeta(prev domain.TacticsTeamMeta, comp rawSummaryCompetitor, defaultColor string) domain.TacticsTeamMeta {
 	score := prev.Score
-	if parsed, err := strconv.Atoi(comp.Score); err == nil {
-		score = parsed
+	if s := scoreText(comp.Score); s != nil {
+		if parsed, err := strconv.Atoi(*s); err == nil {
+			score = parsed
+		}
+	}
+	var shootout *int
+	if ss := scoreText(comp.ShootoutScore); ss != nil {
+		if parsed, err := strconv.Atoi(*ss); err == nil {
+			shootout = &parsed
+		}
+	}
+	altColor := ""
+	if strings.TrimSpace(comp.Team.AlternateColor) != "" {
+		altColor = normalizeHexColor(comp.Team.AlternateColor, "")
 	}
 	return domain.TacticsTeamMeta{
 		ID: comp.Team.ID, Name: nonEmptyStr(comp.Team.DisplayName, prev.Name),
 		ShortName: comp.Team.Abbreviation, Crest: nonEmptyStr(comp.Team.Logo, prev.Crest),
-		Color: normalizeHexColor(comp.Team.Color, defaultColor), Score: score,
+		Color: normalizeHexColor(comp.Team.Color, defaultColor), AlternateColor: altColor,
+		Score: score, ShootoutScore: shootout,
 	}
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { getContrastTextColor } from '@/lib/colors';
 import { XGSummaryDto, ZoneControlDto } from '@/lib/tactics-client';
 
 export interface StatMetricDef {
@@ -8,6 +9,7 @@ export interface StatMetricDef {
   label: string;
   isPct?: boolean;
   lowerIsBetter?: boolean;
+  fallbackKeys?: string[];
 }
 
 export const STAT_GROUPS: ReadonlyArray<{ title: string; metrics: StatMetricDef[] }> = [
@@ -16,22 +18,27 @@ export const STAT_GROUPS: ReadonlyArray<{ title: string; metrics: StatMetricDef[
     metrics: [
       { key: 'totalShots', label: 'Total Shots' },
       { key: 'shotsOnTarget', label: 'Shots on Target' },
-      { key: 'cornerKicks', label: 'Corners' },
+      { key: 'blockedShots', label: 'Blocked Shots' },
+      { key: 'cornerKicks', label: 'Corners', fallbackKeys: ['wonCorners'] },
       { key: 'offsides', label: 'Offsides', lowerIsBetter: true },
     ],
   },
   {
     title: 'Possession & Distribution',
     metrics: [
-      { key: 'passes', label: 'Total Passes' },
+      { key: 'totalPasses', label: 'Total Passes', fallbackKeys: ['passes'] },
       { key: 'passPct', label: 'Pass Accuracy', isPct: true },
-      { key: 'accurateCrosses', label: 'Crosses' },
+      { key: 'accurateCrosses', label: 'Accurate Crosses' },
+      { key: 'totalLongBalls', label: 'Long Balls' },
     ],
   },
   {
     title: 'Defense & Discipline',
     metrics: [
-      { key: 'tackles', label: 'Tackles' },
+      { key: 'effectiveTackles', label: 'Tackles Won', fallbackKeys: ['tackles'] },
+      { key: 'tacklePct', label: 'Tackle Success', isPct: true },
+      { key: 'interceptions', label: 'Interceptions' },
+      { key: 'effectiveClearance', label: 'Clearances' },
       { key: 'saves', label: 'Goalkeeper Saves' },
       { key: 'foulsCommitted', label: 'Fouls Committed', lowerIsBetter: true },
       { key: 'yellowCards', label: 'Yellow Cards', lowerIsBetter: true },
@@ -125,6 +132,14 @@ export function HeroXgBanner({
   );
 }
 
+function resolveStatValue(stats: Record<string, string>, def: StatMetricDef): string | undefined {
+  if (stats[def.key] !== undefined) return stats[def.key];
+  for (const fb of def.fallbackKeys || []) {
+    if (stats[fb] !== undefined) return stats[fb];
+  }
+  return undefined;
+}
+
 export function GroupedStatCards({
   homeStats,
   awayStats,
@@ -136,19 +151,24 @@ export function GroupedStatCards({
   homeColor: string;
   awayColor: string;
 }) {
+  const homeFg = getContrastTextColor(homeColor);
+  const awayFg = getContrastTextColor(awayColor);
   return (
     <div className="space-y-4">
       {STAT_GROUPS.map((group) => {
-        const rows = group.metrics.filter((m) => homeStats[m.key] !== undefined || awayStats[m.key] !== undefined);
+        const rows = group.metrics.filter(
+          (m) => resolveStatValue(homeStats, m) !== undefined || resolveStatValue(awayStats, m) !== undefined,
+        );
         if (rows.length === 0) return null;
         return (
           <div key={group.title} className="rounded-xl bg-[#0A0A0C] border border-white/10 p-3.5 space-y-3">
             <h4 className="text-xs font-tech font-extrabold uppercase tracking-wider text-white/75 border-b border-white/5 pb-1.5">
               {group.title}
             </h4>
-            {rows.map(({ key, label, isPct, lowerIsBetter }) => {
-              const rawH = homeStats[key] || '0';
-              const rawA = awayStats[key] || '0';
+            {rows.map((def) => {
+              const { key, label, isPct, lowerIsBetter } = def;
+              const rawH = resolveStatValue(homeStats, def) ?? '0';
+              const rawA = resolveStatValue(awayStats, def) ?? '0';
               const numH = parseFloat(rawH) || 0;
               const numA = parseFloat(rawA) || 0;
               const sum = numH + numA;
@@ -159,22 +179,28 @@ export function GroupedStatCards({
                 <div key={key} className="space-y-1">
                   <div className="flex items-center justify-between text-xs font-tech">
                     <span
-                      className={`font-mono font-black px-2 py-0.5 rounded-md ${homeLeads ? 'text-[#0A0A0C]' : 'text-white/80'}`}
-                      style={{ backgroundColor: homeLeads ? homeColor : 'transparent' }}
+                      className="font-mono font-black px-2 py-0.5 rounded-md"
+                      style={{
+                        backgroundColor: homeLeads ? homeColor : 'transparent',
+                        color: homeLeads ? homeFg : 'rgba(255,255,255,0.85)',
+                      }}
                     >
                       {formatStatDisplay(rawH, isPct, key)}
                     </span>
                     <span className="text-xs font-semibold text-white/75">{label}</span>
                     <span
-                      className={`font-mono font-black px-2 py-0.5 rounded-md ${awayLeads ? 'text-[#0A0A0C]' : 'text-white/80'}`}
-                      style={{ backgroundColor: awayLeads ? awayColor : 'transparent' }}
+                      className="font-mono font-black px-2 py-0.5 rounded-md"
+                      style={{
+                        backgroundColor: awayLeads ? awayColor : 'transparent',
+                        color: awayLeads ? awayFg : 'rgba(255,255,255,0.85)',
+                      }}
                     >
                       {formatStatDisplay(rawA, isPct, key)}
                     </span>
                   </div>
                   <div className="h-1.5 w-full bg-[#16181D] rounded-full overflow-hidden flex gap-0.5">
-                    <div className="h-full rounded-l-full transition-all duration-500" style={{ width: `${hPct}%`, backgroundColor: homeColor }} />
-                    <div className="h-full rounded-r-full transition-all duration-500" style={{ width: `${100 - hPct}%`, backgroundColor: awayColor }} />
+                    <div className="h-full rounded-l-full transition-all duration-500" style={{ width: `${hPct}%`, backgroundColor: sum > 0 ? homeColor : '#334155' }} />
+                    <div className="h-full rounded-r-full transition-all duration-500" style={{ width: `${100 - hPct}%`, backgroundColor: sum > 0 ? awayColor : '#334155' }} />
                   </div>
                 </div>
               );

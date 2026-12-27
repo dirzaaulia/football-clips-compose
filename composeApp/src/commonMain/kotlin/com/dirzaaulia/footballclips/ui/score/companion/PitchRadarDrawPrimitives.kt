@@ -67,19 +67,28 @@ internal fun DrawScope.drawShootingDangerCone(
 }
 
 internal fun DrawScope.drawAnimatedBall(
-    ballX: Float,
-    ballY: Float,
+    startX: Float,
+    startY: Float,
+    endX: Float,
+    endY: Float,
+    progress: Float,
+    isShotArc: Boolean = true,
 ) {
+    val t = progress.coerceIn(0f, 1f)
+    val groundX = startX + (endX - startX) * t
+    val groundY = startY + (endY - startY) * t
+    val loft = if (isShotArc) (4f * t * (1f - t)) * 10.dp.toPx() else (4f * t * (1f - t)) * 4.dp.toPx()
+    val shadowScale = (1f - (4f * t * (1f - t)) * 0.35f)
     drawCircle(
-        color = Color.Black.copy(alpha = 0.55f),
-        radius = 3.8.dp.toPx(),
-        center = Offset(ballX, ballY + 1.dp.toPx()),
+        color = Color.Black.copy(alpha = 0.45f * shadowScale),
+        radius = 3.8.dp.toPx() * shadowScale,
+        center = Offset(groundX, groundY + 1.5.dp.toPx()),
     )
-    drawCircle(color = Color.White, radius = 3.2.dp.toPx(), center = Offset(ballX, ballY))
+    drawCircle(color = Color.White, radius = 3.4.dp.toPx(), center = Offset(groundX, groundY - loft))
     drawCircle(
-        color = Color(0xFFE2E8F0),
+        color = Color(0xFFCBD5E1),
         radius = 2.4.dp.toPx(),
-        center = Offset(ballX, ballY),
-        style = Stroke(width = 0.7.dp.toPx()),
+        center = Offset(groundX, groundY - loft),
+        style = Stroke(width = 0.8.dp.toPx()),
     )
 }

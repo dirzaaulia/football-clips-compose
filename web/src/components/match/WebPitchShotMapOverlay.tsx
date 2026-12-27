@@ -23,8 +23,10 @@ export function resolveShotOutcome(play: WebPitchPlay): {
   const t = (play.type_text || play.type || '').toLowerCase();
   const text = (play.text || '').toLowerCase();
 
-  if (t.includes('goal') || text.includes('goal')) return { label: 'Goal', color: '#DFFF00', priority: 4 };
-  if (t.includes('save') || text.includes('saved') || text.includes('save') || text.includes('parried')) return { label: 'Saved', color: '#38BDF8', priority: 3 };
+  if (!t.includes('goal kick') && !t.includes('goalkeeper') && (t.includes('goal') && !t.includes('kick'))) {
+    return { label: 'Goal', color: '#DFFF00', priority: 4 };
+  }
+  if (t.includes('save') || text.includes('saved') || text.includes('parried')) return { label: 'Saved', color: '#38BDF8', priority: 3 };
   if (text.includes('blocked') || text.includes('deflected')) return { label: 'Blocked', color: '#F59E0B', priority: 2 };
   if (text.includes('post') || text.includes('crossbar') || text.includes('woodwork')) return { label: 'Woodwork', color: '#A855F7', priority: 2 };
   return { label: 'Off-Target', color: '#FF2E4D', priority: 1 };
@@ -63,7 +65,8 @@ export default function WebPitchShotMapOverlay({
   const shotNodes = useMemo(() => {
     const rawShots = plays.filter((p): p is WebPitchPlay & { x_percent: number; y_percent: number } => {
       const t = (p.type_text || p.type || '').toLowerCase();
-      return (t.includes('shot') || t.includes('goal') || t.includes('attempt') || t.includes('save')) && p.x_percent != null && p.y_percent != null;
+      if (t.includes('goal kick') || t.includes('goalkeeper')) return false;
+      return (t.includes('shot') || t.includes('attempt') || t.includes('save') || (t.includes('goal') && !t.includes('kick'))) && p.x_percent != null && p.y_percent != null;
     });
 
     const initial = rawShots.map((p) => {

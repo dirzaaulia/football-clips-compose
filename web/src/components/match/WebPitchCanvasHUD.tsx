@@ -29,39 +29,33 @@ export default function WebPitchCanvasHUD({
 
   return (
     <>
-      {/* Top HUD Ribbon: Match Shooting Telemetry */}
-      <div className="absolute top-2.5 left-2.5 right-2.5 z-20 flex items-center justify-between px-3.5 py-2 rounded-xl bg-[#0B0C10]/90 backdrop-blur-md border border-white/10 font-tech text-xs pointer-events-none shadow-lg">
-        <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: homeColor }} />
-          <span className="font-extrabold text-white uppercase">{homeTeam.split(' ')[0]}</span>
-          <span
-            className="px-2 py-0.5 rounded bg-white/10 font-black"
-            style={{ color: homeColor }}
-          >
-            {stats.hXg} xG
+      {/* Top HUD Ribbon */}
+      <div className="absolute top-1.5 sm:top-2.5 left-1.5 sm:left-2.5 right-1.5 sm:right-2.5 z-20 flex items-center justify-between px-2.5 sm:px-3.5 py-1 sm:py-2 rounded-xl bg-[#0B0C10]/88 backdrop-blur-md border border-white/10 font-tech text-xs pointer-events-none shadow-lg">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full" style={{ backgroundColor: homeColor }} />
+          <span className="font-extrabold text-white uppercase hidden xs:inline">{homeTeam.split(' ')[0]}</span>
+          <span className="px-1.5 sm:px-2 py-0.5 rounded bg-white/10 font-black" style={{ color: homeColor }}>
+            {stats.hXg} Est. xG
           </span>
-          <span className="text-white/80 hidden sm:inline font-medium">
+          <span className="text-white/80 hidden md:inline font-medium">
             ({stats.hShots} shots | avg {stats.hAvgDist})
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 text-white/70 uppercase font-black tracking-widest text-xs">
+        <div className="hidden sm:flex items-center gap-1.5 text-white/70 uppercase font-black tracking-widest text-xs">
           <Activity className="w-3.5 h-3.5 text-[#DFFF00]" />
           <span>Shot Map</span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-white/80 hidden sm:inline font-medium">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <span className="text-white/80 hidden md:inline font-medium">
             (avg {stats.aAvgDist} | {stats.aShots} shots)
           </span>
-          <span
-            className="px-2 py-0.5 rounded bg-white/10 font-black"
-            style={{ color: awayColor }}
-          >
-            {stats.aXg} xG
+          <span className="px-1.5 sm:px-2 py-0.5 rounded bg-white/10 font-black" style={{ color: awayColor }}>
+            {stats.aXg} Est. xG
           </span>
-          <span className="font-extrabold text-white uppercase">{awayTeam.split(' ')[0]}</span>
-          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: awayColor }} />
+          <span className="font-extrabold text-white uppercase hidden xs:inline">{awayTeam.split(' ')[0]}</span>
+          <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full" style={{ backgroundColor: awayColor }} />
         </div>
       </div>
 
@@ -78,7 +72,8 @@ function resolveIsHomeShot(p: WebPitchPlay, homeTeam: string): boolean {
 
 function isShotPlay(p: WebPitchPlay): boolean {
   const t = (p.type_text || p.type || '').toLowerCase();
-  return t.includes('shot') || t.includes('goal') || t.includes('attempt');
+  if (t.includes('goal kick') || t.includes('goalkeeper')) return false;
+  return t.includes('shot') || t.includes('attempt') || (t.includes('goal') && !t.includes('kick'));
 }
 
 function computeShotHudStats(plays: WebPitchPlay[], homeTeam: string) {
@@ -88,7 +83,7 @@ function computeShotHudStats(plays: WebPitchPlay[], homeTeam: string) {
     const side = isHome ? acc.home : acc.away;
     side.xg += p.xg ?? calculateShotXg(p, isHome);
     side.shots += 1;
-    side.dist += calculateShotDistanceMeters(p.x_percent ?? 50, p.y_percent ?? 34, isHome);
+    side.dist += calculateShotDistanceMeters(p.x_percent ?? 50, p.y_percent ?? 50, isHome);
   }
   const avgDist = (s: { shots: number; dist: number }) => (s.shots > 0 ? `${(s.dist / s.shots).toFixed(1)}m` : '--');
   return {

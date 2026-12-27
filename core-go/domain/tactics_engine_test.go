@@ -13,8 +13,8 @@ func TestComputeSpatialXGCalibration(t *testing.T) {
 	if pen != 0.79 {
 		t.Fatalf("expected penalty xG 0.79, got %.3f", pen)
 	}
-	closeShot := ComputeSpatialXG(ShotXGInput{X: 93, Y: 50, BodyPart: "right_foot", IsBigChance: true})
-	wideShot := ComputeSpatialXG(ShotXGInput{X: 72, Y: 18, BodyPart: "header"})
+	closeShot := ComputeSpatialXG(ShotXGInput{X: 93, Y: 50, AttackingRight: true, BodyPart: "right_foot", IsBigChance: true})
+	wideShot := ComputeSpatialXG(ShotXGInput{X: 72, Y: 18, AttackingRight: true, BodyPart: "header"})
 	if closeShot <= wideShot || closeShot < 0.25 {
 		t.Fatalf("expected close central shot (%.3f) > wide header (%.3f)", closeShot, wideShot)
 	}

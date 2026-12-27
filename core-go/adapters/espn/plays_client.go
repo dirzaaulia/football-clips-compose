@@ -230,7 +230,7 @@ func (c *Client) doCorePlaysReq(ctx context.Context, url string) (*rawCorePlaysP
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
-		return nil, nil
+		return nil, fmt.Errorf("core plays http %d", resp.StatusCode)
 	}
 	var doc rawCorePlaysPage
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxESPNBodyBytes)).Decode(&doc); err != nil {

@@ -14,6 +14,7 @@ import (
 	"github.com/dirzaaulia/footballclips/core-go/adapters/espn"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/postgres"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/websub"
+	"github.com/dirzaaulia/footballclips/core-go/adapters/wikidata"
 	"github.com/dirzaaulia/footballclips/core-go/adapters/youtube"
 	"github.com/dirzaaulia/footballclips/core-go/usecases"
 )
@@ -125,7 +126,7 @@ func wireDependencies(
 		standings:     usecases.NewSyncStandingsUseCase(espnClient, repo, logger),
 		shortsUC:      usecases.NewIngestShortsUseCase(rssClient, repo, logger).WithProbe(shortsProbe).WithEnricher(ytClient),
 		editorial:     usecases.NewGenerateEditorialArticleUseCase(repo, editorialAI, logger).WithTacticsProvider(espnClient),
-		tacticsUC:     usecases.NewGetMatchTacticsUseCase(repo, espnClient, tacticsAI, logger),
+		tacticsUC:     usecases.NewGetMatchTacticsUseCase(repo, espnClient, tacticsAI, logger).WithVenueEnricher(wikidata.NewVenueClient()),
 		quotaUC:       newQuotaReconciler(ytClient, repo, logger),
 		fcmData:       fcmData, fcmClient: fcmClient,
 		logger: logger,

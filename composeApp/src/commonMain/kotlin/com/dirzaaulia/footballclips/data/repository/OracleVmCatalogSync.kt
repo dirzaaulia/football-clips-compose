@@ -62,15 +62,21 @@ private suspend fun enrichTactics(
     competitions: List<BigLeague>,
 ): MatchDto {
     val repo = espnSummaryRepository ?: return match
-    if (match.formations != null && match.homeColor != null && match.awayColor != null) return match
+    val hasValidColors = isHexColor(match.homeColor) && isHexColor(match.awayColor)
+    if (match.formations != null && match.statistics != null && hasValidColors) return match
     val compSlug = competitions.find { it.id.equals(match.competitionId, ignoreCase = true) }?.slug
     val summary = repo.getTacticalSummary(match.id, match.competitionId, compSlug)
     return match.copy(
         formations = match.formations ?: summary.formations,
         statistics = match.statistics ?: summary.statistics,
-        homeColor = match.homeColor ?: summary.homeColor ?: summary.formations?.home?.color,
-        awayColor = match.awayColor ?: summary.awayColor ?: summary.formations?.away?.color,
+        homeColor = match.homeColor?.takeIf(::isHexColor) ?: summary.homeColor ?: summary.formations?.home?.color,
+        awayColor = match.awayColor?.takeIf(::isHexColor) ?: summary.awayColor ?: summary.formations?.away?.color,
     )
+}
+
+private fun isHexColor(value: String?): Boolean {
+    val cleaned = value?.trim()?.removePrefix("#").orEmpty()
+    return cleaned.length == 6 || cleaned.length == 3
 }
 
 internal suspend fun fetchHighlightFeedPage(

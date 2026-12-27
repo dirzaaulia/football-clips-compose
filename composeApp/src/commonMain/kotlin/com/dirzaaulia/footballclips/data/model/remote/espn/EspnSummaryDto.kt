@@ -3,7 +3,6 @@ package com.dirzaaulia.footballclips.data.model.remote.espn
 import com.dirzaaulia.footballclips.data.model.remote.FormationsDto
 import com.dirzaaulia.footballclips.data.model.remote.StarterPlayerDto
 import com.dirzaaulia.footballclips.data.model.remote.TeamFormationDto
-import com.dirzaaulia.footballclips.domain.model.PitchPlay
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -18,18 +17,23 @@ data class EspnSummaryResponseDto(
         var home: String? = null
         var away: String? = null
         header?.competitions?.firstOrNull()?.competitors?.forEach { comp ->
-            val c = comp.team?.color?.let { if (it.startsWith("#")) it else "#$it" }
+            val c = normalizeHexColor(comp.team?.color)
             if (comp.homeAway?.equals("home", ignoreCase = true) == true) home = c
             else if (comp.homeAway?.equals("away", ignoreCase = true) == true) away = c
         }
         if (home == null || away == null) {
             boxscore?.teams?.forEachIndexed { idx, t ->
-                val c = t.team?.color?.let { if (it.startsWith("#")) it else "#$it" }
+                val c = normalizeHexColor(t.team?.color)
                 if (idx == 0 && home == null) home = c
                 if (idx == 1 && away == null) away = c
             }
         }
         return Pair(home, away)
+    }
+
+    private fun normalizeHexColor(raw: String?): String? {
+        val cleaned = raw?.trim()?.removePrefix("#").orEmpty()
+        return if (cleaned.length == 6 || cleaned.length == 3) "#$cleaned" else null
     }
 
     fun toFormationsDto(): FormationsDto? {
@@ -47,12 +51,13 @@ data class EspnSummaryResponseDto(
                         name = p.athlete?.displayName ?: "Player",
                         jersey = p.jersey ?: "",
                         position = p.position?.abbreviation ?: "",
+                        formationPlace = p.formationPlace?.toIntOrNull(),
                     )
                 }
                 ?: emptyList()
 
             val fallbackColor = if (side == "home") hCol else aCol
-            val uColor = item.uniform?.color?.let { if (it.startsWith("#")) it else "#$it" } ?: fallbackColor
+            val uColor = normalizeHexColor(item.uniform?.color) ?: fallbackColor
             val formation = TeamFormationDto(
                 formation = item.formation,
                 color = uColor,
@@ -100,11 +105,6 @@ data class EspnSummaryResponseDto(
             null
         }
     }
-
-    fun toPitchPlays(homeTeamName: String, awayTeamName: String): List<PitchPlay> {
-        val commentaryList = commentary ?: return emptyList()
-        return commentaryList.mapNotNull { it.toPitchPlay(homeTeamName, awayTeamName) }
-    }
 }
 
 @Serializable
@@ -134,6 +134,7 @@ data class EspnUniformDto(@SerialName("color") val color: String? = null, @Seria
 data class EspnRosterPlayerDto(
     @SerialName("starter") val starter: Boolean? = null,
     @SerialName("jersey") val jersey: String? = null,
+    @SerialName("formationPlace") val formationPlace: String? = null,
     @SerialName("athlete") val athlete: EspnAthleteDto? = null,
     @SerialName("position") val position: EspnPositionDto? = null,
 )

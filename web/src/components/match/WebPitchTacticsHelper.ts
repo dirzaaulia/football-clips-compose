@@ -3,7 +3,7 @@ import { WebPitchPlay, PitchViewMode } from './WebPitchRadar';
 import { computeAttackMomentum, MomentumPoint } from './WebPitchXgHelper';
 
 export function formatTierLabel(tier?: TacticsDataTier): string {
-  if (tier === 'TIER_1_SPATIAL') return 'Live Pitch Map';
+  if (tier === 'TIER_1_SPATIAL') return 'Pitch Map';
   if (tier === 'TIER_2_BOXSCORE') return 'Match Stats';
   return 'Match Summary';
 }

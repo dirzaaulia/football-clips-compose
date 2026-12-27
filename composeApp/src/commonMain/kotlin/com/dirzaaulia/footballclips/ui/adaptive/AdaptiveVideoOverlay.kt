@@ -44,6 +44,7 @@ internal fun BoxScope.AdaptiveVideoOverlay(
     fixturesViewModel: FixturesViewModel,
     isLandscape: Boolean,
     bottomPadding: Dp,
+    onUpgradeToPro: () -> Unit = {},
 ) {
     if (!videoState.showVideoPlayer || videoState.selectedItem == null) return
 
@@ -86,6 +87,7 @@ internal fun BoxScope.AdaptiveVideoOverlay(
                 videoState.onVideoClick(item) {}
             },
             onMinimize = { videoState.minimize() },
+            onUpgradeToPro = onUpgradeToPro,
             onDismiss = { isExternal -> videoState.onDismiss(isExternal) },
         )
     }

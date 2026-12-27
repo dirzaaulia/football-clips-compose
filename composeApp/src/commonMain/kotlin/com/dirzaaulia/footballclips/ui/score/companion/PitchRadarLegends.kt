@@ -86,7 +86,7 @@ private fun ShotColorLegendRow() {
         LegendDot(color = Color(0xFF38BDF8), label = "On Target")
         LegendDot(color = Color(0xFFF59E0B), label = "Blocked")
         LegendDot(color = Color(0xFFFF2E4D), label = "Off Target")
-        Text(text = "Size = xG", color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = "Size = Est. xG", color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -154,27 +154,34 @@ private fun HeatmapLegendAndFilterRow(
     homeTeam: String,
     awayTeam: String,
 ) {
-    val total = points.size.coerceAtLeast(1)
-    val ownPct = ((points.count { it.x < 33.4 }.toDouble() / total) * 100.0).roundToInt()
-    val midPct = ((points.count { it.x in 33.4..66.6 }.toDouble() / total) * 100.0).roundToInt()
-    val finalPct = (100 - ownPct - midPct).coerceAtLeast(0)
+    val homeLabel = compactClubChipLabel(homeTeam, awayTeam, isHome = true)
+    val awayLabel = compactClubChipLabel(homeTeam, awayTeam, isHome = false)
+    val thirdsText = if (points.isEmpty()) {
+        "No position events"
+    } else {
+        val rawOwn = ((points.count { it.x < 33.4 }.toDouble() / points.size) * 100.0).roundToInt()
+        val mid = ((points.count { it.x in 33.4..66.6 }.toDouble() / points.size) * 100.0).roundToInt()
+        val rawFinal = (100 - rawOwn - mid).coerceAtLeast(0)
+        // Away attacks left (x -> 0), so flip own/final thirds for AWAY view
+        if (heatmapSide == "AWAY") "3rds: $rawFinal% / $mid% / $rawOwn%" else "3rds: $rawOwn% / $mid% / $rawFinal%"
+    }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf("ALL" to "All", "HOME" to homeTeam.substringBefore(' '), "AWAY" to awayTeam.substringBefore(' ')).forEach { (key, label) ->
+            listOf("ALL" to "All", "HOME" to homeLabel, "AWAY" to awayLabel).forEach { (key, label) ->
                 val selected = heatmapSide == key
-                Surface(shape = RoundedCornerShape(6.dp), color = if (selected) Color(0xFFDFFF00) else Color(0xFF1E293B), modifier = Modifier.clickable { onSelectHeatmapSide(key) }) {
-                    Text(label.ifBlank { key }, color = if (selected) Color(0xFF0A0A0C) else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                Surface(shape = RoundedCornerShape(6.dp), color = if (selected) Color(0xFFDFFF00) else Color(0xFF1E293B), modifier = Modifier.minimumInteractiveComponentSize().clickable { onSelectHeatmapSide(key) }) {
+                    Text(label, color = if (selected) Color(0xFF0A0A0C) else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
                 }
             }
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Action Density:", color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text("Density:", color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 LegendDot(Color(0xFF10B981), "Low")
                 LegendDot(Color(0xFFF59E0B), "Med")
                 LegendDot(Color(0xFFEF4444), "High")
             }
-            Text("3rds: $ownPct% / $midPct% / $finalPct%", color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(thirdsText, color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -189,8 +196,8 @@ private fun ZoneControlLegendRow(
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            LegendDot(color = homeColor, label = homeTeam.substringBefore(' '))
-            LegendDot(color = awayColor, label = awayTeam.substringBefore(' '))
+            LegendDot(color = homeColor, label = compactClubChipLabel(homeTeam, awayTeam, isHome = true))
+            LegendDot(color = awayColor, label = compactClubChipLabel(homeTeam, awayTeam, isHome = false))
         }
         Text(
             text = "Zone 14: ${zoneControl.zone14HomePct.roundToInt()}% - ${zoneControl.zone14AwayPct.roundToInt()}%",

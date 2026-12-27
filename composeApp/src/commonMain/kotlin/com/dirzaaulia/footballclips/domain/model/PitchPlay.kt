@@ -10,16 +10,25 @@ data class PitchPlay(
     val teamName: String? = null,
     val player: String? = null,
     val assistPlayer: String? = null,
+    val side: String? = null,
     val xPercent: Float? = null,
     val yPercent: Float? = null,
     val targetXPercent: Float? = null,
     val targetYPercent: Float? = null,
 ) {
     val isGoal: Boolean
-        get() = type.contains("goal", ignoreCase = true) || typeText.contains("goal", ignoreCase = true)
+        get() {
+            val label = "$type $typeText".lowercase()
+            if (label.contains("goal kick") || label.contains("goalkeeper")) return false
+            return label.contains("goal") && !label.contains("kick")
+        }
 
     val isShot: Boolean
-        get() = type.contains("shot", ignoreCase = true) || typeText.contains("shot", ignoreCase = true)
+        get() {
+            val label = "$type $typeText".lowercase()
+            if (label.contains("goal kick") || label.contains("goalkeeper")) return false
+            return label.contains("shot") || label.contains("attempt")
+        }
 
     val isCorner: Boolean
         get() = type.contains("corner", ignoreCase = true) || typeText.contains("corner", ignoreCase = true)

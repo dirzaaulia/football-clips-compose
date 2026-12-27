@@ -1,7 +1,7 @@
 package com.dirzaaulia.footballclips.ui.score.companion
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -16,7 +16,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -33,10 +35,10 @@ import androidx.compose.ui.unit.sp
 import com.dirzaaulia.footballclips.data.model.remote.HeatmapPointDto
 import com.dirzaaulia.footballclips.data.model.remote.MatchTacticsDto
 import com.dirzaaulia.footballclips.data.model.remote.PassNetworkSideDto
-import com.dirzaaulia.footballclips.ui.theme.AppBrand
 import com.dirzaaulia.footballclips.data.model.remote.PassNodeDto
 import com.dirzaaulia.footballclips.data.model.remote.ShotEventDto
 import com.dirzaaulia.footballclips.domain.model.PitchPlay
+import com.dirzaaulia.footballclips.ui.theme.AppBrand
 import com.dirzaaulia.footballclips.util.resolveDistinctTeamColors
 
 private val REPLAY_TRAJECTORY_DASH = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
@@ -60,9 +62,11 @@ internal fun PitchCanvas(
     homeTeamName: String = "",
     awayTeamName: String = "",
     isProLabUnlocked: Boolean = true,
+    isPlaying: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val replayAnim = if (viewMode == PitchViewMode.REPLAY) rememberPitchPulseAnimations() else Triple(0f, 0f, 0f)
+    val pulse = if (viewMode == PitchViewMode.REPLAY && isPlaying) rememberPitchPulseAnimations() else (14f to 0.25f)
+    val ballProgress = rememberBallProgress(selectedPlay?.id, viewMode == PitchViewMode.REPLAY, isPlaying)
     val (hColor, aColor) = resolveDistinctTeamColors(homeColor, awayColor)
     val network = if (passNetworkSide == "away") {
         tactics?.passNetwork?.away ?: PassNetworkSideDto()
@@ -77,17 +81,8 @@ internal fun PitchCanvas(
             modifier = Modifier.fillMaxSize().pointerInput(viewMode, plays, tacticsShots, network, tapRadiusPx) {
                 detectTapGestures { tap ->
                     handlePitchTap(
-                        viewMode = viewMode,
-                        tap = tap,
-                        width = size.width.toFloat(),
-                        height = size.height.toFloat(),
-                        tapRadiusPx = tapRadiusPx,
-                        plays = plays,
-                        shots = tacticsShots,
-                        nodes = network.nodes,
-                        onSelectPlay = onSelectPlay,
-                        onSelectShot = onSelectShot,
-                        onSelectPassNode = onSelectPassNode,
+                        viewMode, tap, size.width.toFloat(), size.height.toFloat(), tapRadiusPx,
+                        plays, tacticsShots, network.nodes, onSelectPlay, onSelectShot, onSelectPassNode,
                     )
                 }
             },
@@ -100,39 +95,42 @@ internal fun PitchCanvas(
                 PitchViewMode.CONTROL -> if (isProLabUnlocked) tactics?.zoneControl?.let { drawZoneControlGrid(it, hColor, aColor, textMeasurer) }
                 PitchViewMode.REPLAY -> {
                     drawPlayNodes(plays, selectedPlay, hColor, aColor, homeTeamName, awayTeamName)
-                    drawSelectedFmPlay(selectedPlay, replayAnim.first, replayAnim.second, replayAnim.third, hColor, aColor, homeTeamName, awayTeamName)
+                    drawSelectedFmPlay(selectedPlay, pulse.first, pulse.second, ballProgress, hColor, aColor, homeTeamName, awayTeamName)
                 }
             }
         }
-        PitchEmptyStateOverlay(
-            viewMode = viewMode,
-            network = network,
-            zoneControlAvailable = tactics?.zoneControl?.available == true,
-            isProLabUnlocked = isProLabUnlocked,
-            modifier = Modifier.align(Alignment.Center),
-        )
+        PitchEmptyStateOverlay(viewMode, network, tactics?.zoneControl?.available == true, isProLabUnlocked, Modifier.align(Alignment.Center))
     }
 }
 
 @Composable
-private fun rememberPitchPulseAnimations(): Triple<Float, Float, Float> {
+private fun rememberBallProgress(playId: String?, active: Boolean, isPlaying: Boolean): Float {
+    val anim = remember { Animatable(1f) }
+    LaunchedEffect(playId, active, isPlaying) {
+        if (!active || playId == null) {
+            anim.snapTo(1f)
+            return@LaunchedEffect
+        }
+        anim.snapTo(0f)
+        anim.animateTo(1f, animationSpec = tween(durationMillis = if (isPlaying) 900 else 650, easing = FastOutSlowInEasing))
+    }
+    return anim.value
+}
+
+@Composable
+private fun rememberPitchPulseAnimations(): Pair<Float, Float> {
     val transition = rememberInfiniteTransition()
     val pulseRadius by transition.animateFloat(
         initialValue = 6f,
-        targetValue = 24f,
-        animationSpec = infiniteRepeatable(tween(1200, easing = FastOutSlowInEasing), RepeatMode.Restart),
+        targetValue = 22f,
+        animationSpec = infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Restart),
     )
     val pulseAlpha by transition.animateFloat(
-        initialValue = 0.6f,
+        initialValue = 0.55f,
         targetValue = 0.0f,
-        animationSpec = infiniteRepeatable(tween(1200, easing = FastOutSlowInEasing), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Restart),
     )
-    val ballProgress by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Restart),
-    )
-    return Triple(pulseRadius, pulseAlpha, ballProgress)
+    return pulseRadius to pulseAlpha
 }
 
 @Composable
@@ -146,18 +144,14 @@ private fun PitchEmptyStateOverlay(
     val isProMode = viewMode == PitchViewMode.HEATMAP || viewMode == PitchViewMode.PASSES || viewMode == PitchViewMode.CONTROL
     val message = when {
         isProMode && !isProLabUnlocked ->
-            "Pro Tactical Lab unlocks exclusively with ${AppBrand.PRO_NAME} Lifetime."
+            "Unlock advanced pitch views with ${AppBrand.PRO_NAME} Lifetime."
         viewMode == PitchViewMode.PASSES && (!network.available || network.nodes.isEmpty()) ->
-            "Pass network unavailable: upstream feed omits sufficient passing coordinates."
+            "Pass links need more event positions from this match."
         viewMode == PitchViewMode.CONTROL && !zoneControlAvailable ->
-            "Zone control requires at least 10 match events with pitch coordinates."
+            "Zone control requires at least 10 match events with pitch positions."
         else -> null
     } ?: return
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = Color(0xFF0A0A0C).copy(alpha = 0.9f),
-        modifier = modifier.padding(horizontal = 24.dp),
-    ) {
+    Surface(shape = RoundedCornerShape(10.dp), color = Color(0xFF0A0A0C).copy(alpha = 0.9f), modifier = modifier.padding(horizontal = 24.dp)) {
         Text(
             text = message,
             color = Color(0xFFCBD5E1),
@@ -181,9 +175,8 @@ private fun DrawScope.drawPlayNodes(
         if (p.id == selected?.id) continue
         val px = (p.xPercent ?: continue).coerceIn(4f, 96f)
         val py = (p.yPercent ?: continue).coerceIn(4f, 96f)
-        val isGk = (px < 12f || px > 88f) && (py in 25f..75f)
-        val col = if (isGk) Color(0xFFF59E0B) else resolvePlayTeamColor(p, homeTeamName, awayTeamName, homeColor, awayColor, px)
-        drawSquadKitJersey(center = Offset((px / 100f) * size.width, (py / 100f) * size.height), color = col, scale = 0.75f)
+        val col = resolvePlayTeamColor(p, homeTeamName, awayTeamName, homeColor, awayColor, px)
+        drawSquadKitJersey(center = Offset((px / 100f) * size.width, (py / 100f) * size.height), color = col, scale = 0.72f)
     }
 }
 
@@ -202,18 +195,21 @@ private fun DrawScope.drawSelectedFmPlay(
     val py = (play.yPercent ?: return).coerceIn(4f, 96f)
     val cx = (px / 100f) * size.width
     val cy = (py / 100f) * size.height
+    val isAway = play.side.equals("away", true) ||
+        (play.side.isNullOrBlank() && awayTeamName.isNotBlank() && play.teamName.equals(awayTeamName, true))
     val ringColor = resolveMarkerColor(play)
-    val tokenColor = resolvePlayTeamColor(play, homeTeamName, awayTeamName, homeColor, awayColor, px)
-    val tx = (play.targetXPercent ?: if (play.isShot || play.isGoal) (if (px <= 50f) 97f else 3f) else null)?.coerceIn(3f, 97f)
+    val tokenColor = if (isAway) awayColor else homeColor
+    val defaultGoalX = if (isAway) 2.5f else 97.5f
+    val tx = (play.targetXPercent ?: if (play.isShot || play.isGoal) defaultGoalX else null)?.coerceIn(2f, 98f)
     val ty = play.targetYPercent?.coerceIn(4f, 96f) ?: if (play.isShot || play.isGoal) 50f else null
-
     if (tx != null && ty != null) {
         val targetX = (tx / 100f) * size.width
         val targetY = (ty / 100f) * size.height
         if (play.isShot || play.isGoal) drawShootingDangerCone(cx, cy, targetX)
-        drawLine(color = ringColor.copy(alpha = 0.8f), start = Offset(cx, cy), end = Offset(targetX, targetY), strokeWidth = 2.dp.toPx(), pathEffect = REPLAY_TRAJECTORY_DASH)
-        drawAnimatedBall(cx + (targetX - cx) * ballProgress, cy + (targetY - cy) * ballProgress)
+        drawLine(ringColor.copy(alpha = 0.8f), Offset(cx, cy), Offset(targetX, targetY), 2.dp.toPx(), pathEffect = REPLAY_TRAJECTORY_DASH)
+        drawAnimatedBall(cx, cy, targetX, targetY, ballProgress, play.isShot || play.isGoal)
     }
-    drawCircle(color = tokenColor.copy(alpha = pulseAlpha), radius = pulseRadius * density, center = Offset(cx, cy))
-    drawSquadKitJersey(center = Offset(cx, cy), color = tokenColor, scale = 1.25f)
+    drawCircle(tokenColor.copy(alpha = pulseAlpha), pulseRadius * density, Offset(cx, cy))
+    drawSquadKitJersey(center = Offset(cx, cy), color = tokenColor, scale = 1.2f)
 }
+

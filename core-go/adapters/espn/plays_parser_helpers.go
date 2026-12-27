@@ -19,62 +19,16 @@ func extractRosters(summary *rawEspnSummaryDoc) ([]domain.RawRosterEntry, map[st
 			if p.Athlete.ID != "" && p.Athlete.DisplayName != "" {
 				athleteNames[p.Athlete.ID] = p.Athlete.DisplayName
 			}
-			rosters = append(rosters, domain.RawRosterEntry{
+			place, _ := strconv.Atoi(strings.TrimSpace(p.FormationPlace))
+			entry := domain.RawRosterEntry{
 				ID: p.Athlete.ID, Name: p.Athlete.DisplayName, Jersey: p.Jersey,
-				Position: p.Position.Abbreviation, Side: side, Starter: p.Starter,
-			})
+				Position: p.Position.Abbreviation, FormationPlace: place, Side: side, Starter: p.Starter,
+			}
+			applyRosterStats(&entry, p.Stats)
+			rosters = append(rosters, entry)
 		}
 	}
 	return rosters, athleteNames
-}
-
-func extractAlignedTeamStats(summary *rawEspnSummaryDoc, homeTeamID, awayTeamID string) []domain.RawTeamStat {
-	if len(summary.Boxscore.Teams) == 0 {
-		return nil
-	}
-	type statPair struct {
-		label, homeDisp, awayDisp string
-		homeVal, awayVal          *float64
-	}
-	orderedKeys := []string{}
-	byKey := map[string]*statPair{}
-
-	for idx, t := range summary.Boxscore.Teams {
-		isHome := idx == 0
-		if strings.EqualFold(t.HomeAway, "home") || (homeTeamID != "" && t.Team.ID == homeTeamID) {
-			isHome = true
-		} else if strings.EqualFold(t.HomeAway, "away") || (awayTeamID != "" && t.Team.ID == awayTeamID) {
-			isHome = false
-		}
-		for _, st := range t.Statistics {
-			key := nonEmptyStr(st.Name, st.Label)
-			if key == "" {
-				continue
-			}
-			pair, exists := byKey[key]
-			if !exists {
-				pair = &statPair{label: nonEmptyStr(st.Label, key)}
-				byKey[key] = pair
-				orderedKeys = append(orderedKeys, key)
-			}
-			numPtr := parseStatFloat(st.DisplayValue)
-			if isHome {
-				pair.homeDisp, pair.homeVal = st.DisplayValue, numPtr
-			} else {
-				pair.awayDisp, pair.awayVal = st.DisplayValue, numPtr
-			}
-		}
-	}
-	out := make([]domain.RawTeamStat, 0, len(orderedKeys))
-	for _, k := range orderedKeys {
-		p := byKey[k]
-		out = append(out, domain.RawTeamStat{
-			Key: k, Label: p.label, HomeDisplay: p.homeDisp, AwayDisplay: p.awayDisp,
-			HomeValue: p.homeVal, AwayValue: p.awayVal,
-		})
-	}
-	normalizePercentStats(out)
-	return out
 }
 
 func mergePlays(
@@ -128,17 +82,13 @@ func convertRawPlay(
 	}
 	teamID := nonEmptyStr(cp.Team.ID, extractRefID(cp.Team.Ref))
 	side := resolvePlaySide(teamID, cp.Team.DisplayName, homeTeam, awayTeam)
-	var pID, pName, aID, aName string
-	if len(cp.Participants) > 0 {
-		pID = nonEmptyStr(cp.Participants[0].Athlete.ID, extractRefID(cp.Participants[0].Athlete.Ref))
-		pName = nonEmptyStr(cp.Participants[0].Athlete.DisplayName, athleteNames[pID])
+	pID, pName, aID, aName := pickPlayParticipants(cp, athleteNames)
+	rawX, rawY := cp.FieldPosX, cp.FieldPosY
+	if (rawX == nil || rawY == nil) && cp.Coordinate != nil {
+		rawX, rawY = cp.Coordinate.X, cp.Coordinate.Y
 	}
-	if len(cp.Participants) > 1 {
-		aID = nonEmptyStr(cp.Participants[1].Athlete.ID, extractRefID(cp.Participants[1].Athlete.Ref))
-		aName = nonEmptyStr(cp.Participants[1].Athlete.DisplayName, athleteNames[aID])
-	}
-	x, okX := domain.NormalizeEspnCoord(cp.FieldPosX)
-	y, okY := domain.NormalizeEspnCoord(cp.FieldPosY)
+	x, okX := domain.NormalizeEspnCoord(rawX)
+	y, okY := domain.NormalizeEspnCoord(rawY)
 	tx, okTX := domain.NormalizeEspnCoord(cp.FieldPos2X)
 	ty, okTY := domain.NormalizeEspnCoord(cp.FieldPos2Y)
 	var goalY *float64
@@ -172,7 +122,10 @@ func resolvePlaySide(teamID, teamName string, homeTeam, awayTeam domain.TacticsT
 	if teamName != "" && awayTeam.Name != "" && strings.EqualFold(teamName, awayTeam.Name) {
 		return "away"
 	}
-	return "home"
+	if teamName != "" && homeTeam.Name != "" && strings.EqualFold(teamName, homeTeam.Name) {
+		return "home"
+	}
+	return ""
 }
 
 func resolveHeaderStatus(meta *domain.Match, summary *rawEspnSummaryDoc) string {

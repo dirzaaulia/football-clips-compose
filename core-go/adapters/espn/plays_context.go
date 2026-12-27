@@ -11,7 +11,18 @@ import (
 type rawSummaryGameInfo struct {
 	Venue struct {
 		FullName string `json:"fullName"`
+		Address  struct {
+			City    string `json:"city"`
+			Country string `json:"country"`
+		} `json:"address"`
 	} `json:"venue"`
+	Attendance int `json:"attendance"`
+	Officials  []struct {
+		DisplayName string `json:"displayName"`
+		Position    struct {
+			Name string `json:"name"`
+		} `json:"position"`
+	} `json:"officials"`
 }
 
 type rawLastFiveTeam struct {

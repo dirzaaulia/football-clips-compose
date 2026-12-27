@@ -84,7 +84,7 @@ private fun AdaptiveHubSheetHost(
 }
 
 @Composable
-private fun AdaptivePaywallSheetHost(
+internal fun AdaptivePaywallSheetHost(
     homeViewModel: HomeViewModel,
     isPremium: Boolean,
     profile: com.dirzaaulia.footballclips.data.model.remote.Profile?,

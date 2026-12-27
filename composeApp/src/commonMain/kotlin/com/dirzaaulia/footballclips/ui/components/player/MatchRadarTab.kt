@@ -13,6 +13,7 @@ import com.dirzaaulia.footballclips.domain.model.Match
 import com.dirzaaulia.footballclips.domain.model.MatchEvent
 import com.dirzaaulia.footballclips.domain.model.PitchPlay
 import com.dirzaaulia.footballclips.ui.score.companion.PitchRadarDeck
+import com.dirzaaulia.footballclips.util.resolveDistinctTeamColors
 import com.dirzaaulia.footballclips.util.toLegibleColor
 
 @Composable
@@ -27,8 +28,10 @@ internal fun MatchRadarTab(
     modifier: Modifier = Modifier,
 ) {
     val plays = remember(match.events, match.status) { buildPitchPlays(match = match, isLive = isLive) }
-    val homeColor = match.homeColor.toLegibleColor(Color(0xFFDFFF00))
-    val awayColor = match.awayColor.toLegibleColor(Color(0xFF38BDF8))
+    val (homeColor, awayColor) = resolveDistinctTeamColors(
+        match.homeColor?.toLegibleColor(Color(0xFFDFFF00)),
+        match.awayColor?.toLegibleColor(Color(0xFF38BDF8)),
+    )
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PitchRadarDeck(
             plays = plays,
@@ -43,7 +46,14 @@ internal fun MatchRadarTab(
             selectedMinuteOverride = selectedMinuteOverride,
             onMinuteChange = onMinuteSelected,
         )
-        MatchFanPollCard(match.id, match.homeTeamName, match.awayTeamName, tactics?.playerRatings.orEmpty())
+        MatchFanPollCard(
+            matchId = match.id,
+            homeName = match.homeTeamName,
+            awayName = match.awayTeamName,
+            playerRatings = tactics?.playerRatings.orEmpty(),
+            homeColor = homeColor,
+            awayColor = awayColor,
+        )
     }
 }
 
@@ -56,8 +66,12 @@ private fun buildPitchPlays(match: Match, isLive: Boolean): List<PitchPlay> {
 private fun MatchEvent.toPitchPlay(homeTeamName: String, awayTeamName: String): PitchPlay? {
     val xPos = xCoord ?: return null
     val yPos = yCoord ?: return null
-    val isHome = side.equals("home", ignoreCase = true)
-    val team = if (isHome) homeTeamName else if (side.equals("away", ignoreCase = true)) awayTeamName else null
+    val normalizedSide = side?.lowercase()?.takeIf { it == "home" || it == "away" }
+    val team = when (normalizedSide) {
+        "home" -> homeTeamName
+        "away" -> awayTeamName
+        else -> null
+    }
 
     return PitchPlay(
         id = id ?: "${clock}_${type}_$player",
@@ -68,6 +82,7 @@ private fun MatchEvent.toPitchPlay(homeTeamName: String, awayTeamName: String): 
         text = text.ifBlank { "$player - ${typeText ?: type}" },
         teamName = team,
         player = player,
+        side = normalizedSide,
         xPercent = xPos,
         yPercent = yPos,
         targetXPercent = targetXCoord,

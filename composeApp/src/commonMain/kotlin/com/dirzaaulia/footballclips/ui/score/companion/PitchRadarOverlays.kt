@@ -2,16 +2,17 @@ package com.dirzaaulia.footballclips.ui.score.companion
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.dp
 import com.dirzaaulia.footballclips.data.model.remote.HeatmapPointDto
 import com.dirzaaulia.footballclips.data.model.remote.ShotEventDto
 import com.dirzaaulia.footballclips.domain.model.PitchPlay
 
-private val ZONE14_DASH_EFFECT = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
 private val SHOT_RAY_DASH_EFFECT = PathEffect.dashPathEffect(floatArrayOf(7f, 5f))
 
 internal fun resolveMarkerColor(play: PitchPlay): Color = when {
@@ -26,48 +27,79 @@ internal fun resolveMarkerColor(play: PitchPlay): Color = when {
 internal fun DrawScope.drawFmPitchMarkings() {
     val w = size.width
     val h = size.height
-    val stripes = 9
+    val stripes = 10
     val stripeW = w / stripes
     for (i in 0 until stripes) {
         drawRect(
-            color = if (i % 2 == 0) Color(0xFF0B0C10) else Color(0xFF111318),
+            color = if (i % 2 == 0) Color(0xFF0C1110) else Color(0xFF101815),
             topLeft = Offset(i * stripeW, 0f),
-            size = Size(stripeW, h),
+            size = Size(stripeW + 0.5f, h),
         )
     }
-    drawPitchLinesAndZone14(w = w, h = h)
+    drawFifaPitchLines(w = w, h = h)
 }
 
-private fun DrawScope.drawPitchLinesAndZone14(w: Float, h: Float) {
+private fun DrawScope.drawFifaPitchLines(w: Float, h: Float) {
     val lineStroke = Stroke(width = 1.2.dp.toPx())
-    val lineColor = Color.White.copy(alpha = 0.22f)
-    val marginX = w * 0.02f
-    val marginY = h * 0.03f
-    val pitchW = w - (marginX * 2f)
-    val pitchH = h - (marginY * 2f)
+    val lineColor = Color.White.copy(alpha = 0.25f)
+    val mx = w * 0.025f
+    val my = h * 0.035f
+    val pw = w - (mx * 2f)
+    val ph = h - (my * 2f)
+    drawRect(lineColor, Offset(mx, my), Size(pw, ph), style = lineStroke)
+    drawLine(lineColor, Offset(w / 2f, my), Offset(w / 2f, h - my), strokeWidth = lineStroke.width)
+    drawCircle(lineColor, ph * 0.135f, Offset(w / 2f, h / 2f), style = lineStroke)
+    drawCircle(Color.White.copy(alpha = 0.7f), 2.dp.toPx(), Offset(w / 2f, h / 2f))
+    drawPenaltyBoxesAndArcs(mx, my, pw, ph, lineColor, lineStroke)
+    drawCornerArcs(mx, my, pw, ph, lineColor, lineStroke)
+    drawGoalNets(mx, my, pw, ph)
+}
 
-    drawRect(color = lineColor, topLeft = Offset(marginX, marginY), size = Size(pitchW, pitchH), style = lineStroke)
-    drawLine(color = lineColor, start = Offset(w / 2f, marginY), end = Offset(w / 2f, h - marginY), strokeWidth = lineStroke.width)
-    drawCircle(color = lineColor, radius = h * 0.14f, center = Offset(w / 2f, h / 2f), style = lineStroke)
-    drawCircle(color = Color.White.copy(alpha = 0.7f), radius = 2.dp.toPx(), center = Offset(w / 2f, h / 2f))
+private fun DrawScope.drawPenaltyBoxesAndArcs(
+    mx: Float,
+    my: Float,
+    pw: Float,
+    ph: Float,
+    lineColor: Color,
+    lineStroke: Stroke,
+) {
+    val boxW = pw * 0.157f
+    val boxH = ph * 0.593f
+    val boxTop = my + (ph - boxH) / 2f
+    val sixW = pw * 0.052f
+    val sixH = ph * 0.269f
+    val sixTop = my + (ph - sixH) / 2f
+    val rightX = mx + pw
+    drawRect(lineColor, Offset(mx, boxTop), Size(boxW, boxH), style = lineStroke)
+    drawRect(lineColor, Offset(rightX - boxW, boxTop), Size(boxW, boxH), style = lineStroke)
+    drawRect(lineColor, Offset(mx, sixTop), Size(sixW, sixH), style = lineStroke)
+    drawRect(lineColor, Offset(rightX - sixW, sixTop), Size(sixW, sixH), style = lineStroke)
+    val spotOffset = pw * 0.105f
+    val midY = my + ph / 2f
+    val arcR = ph * 0.135f
+    drawCircle(lineColor, 1.8.dp.toPx(), Offset(mx + spotOffset, midY))
+    drawCircle(lineColor, 1.8.dp.toPx(), Offset(rightX - spotOffset, midY))
+    drawArc(lineColor, -53f, 106f, false, Offset(mx + spotOffset - arcR, midY - arcR), Size(arcR * 2f, arcR * 2f), style = lineStroke)
+    drawArc(lineColor, 127f, 106f, false, Offset(rightX - spotOffset - arcR, midY - arcR), Size(arcR * 2f, arcR * 2f), style = lineStroke)
+}
 
-    val boxW = pitchW * 0.16f
-    val boxH = pitchH * 0.58f
-    val boxTop = marginY + (pitchH - boxH) / 2f
-    drawRect(color = lineColor, topLeft = Offset(marginX, boxTop), size = Size(boxW, boxH), style = lineStroke)
-    drawRect(color = lineColor, topLeft = Offset(w - marginX - boxW, boxTop), size = Size(boxW, boxH), style = lineStroke)
+private fun DrawScope.drawCornerArcs(mx: Float, my: Float, pw: Float, ph: Float, lineColor: Color, lineStroke: Stroke) {
+    val cr = ph * 0.025f
+    val s = Size(cr * 2f, cr * 2f)
+    drawArc(lineColor, 0f, 90f, false, Offset(mx - cr, my - cr), s, style = lineStroke)
+    drawArc(lineColor, 90f, 90f, false, Offset(mx + pw - cr, my - cr), s, style = lineStroke)
+    drawArc(lineColor, 180f, 90f, false, Offset(mx + pw - cr, my + ph - cr), s, style = lineStroke)
+    drawArc(lineColor, 270f, 90f, false, Offset(mx - cr, my + ph - cr), s, style = lineStroke)
+}
 
-    val z14Top = marginY + pitchH * 0.34f
-    val z14H = pitchH * 0.32f
-    val z14Left = w - marginX - boxW - (pitchW * 0.165f)
-    val z14W = pitchW * 0.165f
-    drawRect(color = Color(0xFFDFFF00).copy(alpha = 0.04f), topLeft = Offset(z14Left, z14Top), size = Size(z14W, z14H))
-    drawRect(
-        color = Color(0xFFDFFF00).copy(alpha = 0.32f),
-        topLeft = Offset(z14Left, z14Top),
-        size = Size(z14W, z14H),
-        style = Stroke(width = 1.dp.toPx(), pathEffect = ZONE14_DASH_EFFECT),
-    )
+private fun DrawScope.drawGoalNets(mx: Float, my: Float, pw: Float, ph: Float) {
+    val netH = ph * 0.108f
+    val netTop = my + (ph - netH) / 2f
+    val netW = mx * 0.72f
+    val netStroke = Stroke(width = 1.dp.toPx())
+    val netColor = Color.White.copy(alpha = 0.28f)
+    drawRect(netColor, Offset(mx - netW, netTop), Size(netW, netH), style = netStroke)
+    drawRect(netColor, Offset(mx + pw, netTop), Size(netW, netH), style = netStroke)
 }
 
 internal fun DrawScope.drawShotMap(
@@ -85,12 +117,13 @@ internal fun DrawScope.drawShotMap(
     val hColor = homeColor ?: Color(0xFFDFFF00)
     val aColor = awayColor ?: Color(0xFF38BDF8)
     for (p in plays.filter { it.isShot || it.isGoal }) {
-        val sx = (p.xPercent ?: 50f).coerceIn(4f, 96f) / 100f * size.width
-        val sy = (p.yPercent ?: 50f).coerceIn(5f, 95f) / 100f * size.height
-        val tx = (p.targetXPercent ?: if (sx > size.width / 2f) 97f else 3f).coerceIn(3f, 97f) / 100f * size.width
-        val ty = (p.targetYPercent ?: 50f).coerceIn(16f, 84f) / 100f * size.height
-        val col = if (p.isGoal) Color(0xFFDFFF00) else if (sx < size.width / 2f) hColor else aColor
-        drawShotGlyph(sx = sx, sy = sy, tx = tx, ty = ty, color = col, radiusDp = if (p.isGoal) 6f else 4f, selected = p.id == selected?.id)
+        val sx = (p.xPercent ?: 50f).coerceIn(3f, 97f) / 100f * size.width
+        val sy = (p.yPercent ?: 50f).coerceIn(4f, 96f) / 100f * size.height
+        val defaultTx = if (p.side.equals("away", true)) 2.5f else 97.5f
+        val tx = (p.targetXPercent ?: defaultTx).coerceIn(2f, 98f) / 100f * size.width
+        val ty = (p.targetYPercent ?: 50f).coerceIn(18f, 82f) / 100f * size.height
+        val col = if (p.isGoal) Color(0xFFDFFF00) else if (p.side.equals("away", true)) aColor else hColor
+        drawShotGlyph(sx, sy, tx, ty, col, if (p.isGoal) 6.5f else 4.5f, p.id == selected?.id)
     }
 }
 
@@ -98,7 +131,7 @@ private fun DrawScope.drawTacticalShotEvents(shots: List<ShotEventDto>, selected
     for (shot in shots) {
         val sx = (shot.x.toFloat().coerceIn(3f, 97f) / 100f) * size.width
         val sy = (shot.y.toFloat().coerceIn(4f, 96f) / 100f) * size.height
-        val tx = ((shot.targetX ?: if (shot.side == "home") 98.0 else 2.0).toFloat().coerceIn(2f, 98f) / 100f) * size.width
+        val tx = ((shot.targetX ?: if (shot.side.equals("away", true)) 2.5 else 97.5).toFloat().coerceIn(2f, 98f) / 100f) * size.width
         val ty = ((shot.targetY ?: 50.0).toFloat().coerceIn(18f, 82f) / 100f) * size.height
         val col = when {
             shot.isGoal -> Color(0xFFDFFF00)
@@ -106,31 +139,17 @@ private fun DrawScope.drawTacticalShotEvents(shots: List<ShotEventDto>, selected
             shot.outcome.contains("block", ignoreCase = true) -> Color(0xFFF59E0B)
             else -> Color(0xFFFF2E4D)
         }
-        val radius = (4.5f + (shot.xg.toFloat() * 10f)).coerceIn(4.5f, 10.5f)
-        drawShotGlyph(sx = sx, sy = sy, tx = tx, ty = ty, color = col, radiusDp = radius, selected = shot.id == selectedId)
+        val radius = (4.5f + (shot.xg.toFloat() * 11f)).coerceIn(4.5f, 13.5f)
+        drawShotGlyph(sx, sy, tx, ty, col, radius, shot.id == selectedId)
     }
 }
 
-private fun DrawScope.drawShotGlyph(
-    sx: Float,
-    sy: Float,
-    tx: Float,
-    ty: Float,
-    color: Color,
-    radiusDp: Float,
-    selected: Boolean,
-) {
-    drawLine(
-        color = color.copy(alpha = if (selected) 0.95f else 0.42f),
-        start = Offset(sx, sy),
-        end = Offset(tx, ty),
-        strokeWidth = if (selected) 2.dp.toPx() else 1.1.dp.toPx(),
-        pathEffect = SHOT_RAY_DASH_EFFECT,
-    )
+private fun DrawScope.drawShotGlyph(sx: Float, sy: Float, tx: Float, ty: Float, color: Color, radiusDp: Float, selected: Boolean) {
+    drawLine(color.copy(alpha = if (selected) 0.95f else 0.4f), Offset(sx, sy), Offset(tx, ty), if (selected) 2.2.dp.toPx() else 1.1.dp.toPx(), pathEffect = SHOT_RAY_DASH_EFFECT)
     val r = radiusDp.dp.toPx()
-    drawCircle(color = color.copy(alpha = 0.25f), radius = r * 1.45f, center = Offset(sx, sy))
-    drawCircle(color = color, radius = r, center = Offset(sx, sy))
-    drawCircle(color = Color(0xFF0B0C10), radius = r, center = Offset(sx, sy), style = Stroke(width = 1.dp.toPx()))
+    drawCircle(color.copy(alpha = if (selected) 0.36f else 0.22f), r * 1.48f, Offset(sx, sy))
+    drawCircle(color, r, Offset(sx, sy))
+    drawCircle(Color(0xFF0B0C10), r, Offset(sx, sy), style = Stroke(width = 1.dp.toPx()))
 }
 
 internal fun DrawScope.drawHeatmap(
@@ -149,47 +168,31 @@ internal fun DrawScope.drawHeatmap(
         }
     }
     if (points.isEmpty()) return
-    drawThermalDensityGrid(points = points)
+    drawSmoothGaussianHeatmap(points = points)
 }
 
-private fun DrawScope.drawThermalDensityGrid(points: List<Triple<Float, Float, Float>>) {
-    val cols = 12
-    val rows = 8
-    val grid = Array(cols) { FloatArray(rows) }
-    var maxVal = 0.001f
-    for (c in 0 until cols) {
-        val cxPct = (c + 0.5f) * (100f / cols)
-        for (r in 0 until rows) {
-            val cyPct = (r + 0.5f) * (100f / rows)
-            var sum = 0f
-            for ((px, py, w) in points) {
-                val dx = (cxPct - px) / 14f
-                val dy = (cyPct - py) / 16f
-                val d2 = dx * dx + dy * dy
-                if (d2 < 3.5f) sum += w / (1f + d2 * 1.4f)
-            }
-            grid[c][r] = sum
-            if (sum > maxVal) maxVal = sum
-        }
-    }
-    val marginX = size.width * 0.02f
-    val marginY = size.height * 0.03f
-    val cellW = (size.width - marginX * 2f) / cols
-    val cellH = (size.height - marginY * 2f) / rows
-    for (c in 0 until cols) {
-        for (r in 0 until rows) {
-            val norm = (grid[c][r] / maxVal).coerceIn(0f, 1f)
-            if (norm < 0.14f) continue
-            val col = resolveThermalColor(norm)
-            val left = marginX + c * cellW
-            val top = marginY + r * cellH
-            drawRect(color = col.copy(alpha = 0.16f + norm * 0.46f), topLeft = Offset(left, top), size = Size(cellW + 1f, cellH + 1f))
+private fun DrawScope.drawSmoothGaussianHeatmap(points: List<Triple<Float, Float, Float>>) {
+    val mx = size.width * 0.025f
+    val my = size.height * 0.035f
+    val pw = size.width - mx * 2f
+    val ph = size.height - my * 2f
+    clipRect(left = mx, top = my, right = mx + pw, bottom = my + ph) {
+        val baseRadius = size.minDimension * 0.22f
+        points.forEach { (px, py, weight) ->
+            val cx = mx + (px / 100f) * pw
+            val cy = my + (py / 100f) * ph
+            val r = baseRadius * (0.78f + weight.coerceIn(0.2f, 1.3f) * 0.36f)
+            val alpha = (0.14f + weight.coerceIn(0.2f, 1.2f) * 0.14f).coerceAtMost(0.34f)
+            val brush = Brush.radialGradient(
+                0.0f to Color(0xFFEF4444).copy(alpha = alpha),
+                0.38f to Color(0xFFF59E0B).copy(alpha = alpha * 0.72f),
+                0.72f to Color(0xFF10B981).copy(alpha = alpha * 0.38f),
+                1.0f to Color.Transparent,
+                center = Offset(cx, cy),
+                radius = r,
+            )
+            drawCircle(brush = brush, radius = r, center = Offset(cx, cy))
         }
     }
 }
 
-private fun resolveThermalColor(norm: Float): Color = when {
-    norm >= 0.72f -> Color(0xFFEF4444)
-    norm >= 0.42f -> Color(0xFFF59E0B)
-    else -> Color(0xFF10B981)
-}

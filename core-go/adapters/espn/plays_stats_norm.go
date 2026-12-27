@@ -17,7 +17,7 @@ var pctRatioPairs = map[string]ratioStatPair{
 	"shotpct":     {numKey: "shotsontarget", denKey: "totalshots"},
 	"crosspct":    {numKey: "accuratecrosses", denKey: "totalcrosses"},
 	"longballpct": {numKey: "accuratelongballs", denKey: "totallongballs"},
-	"tacklepct":   {numKey: "won tackles", denKey: "totaltackles"},
+	"tacklepct":   {numKey: "effectivetackles", denKey: "totaltackles"},
 }
 
 // normalizePercentStats converts ESPN 0..1 ratio stats (such as passPct=0.9 or shotPct=0.2)

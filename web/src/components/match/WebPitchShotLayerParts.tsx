@@ -87,7 +87,7 @@ export function ShotTrajectory({ node }: { node: ShotPointNode }) {
   return (
     <g pointerEvents="none" aria-hidden="true">
       <path d={d} fill="none" stroke={node.outcome.color} strokeWidth={0.35} strokeDasharray="1.2 0.9" strokeLinecap="round" opacity={0.85}>
-        <animate attributeName="stroke-dashoffset" from="4.2" to="0" dur="0.9s" repeatCount="indefinite" />
+        <animate attributeName="stroke-dashoffset" from="4.2" to="0" dur="0.9s" repeatCount="indefinite" className="motion-reduce:hidden" />
       </path>
       <circle cx={node.tx} cy={node.ty} r={0.6} fill="none" stroke={node.outcome.color} strokeWidth={0.25} />
       <circle r={0.45} fill="#FFFFFF" className="motion-reduce:hidden">

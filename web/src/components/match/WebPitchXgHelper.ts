@@ -23,7 +23,8 @@ export function calculateShotXg(play: WebPitchPlay, isHome: boolean): number {
   const t = (play.type_text || play.type || '').toLowerCase();
   const desc = (play.text || '').toLowerCase();
 
-  if (desc.includes('penalty')) return 0.78;
+  const isRealPenalty = /\bpenalty\b/.test(desc) && !/penalty (area|box|spot)/.test(desc);
+  if (isRealPenalty) return 0.79;
   if (play.x_percent == null || play.y_percent == null) return 0.06;
 
   const targetX = isHome ? 100 : 0;
@@ -46,20 +47,14 @@ export function calculateShotXg(play: WebPitchPlay, isHome: boolean): number {
   if (desc.includes('six yard') || distance < 6.5) {
     baseXg = Math.max(0.42, baseXg);
   }
-  if (t.includes('goal')) {
-    baseXg = Math.max(0.22, baseXg);
-  }
 
   return Math.max(0.02, Math.min(0.92, Math.round(baseXg * 100) / 100));
 }
 
-export function calculateShotXgot(xg: number, goalPosY: number | null | undefined): number {
-  if (goalPosY == null) return xg;
+export function calculateShotXgot(xg: number, goalPosY: number | null | undefined): number | null {
+  if (goalPosY == null) return null;
   if (goalPosY < 43.5 || goalPosY > 56.5) return 0.0;
-
-  const distFromCenter = Math.abs(goalPosY - 50.0);
-  const cornerBonus = (distFromCenter / 5.5) * 0.35;
-  return Math.min(0.98, Math.round((xg * 0.85 + 0.15 + cornerBonus) * 100) / 100);
+  return xg;
 }
 
 export function computeAttackMomentum(plays: WebPitchPlay[], totalMinutes = 95): MomentumPoint[] {
@@ -72,10 +67,12 @@ export function computeAttackMomentum(plays: WebPitchPlay[], totalMinutes = 95):
     const minMatch = p.clock.match(/(\d+)/);
     const m = minMatch ? Math.min(totalMinutes - 1, parseInt(minMatch[1], 10)) : 0;
     const t = (p.type_text || p.type || '').toLowerCase();
-    const isHome = p.period !== 2;
+    if (t.includes('goal kick') || t.includes('goalkeeper')) continue;
+    if (p.side !== 'home' && p.side !== 'away') continue;
+    const isHome = p.side === 'home';
 
-    let weight = 1.0;
-    if (t.includes('goal')) weight = 5.0;
+    let weight = 0.6;
+    if (t.includes('goal') && !t.includes('kick')) weight = 5.0;
     else if (t.includes('on target') || t.includes('saved')) weight = 3.0;
     else if (t.includes('shot') || t.includes('attempt')) weight = 2.0;
     else if (t.includes('corner')) weight = 1.5;

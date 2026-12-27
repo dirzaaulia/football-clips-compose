@@ -35,7 +35,7 @@ export default function MatchTacticalBoxscore({
   const { isSpoilerFree } = useSpoilerFree();
   const [internalRevealed, setInternalRevealed] = useState(false);
   const [isReportRevealed, setIsReportRevealed] = useState(false);
-  const [scrubMinute, setScrubMinute] = useState(0);
+  const [scrubMinute, setScrubMinute] = useState(120);
 
   const { formations, editorial_headline: headline, editorial_story: story } = match;
   const activeFormations = formations || espnSummary?.formations;
@@ -55,8 +55,14 @@ export default function MatchTacticalBoxscore({
     return recapAnalysis.replace(/(?:\.\.\.)?\s*Continue\s+reading\.{0,3}/gi, '').trim();
   }, [recapAnalysis]);
 
+  const reportFromStory = Boolean(story && story.trim().length > 20 && (!cleanedRecap || cleanedRecap === story.trim()));
   const reportText = cleanedRecap || (story && story.trim().length > 20 ? story.trim() : '');
   const hasReport = Boolean(reportText);
+  const reportSourceLabel = reportFromStory && match.editorial_source
+    ? `Source: ${match.editorial_source}`
+    : tactics?.ai_tactical_brief?.source === 'deterministic_grounded'
+      ? 'Auto-generated from recorded match events'
+      : null;
 
   const pitchPlays = useMemo<WebPitchPlay[]>(
     () => derivePitchPlays(match, espnSummary),
@@ -196,9 +202,9 @@ export default function MatchTacticalBoxscore({
                   <ReactMarkdown>{reportText}</ReactMarkdown>
                 </div>
               )}
-              {match.editorial_source && (
-                <p className="text-xs text-slate-500 pt-2 border-t border-white/5 font-tech">
-                  Source: {match.editorial_source}
+              {reportSourceLabel && (
+                <p className="text-xs text-slate-400 pt-2 border-t border-white/5 font-tech">
+                  {reportSourceLabel}
                 </p>
               )}
             </div>

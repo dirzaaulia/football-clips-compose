@@ -6,8 +6,31 @@ export interface TacticsTeamMetaDto {
   short_name?: string;
   crest?: string;
   color: string;
+  alternate_color?: string;
   score: number;
+  shootout_score?: number | null;
   formation?: string;
+}
+
+export interface VenueInfoDto {
+  name?: string;
+  city?: string;
+  country?: string;
+  capacity?: number;
+  year_built?: number;
+  attendance?: number;
+  source?: string;
+}
+
+export interface OfficialInfoDto {
+  name: string;
+  role?: string;
+}
+
+export interface XGRacePointDto {
+  minute: number;
+  home_xg: number;
+  away_xg: number;
 }
 
 export interface XGSummaryDto {
@@ -119,15 +142,20 @@ export interface PlayerRatingDto {
   name: string;
   jersey?: string | null;
   position?: string | null;
+  formation_place?: number;
   side: 'home' | 'away';
   starter: boolean;
   rating: number;
+  is_estimated?: boolean;
   goals: number;
   assists: number;
   shots: number;
+  shots_on_target?: number;
+  saves?: number;
   xg: number;
   passes: number;
   tackles: number;
+  fouls_committed?: number;
   yellow_cards: number;
   red_cards: number;
 }
@@ -157,6 +185,9 @@ export interface MatchTacticsResponse {
   team_stats: TeamStatRowDto[];
   player_ratings: PlayerRatingDto[];
   key_events: Array<Record<string, unknown>>;
+  xg_race?: XGRacePointDto[];
+  venue?: VenueInfoDto;
+  officials?: OfficialInfoDto[];
   ai_tactical_brief: AiTacticalBriefDto;
   generated_at: string;
 }

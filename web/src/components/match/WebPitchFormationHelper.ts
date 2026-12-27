@@ -7,11 +7,13 @@ export interface FormationNode {
   isHome: boolean;
 }
 
-export function parseFormationCounts(formation?: string): number[] {
+export function parseFormationCounts(formation?: string, starterCount = 11): number[] {
   if (!formation) return [1, 4, 3, 3];
-  const parts = formation.split('-').map((p) => parseInt(p.trim(), 10)).filter((n) => !isNaN(n));
+  const parts = formation.split('-').map((p) => parseInt(p.trim(), 10)).filter((n) => !isNaN(n) && n > 0);
   if (parts.length === 0) return [1, 4, 3, 3];
-  return [1, ...parts]; // 1 GK prepended
+  const sum = parts.reduce((acc, n) => acc + n, 0);
+  if (parts[0] === 1 && sum >= starterCount) return parts;
+  return sum < starterCount ? [1, ...parts] : parts;
 }
 
 export function getPositionRank(pos?: string): number {
@@ -46,11 +48,16 @@ export function calculateStarterPositions(
     return [];
   }
 
-  // Sort starters strictly by tactical positional hierarchy
-  const starters = [...teamFormation.starters].sort(
-    (a, b) => getPositionRank(a.position) - getPositionRank(b.position),
-  );
-  const lineCounts = parseFormationCounts(teamFormation.formation);
+  const hasPlace = teamFormation.starters.some((s) => Number((s as { formation_place?: number }).formation_place || 0) > 0);
+  const starters = [...teamFormation.starters].sort((a, b) => {
+    if (hasPlace) {
+      const pa = Number((a as { formation_place?: number }).formation_place || 99);
+      const pb = Number((b as { formation_place?: number }).formation_place || 99);
+      if (pa !== pb) return pa - pb;
+    }
+    return getPositionRank(a.position) - getPositionRank(b.position);
+  });
+  const lineCounts = parseFormationCounts(teamFormation.formation, starters.length);
   const nodes: FormationNode[] = [];
   let playerIdx = 0;
   const totalLines = lineCounts.length;

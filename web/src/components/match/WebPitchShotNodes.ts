@@ -23,8 +23,10 @@ type PositionedPlay = WebPitchPlay & { x_percent: number; y_percent: number };
 function isPositionedShot(p: WebPitchPlay): p is PositionedPlay {
   const t = (p.type_text || p.type || '').toLowerCase();
   const txt = (p.text || '').toLowerCase();
+  if (t.includes('goal kick') || t.includes('goalkeeper')) return false;
   const isShotLike =
-    t.includes('shot') || t.includes('goal') || t.includes('attempt') || t.includes('save') || txt.includes('saved');
+    t.includes('shot') || t.includes('attempt') || t.includes('save') || txt.includes('saved') ||
+    (t.includes('goal') && !t.includes('kick'));
   return isShotLike && p.x_percent != null && p.y_percent != null;
 }
 

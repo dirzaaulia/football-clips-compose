@@ -5,17 +5,17 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -31,15 +32,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dirzaaulia.footballclips.domain.model.StarterPlayer
+import com.dirzaaulia.footballclips.util.contrastingOnColor
 
 private val PitchGrassDark = Color(0xFF0B0C10)
 private val PitchGrassLight = Color(0xFF111318)
-private val PitchLineColor = Color.White.copy(alpha = 0.22f)
+private val PitchLineColor = Color.White.copy(alpha = 0.24f)
 
 @Composable
 fun TacticalPitchView(
@@ -50,21 +54,15 @@ fun TacticalPitchView(
     modifier: Modifier = Modifier,
 ) {
     var selectedPlayer by remember { mutableStateOf<StarterPlayer?>(null) }
-    val lineCounts = remember(formation) { parseFormationLines(formation) }
+    val lineCounts = remember(formation, starters.size) { parseFormationLines(formation, starters.size) }
 
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = PitchGrassDark,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(340.dp),
+        modifier = modifier.fillMaxWidth().aspectRatio(0.84f),
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val widthPx = constraints.maxWidth.toFloat()
-            val heightPx = constraints.maxHeight.toFloat()
-
+        Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
             PitchCanvas(modifier = Modifier.fillMaxSize())
-
             PitchPlayersOverlay(
                 starters = starters,
                 lineCounts = lineCounts,
@@ -72,8 +70,6 @@ fun TacticalPitchView(
                 teamColor = teamColor,
                 selectedPlayer = selectedPlayer,
                 onPlayerClick = { selectedPlayer = if (selectedPlayer == it) null else it },
-                widthPx = widthPx,
-                heightPx = heightPx,
             )
         }
     }
@@ -81,38 +77,39 @@ fun TacticalPitchView(
 
 @Composable
 private fun PitchCanvas(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
+    Canvas(modifier = modifier.clipToBounds()) {
         drawGrassStripes()
-        drawPitchMarkings()
+        drawHalfPitchMarkings()
     }
 }
 
 private fun DrawScope.drawGrassStripes() {
-    val stripeHeight = size.height / 6
+    val stripeHeight = size.height / 6f
     for (i in 1 until 6 step 2) {
         drawRect(color = PitchGrassLight, topLeft = Offset(0f, i * stripeHeight), size = Size(size.width, stripeHeight))
     }
 }
 
-private fun DrawScope.drawPitchMarkings() {
-    val stroke = Stroke(width = 1.5.dp.toPx())
+private fun DrawScope.drawHalfPitchMarkings() {
+    val stroke = Stroke(width = 1.4.dp.toPx())
     val margin = 8.dp.toPx()
-    val bw = size.width * 0.58f
-    val bh = size.height * 0.22f
-
-    drawRoundRect(
-        color = PitchLineColor,
-        topLeft = Offset(margin, margin),
-        size = Size(size.width - (margin * 2), size.height - (margin * 2)),
-        cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
-        style = stroke,
-    )
-    drawCircle(color = PitchLineColor, radius = size.width * 0.18f, center = Offset(size.width / 2f, margin), style = stroke)
-    drawRect(color = PitchLineColor, topLeft = Offset((size.width - bw) / 2f, size.height - margin - bh), size = Size(bw, bh), style = stroke)
-    val sbw = size.width * 0.28f
-    val sbh = size.height * 0.08f
-    drawRect(color = PitchLineColor, topLeft = Offset((size.width - sbw) / 2f, size.height - margin - sbh), size = Size(sbw, sbh), style = stroke)
-    drawCircle(color = PitchLineColor, radius = 2.5f.dp.toPx(), center = Offset(size.width / 2f, size.height - margin - (bh * 0.65f)))
+    val pitchW = size.width - (margin * 2f)
+    val pitchH = size.height - (margin * 2f)
+    val bw = pitchW * 0.62f
+    val bh = pitchH * 0.24f
+    val sbw = pitchW * 0.28f
+    val sbh = pitchH * 0.085f
+    val penSpotY = size.height - margin - (bh * 0.68f)
+    drawRoundRect(PitchLineColor, Offset(margin, margin), Size(pitchW, pitchH), CornerRadius(6.dp.toPx(), 6.dp.toPx()), stroke)
+    drawArc(PitchLineColor, 0f, 180f, false, Offset(size.width / 2f - pitchW * 0.17f, margin - pitchW * 0.17f), Size(pitchW * 0.34f, pitchW * 0.34f), style = stroke)
+    drawCircle(PitchLineColor, 2.5.dp.toPx(), Offset(size.width / 2f, margin))
+    drawRect(PitchLineColor, Offset((size.width - bw) / 2f, size.height - margin - bh), Size(bw, bh), style = stroke)
+    drawRect(PitchLineColor, Offset((size.width - sbw) / 2f, size.height - margin - sbh), Size(sbw, sbh), style = stroke)
+    drawCircle(PitchLineColor, 2.5.dp.toPx(), Offset(size.width / 2f, penSpotY))
+    val arcR = pitchW * 0.14f
+    drawArc(PitchLineColor, 212f, 116f, false, Offset(size.width / 2f - arcR, penSpotY - arcR), Size(arcR * 2f, arcR * 2f), style = stroke)
+    val netW = pitchW * 0.15f
+    drawRect(Color.White.copy(alpha = 0.16f), Offset((size.width - netW) / 2f, size.height - margin), Size(netW, 5.dp.toPx()), style = Stroke(1.dp.toPx()))
 }
 
 @Composable
@@ -123,42 +120,37 @@ private fun PitchPlayersOverlay(
     teamColor: Color?,
     selectedPlayer: StarterPlayer?,
     onPlayerClick: (StarterPlayer) -> Unit,
-    widthPx: Float,
-    heightPx: Float,
 ) {
-    val totalLines = lineCounts.size
-    var playerIdx = 0
-
+    val lines = remember(starters, lineCounts) { distributeStarters(starters, lineCounts) }
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(vertical = 12.dp, horizontal = 8.dp),
+        modifier = Modifier.fillMaxSize().padding(vertical = 12.dp, horizontal = 6.dp),
         verticalArrangement = Arrangement.SpaceBetween,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Forward lines at top down to GK at bottom
-        for (lineIndex in (totalLines - 1) downTo 0) {
-            val countInLine = lineCounts[lineIndex]
-            val linePlayers = starters.drop(playerIdx).take(countInLine)
-            playerIdx += countInLine
-
+        lines.reversed().forEach { linePlayers ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 linePlayers.forEach { player ->
-                    TacticalPlayerNode(
-                        player = player,
-                        isHome = isHome,
-                        teamColor = teamColor,
-                        isSelected = selectedPlayer == player,
-                        onClick = { onPlayerClick(player) },
-                    )
+                    TacticalPlayerNode(player, isHome, teamColor, selectedPlayer == player) { onPlayerClick(player) }
                 }
             }
         }
     }
+}
+
+private fun distributeStarters(starters: List<StarterPlayer>, lineCounts: List<Int>): List<List<StarterPlayer>> {
+    val result = mutableListOf<List<StarterPlayer>>()
+    var idx = 0
+    lineCounts.forEach { count ->
+        val slice = starters.drop(idx).take(count)
+        if (slice.isNotEmpty()) result.add(slice)
+        idx += count
+    }
+    if (idx < starters.size) result.add(starters.drop(idx))
+    return result
 }
 
 @Composable
@@ -172,57 +164,31 @@ private fun TacticalPlayerNode(
     val isGK = player.position.equals("GK", ignoreCase = true) || player.position.equals("G", ignoreCase = true)
     val baseColor = teamColor ?: if (isHome) Color(0xFF7098F8) else Color(0xFF4FC3F7)
     val jerseyColor = if (isGK) Color(0xFFF59E0B) else baseColor
+    val activeFill = if (isSelected) Color.White else jerseyColor
     val shortName = remember(player.name) {
         val parts = player.name.trim().split(" ")
         if (parts.size > 1) parts.last() else player.name
     }
-
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .clickable { onClick() }
-            .padding(1.dp),
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(8.dp))
+            .semantics { contentDescription = "${player.name}, ${player.position.ifBlank { "player" }}" }
+            .clickable(onClick = onClick)
+            .padding(2.dp),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(26.dp),
-        ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val cx = size.width / 2f
-                val cy = size.height / 2f
-                val s = 9.dp.toPx()
-                val path = Path().apply {
-                    moveTo(cx - s * 0.9f, cy - s * 1.0f)
-                    lineTo(cx - s * 0.4f, cy - s * 1.2f)
-                    lineTo(cx - s * 0.2f, cy - s * 0.95f)
-                    lineTo(cx + s * 0.2f, cy - s * 0.95f)
-                    lineTo(cx + s * 0.4f, cy - s * 1.2f)
-                    lineTo(cx + s * 0.9f, cy - s * 1.0f)
-                    lineTo(cx + s * 1.2f, cy - s * 0.35f)
-                    lineTo(cx + s * 0.8f, cy - s * 0.25f)
-                    lineTo(cx + s * 0.8f, cy + s * 1.0f)
-                    lineTo(cx - s * 0.8f, cy + s * 1.0f)
-                    lineTo(cx - s * 0.8f, cy - s * 0.25f)
-                    lineTo(cx - s * 1.2f, cy - s * 0.35f)
-                    close()
-                }
-                drawPath(path = path, color = if (isSelected) Color.White else jerseyColor)
-                drawPath(
-                    path = path,
-                    color = if (isSelected) jerseyColor else Color.White,
-                    style = Stroke(width = 1.dp.toPx()),
-                )
-            }
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(28.dp)) {
+            JerseyIconCanvas(fill = activeFill, stroke = if (isSelected) jerseyColor else Color.White)
             Text(
                 text = player.jersey.ifBlank { "?" },
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Black,
-                color = if (isSelected) Color.Black else Color.White,
+                color = contrastingOnColor(activeFill),
             )
         }
         Surface(
-            color = Color.Black.copy(alpha = 0.8f),
+            color = Color.Black.copy(alpha = 0.82f),
             shape = RoundedCornerShape(4.dp),
             border = if (isSelected) BorderStroke(1.dp, jerseyColor) else null,
             modifier = Modifier.padding(top = 1.dp),
@@ -240,7 +206,40 @@ private fun TacticalPlayerNode(
     }
 }
 
-private fun parseFormationLines(formation: String?): List<Int> {
-    val parts = formation?.split("-")?.mapNotNull { it.trim().toIntOrNull() }
-    return if (parts.isNullOrEmpty()) listOf(1, 4, 3, 3) else listOf(1) + parts
+@Composable
+private fun JerseyIconCanvas(fill: Color, stroke: Color) {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val s = 9.5.dp.toPx()
+        val path = Path().apply {
+            moveTo(cx - s * 0.9f, cy - s)
+            lineTo(cx - s * 0.4f, cy - s * 1.2f)
+            lineTo(cx - s * 0.2f, cy - s * 0.95f)
+            lineTo(cx + s * 0.2f, cy - s * 0.95f)
+            lineTo(cx + s * 0.4f, cy - s * 1.2f)
+            lineTo(cx + s * 0.9f, cy - s)
+            lineTo(cx + s * 1.2f, cy - s * 0.35f)
+            lineTo(cx + s * 0.8f, cy - s * 0.25f)
+            lineTo(cx + s * 0.8f, cy + s)
+            lineTo(cx - s * 0.8f, cy + s)
+            lineTo(cx - s * 0.8f, cy - s * 0.25f)
+            lineTo(cx - s * 1.2f, cy - s * 0.35f)
+            close()
+        }
+        drawPath(path = path, color = fill)
+        drawPath(path = path, color = stroke, style = Stroke(width = 1.dp.toPx()))
+    }
 }
+
+internal fun parseFormationLines(formation: String?, starterCount: Int = 11): List<Int> {
+    val parts = formation?.split("-")?.mapNotNull { it.trim().toIntOrNull() }?.filter { it > 0 }.orEmpty()
+    if (parts.isEmpty()) return listOf(1, 4, 3, 3)
+    val sum = parts.sum()
+    return when {
+        parts.first() == 1 && sum >= starterCount -> parts
+        sum < starterCount -> listOf(1) + parts
+        else -> parts
+    }
+}
+

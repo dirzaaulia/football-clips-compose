@@ -17,6 +17,7 @@ import com.dirzaaulia.footballclips.data.model.remote.PassNetworkSideDto
 import com.dirzaaulia.footballclips.data.model.remote.PassNodeDto
 import com.dirzaaulia.footballclips.data.model.remote.ZoneCellDto
 import com.dirzaaulia.footballclips.data.model.remote.ZoneControlDto
+import com.dirzaaulia.footballclips.util.contrastingOnColor
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -89,12 +90,13 @@ private fun DrawScope.drawPassNodeCircle(
     val ratio = node.touches.toFloat() / maxTouches.toFloat()
     val radius = (6.5f + ratio * 6.5f).dp.toPx()
     val isSelected = !selectedPlayerName.isNullOrBlank() && node.name.contains(selectedPlayerName, ignoreCase = true)
-    drawCircle(if (isSelected) Color(0xFFDFFF00).copy(alpha = 0.35f) else teamColor.copy(alpha = 0.22f), radius * 1.45f, Offset(cx, cy))
-    drawCircle(if (isSelected) Color(0xFFDFFF00) else teamColor, radius, Offset(cx, cy))
+    val nodeFill = if (isSelected) Color(0xFFDFFF00) else teamColor
+    drawCircle(nodeFill.copy(alpha = if (isSelected) 0.35f else 0.22f), radius * 1.45f, Offset(cx, cy))
+    drawCircle(nodeFill, radius, Offset(cx, cy))
     drawCircle(Color(0xFF0B0C10), radius, Offset(cx, cy), style = Stroke(width = 1.2.dp.toPx()))
     if (textMeasurer != null) {
         val label = node.jersey?.takeIf { it.isNotBlank() } ?: node.name.substringAfterLast(' ').take(4)
-        val measured = textMeasurer.measure(label, TextStyle(color = Color(0xFF0B0C10), fontSize = 11.sp, fontWeight = FontWeight.Black))
+        val measured = textMeasurer.measure(label, TextStyle(color = contrastingOnColor(nodeFill), fontSize = 11.sp, fontWeight = FontWeight.Black))
         drawText(measured, topLeft = Offset(cx - measured.size.width / 2f, cy - measured.size.height / 2f))
     }
 }

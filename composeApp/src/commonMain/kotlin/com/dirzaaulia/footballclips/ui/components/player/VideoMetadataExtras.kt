@@ -15,6 +15,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,21 +68,21 @@ internal fun VideoMetadataHeader(
                         url = shareUrl,
                     )
                 },
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.minimumInteractiveComponentSize(),
             ) {
                 Icon(
                     imageVector = Icons.Default.Share,
-                    contentDescription = "Share",
-                    modifier = Modifier.size(16.dp),
+                    contentDescription = "Share match",
+                    modifier = Modifier.size(18.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             if (onReportClick != null && item is HighlightUiItem.OracleMatch) {
-                IconButton(onClick = onReportClick, modifier = Modifier.size(28.dp)) {
+                IconButton(onClick = onReportClick, modifier = Modifier.minimumInteractiveComponentSize()) {
                     Icon(
                         imageVector = Icons.Outlined.Flag,
                         contentDescription = "Report wrong highlight",
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -99,7 +100,7 @@ internal fun VideoMetadataAnalysis(
 ) {
     val isUpcoming = item is HighlightUiItem.OracleMatch && MatchAnalysisUtils.isUpcoming(item.match)
     val isGuarded = !isUpcoming && isSpoilerFree
-    val title = if (isUpcoming) "Match Preview & Setup" else "Tactical Breakdown"
+    val title = if (isUpcoming) "Match Preview" else "Match Summary"
 
     MatchCentreSectionCard(title = title, icon = Icons.Default.Description) {
         if (isGuarded) {
@@ -110,7 +111,7 @@ internal fun VideoMetadataAnalysis(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text = "Analysis hidden in Spoiler-Free mode. Tap to reveal tactical breakdown.",
+                    text = "Summary hidden in Spoiler-Free mode. Tap to reveal.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 18.sp,

@@ -40,7 +40,7 @@ internal fun MatchCentreLiveStreamBanner(
     val uriHandler = LocalUriHandler.current
     val streamUrl = remember(match.competitionId, match.competitionName) {
         resolveStreamUrl(match.competitionId, match.competitionName)
-    }
+    } ?: return
 
     Surface(
         color = Color(0xFFEF4444).copy(alpha = 0.12f),
@@ -122,7 +122,7 @@ internal fun MatchCentreLiveStreamBanner(
     }
 }
 
-private fun resolveStreamUrl(competitionId: String, competitionName: String): String {
+private fun resolveStreamUrl(competitionId: String, competitionName: String): String? {
     val comp = competitionId.uppercase()
     val name = competitionName.uppercase()
     return when {
@@ -132,9 +132,9 @@ private fun resolveStreamUrl(competitionId: String, competitionName: String): St
         comp.contains("SA") || name.contains("SERIE A") -> "https://www.legaseriea.it/en/where-to-watch"
         comp.contains("BL1") || name.contains("BUNDESLIGA") -> "https://www.bundesliga.com/en/bundesliga/info/broadcaster"
         comp.contains("FL1") || name.contains("LIGUE 1") -> "https://www.ligue1.com/broadcasters"
-        comp.contains("MLS") -> "https://tv.apple.com/channel/tvc.mcls.7132a0d0-e34d-43c2-a9b0-98845012a64c"
+        comp.contains("MLS") -> "https://tv.apple.com/channel/tvs.sbd.7000"
         comp.contains("SPL") || name.contains("SAUDI") -> "https://spl.com.sa/en"
-        else -> "https://www.google.com/search?q=${competitionName.replace(" ", "+")}+official+live+stream"
+        else -> null
     }
 }
 

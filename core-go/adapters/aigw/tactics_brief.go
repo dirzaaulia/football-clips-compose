@@ -74,19 +74,23 @@ func buildGroundedTacticsPrompt(t domain.MatchTactics) string {
 	var topNames []string
 	for i := 0; i < len(t.PlayerRatings) && i < 3; i++ {
 		p := t.PlayerRatings[i]
-		topNames = append(topNames, fmt.Sprintf("%s (%.1f rating, %dG, %.2f xG)", p.Name, p.Rating, p.Goals, p.XG))
+		topNames = append(topNames, fmt.Sprintf("%s (est. %.1f rating, %dG, %dA)", p.Name, p.Rating, p.Goals, p.Assists))
+	}
+	xgNote := "shot-geometry estimated xG"
+	if t.XGSummary.IsEstimated {
+		xgNote = "boxscore-estimated xG (no shot locations available — label clearly as estimated)"
 	}
 	return fmt.Sprintf(
 		"Match: %s %d-%d %s (%s, tier=%s).\n"+
-			"xG: Home=%.2f (%d shots, %d on target) vs Away=%.2f (%d shots, %d on target).\n"+
-			"Zone Control: available=%t, Zone14 Home=%.1f%%, Away=%.1f%%, FieldTilt Home=%.1f%%, FinalThird=%d vs %d.\n"+
-			"Top Players: %s.\n"+
-			`Return JSON: {"headline":"max 12 words","summary":"2-3 grounded sentences","key_points":["point 1","point 2","point 3"]}`,
+			"Estimated xG (%s): Home=%.2f (%d shots, %d on target) vs Away=%.2f (%d shots, %d on target).\n"+
+			"Zone Control: available=%t, Zone14 Home=%.1f%%, Away=%.1f%%, FinalThird=%d vs %d.\n"+
+			"Notable Players (ratings are estimated): %s.\n"+
+			`Keep tone plain, factual, and balanced (no hype/jargon). Return JSON: {"headline":"max 12 words","summary":"2-3 grounded sentences","key_points":["point 1","point 2","point 3"]}`,
 		t.HomeTeam.Name, t.HomeTeam.Score, t.AwayTeam.Score, t.AwayTeam.Name, t.CompetitionCode, t.DataTier,
-		t.XGSummary.Home, t.XGSummary.HomeShots, t.XGSummary.HomeOnTarget,
+		xgNote, t.XGSummary.Home, t.XGSummary.HomeShots, t.XGSummary.HomeOnTarget,
 		t.XGSummary.Away, t.XGSummary.AwayShots, t.XGSummary.AwayOnTarget,
 		t.ZoneControl.Available, t.ZoneControl.Zone14HomePct, t.ZoneControl.Zone14AwayPct,
-		t.ZoneControl.FieldTiltHomePct, t.ZoneControl.FinalThirdEntriesHome, t.ZoneControl.FinalThirdEntriesAway,
+		t.ZoneControl.FinalThirdEntriesHome, t.ZoneControl.FinalThirdEntriesAway,
 		strings.Join(topNames, "; "),
 	)
 }

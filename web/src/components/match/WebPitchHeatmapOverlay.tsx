@@ -5,11 +5,10 @@ import { WebPitchPlay } from './WebPitchRadar';
 import { HeatmapPointDto } from '@/lib/tactics-client';
 import {
   buildDensityDots,
-  buildThermalCells,
   countZone14,
   summarizeThirds,
+  type DensityDot,
   type HeatmapTeamFilter,
-  type ThermalCell,
 } from './WebPitchHeatmapMath';
 
 interface WebPitchHeatmapOverlayProps {
@@ -39,47 +38,79 @@ export default function WebPitchHeatmapOverlay({
     [heatmapPoints, plays, timelineMinute, heatmapTeam, homeTeam, awayTeam],
   );
   const zone14 = useMemo(() => countZone14(plays, homeTeam), [plays, homeTeam]);
-  const thermalCells = useMemo(() => buildThermalCells(densityDots), [densityDots]);
-  const thirds = useMemo(() => summarizeThirds(densityDots), [densityDots]);
+  const thirds = useMemo(() => summarizeThirds(densityDots, heatmapTeam), [densityDots, heatmapTeam]);
   const showHome = heatmapTeam === 'ALL' || heatmapTeam === 'HOME';
   const showAway = heatmapTeam === 'ALL' || heatmapTeam === 'AWAY';
 
   return (
     <g className="tactical-zones-overlay select-none">
-      <ThermalCells cells={thermalCells} />
-      <ThirdsLabels homeThird={thirds.homeThird} middleThird={thirds.middleThird} awayThird={thirds.awayThird} />
+      <defs>
+        <radialGradient id="fcHeatGaussian">
+          <stop offset="0%" stopColor="#EF4444" stopOpacity="0.28" />
+          <stop offset="38%" stopColor="#F59E0B" stopOpacity="0.18" />
+          <stop offset="72%" stopColor="#10B981" stopOpacity="0.09" />
+          <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
+        </radialGradient>
+        <clipPath id="fcPitchBoundsClip">
+          <rect x="2" y="2" width="101" height="64" rx="2" />
+        </clipPath>
+      </defs>
+      <SmoothGaussianSplats dots={densityDots} />
+      {!thirds.empty && (
+        <ThirdsLabels
+          homeThird={thirds.homeThird}
+          middleThird={thirds.middleThird}
+          awayThird={thirds.awayThird}
+          isAway={heatmapTeam === 'AWAY'}
+        />
+      )}
       {showHome && <Zone14Box x={70.0} color="#DFFF00" entries={zone14.homeEntries} shots={zone14.homeShots} />}
       {showAway && <Zone14Box x={18.5} color={awayColor} entries={zone14.awayEntries} shots={zone14.awayShots} />}
-      <TiltBadge homeTilt={thirds.homeTilt} awayTilt={thirds.awayTilt} homeColor={homeColor} awayColor={awayColor} />
+      {!thirds.empty && (
+        <TiltBadge homeTilt={thirds.homeTilt} awayTilt={thirds.awayTilt} homeColor={homeColor} awayColor={awayColor} />
+      )}
     </g>
   );
 }
 
-function ThermalCells({ cells }: { cells: ThermalCell[] }) {
+function SmoothGaussianSplats({ dots }: { dots: DensityDot[] }) {
   return (
-    <>
-      {cells.map((cell) => (
-        <rect
-          key={cell.key}
-          x={cell.x}
-          y={cell.y}
-          width={cell.w}
-          height={cell.h}
-          fill={cell.fill}
-          fillOpacity={cell.opacity}
-          pointerEvents="none"
+    <g clipPath="url(#fcPitchBoundsClip)" pointerEvents="none">
+      {dots.map((d) => (
+        <circle
+          key={d.key}
+          cx={2 + (Math.max(2, Math.min(98, d.x)) / 100) * 101}
+          cy={2 + (Math.max(3, Math.min(97, d.y)) / 100) * 64}
+          r={Math.max(10, Math.min(18, d.radius * 1.45))}
+          fill="url(#fcHeatGaussian)"
         />
       ))}
-    </>
+    </g>
   );
 }
 
-function ThirdsLabels({ homeThird, middleThird, awayThird }: { homeThird: number; middleThird: number; awayThird: number }) {
-  const bands = [
-    { x: 18.8, label: `DEF 1/3 (${homeThird}%)` },
-    { x: 52.5, label: `MID 1/3 (${middleThird}%)` },
-    { x: 86.1, label: `ATT 1/3 (${awayThird}%)` },
-  ];
+function ThirdsLabels({
+  homeThird,
+  middleThird,
+  awayThird,
+  isAway,
+}: {
+  homeThird: number;
+  middleThird: number;
+  awayThird: number;
+  isAway: boolean;
+}) {
+  const bands = isAway
+    ? [
+        { x: 18.8, label: `ATT 1/3 (${awayThird}%)` },
+        { x: 52.5, label: `MID 1/3 (${middleThird}%)` },
+        { x: 86.1, label: `DEF 1/3 (${homeThird}%)` },
+      ]
+    : [
+        { x: 18.8, label: `DEF 1/3 (${homeThird}%)` },
+        { x: 52.5, label: `MID 1/3 (${middleThird}%)` },
+        { x: 86.1, label: `ATT 1/3 (${awayThird}%)` },
+      ];
   return (
     <>
       <line x1="35.6" y1="2" x2="35.6" y2="66" stroke="rgba(255,255,255,0.22)" strokeWidth="0.5" strokeDasharray="2.5,2" />
@@ -117,12 +148,13 @@ function TiltBadge({ homeTilt, awayTilt, homeColor, awayColor }: TiltBadgeProps)
   return (
     <g transform="translate(3, 59.5)">
       <rect x="0" y="0" width="64" height="6.5" rx="1.4" fill="#0A0A0C" fillOpacity="0.95" stroke="rgba(255,255,255,0.22)" strokeWidth="0.35" />
-      <text x="3.0" y="4.2" fontSize="2.0" fill="#A1A1AA" fontWeight="bold">TERRITORIAL TILT:</text>
-      <circle cx="31" cy="3.3" r="1.2" fill={homeColor} />
-      <text x="33.5" y="4.2" fontSize="2.0" fill="#FFFFFF" fontWeight="900" fontFamily="monospace">{homeTilt}%</text>
-      <line x1="43.5" y1="1.2" x2="43.5" y2="5.3" stroke="rgba(255,255,255,0.2)" strokeWidth="0.35" />
-      <circle cx="48" cy="3.3" r="1.2" fill={awayColor} />
-      <text x="50.5" y="4.2" fontSize="2.0" fill="#FFFFFF" fontWeight="900" fontFamily="monospace">{awayTilt}%</text>
+      <text x="3.0" y="4.2" fontSize="2.0" fill="#A1A1AA" fontWeight="bold">FINAL 3RD SHARE:</text>
+      <circle cx="32" cy="3.3" r="1.2" fill={homeColor} />
+      <text x="34.5" y="4.2" fontSize="2.0" fill="#FFFFFF" fontWeight="900" fontFamily="monospace">{homeTilt}%</text>
+      <line x1="44.5" y1="1.2" x2="44.5" y2="5.3" stroke="rgba(255,255,255,0.2)" strokeWidth="0.35" />
+      <circle cx="48.5" cy="3.3" r="1.2" fill={awayColor} />
+      <text x="51" y="4.2" fontSize="2.0" fill="#FFFFFF" fontWeight="900" fontFamily="monospace">{awayTilt}%</text>
     </g>
   );
 }
+

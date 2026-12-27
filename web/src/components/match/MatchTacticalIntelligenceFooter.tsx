@@ -2,7 +2,8 @@
 
 import React from 'react';
 import { Sparkles, Award } from 'lucide-react';
-import { AiTacticalBriefDto, PlayerRatingDto, XGSummaryDto, ZoneControlDto } from '@/lib/tactics-client';
+import { AiTacticalBriefDto, PlayerRatingDto, ShotEventDto, XGRacePointDto, XGSummaryDto, ZoneControlDto } from '@/lib/tactics-client';
+import WebPitchXgRaceChart from './WebPitchXgRaceChart';
 
 interface MatchTacticalIntelligenceFooterProps {
   homeTeam: string;
@@ -10,6 +11,8 @@ interface MatchTacticalIntelligenceFooterProps {
   homeColor: string;
   awayColor: string;
   xgSummary?: XGSummaryDto | null;
+  xgRace?: XGRacePointDto[];
+  shotMap?: ShotEventDto[];
   zoneControl?: ZoneControlDto | null;
   playerRatings?: PlayerRatingDto[];
   aiBrief?: AiTacticalBriefDto | null;
@@ -26,6 +29,8 @@ export default function MatchTacticalIntelligenceFooter({
   homeColor,
   awayColor,
   xgSummary,
+  xgRace,
+  shotMap,
   zoneControl,
   playerRatings = [],
   aiBrief,
@@ -36,6 +41,15 @@ export default function MatchTacticalIntelligenceFooter({
   return (
     <div className="space-y-3 pt-2 border-t border-white/10 font-tech">
       {xgSummary && <FooterMetricGrid xgSummary={xgSummary} zoneControl={zoneControl} colors={colors} />}
+      {(xgRace?.length || shotMap?.length) ? (
+        <WebPitchXgRaceChart
+          xgRace={xgRace}
+          shotMap={shotMap}
+          homeColor={homeColor}
+          awayColor={awayColor}
+          isEstimated={xgSummary?.is_estimated !== false}
+        />
+      ) : null}
       {topPlayers.length > 0 && (
         <TopPerformersCard players={topPlayers} homeTeam={homeTeam} awayTeam={awayTeam} colors={colors} />
       )}
@@ -128,7 +142,7 @@ function TopPerformersCard({ players, homeTeam, awayTeam, colors }: TopPerformer
       <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-white/80">
         <span className="flex items-center gap-1.5">
           <Award className="w-3.5 h-3.5 text-[#DFFF00]" />
-          Top Performers
+          Top Performers (Est.)
         </span>
         <span className="text-xs">
           <span style={{ color: colors.home }}>{homeTeam}</span>
@@ -159,8 +173,8 @@ function PerformerRow({ player, sideColor }: { player: PlayerRatingDto; sideColo
           <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: sideColor }} />
           <span className="text-xs font-bold text-white truncate">{player.name}</span>
         </div>
-        <span className="text-xs text-white/55 block">
-          {player.position || 'MF'} · {player.goals}G {player.assists}A · {player.xg.toFixed(2)} xG
+        <span className="text-xs text-white/60 block">
+          {player.position || 'MF'} · {player.goals}G {player.assists}A · {player.xg.toFixed(2)} Est. xG
         </span>
       </div>
       <span className={`px-2 py-0.5 rounded text-xs font-black shrink-0 ${ratingBadgeClass(player.rating)}`}>

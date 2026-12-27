@@ -22,7 +22,7 @@ export default function WebPitchZoneControlOverlay({
           Territorial Pitch Control Unavailable
         </text>
         <text x="52.5" y="38.2" textAnchor="middle" fill="#94A3B8" fontSize="2.2">
-          Granular 18-zone tracking activates automatically for Tier-1 spatial matches.
+          Zone shares appear automatically when at least 10 match events include pitch positions.
         </text>
       </g>
     );

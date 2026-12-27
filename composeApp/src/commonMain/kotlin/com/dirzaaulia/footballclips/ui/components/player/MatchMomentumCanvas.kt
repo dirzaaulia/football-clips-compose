@@ -62,10 +62,10 @@ fun MatchMomentumCanvas(
                 selectedMinute = selectedMinute,
                 onMinuteSelected = onMinuteSelected,
             )
-            MomentumTimeAxis()
+            MomentumTimeAxis(maxMinute = (momentumBins.maxOfOrNull { it.minute } ?: 90).coerceAtLeast(90))
         } else {
             Text(
-                text = "Insufficient play-by-play events for live momentum curve.",
+                text = "Not enough match events to draw a pressure chart yet.",
                 color = Color(0xFF94A3B8),
                 fontSize = 11.sp,
                 textAlign = TextAlign.Center,
@@ -156,12 +156,17 @@ private fun MomentumBarsChart(
         bins.forEachIndexed { idx, bin ->
             val net = bin.net.toFloat().coerceIn(-1f, 1f)
             val left = idx * barSlot + (barSlot - barWidth) / 2f
-            val h = (abs(net) * midY * 0.88f).coerceAtLeast(2f)
-            val top = if (net >= 0f) midY - h else midY
+            val h = (abs(net) * midY * 0.88f).coerceAtLeast(if (net == 0f) 2f else 3f)
+            val top = when {
+                net > 0f -> midY - h
+                net < 0f -> midY
+                else -> midY - 1f
+            }
             val isHighlighted = selectedMinute != null && abs(bin.minute - selectedMinute) <= 2
             val barColor = when {
-                isHighlighted -> Color(0xFFDFFF00)
-                net >= 0f -> homeColor
+                net == 0f -> Color(0xFF334155)
+                isHighlighted -> Color.White
+                net > 0f -> homeColor
                 else -> awayColor
             }
             drawRect(color = barColor, topLeft = Offset(left, top), size = Size(barWidth, h))
@@ -176,14 +181,16 @@ private fun mapXToMomentumMinute(
 ): Int? {
     if (bins.isEmpty() || width <= 0f) return null
     val idx = ((tapX / width) * bins.size).roundToInt().coerceIn(0, bins.lastIndex)
-    return bins[idx].minute.coerceIn(0, 120)
+    return bins[idx].minute.coerceIn(0, 125)
 }
 
 @Composable
-private fun MomentumTimeAxis() {
+private fun MomentumTimeAxis(maxMinute: Int) {
+    val endLabel = if (maxMinute > 95) "120'" else "90'"
+    val ticks = if (maxMinute > 95) listOf("1'", "30'", "HT", "75'", "90'", "ET", endLabel) else listOf("1'", "15'", "30'", "HT", "60'", "75'", endLabel)
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        listOf("1'", "15'", "30'", "HT", "60'", "75'", "90'").forEach { tick ->
-            Text(text = tick, style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, color = Color(0xFF607D8B))
+        ticks.forEach { tick ->
+            Text(text = tick, style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, color = Color(0xFF94A3B8))
         }
     }
 }

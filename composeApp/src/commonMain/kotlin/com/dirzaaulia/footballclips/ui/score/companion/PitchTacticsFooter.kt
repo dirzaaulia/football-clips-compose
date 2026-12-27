@@ -34,11 +34,13 @@ import kotlin.math.roundToInt
 @Composable
 internal fun PitchTimeScrubber(
     currentMinute: Int,
+    maxMinute: Int,
     isPlaying: Boolean,
     onTogglePlay: () -> Unit,
     onReset: () -> Unit,
     onMinuteChange: (Int) -> Unit,
 ) {
+    val windowLabel = if (currentMinute >= maxMinute) "FT" else "0' - ${currentMinute}'"
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -49,13 +51,13 @@ internal fun PitchTimeScrubber(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 ScrubberControlChip(label = if (isPlaying) "Pause" else "Play", highlighted = isPlaying, onClick = onTogglePlay)
                 ScrubberControlChip(label = "Reset", highlighted = false, onClick = onReset)
-                Text(text = "0' - ${currentMinute}'", color = Color(0xFFDFFF00), fontSize = 12.sp, fontWeight = FontWeight.Black)
+                Text(text = windowLabel, color = Color(0xFFDFFF00), fontSize = 12.sp, fontWeight = FontWeight.Black)
             }
         }
         Slider(
-            value = currentMinute.toFloat(),
-            onValueChange = { onMinuteChange(it.roundToInt().coerceIn(0, 120)) },
-            valueRange = 0f..120f,
+            value = currentMinute.coerceIn(0, maxMinute).toFloat(),
+            onValueChange = { onMinuteChange(it.roundToInt().coerceIn(0, maxMinute)) },
+            valueRange = 0f..maxMinute.toFloat(),
             colors = SliderDefaults.colors(
                 thumbColor = Color(0xFFDFFF00),
                 activeTrackColor = Color(0xFFDFFF00),
@@ -75,14 +77,14 @@ private fun ScrubberControlChip(
     Surface(
         shape = RoundedCornerShape(6.dp),
         color = if (highlighted) Color(0xFFDFFF00) else Color(0xFF1E293B),
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.minimumInteractiveComponentSize().clickable(onClick = onClick),
     ) {
         Text(
             text = label,
             color = if (highlighted) Color(0xFF0A0A0C) else Color.White,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
         )
     }
 }
@@ -102,14 +104,14 @@ internal fun ShotOutcomeFilters(
             Surface(
                 shape = RoundedCornerShape(6.dp),
                 color = if (selected) Color(0xFFDFFF00) else Color(0xFF1E293B),
-                modifier = Modifier.clickable { onSelect(key) },
+                modifier = Modifier.minimumInteractiveComponentSize().clickable { onSelect(key) },
             ) {
                 Text(
                     text = label,
                     color = if (selected) Color(0xFF0A0A0C) else Color.White,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }
         }
@@ -185,7 +187,7 @@ internal fun PitchBriefCard(brief: AiTacticalBriefDto) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text = brief.headline.ifBlank { "Tactical Match Brief" }, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+            Text(text = brief.headline.ifBlank { "Match Summary" }, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
             if (brief.summary.isNotBlank()) {
                 Text(text = brief.summary, color = Color(0xFFCBD5E1), fontSize = 11.sp, lineHeight = 14.sp)
             }
@@ -203,12 +205,12 @@ internal fun formatOneDecimal(value: Double): String {
 @Composable
 internal fun PitchDeckHeader(dataTier: String?) {
     val tierLabel = when (dataTier) {
-        "TIER_1_SPATIAL" -> "Live Pitch Map"
+        "TIER_1_SPATIAL" -> "Pitch Map"
         "TIER_2_BOXSCORE" -> "Match Stats"
         else -> "Match Summary"
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(text = "TACTICAL MATCH CENTRE", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.5.sp)
+        Text(text = "MATCH RADAR", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.5.sp)
         Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFDFFF00).copy(alpha = 0.12f), border = BorderStroke(1.dp, Color(0xFFDFFF00).copy(alpha = 0.35f))) {
             Text(text = tierLabel, color = Color(0xFFDFFF00), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
         }

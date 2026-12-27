@@ -84,7 +84,7 @@ internal fun PitchGoalmouthHudCard(
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = "${formatOneDecimal(shot.xg)} xG",
+                    text = "${formatOneDecimal(shot.xg)} Est. xG",
                     color = accent,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
@@ -95,7 +95,7 @@ internal fun PitchGoalmouthHudCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 HudTagChip(shot.outcome.replace('_', ' ').uppercase().ifBlank { if (shot.isGoal) "GOAL" else "SHOT" })
-                HudTagChip(shot.bodyPart.replace('_', ' ').uppercase())
+                if (shot.bodyPart.isNotBlank()) HudTagChip(shot.bodyPart.replace('_', ' ').uppercase())
                 shot.assist?.takeIf { it.isNotBlank() }?.let { HudTagChip("AST: $it") }
             }
         }
@@ -175,14 +175,14 @@ internal fun PitchProLabLockedNotice(
     ) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                text = "PRO TACTICAL LAB — PRO LIFETIME",
+                text = "MATCH PITCH LAB — ${AppBrand.PRO_NAME.uppercase()}",
                 color = Color(0xFFDFFF00),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 0.6.sp,
             )
             Text(
-                text = "Unlock Cumulative xG Race & Finishing Efficiency, 3-Lane Attacking Channels & Zone 14 Overload, Pass Network Top 3 Combos, Real Gaussian Heatmap + MOTM Duel & Coach Dossier with ${AppBrand.PRO_NAME} Lifetime.",
+                text = "Unlock Smooth Density Heatmap, Cumulative Est. xG Race, Pass Links, Zone Control & Match Summary with ${AppBrand.PRO_NAME} Lifetime.",
                 color = Color(0xFF94A3B8),
                 fontSize = 11.sp,
                 lineHeight = 14.sp,
@@ -209,7 +209,7 @@ internal fun PitchProLabDepthStrip(
     ) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "PRO TACTICAL LAB",
+                text = "MATCH PITCH LAB",
                 color = Color(0xFFDFFF00),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Black,
@@ -219,12 +219,12 @@ internal fun PitchProLabDepthStrip(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                HudTagChip("xG RACE: $totalXg TOTAL")
+                HudTagChip("EST. xG: $totalXg TOTAL")
                 if (tactics.zoneControl.available) {
                     HudTagChip("FIELD TILT: ${tactics.zoneControl.fieldTiltHomePct.toInt()}%")
                 }
                 if (motmDuel.size >= 2) {
-                    HudTagChip("MOTM DUEL: ${motmDuel[0].name.substringAfterLast(' ')} vs ${motmDuel[1].name.substringAfterLast(' ')}")
+                    HudTagChip("TOP RATED (EST.): ${motmDuel[0].name.substringAfterLast(' ')} vs ${motmDuel[1].name.substringAfterLast(' ')}")
                 }
                 topCombos.forEach { link ->
                     HudTagChip("${link.fromName.substringAfterLast(' ')}->${link.toName.substringAfterLast(' ')} (${link.count})")

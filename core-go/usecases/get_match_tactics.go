@@ -17,15 +17,27 @@ type cachedTacticsEntry struct {
 	expiresAt time.Time
 }
 
+// VenueEnricher optionally appends CC0 stadium metadata (capacity, city, year built).
+type VenueEnricher interface {
+	LookupVenue(ctx context.Context, venueName string) *domain.VenueInfo
+}
+
 // GetMatchTacticsUseCase computes unified optical-free tactical analytics for any match.
 type GetMatchTacticsUseCase struct {
 	lookup   ports.MatchLookup
 	provider ports.TacticsProvider
 	briefGen ports.TacticalBriefGenerator
+	venue    VenueEnricher
 	logger   *slog.Logger
 	sf       singleflight.Group
 	cacheMu  sync.RWMutex
 	cache    map[int64]cachedTacticsEntry
+}
+
+// WithVenueEnricher attaches an optional fail-open CC0 venue metadata enricher.
+func (uc *GetMatchTacticsUseCase) WithVenueEnricher(v VenueEnricher) *GetMatchTacticsUseCase {
+	uc.venue = v
+	return uc
 }
 
 // NewGetMatchTacticsUseCase constructs the match tactical synthesis interactor.
@@ -104,6 +116,25 @@ func (uc *GetMatchTacticsUseCase) computeAndCache(
 		return nil, fmt.Errorf("load raw tactics for %d: %w", matchID, err)
 	}
 	tactics := domain.BuildMatchTactics(*raw, time.Now().UTC())
+	if uc.venue != nil && tactics.Venue != nil && tactics.Venue.Name != "" {
+		if extra := uc.venue.LookupVenue(ctx, tactics.Venue.Name); extra != nil {
+			if tactics.Venue.City == "" {
+				tactics.Venue.City = extra.City
+			}
+			if tactics.Venue.Country == "" {
+				tactics.Venue.Country = extra.Country
+			}
+			if tactics.Venue.Capacity == 0 {
+				tactics.Venue.Capacity = extra.Capacity
+			}
+			if tactics.Venue.YearBuilt == 0 {
+				tactics.Venue.YearBuilt = extra.YearBuilt
+			}
+			if extra.Source != "" {
+				tactics.Venue.Source = "ESPN + " + extra.Source
+			}
+		}
+	}
 	if uc.briefGen != nil && tactics.DataTier != domain.Tier3Basic {
 		if brief, err := uc.briefGen.SynthesizeTacticalBrief(ctx, tactics); err == nil && brief != nil {
 			tactics.AiTacticalBrief = *brief

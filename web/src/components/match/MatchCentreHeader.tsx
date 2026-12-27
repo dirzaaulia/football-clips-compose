@@ -22,7 +22,6 @@ export default function MatchCentreHeader({
   competitionName,
   homeName,
   awayName,
-  matchId,
   status = 'FINISHED',
   stage,
   season,
@@ -30,6 +29,13 @@ export default function MatchCentreHeader({
 }: MatchCentreHeaderProps) {
   const isLive = ['IN_PLAY', 'PAUSED', 'LIVE'].includes(status);
   const isFinished = status === 'FINISHED' || status === 'AWARDED';
+  const statusLabel = isLive
+    ? 'LIVE'
+    : isFinished
+      ? 'FULL TIME • FT'
+      : status === 'TIMED' || status === 'SCHEDULED'
+        ? 'SCHEDULED'
+        : status.replace(/_/g, ' ');
 
   return (
     <div className="flex flex-col gap-2.5 pb-3 border-b border-white/10 select-none">
@@ -50,7 +56,6 @@ export default function MatchCentreHeader({
           <span className="text-white/25">/</span>
           <span className="text-[#DFFF00] font-bold uppercase">
             {homeName && awayName ? `${homeName} vs ${awayName}` : title || 'MATCH'}
-            {matchId ? ` (#${matchId})` : ''}
           </span>
         </div>
 
@@ -61,9 +66,7 @@ export default function MatchCentreHeader({
                 isLive ? 'bg-red-500 animate-ping' : isFinished ? 'bg-emerald-400' : 'bg-[#38BDF8]'
               }`}
             />
-            <span className="font-extrabold">
-              {isLive ? 'LIVE' : isFinished ? 'FULL TIME • FT' : 'SCHEDULED'}
-            </span>
+            <span className="font-extrabold">{statusLabel}</span>
           </div>
 
           {gameInfo?.referee && (

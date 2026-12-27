@@ -62,7 +62,8 @@ export function useMatchDetailData(
 
           const recap = isCleanEditorialStory(mergedMatch.editorial_story)
             ? mergedMatch.editorial_story!
-            : remoteTactics?.ai_tactical_brief?.summary ||
+            : initialRecap ||
+              remoteTactics?.ai_tactical_brief?.summary ||
               generateAlgorithmicTacticalRecap(mergedMatch);
 
           loadedMatchIdRef.current = String(mergedMatch.id);
@@ -110,7 +111,7 @@ export function useMatchDetailData(
     return () => {
       isCancelled = true;
     };
-  }, [activeUrlId, initialMatchId, refreshTrigger]);
+  }, [activeUrlId, initialMatchId, initialRecap, refreshTrigger]);
 
   const matchId = match?.id;
   const matchStatus = match?.status;
@@ -128,7 +129,7 @@ export function useMatchDetailData(
         const [freshMatch, espnData, remoteTactics] = await Promise.all([
           getMatchById(String(matchId)).catch(() => null),
           fetchEspnMatchSummary(matchId, matchCompId, true).catch(() => null),
-          fetchMatchTactics(String(matchId), matchCompId, true, true).catch(() => null),
+          fetchMatchTactics(String(matchId), matchCompId, true, false).catch(() => null),
         ]);
         if (isCancelled || (!freshMatch && !espnData && !remoteTactics)) return;
         if (espnData) setEspnSummary(espnData);
@@ -161,7 +162,7 @@ export function useMatchDetailData(
       }
     }
 
-    const interval = setInterval(pollLiveUpdate, 8_000);
+    const interval = setInterval(pollLiveUpdate, 20_000);
     return () => {
       isCancelled = true;
       clearInterval(interval);

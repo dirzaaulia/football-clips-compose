@@ -39,23 +39,23 @@ export default function WebPitchTimelineScrubber({
           <button
             type="button"
             onClick={onTogglePlay}
-            className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
+            className="min-w-[40px] min-h-[40px] rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
             aria-label={isPlaying ? 'Pause replay' : 'Play replay'}
           >
-            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
           </button>
           <button
             type="button"
             onClick={onReset}
-            className="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 text-white/60 hover:text-white flex items-center justify-center transition cursor-pointer"
+            className="min-w-[40px] min-h-[40px] rounded-lg bg-white/5 hover:bg-white/10 text-white/75 hover:text-white flex items-center justify-center transition cursor-pointer"
             aria-label="Reset replay"
           >
-            <RotateCcw className="w-3 h-3" />
+            <RotateCcw className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
             onClick={() => onMinuteChange(120)}
-            className={`px-2.5 py-1 rounded-md text-xs font-mono font-black uppercase border transition cursor-pointer ${
+            className={`min-h-[40px] px-3 py-1 rounded-md text-xs font-mono font-black uppercase border transition cursor-pointer ${
               currentMinute >= 120
                 ? 'bg-[#DFFF00] text-[#0A0A0C] border-[#DFFF00]'
                 : 'bg-white/5 text-white/80 border-white/10 hover:text-white'
@@ -64,7 +64,7 @@ export default function WebPitchTimelineScrubber({
             FT
           </button>
           <span className="font-mono font-black text-white text-xs sm:text-sm" data-testid="scrubber-minute">
-            {currentMinute}&apos;
+            {currentMinute >= 120 ? 'FT' : `${currentMinute}'`}
           </span>
         </div>
 
@@ -136,9 +136,9 @@ function buildEventPips(plays: WebPitchPlay[]) {
       const min = m ? parseInt(m[1], 10) : -1;
       const t = (p.type_text || p.type || '').toLowerCase();
       const txt = (p.text || '').toLowerCase();
-      const isGoal = t.includes('goal') && !t.includes('disallowed');
+      const isGoal = t.includes('goal') && !t.includes('kick') && !t.includes('disallowed');
       const isCard = t.includes('card');
-      const isShotOrSave = (t.includes('shot') || t.includes('attempt') || t.includes('save') || txt.includes('saved')) && p.x_percent != null && p.y_percent != null;
+      const isShotOrSave = !t.includes('goal kick') && (t.includes('shot') || t.includes('attempt') || t.includes('save') || txt.includes('saved')) && p.x_percent != null && p.y_percent != null;
       return { id: p.id, minute: min, isGoal, isCard, keep: isGoal || isCard || isShotOrSave };
     })
     .filter((p) => p.keep && p.minute >= 0 && p.minute <= 120);
@@ -146,9 +146,11 @@ function buildEventPips(plays: WebPitchPlay[]) {
 
 function buildMomentumWavePath(momentum: MomentumPoint[]): string {
   if (momentum.length === 0) return '';
+  const maxAbs = Math.max(0.5, ...momentum.map((pt) => Math.abs(pt.netMomentum)));
+  const maxMin = Math.max(90, momentum[momentum.length - 1]?.minute || 90);
   const points = momentum.map((pt) => {
-    const x = (pt.minute / 120) * 100;
-    const y = 15 - (pt.netMomentum / 10) * 11;
+    const x = (pt.minute / maxMin) * 100;
+    const y = 15 - (pt.netMomentum / maxAbs) * 11;
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   });
   return `M 0,15 L ${points.join(' L ')} L 100,15 Z`;

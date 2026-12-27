@@ -43,6 +43,7 @@ fun VideoPlayerSheet(
     isMerchandiseEnabled: Boolean = true,
     onItemClick: ((HighlightUiItem) -> Unit)? = null,
     onMinimize: (() -> Unit)? = null,
+    onUpgradeToPro: (() -> Unit)? = null,
     onDismiss: (Boolean) -> Unit,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
 ) {
@@ -66,6 +67,7 @@ fun VideoPlayerSheet(
                 isMerchandiseEnabled = isMerchandiseEnabled,
                 onItemClick = onItemClick,
                 onMinimize = onMinimize,
+                onUpgradeToPro = onUpgradeToPro,
                 isSideSheet = true,
                 onDismiss = onDismiss,
             )
@@ -94,6 +96,7 @@ fun VideoPlayerSheet(
                     isMerchandiseEnabled = isMerchandiseEnabled,
                     onItemClick = onItemClick,
                     onMinimize = onMinimize,
+                    onUpgradeToPro = onUpgradeToPro,
                     isSideSheet = false,
                     onDismiss = onDismiss,
                 )
@@ -114,6 +117,7 @@ private fun VideoPlayerSheetContent(
     isMerchandiseEnabled: Boolean,
     onItemClick: ((HighlightUiItem) -> Unit)?,
     onMinimize: (() -> Unit)?,
+    onUpgradeToPro: (() -> Unit)?,
     isSideSheet: Boolean,
     onDismiss: (Boolean) -> Unit,
 ) {
@@ -169,6 +173,7 @@ private fun VideoPlayerSheetContent(
         onRefreshMatch = refreshMatch,
         onItemClick = onItemClick,
         onMinimize = onMinimize,
+        onUpgradeToPro = onUpgradeToPro,
         onDismiss = onDismiss,
     )
 }

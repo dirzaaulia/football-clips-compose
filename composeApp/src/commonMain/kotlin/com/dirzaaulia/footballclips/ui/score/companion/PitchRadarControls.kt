@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,7 +43,7 @@ internal fun PitchModeSelector(
             Surface(
                 shape = RoundedCornerShape(8.dp),
                 color = if (isSelected) Color(0xFFDFFF00) else Color(0xFF1E293B),
-                modifier = Modifier.weight(1f).clickable { onSelectMode(mode) },
+                modifier = Modifier.weight(1f).minimumInteractiveComponentSize().clickable { onSelectMode(mode) },
             ) {
                 Text(
                     text = label,
@@ -50,7 +51,7 @@ internal fun PitchModeSelector(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(vertical = 6.dp),
+                    modifier = Modifier.padding(vertical = 8.dp),
                 )
             }
         }
@@ -73,19 +74,19 @@ internal fun PitchSubControlsRow(
         PitchViewMode.SHOTS -> ShotOutcomeFilters(selectedFilter = shotFilter, onSelect = onSelectShotFilter)
         PitchViewMode.REPLAY -> PitchCategoryFilters(selectedCategory = selectedCategory, onSelect = onSelectCategory)
         PitchViewMode.PASSES -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("home" to homeTeam, "away" to awayTeam).forEach { (key, label) ->
+            listOf("home" to compactClubChipLabel(homeTeam, awayTeam, isHome = true), "away" to compactClubChipLabel(homeTeam, awayTeam, isHome = false)).forEach { (key, label) ->
                 val selected = passSide == key
                 Surface(
                     shape = RoundedCornerShape(6.dp),
                     color = if (selected) Color(0xFFDFFF00) else Color(0xFF1E293B),
-                    modifier = Modifier.clickable { onSelectPassSide(key) },
+                    modifier = Modifier.minimumInteractiveComponentSize().clickable { onSelectPassSide(key) },
                 ) {
                     Text(
-                        text = label.substringBefore(' '),
+                        text = label,
                         color = if (selected) Color(0xFF0A0A0C) else Color.White,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     )
                 }
             }
@@ -122,6 +123,7 @@ internal fun PitchFooterSection(
         PitchTacticalMetricsRow(tactics = it, homeColor = hColor, awayColor = aColor)
         PitchTopRatingsStrip(ratings = it.playerRatings, homeColor = hColor, awayColor = aColor)
         if (isProLabUnlocked) {
+            PitchXgRaceChart(tactics = it, homeColor = hColor, awayColor = aColor)
             PitchProLabDepthStrip(tactics = it, passSide = passSide)
             PitchBriefCard(brief = it.aiTacticalBrief)
         } else {
@@ -164,14 +166,14 @@ private fun PitchCategoryFilters(selectedCategory: String, onSelect: (String) ->
             Surface(
                 shape = RoundedCornerShape(6.dp),
                 color = if (isSelected) Color(0xFFDFFF00) else Color(0xFF1E293B),
-                modifier = Modifier.clickable { onSelect(cat) },
+                modifier = Modifier.minimumInteractiveComponentSize().clickable { onSelect(cat) },
             ) {
                 Text(
                     text = cat,
                     color = if (isSelected) Color(0xFF0A0A0C) else Color.White,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }
         }

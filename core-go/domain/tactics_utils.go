@@ -59,12 +59,32 @@ func resolveDataTier(heat []HeatmapPoint, shots []ShotEvent, stats []TeamStatRow
 	return Tier3Basic
 }
 
+func isGoalPlay(p RawPlayItem) bool {
+	if p.ScoringPlay {
+		return true
+	}
+	combined := strings.ToLower(p.TypeText + " " + p.TypeCode)
+	if strings.Contains(combined, "goal kick") || strings.Contains(combined, "goalkeeper") {
+		return false
+	}
+	return strings.Contains(combined, "goal")
+}
+
 func isShotPlay(p RawPlayItem) bool {
-	return containsAny(p.TypeText, "shot", "attempt", "goal") || containsAny(p.TypeCode, "shot", "attempt", "goal")
+	if isGoalPlay(p) {
+		return true
+	}
+	combined := strings.ToLower(p.TypeText + " " + p.TypeCode)
+	if strings.Contains(combined, "goal kick") || strings.Contains(combined, "kickoff") ||
+		strings.Contains(combined, "corner") || strings.Contains(combined, "free kick") ||
+		strings.Contains(combined, "goalkeeper") {
+		return false
+	}
+	return strings.Contains(combined, "shot") || strings.Contains(combined, "attempt")
 }
 
 func momentumWeight(p RawPlayItem) float64 {
-	if p.ScoringPlay {
+	if isGoalPlay(p) {
 		return 1.6
 	}
 	if isShotPlay(p) {
@@ -100,7 +120,7 @@ func resolveBodyPart(txt string) string {
 	case strings.Contains(txt, "right"):
 		return "right_foot"
 	default:
-		return "foot"
+		return ""
 	}
 }
 

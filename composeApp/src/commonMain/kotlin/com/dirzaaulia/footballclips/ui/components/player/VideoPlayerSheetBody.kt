@@ -46,6 +46,7 @@ internal fun VideoPlayerSheetScrollBody(
     onRefreshMatch: () -> Unit,
     onItemClick: ((HighlightUiItem) -> Unit)?,
     onMinimize: (() -> Unit)?,
+    onUpgradeToPro: (() -> Unit)? = null,
     onDismiss: (Boolean) -> Unit,
 ) {
     var isScoreRevealed by remember(isSpoilerFree, currentItem?.uniqueId) { mutableStateOf(!isSpoilerFree) }
@@ -92,6 +93,7 @@ internal fun VideoPlayerSheetScrollBody(
                         onRevealClick = { isScoreRevealed = true },
                         isMerchandiseEnabled = isMerchandiseEnabled,
                         hasVideo = videoId != null,
+                        onUpgradeToPro = onUpgradeToPro,
                         onReportClick = if (videoId != null && currentMatchObj != null) {
                             { showReportSheet = true }
                         } else {

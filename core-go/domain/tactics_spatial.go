@@ -85,11 +85,13 @@ func buildZoneCells(grid [][]zoneCellCounts) []ZoneCell {
 			if tot > 0 {
 				share = round1((float64(grid[c][r].home) / float64(tot)) * 100.0)
 			}
-			isZ14 := (c == 4 && r == 1) || (c == 1 && r == 1)
 			lbl := fmt.Sprintf("Z%d-%d", c+1, r+1)
-			if isZ14 {
-				lbl = "Zone 14"
+			if c == 4 && r == 1 {
+				lbl = "Home Zone 14"
+			} else if c == 1 && r == 1 {
+				lbl = "Away Zone 14"
 			}
+			isZ14 := (c == 4 && r == 1) || (c == 1 && r == 1)
 			cells = append(cells, ZoneCell{Col: c, Row: r, Label: lbl, HomeShare: share, EventsCount: tot, IsZone14: isZ14})
 		}
 	}
@@ -141,13 +143,23 @@ func buildPassSide(plays []RawPlayItem, side string, roster map[string]RawRoster
 	}
 }
 
+func isPassLinkablePlay(p RawPlayItem) bool {
+	if isShotPlay(p) || isGoalPlay(p) {
+		return true
+	}
+	return containsAny(p.TypeText, "pass", "cross", "corner", "free kick", "throw-in")
+}
+
 func collectSidePassGraphs(plays []RawPlayItem, side string) (map[string]*passNodeAgg, map[string]int, int) {
+	sorted := make([]RawPlayItem, len(plays))
+	copy(sorted, plays)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Sequence < sorted[j].Sequence })
 	players := map[string]*passNodeAgg{}
 	links := map[string]int{}
 	var prevName string
 	var prevSeq, analyzed int
-	for _, p := range plays {
-		if p.Side != side || !p.HasCoords || strings.TrimSpace(p.PlayerName) == "" {
+	for _, p := range sorted {
+		if p.Side != side || !p.HasCoords || strings.TrimSpace(p.PlayerName) == "" || !isPassLinkablePlay(p) {
 			prevName = ""
 			continue
 		}
@@ -160,13 +172,13 @@ func collectSidePassGraphs(plays []RawPlayItem, side string) (map[string]*passNo
 		agg.sumX += p.X
 		agg.sumY += p.Y
 		agg.touches++
-		if isShotPlay(p) || p.ScoringPlay {
-			agg.xgChain += 0.12
+		if isShotPlay(p) || isGoalPlay(p) {
+			agg.xgChain += ComputeSpatialXG(ShotXGInput{X: p.X, Y: p.Y, AttackingRight: side != "away"})
 		}
 		if containsAny(p.TypeText, "pass") {
 			analyzed++
 		}
-		if prevName != "" && prevName != name && p.Sequence-prevSeq <= 3 {
+		if prevName != "" && prevName != name && p.Sequence-prevSeq > 0 && p.Sequence-prevSeq <= 3 {
 			links[prevName+"->"+name]++
 		}
 		prevName, prevSeq = name, p.Sequence

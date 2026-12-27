@@ -79,7 +79,7 @@ private fun PitchRadarDeckColumn(
                 state.filteredPlays, state.selectedPlay, hColor, aColor, state.onSelectPlay,
                 state.activeMode, tactics, state.filteredShots, state.filteredHeatmap,
                 state.passSide, state.selectedShot, state.onSelectShot,
-                state.selectedPassNode, state.onSelectPassNode, homeTeam, awayTeam, isProLabUnlocked,
+                state.selectedPassNode, state.onSelectPassNode, homeTeam, awayTeam, isProLabUnlocked, state.isPlaying,
             )
             PitchModeLegendSection(
                 state.activeMode, state.filteredShots, state.selectedShot, state.onSelectShot,
@@ -87,7 +87,7 @@ private fun PitchRadarDeckColumn(
                 tactics?.zoneControl, homeTeam, awayTeam, hColor, aColor,
             )
         }
-        PitchTimeScrubber(state.currentMinute, state.isPlaying, state.onTogglePlay, state.onReset, state.onMinuteChange)
+        PitchTimeScrubber(state.currentMinute, state.maxMinute, state.isPlaying, state.onTogglePlay, state.onReset, state.onMinuteChange)
         PitchFooterSection(state.activeMode, state.selectedPlay, state.selectedShot, state.selectedPassNode, state.passSide, tactics, hColor, aColor, isProLabUnlocked, onUpgradeToPro)
     }
 }
@@ -137,6 +137,7 @@ private fun PitchRadarDeckCanvasBlock(
     homeTeam: String,
     awayTeam: String,
     isProLabUnlocked: Boolean,
+    isPlaying: Boolean,
 ) {
     PitchCanvas(
         plays = plays,
@@ -156,6 +157,7 @@ private fun PitchRadarDeckCanvasBlock(
         homeTeamName = homeTeam,
         awayTeamName = awayTeam,
         isProLabUnlocked = isProLabUnlocked,
+        isPlaying = isPlaying,
         modifier = Modifier.fillMaxWidth().aspectRatio(1.54f),
     )
 }
@@ -164,16 +166,17 @@ private fun PitchRadarDeckCanvasBlock(
 internal fun PitchReplayPlaybackEffect(
     isPlaying: Boolean,
     currentMinute: Int,
+    maxMinute: Int,
     onAdvance: (Int) -> Unit,
     onStop: () -> Unit,
 ) {
-    LaunchedEffect(isPlaying) {
+    LaunchedEffect(isPlaying, maxMinute) {
         if (!isPlaying) return@LaunchedEffect
-        var minute = if (currentMinute >= 120) 0 else currentMinute
+        var minute = if (currentMinute >= maxMinute) 0 else currentMinute
         if (minute == 0) onAdvance(0)
-        while (isPlaying && minute < 120) {
-            delay(300L)
-            minute = (minute + 3).coerceAtMost(120)
+        while (isPlaying && minute < maxMinute) {
+            delay(280L)
+            minute = (minute + 2).coerceAtMost(maxMinute)
             onAdvance(minute)
         }
         onStop()

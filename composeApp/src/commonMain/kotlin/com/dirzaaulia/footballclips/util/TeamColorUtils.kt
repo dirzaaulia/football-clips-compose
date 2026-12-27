@@ -34,6 +34,11 @@ internal fun resolveDistinctTeamColors(home: Color?, away: Color?): Pair<Color, 
     return safeHome to distinctAway
 }
 
+internal fun contrastingOnColor(background: Color): Color {
+    val lum = 0.299f * background.red + 0.587f * background.green + 0.114f * background.blue
+    return if (lum >= 0.55f) Color(0xFF0A0A0C) else Color.White
+}
+
 private fun colorDistance(a: Color, b: Color): Float {
     val dr = a.red - b.red
     val dg = a.green - b.green

@@ -2,6 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { Target, Users, Shield, X, Share2, Grid3x3 } from 'lucide-react';
+import { getContrastTextColor } from '@/lib/colors';
 import { WebPitchPlay } from './WebPitchRadar';
 import WebShotStepper, { WebHeatmapLegend } from './WebShotStepper';
 
@@ -63,7 +64,10 @@ export default function WebPitchRadarControls({
 }: WebPitchRadarControlsProps) {
   const allGoals = useMemo(() => {
     const src = allPlays.length > 0 ? allPlays : plays;
-    return src.filter((p) => (p.type_text || p.type || '').toLowerCase().includes('goal'));
+    return src.filter((p) => {
+      const t = (p.type_text || p.type || '').toLowerCase();
+      return t.includes('goal') && !t.includes('kick') && !t.includes('goalkeeper');
+    });
   }, [allPlays, plays]);
   const homeShort = homeTeam.split(' ')[0];
   const awayShort = awayTeam.split(' ')[0];
@@ -74,23 +78,13 @@ export default function WebPitchRadarControls({
 
   return (
     <div className="space-y-3 font-tech select-none">
-      {visibleModes.length > 1 && (
-        <PitchModeTabBar
-          visibleModes={visibleModes}
-          viewMode={viewMode}
-          onSelectViewMode={onSelectViewMode}
-        />
-      )}
+      {visibleModes.length > 1 && <PitchModeTabBar visibleModes={visibleModes} viewMode={viewMode} onSelectViewMode={onSelectViewMode} />}
 
       {viewMode === 'FORMATIONS' && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-[#0A0A0C] border border-white/10 rounded-xl text-xs">
           <span className="text-white/60">Scrub timeline to inspect block compactness and substitutions.</span>
           {selectedPlayerName && (
-            <button
-              type="button"
-              onClick={onClearPlayerFilter}
-              className="flex items-center gap-1.5 bg-[#DFFF00]/15 border border-[#DFFF00]/40 px-2 py-1 rounded-lg text-[#DFFF00] font-black cursor-pointer"
-            >
+            <button type="button" onClick={onClearPlayerFilter} className="flex items-center gap-1.5 bg-[#DFFF00]/15 border border-[#DFFF00]/40 px-2 py-1 rounded-lg text-[#DFFF00] font-black cursor-pointer">
               <span>{selectedPlayerName}</span>
               <X className="w-3.5 h-3.5" />
             </button>
@@ -109,10 +103,12 @@ export default function WebPitchRadarControls({
                   key={side}
                   type="button"
                   onClick={() => onSelectPassNetworkSide?.(side)}
-                  className={`px-3 py-1 rounded-lg font-black uppercase cursor-pointer ${
-                    active ? 'text-[#0A0A0C]' : 'bg-[#16181D] text-white/70 border border-white/10'
-                  }`}
-                  style={{ backgroundColor: active ? (side === 'home' ? homeColor : awayColor) : undefined }}
+                  className="min-h-[40px] px-3 py-1.5 rounded-lg font-black uppercase cursor-pointer"
+                  style={{
+                    backgroundColor: active ? (side === 'home' ? homeColor : awayColor) : '#16181D',
+                    color: active ? getContrastTextColor(side === 'home' ? homeColor : awayColor) : 'rgba(255,255,255,0.75)',
+                    border: active ? 'none' : '1px solid rgba(255,255,255,0.1)',
+                  }}
                 >
                   {side === 'home' ? homeShort : awayShort}
                 </button>
@@ -146,10 +142,12 @@ export default function WebPitchRadarControls({
                   key={f}
                   type="button"
                   onClick={() => onSelectShotFilter(f)}
-                  className={`px-3 py-1 rounded-lg font-black uppercase transition cursor-pointer ${
-                    shotFilter === f ? 'text-[#0A0A0C]' : 'bg-[#16181D] text-white/70 hover:text-white border border-white/10'
-                  }`}
-                  style={{ backgroundColor: shotFilter === f ? bg : undefined }}
+                  className="min-h-[40px] px-3 py-1.5 rounded-lg font-black uppercase transition cursor-pointer"
+                  style={{
+                    backgroundColor: shotFilter === f ? bg : '#16181D',
+                    color: shotFilter === f ? getContrastTextColor(bg) : 'rgba(255,255,255,0.75)',
+                    border: shotFilter === f ? 'none' : '1px solid rgba(255,255,255,0.1)',
+                  }}
                 >
                   {lbl}
                 </button>
@@ -170,9 +168,9 @@ export default function WebPitchRadarControls({
                     type="button"
                     onClick={() => {
                       onSelectPlay(g);
-                      onJumpToMinute?.(Math.min(120, Math.max(90, min)));
+                      onJumpToMinute?.(Math.min(120, Math.max(0, min)));
                     }}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-black uppercase shrink-0 cursor-pointer ${
+                    className={`min-h-[40px] flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-black uppercase shrink-0 cursor-pointer ${
                       selectedPlay?.id === g.id ? 'bg-[#DFFF00] text-[#0A0A0C]' : 'bg-white/5 text-white/90 border border-white/10'
                     }`}
                   >
@@ -198,10 +196,12 @@ export default function WebPitchRadarControls({
                   key={t}
                   type="button"
                   onClick={() => onSelectHeatmapTeam(t)}
-                  className={`px-3 py-1 rounded-lg font-black uppercase transition cursor-pointer ${
-                    heatmapTeam === t ? 'text-[#0A0A0C]' : 'bg-[#16181D] text-white/70 hover:text-white border border-white/10'
-                  }`}
-                  style={{ backgroundColor: heatmapTeam === t ? bg : undefined }}
+                  className="min-h-[40px] px-3 py-1.5 rounded-lg font-black uppercase transition cursor-pointer"
+                  style={{
+                    backgroundColor: heatmapTeam === t ? bg : '#16181D',
+                    color: heatmapTeam === t ? getContrastTextColor(bg) : 'rgba(255,255,255,0.75)',
+                    border: heatmapTeam === t ? 'none' : '1px solid rgba(255,255,255,0.1)',
+                  }}
                 >
                   {lbl}
                 </button>
@@ -225,21 +225,18 @@ function PitchModeTabBar({
   onSelectViewMode: (mode: PitchViewMode) => void;
 }) {
   return (
-    <div
-      className="grid gap-1 p-1 bg-[#0A0A0C] border border-white/10 rounded-xl"
-      style={{ gridTemplateColumns: `repeat(${visibleModes.length}, minmax(0, 1fr))` }}
-    >
+    <div className="flex items-center gap-1 p-1 bg-[#0A0A0C] border border-white/10 rounded-xl overflow-x-auto no-scrollbar">
       {visibleModes.map(({ key, label, Icon }) => (
         <button
           key={key}
           type="button"
           onClick={() => onSelectViewMode(key)}
-          className={`flex items-center justify-center gap-1.5 py-2 px-1 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
-            viewMode === key ? 'bg-[#DFFF00] text-[#0A0A0C] shadow-md' : 'text-white/70 hover:text-white'
+          className={`flex-1 min-w-[78px] min-h-[40px] flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer shrink-0 ${
+            viewMode === key ? 'bg-[#DFFF00] text-[#0A0A0C] shadow-md' : 'text-white/75 hover:text-white'
           }`}
         >
           <Icon className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">{label}</span>
+          <span className="whitespace-nowrap">{label}</span>
         </button>
       ))}
     </div>
