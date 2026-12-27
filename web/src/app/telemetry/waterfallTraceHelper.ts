@@ -26,6 +26,8 @@ export interface WaterfallTraceRow {
     }>;
     linked_video_id?: string;
     linked_video_title?: string;
+    backup_video_id?: string;
+    alt_video_ids?: string[];
     duration_ms?: number;
     quota_used?: number;
     global_watchability_pct?: number;
@@ -138,15 +140,24 @@ function buildCandidateVerdict(
   idx: number,
   meta: NonNullable<WaterfallTraceRow['metadata']>,
 ): CandidateVerdict {
-  const isAccepted = meta.linked_video_id
+  const isPrimary = meta.linked_video_id
     ? c.videoId === meta.linked_video_id
     : (meta.outcome === 'LINKED' && idx === 0);
-  let reason = isAccepted ? 'Selected and linked by pipeline evaluation' : 'Not selected for primary link';
+  const isBackup = Boolean(meta.backup_video_id && c.videoId === meta.backup_video_id);
+  const isAlt = Boolean(meta.alt_video_ids && meta.alt_video_ids.includes(c.videoId));
+  const isAccepted = isPrimary || isBackup || isAlt;
+  let reason = isPrimary
+    ? 'Selected as primary highlight'
+    : isBackup
+    ? 'Linked as regional backup highlight'
+    : isAlt
+    ? 'Linked as regional alternate highlight'
+    : 'Not selected for primary link';
   if (!isAccepted) {
-    if (c.watchabilityPct && c.watchabilityPct < 90) {
-      reason = `Restricted reach: ${c.watchabilityPct.toFixed(1)}% WW`;
-    } else if (c.duration && c.duration < 120) {
-      reason = `Short duration: ${Math.round(c.duration)}s`;
+    if (c.duration && (c.duration < 45 || c.duration > 2400)) {
+      reason = `Duration out of range: ${Math.round(c.duration)}s`;
+    } else if (c.watchabilityPct !== undefined && c.watchabilityPct < 90) {
+      reason = `Primary skipped (${c.watchabilityPct.toFixed(1)}% WW) — eligible for regional backup/alternate`;
     } else if (meta.outcome === 'RETAINED_SUPERIOR') {
       reason = 'Retained superior existing highlight with higher authority/reach';
     }

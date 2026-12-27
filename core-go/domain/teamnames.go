@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"unicode"
+	"unicode/utf8"
 )
 
 var textFolder = strings.NewReplacer(
@@ -85,10 +86,22 @@ func teamMatchesNorm(title, team, aliasKey string, fold bool) bool {
 	return containsDistinctiveWord(title, team)
 }
 
+func hasArabicScript(s string) bool {
+	for _, r := range s {
+		if unicode.Is(unicode.Arabic, r) {
+			return true
+		}
+	}
+	return false
+}
+
 func containsAlias(title string, aliases []string, fold bool) bool {
 	for _, a := range aliases {
 		if fold {
 			a = translitFolder.Replace(a)
+		}
+		if hasArabicScript(a) && utf8.RuneCountInString(a) >= 3 && strings.Contains(title, a) {
+			return true
 		}
 		if ContainsWordToken(title, a) {
 			return true
@@ -118,8 +131,10 @@ func ContainsWordToken(text, token string) bool {
 			return false
 		}
 		start, end := idx+pos, idx+pos+len(token)
-		leftOk := start == 0 || !unicode.IsLetter(rune(text[start-1]))
-		rightOk := end == len(text) || !unicode.IsLetter(rune(text[end]))
+		leftR, _ := utf8.DecodeLastRuneInString(text[:start])
+		rightR, _ := utf8.DecodeRuneInString(text[end:])
+		leftOk := start == 0 || !unicode.IsLetter(leftR)
+		rightOk := end == len(text) || !unicode.IsLetter(rightR)
 		if leftOk && rightOk {
 			return true
 		}

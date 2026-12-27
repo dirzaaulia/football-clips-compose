@@ -29,6 +29,18 @@ func TestRegisterTeamAliasesFromClubShortName(t *testing.T) {
 	}
 }
 
+func TestTeamMatchesArabicPLTitle(t *testing.T) {
+	RegisterTeamAliases("Hull City", "هال سيتي")
+	RegisterTeamAliases("Liverpool", "ليفربول")
+	title := "ملخص مباراة هال سيتي وليفربول | الدوري الانجليزي الممتاز - الجولة 17"
+	if !TeamMatchesTitle(title, "Hull City") {
+		t.Fatalf("expected Hull City to match Arabic title %q", title)
+	}
+	if !TeamMatchesTitle(title, "Liverpool") {
+		t.Fatalf("expected Liverpool (with attached و prefix) to match Arabic title %q", title)
+	}
+}
+
 func TestIsNonFootballTitle(t *testing.T) {
 	for title, want := range map[string]bool{
 		"NBA Highlights | Chicago Bulls @ Charlotte Hornets": true,

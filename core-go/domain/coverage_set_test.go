@@ -28,13 +28,28 @@ func TestSelectAlternatesPicksTheVideoThatOpensMostCountries(t *testing.T) {
 
 func TestSelectAlternatesStopsBelowMinimumGainAndAtRoom(t *testing.T) {
 	existing := []*RegionInfo{setAllow(setCountries("a", 10)...)}
-	tiny := setCand("tiny", true, "ZA", "ZB")
+	tiny := setCand("tiny", true, "ZZ", "ZX")
 	if got := SelectAlternates(existing, []VideoCandidate{tiny}, 4); len(got) != 0 {
-		t.Fatalf("a video that opens fewer than 3 countries must not take a slot: %+v", got)
+		t.Fatalf("a non-key video that opens fewer than 3 countries must not take a slot: %+v", got)
 	}
 	many := []VideoCandidate{setCand("x", true, setCountries("x", 8)...), setCand("y", true, setCountries("y", 8)...)}
 	if got := SelectAlternates(existing, many, 1); len(got) != 1 {
 		t.Fatalf("room limit ignored: %+v", got)
+	}
+}
+
+func TestSelectAlternatesAcceptsSingleKeyMarketCountry(t *testing.T) {
+	existing := []*RegionInfo{setAllow("GB", "US")}
+	vidio := setCand("vidio_id", false, "ID")
+	espnBR := setCand("espn_br", false, "BR")
+	big := setCand("big_mena", false, setCountries("m", 20)...)
+	got := SelectAlternates(existing, []VideoCandidate{vidio, espnBR, big}, 4)
+	if len(got) != 3 || got[0].VideoID != "big_mena" {
+		t.Fatalf("expected big_mena first plus both ID and BR key markets, got %+v", got)
+	}
+	alreadyCovered := []*RegionInfo{setAllow("GB", "US", "ID")}
+	if got2 := SelectAlternates(alreadyCovered, []VideoCandidate{vidio}, 4); len(got2) != 0 {
+		t.Fatalf("expected ID alternate skipped when ID is already covered, got %+v", got2)
 	}
 }
 

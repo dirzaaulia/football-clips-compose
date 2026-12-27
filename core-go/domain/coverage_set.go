@@ -47,8 +47,8 @@ func MeetsCoverageTarget(m Match) bool {
 }
 
 // SelectAlternates picks, greedily, the videos that open the most countries not yet covered by existing,
-// until the target is reached, the set is full or no video opens at least minNewCountries more countries.
-// Ties go to the embeddable video, then the better tier. The input order breaks remaining ties.
+// until the target is reached, the set is full or no video qualifies (>= minNewCountries, or >= 1 country in
+// KeyFootballMarkets such as ID/BR). Ties go to the embeddable video, then the better tier.
 func SelectAlternates(existing []*RegionInfo, cands []VideoCandidate, room int) []VideoCandidate {
 	covered := append([]*RegionInfo{}, existing...)
 	left := append([]VideoCandidate{}, cands...)
@@ -59,12 +59,16 @@ func SelectAlternates(existing []*RegionInfo, cands []VideoCandidate, room int) 
 			if c.VideoID == "" || c.Tier <= 0 {
 				continue
 			}
-			g := CountNewlyCoveredAcrossSet(covered, candidateRegion(c))
-			if g > gain || (g == gain && g >= minNewCountries && best >= 0 && betterTieBreak(c, left[best])) {
+			reg := candidateRegion(c)
+			g := CountNewlyCoveredAcrossSet(covered, reg)
+			if !qualifiesAsAlternate(covered, reg, g) {
+				continue
+			}
+			if g > gain || (g == gain && best >= 0 && betterTieBreak(c, left[best])) {
 				best, gain = i, g
 			}
 		}
-		if best < 0 || gain < minNewCountries {
+		if best < 0 {
 			break
 		}
 		picked = append(picked, left[best])
@@ -72,6 +76,25 @@ func SelectAlternates(existing []*RegionInfo, cands []VideoCandidate, room int) 
 		left = append(left[:best], left[best+1:]...)
 	}
 	return picked
+}
+
+func qualifiesAsAlternate(covered []*RegionInfo, cand *RegionInfo, gain int) bool {
+	if gain >= minNewCountries {
+		return true
+	}
+	return gain >= 1 && unlocksKeyFootballMarket(covered, cand)
+}
+
+func unlocksKeyFootballMarket(covered []*RegionInfo, cand *RegionInfo) bool {
+	if cand == nil {
+		return false
+	}
+	for code := range KeyFootballMarkets {
+		if IsCountryAllowed(cand, code) && !anyAllowsCountry(covered, code) {
+			return true
+		}
+	}
+	return false
 }
 
 func betterTieBreak(a, b VideoCandidate) bool {
