@@ -88,37 +88,39 @@ func runLiveIngest(ctx context.Context, logger *slog.Logger, dsn, fromDate, toDa
 	return nil
 }
 
-func runHighlightSweep(ctx context.Context, logger *slog.Logger, repo *postgres.Repository, maxHighlights int) {
-	rssClient := youtube.NewRSSClient()
+func buildHighlightUseCase(ctx context.Context, logger *slog.Logger, repo *postgres.Repository) *usecases.FindHighlightUseCase {
 	taxonomyRegistry := youtube.NewTaxonomyRegistry(logger)
 	if err := taxonomyRegistry.LoadFromDB(ctx, repo); err != nil {
 		logger.Warn("[TAXONOMY] DB taxonomy load failed", slog.String("err", err.Error()))
 	}
-
-	shortsProbe := youtube.NewShortsProbe()
-	ytClient := youtube.NewClient(os.Getenv("YOUTUBE_API_KEY"), rssClient, taxonomyRegistry).
-		WithShortsProbe(shortsProbe).
+	ytClient := youtube.NewClient(os.Getenv("YOUTUBE_API_KEY"), youtube.NewRSSClient(), taxonomyRegistry).
+		WithShortsProbe(youtube.NewShortsProbe()).
 		RequireOfficialWhitelist(true)
-	if wl, err := repo.GetAllOfficialChannelIDs(ctx); err != nil || len(wl) == 0 {
+	wl, err := repo.GetAllOfficialChannelIDs(ctx)
+	if err != nil || len(wl) == 0 {
 		logger.Error("[OFFICIAL_WHITELIST_UNAVAILABLE]", slog.Any("err", err))
-		return
-	} else {
-		ytClient.SetOfficialChannels(wl)
+		return nil
 	}
+	ytClient.SetOfficialChannels(wl)
 	aiURL := os.Getenv("AI_GATEWAY_URL")
 	if aiURL == "" {
 		aiURL = "http://footballclips-oracle:8080"
 	}
 	aiClient := aigw.NewClient(aiURL, os.Getenv("AI_GATEWAY_TOKEN"))
-	hlUC := usecases.NewFindHighlightUseCase(ytClient, aiClient, repo, logger, false).WithVerifier(daemon.NewVerifier(), repo)
+	return usecases.NewFindHighlightUseCase(ytClient, aiClient, repo, logger, false).WithVerifier(daemon.NewVerifier(), repo)
+}
 
+func runHighlightSweep(ctx context.Context, logger *slog.Logger, repo *postgres.Repository, maxHighlights int) {
+	hlUC := buildHighlightUseCase(ctx, logger, repo)
+	if hlUC == nil {
+		return
+	}
 	logger.Info("[HIGHLIGHT_PIPELINE_START] Discovering highlights for finished matches...", slog.Int("limit", maxHighlights))
 	pending, err := repo.GetPendingHighlights(ctx, maxHighlights)
 	if err != nil {
 		logger.Error("[HIGHLIGHT_ERROR] Failed to query pending matches", slog.String("err", err.Error()))
 		return
 	}
-
 	logger.Info("[HIGHLIGHT_CANDIDATES_FOUND]", slog.Int("count", len(pending)))
 	for i, m := range pending {
 		matchCtx, matchCancel := context.WithTimeout(ctx, 45*time.Second)

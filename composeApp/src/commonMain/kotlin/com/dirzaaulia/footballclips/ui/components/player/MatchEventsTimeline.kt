@@ -21,6 +21,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.dirzaaulia.footballclips.domain.model.MatchEvent
 
+private fun filterKeyTimelineEvents(events: List<MatchEvent>): List<MatchEvent> =
+    events.filter { event ->
+        val type = (event.type ?: "").lowercase()
+        val text = event.text.lowercase()
+        val isGoalKick = type.contains("goal kick") || text.contains("goal kick") || type.contains("goalkeeper")
+        !isGoalKick && (event.scoringPlay || (type.contains("goal") && !type.contains("kick")) ||
+            type.contains("card") || type.contains("sub") || type.contains("penalty") ||
+            text.contains("red card") || text.contains("yellow card"))
+    }
+
 @Composable
 fun MatchEventsTimeline(
     events: List<MatchEvent>?,
@@ -36,35 +46,18 @@ fun MatchEventsTimeline(
         TimelineEmptyState("No key match events recorded yet.", modifier)
         return
     }
-
     var isRevealed by remember { mutableStateOf(!isSpoilerFree) }
-    val filteredEvents = remember(events) {
-        events.filter { event ->
-            val type = (event.type ?: "").lowercase()
-            val text = event.text.lowercase()
-            val isGoalKick = type.contains("goal kick") || text.contains("goal kick") || type.contains("goalkeeper")
-            !isGoalKick && (event.scoringPlay || (type.contains("goal") && !type.contains("kick")) ||
-                type.contains("card") || type.contains("sub") || type.contains("penalty") ||
-                text.contains("red card") || text.contains("yellow card"))
-        }
-    }
-
+    val filteredEvents = remember(events) { filterKeyTimelineEvents(events) }
     if (filteredEvents.isEmpty()) {
         TimelineEmptyState("No goals or cards recorded for this match.", modifier)
         return
     }
-
     if (isSpoilerFree && !isRevealed && !isLive) {
-        MatchSpoilerNoticeCard(
-            onRevealClick = { isRevealed = true },
-            modifier = modifier,
-        )
+        MatchSpoilerNoticeCard(onRevealClick = { isRevealed = true }, modifier = modifier)
         return
     }
-
     val effectiveHomeColor = homeColor ?: Color(0xFF7098F8)
     val effectiveAwayColor = awayColor ?: Color(0xFF4FC3F7)
-
     Column(
         modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

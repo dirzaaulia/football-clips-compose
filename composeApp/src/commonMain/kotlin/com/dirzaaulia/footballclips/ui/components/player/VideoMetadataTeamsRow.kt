@@ -28,6 +28,24 @@ import com.dirzaaulia.footballclips.ui.components.common.GlassLogoBadge
 import com.dirzaaulia.footballclips.util.toProxyUrl
 
 @Composable
+private fun VideoTeamRow(name: String, crest: String, color: Color?) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        GlassLogoBadge(model = crest.toProxyUrl(), contentDescription = name, size = 26.dp, padding = 2.dp)
+        Text(
+            text = name,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = color ?: MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
 internal fun VideoMetadataTeamsRow(
     homeName: String,
     homeCrest: String,
@@ -48,68 +66,30 @@ internal fun VideoMetadataTeamsRow(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    GlassLogoBadge(
-                        model = homeCrest.toProxyUrl(),
-                        contentDescription = homeName,
-                        size = 26.dp,
-                        padding = 2.dp,
-                    )
-                    Text(
-                        text = homeName,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = homeColor ?: MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    GlassLogoBadge(
-                        model = awayCrest.toProxyUrl(),
-                        contentDescription = awayName,
-                        size = 26.dp,
-                        padding = 2.dp,
-                    )
-                    Text(
-                        text = awayName,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = awayColor ?: MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                VideoTeamRow(homeName, homeCrest, homeColor)
+                VideoTeamRow(awayName, awayCrest, awayColor)
             }
-
             Spacer(modifier = Modifier.width(16.dp))
+            VideoScoreColumn(homeScore, awayScore, homePenalties, awayPenalties, homeColor, awayColor, isSpoilerFree, onRevealClick)
+        }
+    }
+}
 
-            VideoScoreColumn(
-                homeScore = homeScore,
-                awayScore = awayScore,
-                homePenalties = homePenalties,
-                awayPenalties = awayPenalties,
-                homeColor = homeColor,
-                awayColor = awayColor,
-                isSpoilerFree = isSpoilerFree,
-                onRevealClick = onRevealClick,
-            )
+@Composable
+private fun ScoreRevealChip(onRevealClick: () -> Unit) {
+    Surface(onClick = onRevealClick, color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(8.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+        ) {
+            Icon(Icons.Default.VisibilityOff, contentDescription = "Reveal Score", modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Reveal", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -126,48 +106,22 @@ private fun VideoScoreColumn(
     onRevealClick: () -> Unit,
 ) {
     if (isSpoilerFree) {
-        Surface(
-            onClick = onRevealClick,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            shape = RoundedCornerShape(8.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.VisibilityOff,
-                    contentDescription = "Reveal Score",
-                    modifier = Modifier.size(14.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = "Reveal",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    } else {
-        Column(
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val hasPens = homePenalties != null && awayPenalties != null
-            Text(
-                text = (homeScore ?: "-").toString() + if (hasPens) " ($homePenalties)" else "",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Black,
-                color = homeColor ?: MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = (awayScore ?: "-").toString() + if (hasPens) " ($awayPenalties)" else "",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Black,
-                color = awayColor ?: MaterialTheme.colorScheme.primary,
-            )
-        }
+        ScoreRevealChip(onRevealClick)
+        return
+    }
+    val hasPens = homePenalties != null && awayPenalties != null
+    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = (homeScore ?: "-").toString() + if (hasPens) " ($homePenalties)" else "",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Black,
+            color = homeColor ?: MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            text = (awayScore ?: "-").toString() + if (hasPens) " ($awayPenalties)" else "",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Black,
+            color = awayColor ?: MaterialTheme.colorScheme.primary,
+        )
     }
 }

@@ -123,6 +123,24 @@ private fun MomentumHeader(
     }
 }
 
+private fun buildMomentumGestureModifier(
+    bins: List<MomentumBinDto>,
+    onMinuteSelected: ((Int) -> Unit)?,
+): Modifier {
+    if (onMinuteSelected == null) return Modifier
+    return Modifier
+        .pointerInput(bins) {
+            detectTapGestures { offset ->
+                mapXToMomentumMinute(offset.x, size.width.toFloat(), bins)?.let(onMinuteSelected)
+            }
+        }
+        .pointerInput(bins) {
+            detectHorizontalDragGestures { change, _ ->
+                mapXToMomentumMinute(change.position.x, size.width.toFloat(), bins)?.let(onMinuteSelected)
+            }
+        }
+}
+
 @Composable
 private fun MomentumBarsChart(
     bins: List<MomentumBinDto>,
@@ -131,28 +149,12 @@ private fun MomentumBarsChart(
     selectedMinute: Int?,
     onMinuteSelected: ((Int) -> Unit)?,
 ) {
-    val gestureModifier = if (onMinuteSelected != null) {
-        Modifier
-            .pointerInput(bins) {
-                detectTapGestures { offset ->
-                    mapXToMomentumMinute(offset.x, size.width.toFloat(), bins)?.let(onMinuteSelected)
-                }
-            }
-            .pointerInput(bins) {
-                detectHorizontalDragGestures { change, _ ->
-                    mapXToMomentumMinute(change.position.x, size.width.toFloat(), bins)?.let(onMinuteSelected)
-                }
-            }
-    } else {
-        Modifier
-    }
-
+    val gestureModifier = buildMomentumGestureModifier(bins, onMinuteSelected)
     Canvas(modifier = Modifier.fillMaxWidth().height(76.dp).then(gestureModifier)) {
         val midY = size.height / 2f
         val barSlot = size.width / bins.size.coerceAtLeast(1)
         val barWidth = (barSlot * 0.72f).coerceAtLeast(2.dp.toPx())
         drawLine(color = Color.White.copy(alpha = 0.18f), start = Offset(0f, midY), end = Offset(size.width, midY), strokeWidth = 1f)
-
         bins.forEachIndexed { idx, bin ->
             val net = bin.net.toFloat().coerceIn(-1f, 1f)
             val left = idx * barSlot + (barSlot - barWidth) / 2f

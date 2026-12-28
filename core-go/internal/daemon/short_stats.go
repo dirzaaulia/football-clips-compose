@@ -9,6 +9,23 @@ import (
 
 // runShortStatsRefresh replaces the ingest-time like snapshot with live YouTube counts for every retained Short
 // and retires Shorts YouTube no longer serves (about 60 quota units for 3,000 Shorts).
+func retireGoneShorts(ctx context.Context, d *cycleDeps, total int, gone []string) int64 {
+	if len(gone) == 0 {
+		return 0
+	}
+	if isMassDrop(total, len(gone)) {
+		msg := fmt.Sprintf("Shorts stats refresh refused bulk delete: %d/%d Shorts missing (>20%% guard)", len(gone), total)
+		d.logger.Warn("[SHORTS_STATS_GUARD]", slog.String("msg", msg))
+		sendRateLimitedAlert(ctx, d, "shorts_stats_guard", "Shorts mass-delete guard tripped", msg, true)
+		return 0
+	}
+	removed, err := d.repo.DeleteShortsByVideoID(ctx, gone)
+	if err != nil {
+		d.logger.Warn("[SHORTS_STATS_REFRESH] retire failed", slog.String("err", err.Error()))
+	}
+	return removed
+}
+
 func runShortStatsRefresh(ctx context.Context, d *cycleDeps) {
 	refreshCtx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 	defer cancel()
@@ -40,18 +57,8 @@ func runShortStatsRefresh(ctx context.Context, d *cycleDeps) {
 		updated++
 	}
 	removed := int64(0)
-	if err == nil && len(gone) > 0 {
-		if isMassDrop(len(ids), len(gone)) {
-			msg := fmt.Sprintf("Shorts stats refresh refused bulk delete: %d/%d Shorts missing (>20%% guard)", len(gone), len(ids))
-			d.logger.Warn("[SHORTS_STATS_GUARD]", slog.String("msg", msg))
-			sendRateLimitedAlert(refreshCtx, d, "shorts_stats_guard", "Shorts mass-delete guard tripped", msg, true)
-		} else {
-			var derr error
-			removed, derr = d.repo.DeleteShortsByVideoID(refreshCtx, gone)
-			if derr != nil {
-				d.logger.Warn("[SHORTS_STATS_REFRESH] retire failed", slog.String("err", derr.Error()))
-			}
-		}
+	if err == nil {
+		removed = retireGoneShorts(refreshCtx, d, len(ids), gone)
 	}
 	d.logger.Info("[SHORTS_STATS_REFRESH]", slog.Int("updated", updated), slog.Int("retired", int(removed)), slog.Int("checked", len(ids)))
 }

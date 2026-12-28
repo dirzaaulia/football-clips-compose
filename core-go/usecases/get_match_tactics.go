@@ -90,6 +90,31 @@ func (uc *GetMatchTacticsUseCase) Execute(
 	return out, nil
 }
 
+func (uc *GetMatchTacticsUseCase) enrichVenue(ctx context.Context, venue *domain.VenueInfo) {
+	if uc.venue == nil || venue == nil || venue.Name == "" {
+		return
+	}
+	extra := uc.venue.LookupVenue(ctx, venue.Name)
+	if extra == nil {
+		return
+	}
+	if venue.City == "" {
+		venue.City = extra.City
+	}
+	if venue.Country == "" {
+		venue.Country = extra.Country
+	}
+	if venue.Capacity == 0 {
+		venue.Capacity = extra.Capacity
+	}
+	if venue.YearBuilt == 0 {
+		venue.YearBuilt = extra.YearBuilt
+	}
+	if extra.Source != "" {
+		venue.Source = "ESPN + " + extra.Source
+	}
+}
+
 func (uc *GetMatchTacticsUseCase) computeAndCache(
 	ctx context.Context,
 	matchID int64,
@@ -110,31 +135,12 @@ func (uc *GetMatchTacticsUseCase) computeAndCache(
 	if compCode == "" {
 		compCode = "PL"
 	}
-
 	raw, err := uc.provider.FetchRawTactics(ctx, matchID, compCode, compSlugHint, isLive, matchMeta)
 	if err != nil {
 		return nil, fmt.Errorf("load raw tactics for %d: %w", matchID, err)
 	}
 	tactics := domain.BuildMatchTactics(*raw, time.Now().UTC())
-	if uc.venue != nil && tactics.Venue != nil && tactics.Venue.Name != "" {
-		if extra := uc.venue.LookupVenue(ctx, tactics.Venue.Name); extra != nil {
-			if tactics.Venue.City == "" {
-				tactics.Venue.City = extra.City
-			}
-			if tactics.Venue.Country == "" {
-				tactics.Venue.Country = extra.Country
-			}
-			if tactics.Venue.Capacity == 0 {
-				tactics.Venue.Capacity = extra.Capacity
-			}
-			if tactics.Venue.YearBuilt == 0 {
-				tactics.Venue.YearBuilt = extra.YearBuilt
-			}
-			if extra.Source != "" {
-				tactics.Venue.Source = "ESPN + " + extra.Source
-			}
-		}
-	}
+	uc.enrichVenue(ctx, tactics.Venue)
 	if uc.briefGen != nil && tactics.DataTier != domain.Tier3Basic {
 		if brief, err := uc.briefGen.SynthesizeTacticalBrief(ctx, tactics); err == nil && brief != nil {
 			tactics.AiTacticalBrief = *brief

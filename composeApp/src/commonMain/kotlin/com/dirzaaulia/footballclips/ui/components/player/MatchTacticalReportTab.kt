@@ -71,6 +71,23 @@ internal fun LiveMatchTelemetryTab(match: Match) {
 }
 
 @Composable
+private fun TacticalReportSourceBadge(sourceLabel: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+        shape = RoundedCornerShape(6.dp),
+    ) {
+        Text(
+            text = sourceLabel,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Black,
+            color = MaterialTheme.colorScheme.primary,
+            letterSpacing = 0.5.sp,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+        )
+    }
+}
+
+@Composable
 internal fun TacticalReportTab(
     match: Match,
     brief: com.dirzaaulia.footballclips.data.model.remote.AiTacticalBriefDto? = null,
@@ -85,25 +102,8 @@ internal fun TacticalReportTab(
         else -> return
     }
     val bodyText = story ?: brief?.summary?.takeIf { it.isNotBlank() } ?: return
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Surface(
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-            shape = RoundedCornerShape(6.dp),
-        ) {
-            Text(
-                text = sourceLabel,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.primary,
-                letterSpacing = 0.5.sp,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-            )
-        }
-
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TacticalReportSourceBadge(sourceLabel = sourceLabel)
         if (!headline.isNullOrBlank()) {
             Text(
                 text = headline,
@@ -113,14 +113,9 @@ internal fun TacticalReportTab(
                 lineHeight = 22.sp,
             )
         }
-
         MarkdownText(markdown = bodyText)
         brief?.keyPoints.takeIf { story == null && !it.isNullOrEmpty() }?.forEach { pt ->
-            Text(
-                text = "• $pt",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text(text = "• $pt", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

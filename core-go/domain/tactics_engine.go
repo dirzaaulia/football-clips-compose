@@ -24,36 +24,38 @@ func BuildMatchTactics(in RawTacticsInput, now time.Time) MatchTactics {
 	ratings := buildPlayerRatings(in.Rosters, shots, oriented)
 	tier := resolveDataTier(heatmap, shots, teamStats)
 
-	t := MatchTactics{
-		MatchID:         in.MatchID,
-		CompetitionCode: in.CompetitionCode,
-		Status:          in.Status,
-		HomeTeam:        in.HomeTeam,
-		AwayTeam:        in.AwayTeam,
-		DataTier:        tier,
-		XGModelVersion:  XGModelVersion,
-		XGSummary:       xgSum,
-		MomentumBins:    momentum,
-		ShotMap:         shots,
-		PassNetwork:     passNet,
-		ZoneControl:     zones,
-		HeatmapPoints:   heatmap,
-		TeamStats:       teamStats,
-		PlayerRatings:   ratings,
-		KeyEvents:       keyEvents,
-		XGRace:          buildCumulativeXGRace(shots, momentumMaxMinute(oriented)),
-		Venue:           in.Venue,
-		Officials:       in.Officials,
-		GeneratedAt:     now.UTC(),
-		SourceCounts: TacticsSourceCounts{
-			SummaryCommentary: in.SummaryCount,
-			CorePlays:         in.CorePlaysCount,
-			RostersCount:      len(in.Rosters),
-			StatsCount:        len(teamStats),
-		},
-	}
+	t := buildMatchTacticsStruct(in, oriented, shots, keyEvents, xgSum, teamStats, heatmap, zones, passNet, momentum, ratings, tier, now)
 	t.AiTacticalBrief = BuildDeterministicBrief(t)
 	return t
+}
+
+func buildMatchTacticsStruct(
+	in RawTacticsInput,
+	oriented []RawPlayItem,
+	shots []ShotEvent,
+	keyEvents []KeyTacticalEvent,
+	xgSum XGSummary,
+	teamStats []TeamStatRow,
+	heatmap []HeatmapPoint,
+	zones ZoneControl,
+	passNet PassNetwork,
+	momentum []MomentumBin,
+	ratings []PlayerRatingItem,
+	tier TacticsDataTier,
+	now time.Time,
+) MatchTactics {
+	return MatchTactics{
+		MatchID: in.MatchID, CompetitionCode: in.CompetitionCode, Status: in.Status,
+		HomeTeam: in.HomeTeam, AwayTeam: in.AwayTeam, DataTier: tier, XGModelVersion: XGModelVersion,
+		XGSummary: xgSum, MomentumBins: momentum, ShotMap: shots, PassNetwork: passNet,
+		ZoneControl: zones, HeatmapPoints: heatmap, TeamStats: teamStats, PlayerRatings: ratings,
+		KeyEvents: keyEvents, XGRace: buildCumulativeXGRace(shots, momentumMaxMinute(oriented)),
+		Venue: in.Venue, Officials: in.Officials, GeneratedAt: now.UTC(),
+		SourceCounts: TacticsSourceCounts{
+			SummaryCommentary: in.SummaryCount, CorePlays: in.CorePlaysCount,
+			RostersCount: len(in.Rosters), StatsCount: len(teamStats),
+		},
+	}
 }
 
 func orientPlays(plays []RawPlayItem) []RawPlayItem {
@@ -97,7 +99,7 @@ func orientPlays(plays []RawPlayItem) []RawPlayItem {
 func extractShotsAndEvents(plays []RawPlayItem, in RawTacticsInput) ([]ShotEvent, []KeyTacticalEvent, XGSummary) {
 	shots := []ShotEvent{}
 	events := []KeyTacticalEvent{}
-	var xg XGSummary
+	xg := XGSummary{IsEstimated: true}
 	seenIDs := map[string]bool{}
 	for idx, p := range plays {
 		isShot := isShotPlay(p)
@@ -136,53 +138,39 @@ func buildShotEvent(p RawPlayItem, in RawTacticsInput, isGoal bool) ShotEvent {
 	isBigChance := isPenalty || (closeCenter && math.Abs(p.Y-50.0) <= 14.0)
 	bodyPart := resolveBodyPart(txt)
 	xgVal := ComputeSpatialXG(ShotXGInput{
-		X:              p.X,
-		Y:              p.Y,
-		AttackingRight: attackingRight,
-		BodyPart:       bodyPart,
-		IsPenalty:      isPenalty,
-		IsBigChance:    isBigChance,
-		IsFastBreak:    strings.Contains(txt, "fast break") || strings.Contains(txt, "counter"),
-		IsCorner:       strings.Contains(txt, "corner"),
+		X: p.X, Y: p.Y, AttackingRight: attackingRight, BodyPart: bodyPart, IsPenalty: isPenalty,
+		IsBigChance: isBigChance, IsFastBreak: strings.Contains(txt, "fast break") || strings.Contains(txt, "counter"),
+		IsCorner: strings.Contains(txt, "corner"),
 	})
 	teamName := in.HomeTeam.Name
 	if p.Side == "away" {
 		teamName = in.AwayTeam.Name
 	}
-	var assistPtr *string
-	if strings.TrimSpace(p.AssistName) != "" {
-		a := strings.TrimSpace(p.AssistName)
-		assistPtr = &a
-	}
-	tx, ty := p.TargetX, p.TargetY
-	if !p.HasTarget {
-		tx = 100.0
-		if p.Side == "away" {
-			tx = 0.0
-		}
-		ty = 50.0
-	}
+	tx, ty := resolveShotTarget(p)
 	return ShotEvent{
-		ID:          p.ID,
-		Minute:      p.Minute,
-		Clock:       p.Clock,
-		Period:      p.Period,
-		Side:        p.Side,
-		TeamName:    teamName,
-		Player:      defaultPlayer(p.PlayerName),
-		Assist:      assistPtr,
-		X:           round1(p.X),
-		Y:           round1(p.Y),
-		TargetX:     &tx,
-		TargetY:     &ty,
-		GoalY:       p.GoalY,
-		XG:          xgVal,
-		IsGoal:      isGoal,
-		IsOnTarget:  isOnTarget,
-		IsBigChance: isBigChance,
-		Outcome:     resolveShotOutcome(isGoal, txt),
-		BodyPart:    bodyPart,
+		ID: p.ID, Minute: p.Minute, Clock: p.Clock, Period: p.Period, Side: p.Side, TeamName: teamName,
+		Player: defaultPlayer(p.PlayerName), Assist: optionalTrimmed(p.AssistName),
+		X: round1(p.X), Y: round1(p.Y), TargetX: &tx, TargetY: &ty, GoalY: p.GoalY,
+		XG: xgVal, IsGoal: isGoal, IsOnTarget: isOnTarget, IsBigChance: isBigChance,
+		Outcome: resolveShotOutcome(isGoal, txt), BodyPart: bodyPart,
 	}
+}
+
+func resolveShotTarget(p RawPlayItem) (float64, float64) {
+	if p.HasTarget {
+		return p.TargetX, p.TargetY
+	}
+	if p.Side == "away" {
+		return 0.0, 50.0
+	}
+	return 100.0, 50.0
+}
+
+func optionalTrimmed(s string) *string {
+	if t := strings.TrimSpace(s); t != "" {
+		return &t
+	}
+	return nil
 }
 
 func buildMomentumBins(plays []RawPlayItem, shots []ShotEvent) []MomentumBin {

@@ -140,71 +140,56 @@ function resolveStatValue(stats: Record<string, string>, def: StatMetricDef): st
   return undefined;
 }
 
+function StatComparisonRow({ def, homeStats, awayStats, homeColor, awayColor, homeFg, awayFg }: {
+  def: StatMetricDef; homeStats: Record<string, string>; awayStats: Record<string, string>;
+  homeColor: string; awayColor: string; homeFg: string; awayFg: string;
+}) {
+  const { key, label, isPct, lowerIsBetter } = def;
+  const rawH = resolveStatValue(homeStats, def) ?? '0';
+  const rawA = resolveStatValue(awayStats, def) ?? '0';
+  const numH = parseFloat(rawH) || 0;
+  const numA = parseFloat(rawA) || 0;
+  const sum = numH + numA;
+  const hPct = sum > 0 ? (numH / sum) * 100 : 50;
+  const homeLeads = lowerIsBetter ? numH < numA : numH > numA;
+  const awayLeads = lowerIsBetter ? numA < numH : numA > numH;
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between text-xs font-tech">
+        <span className="font-mono font-black px-2 py-0.5 rounded-md" style={{ backgroundColor: homeLeads ? homeColor : 'transparent', color: homeLeads ? homeFg : 'rgba(255,255,255,0.85)' }}>
+          {formatStatDisplay(rawH, isPct, key)}
+        </span>
+        <span className="text-xs font-semibold text-white/75">{label}</span>
+        <span className="font-mono font-black px-2 py-0.5 rounded-md" style={{ backgroundColor: awayLeads ? awayColor : 'transparent', color: awayLeads ? awayFg : 'rgba(255,255,255,0.85)' }}>
+          {formatStatDisplay(rawA, isPct, key)}
+        </span>
+      </div>
+      <div className="h-1.5 w-full bg-[#16181D] rounded-full overflow-hidden flex gap-0.5">
+        <div className="h-full rounded-l-full transition-all duration-500" style={{ width: `${hPct}%`, backgroundColor: sum > 0 ? homeColor : '#334155' }} />
+        <div className="h-full rounded-r-full transition-all duration-500" style={{ width: `${100 - hPct}%`, backgroundColor: sum > 0 ? awayColor : '#334155' }} />
+      </div>
+    </div>
+  );
+}
+
 export function GroupedStatCards({
-  homeStats,
-  awayStats,
-  homeColor,
-  awayColor,
+  homeStats, awayStats, homeColor, awayColor,
 }: {
-  homeStats: Record<string, string>;
-  awayStats: Record<string, string>;
-  homeColor: string;
-  awayColor: string;
+  homeStats: Record<string, string>; awayStats: Record<string, string>; homeColor: string; awayColor: string;
 }) {
   const homeFg = getContrastTextColor(homeColor);
   const awayFg = getContrastTextColor(awayColor);
   return (
     <div className="space-y-4">
       {STAT_GROUPS.map((group) => {
-        const rows = group.metrics.filter(
-          (m) => resolveStatValue(homeStats, m) !== undefined || resolveStatValue(awayStats, m) !== undefined,
-        );
+        const rows = group.metrics.filter((m) => resolveStatValue(homeStats, m) !== undefined || resolveStatValue(awayStats, m) !== undefined);
         if (rows.length === 0) return null;
         return (
           <div key={group.title} className="rounded-xl bg-[#0A0A0C] border border-white/10 p-3.5 space-y-3">
-            <h4 className="text-xs font-tech font-extrabold uppercase tracking-wider text-white/75 border-b border-white/5 pb-1.5">
-              {group.title}
-            </h4>
-            {rows.map((def) => {
-              const { key, label, isPct, lowerIsBetter } = def;
-              const rawH = resolveStatValue(homeStats, def) ?? '0';
-              const rawA = resolveStatValue(awayStats, def) ?? '0';
-              const numH = parseFloat(rawH) || 0;
-              const numA = parseFloat(rawA) || 0;
-              const sum = numH + numA;
-              const hPct = sum > 0 ? (numH / sum) * 100 : 50;
-              const homeLeads = lowerIsBetter ? numH < numA : numH > numA;
-              const awayLeads = lowerIsBetter ? numA < numH : numA > numH;
-              return (
-                <div key={key} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs font-tech">
-                    <span
-                      className="font-mono font-black px-2 py-0.5 rounded-md"
-                      style={{
-                        backgroundColor: homeLeads ? homeColor : 'transparent',
-                        color: homeLeads ? homeFg : 'rgba(255,255,255,0.85)',
-                      }}
-                    >
-                      {formatStatDisplay(rawH, isPct, key)}
-                    </span>
-                    <span className="text-xs font-semibold text-white/75">{label}</span>
-                    <span
-                      className="font-mono font-black px-2 py-0.5 rounded-md"
-                      style={{
-                        backgroundColor: awayLeads ? awayColor : 'transparent',
-                        color: awayLeads ? awayFg : 'rgba(255,255,255,0.85)',
-                      }}
-                    >
-                      {formatStatDisplay(rawA, isPct, key)}
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full bg-[#16181D] rounded-full overflow-hidden flex gap-0.5">
-                    <div className="h-full rounded-l-full transition-all duration-500" style={{ width: `${hPct}%`, backgroundColor: sum > 0 ? homeColor : '#334155' }} />
-                    <div className="h-full rounded-r-full transition-all duration-500" style={{ width: `${100 - hPct}%`, backgroundColor: sum > 0 ? awayColor : '#334155' }} />
-                  </div>
-                </div>
-              );
-            })}
+            <h4 className="text-xs font-tech font-extrabold uppercase tracking-wider text-white/75 border-b border-white/5 pb-1.5">{group.title}</h4>
+            {rows.map((def) => (
+              <StatComparisonRow key={def.key} def={def} homeStats={homeStats} awayStats={awayStats} homeColor={homeColor} awayColor={awayColor} homeFg={homeFg} awayFg={awayFg} />
+            ))}
           </div>
         );
       })}

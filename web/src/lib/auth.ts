@@ -169,47 +169,43 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
  * Verifies user premium entitlement against Go API Gateway `/v1/me/entitlement`
  * and optional RevenueCat Web SDK without exposing browser write credentials.
  */
+async function checkGatewayPremium(): Promise<boolean | null> {
+  const sessionToken = localStorage.getItem(SESSION_TOKEN_KEY);
+  if (!sessionToken) return null;
+  try {
+    return Boolean((await fetchEntitlementStatus(sessionToken)).is_premium);
+  } catch (err) {
+    console.warn('Gateway entitlement check failed:', err);
+    return null;
+  }
+}
+
+async function checkRevenueCatPremium(userId: string): Promise<boolean | null> {
+  try {
+    const { getRevenueCatClient } = await import('./revenuecat');
+    const rcClient = await getRevenueCatClient(userId);
+    if (!rcClient) return null;
+    const customerInfo = await rcClient.getCustomerInfo();
+    return Object.keys(customerInfo.entitlements.active).length > 0;
+  } catch (err) {
+    console.warn('RevenueCat Web SDK check failed:', err);
+    return null;
+  }
+}
+
 export async function syncUserPremiumStatus(customUser?: AuthUser | null): Promise<boolean> {
   if (typeof window === 'undefined') return false;
   const user = customUser !== undefined ? customUser : await getCurrentUser();
   if (!user) return isProUser();
-
-  let gatewayPremium: boolean | null = null;
-  const sessionToken = localStorage.getItem(SESSION_TOKEN_KEY);
-  if (sessionToken) {
-    try {
-      const ent = await fetchEntitlementStatus(sessionToken);
-      gatewayPremium = Boolean(ent.is_premium);
-    } catch (err) {
-      console.warn('Gateway entitlement check failed:', err);
-    }
-  }
-
-  let rcVerified: boolean | null = null;
-  try {
-    const { getRevenueCatClient } = await import('./revenuecat');
-    const rcClient = await getRevenueCatClient(user.id);
-    if (rcClient) {
-      const customerInfo = await rcClient.getCustomerInfo();
-      rcVerified = Object.keys(customerInfo.entitlements.active).length > 0;
-    }
-  } catch (err) {
-    console.warn('RevenueCat Web SDK check failed:', err);
-  }
-
-  const finalPremium =
-    gatewayPremium !== null || rcVerified !== null
-      ? Boolean(gatewayPremium || rcVerified)
-      : Boolean(user.is_premium);
+  const [gatewayPremium, rcVerified] = await Promise.all([checkGatewayPremium(), checkRevenueCatPremium(user.id)]);
+  const finalPremium = gatewayPremium !== null || rcVerified !== null
+    ? Boolean(gatewayPremium || rcVerified)
+    : Boolean(user.is_premium);
   if (finalPremium !== user.is_premium) {
-    const updatedUser: AuthUser = { ...user, is_premium: finalPremium };
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedUser));
-    } catch {
-      // Ignore storage quota errors
-    }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...user, is_premium: finalPremium }));
+    } catch { /* ignore storage quota errors */ }
   }
-
   setProUser(finalPremium);
   return finalPremium;
 }

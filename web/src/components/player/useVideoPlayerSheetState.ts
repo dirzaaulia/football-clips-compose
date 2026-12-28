@@ -6,18 +6,11 @@ import { fetchEspnMatchSummary } from '@/lib/espn';
 import { PlayerErrorType } from './PlayerErrorOverlay';
 
 interface StreamOverride {
-  key: string;
-  videoId?: string | null;
-  switched?: boolean;
-  error?: PlayerErrorType;
-  loading?: boolean;
-  retryNonce?: number;
+  key: string; videoId?: string | null; switched?: boolean; error?: PlayerErrorType; loading?: boolean; retryNonce?: number;
 }
 
 function mergeMatchData(
-  prev: MatchRecord | null,
-  freshMatch: MatchRecord | null,
-  data: Awaited<ReturnType<typeof fetchEspnMatchSummary>> | null,
+  prev: MatchRecord | null, freshMatch: MatchRecord | null, data: Awaited<ReturnType<typeof fetchEspnMatchSummary>> | null,
 ): MatchRecord | null {
   if (!prev) return null;
   const base = freshMatch || prev;
@@ -36,194 +29,112 @@ function mergeMatchData(
   };
 }
 
-export function useVideoPlayerSheetState(
-  match: MatchRecord | null,
-  isOpen: boolean,
-  country: string | null,
-) {
-  const [enrichedState, setEnrichedState] = useState<{ id: string; record: MatchRecord } | null>(null);
-  const [streamOverride, setStreamOverride] = useState<StreamOverride>({ key: '' });
+function resolveDefaultStream(primaryVideoId: string | null, backupVideoId: string | null, isPrimaryAllowed: boolean, isBackupAllowed: boolean) {
+  if (!primaryVideoId && !backupVideoId) return { videoId: null, switched: false, error: 'NONE' as PlayerErrorType, loading: false };
+  if (!isPrimaryAllowed && isBackupAllowed && backupVideoId) return { videoId: backupVideoId, switched: true, error: 'NONE' as PlayerErrorType, loading: true };
+  if (!isPrimaryAllowed && !isBackupAllowed) return { videoId: null, switched: false, error: 'REGION_BLOCKED' as PlayerErrorType, loading: false };
+  return { videoId: primaryVideoId, switched: false, error: 'NONE' as PlayerErrorType, loading: Boolean(primaryVideoId) };
+}
 
-  const enrichedMatch = match && enrichedState?.id === String(match.id) ? enrichedState.record : match;
-
-  const primaryVideoId = match?.highlight_video_id || null;
-  const backupVideoId = match?.backup_highlight_video_id || null;
-  const isPrimaryAllowed = isRegionSupported(match?.youtube_region_info, country);
-  const isBackupAllowed = isRegionSupported(match?.backup_youtube_region_info, country);
-  const streamKey = `${match?.id ?? ''}:${country}:${primaryVideoId ?? ''}:${backupVideoId ?? ''}`;
-
-  let defaultVideoId: string | null = primaryVideoId;
-  let defaultSwitched = false;
-  let defaultError: PlayerErrorType = 'NONE';
-  let defaultLoading = Boolean(primaryVideoId);
-
-  if (!primaryVideoId && !backupVideoId) {
-    defaultVideoId = null;
-    defaultError = 'NONE';
-    defaultLoading = false;
-  } else if (!isPrimaryAllowed && isBackupAllowed && backupVideoId) {
-    defaultVideoId = backupVideoId;
-    defaultSwitched = true;
-    defaultError = 'NONE';
-    defaultLoading = true;
-  } else if (!isPrimaryAllowed && !isBackupAllowed) {
-    defaultVideoId = null;
-    defaultError = 'REGION_BLOCKED';
-    defaultLoading = false;
-  }
-
-  const activeOverride = streamOverride.key === streamKey ? streamOverride : null;
-  const activeVideoId = activeOverride?.videoId !== undefined ? activeOverride.videoId : defaultVideoId;
-  const hasSwitchedToBackup = activeOverride?.switched ?? defaultSwitched;
-  const errorState = activeOverride?.error ?? defaultError;
-  const isLoading = activeOverride?.loading ?? defaultLoading;
-  const retryNonce = activeOverride?.retryNonce ?? 0;
-
-  // Enrich match data if opened with partial data
+function useMatchEnrichment(match: MatchRecord | null, enrichedMatch: MatchRecord | null, isOpen: boolean, setEnrichedState: React.Dispatch<React.SetStateAction<{ id: string; record: MatchRecord } | null>>) {
   useEffect(() => {
     if (!match) return;
-    let isCancelled = false;
-    const matchIdStr = String(match.id);
-    const isFinished = match.status === 'FINISHED' || match.status === 'AWARDED';
-    const isNotFinished = !isFinished;
-    const isMissingData = !match.statistics || !match.events;
-
-    if (isNotFinished || isMissingData) {
-      Promise.all([
-        getMatchById(matchIdStr).catch(() => null),
-        fetchEspnMatchSummary(match.id, match.competition_id, isNotFinished).catch(() => null),
-      ]).then(([freshMatch, data]) => {
-        if (!isCancelled && (freshMatch || data)) {
+    let cancelled = false;
+    const id = String(match.id);
+    const isNotFinished = match.status !== 'FINISHED' && match.status !== 'AWARDED';
+    if (!isNotFinished && match.statistics && match.events) return;
+    Promise.all([getMatchById(id).catch(() => null), fetchEspnMatchSummary(match.id, match.competition_id, isNotFinished).catch(() => null)])
+      .then(([fresh, data]) => {
+        if (!cancelled && (fresh || data)) {
           setEnrichedState((prev) => {
-            const base = prev?.id === matchIdStr ? prev.record : match;
-            const merged = mergeMatchData(base, freshMatch, data);
-            return merged ? { id: matchIdStr, record: merged } : prev;
+            const merged = mergeMatchData(prev?.id === id ? prev.record : match, fresh, data);
+            return merged ? { id, record: merged } : prev;
           });
         }
       });
-    }
+    return () => { cancelled = true; };
+  }, [match, setEnrichedState]);
 
-    return () => {
-      isCancelled = true;
-    };
-  }, [match]);
-
-  // Real-time polling while live match SideSheet is open
   useEffect(() => {
-    if (!isOpen || !enrichedMatch) return;
-    const isLive = ['IN_PLAY', 'PAUSED', 'LIVE'].includes(enrichedMatch.status);
-    if (!isLive) return;
-
-    let isCancelled = false;
-    const targetId = String(enrichedMatch.id);
-    const targetCompetitionId = enrichedMatch.competition_id;
-    const pollInterval = setInterval(async () => {
+    if (!isOpen || !enrichedMatch || !['IN_PLAY', 'PAUSED', 'LIVE'].includes(enrichedMatch.status)) return;
+    let cancelled = false;
+    const id = String(enrichedMatch.id);
+    const poll = setInterval(async () => {
       try {
-        const [freshMatch, data] = await Promise.all([
-          getMatchById(targetId).catch(() => null),
-          fetchEspnMatchSummary(targetId, targetCompetitionId, true).catch(() => null),
-        ]);
-        if (!isCancelled && (freshMatch || data)) {
+        const [fresh, data] = await Promise.all([getMatchById(id).catch(() => null), fetchEspnMatchSummary(id, enrichedMatch.competition_id, true).catch(() => null)]);
+        if (!cancelled && (fresh || data)) {
           setEnrichedState((prev) => {
-            const base = prev?.id === targetId ? prev.record : enrichedMatch;
-            const merged = mergeMatchData(base, freshMatch, data);
-            return merged ? { id: targetId, record: merged } : prev;
+            const merged = mergeMatchData(prev?.id === id ? prev.record : enrichedMatch, fresh, data);
+            return merged ? { id, record: merged } : prev;
           });
         }
-      } catch {
-        // Polling failure ignored until next tick
-      }
+      } catch { /* ignore transient poll failure */ }
     }, 8000);
+    return () => { cancelled = true; clearInterval(poll); };
+  }, [isOpen, enrichedMatch, setEnrichedState]);
+}
 
-    return () => {
-      isCancelled = true;
-      clearInterval(pollInterval);
-    };
-  }, [isOpen, enrichedMatch]);
-
-  // 7-Second Watchdog Timer for Stream Stalls
+function useStreamWatchdogAndMessages(
+  streamKey: string, activeVideoId: string | null, backupVideoId: string | null,
+  hasSwitchedToBackup: boolean, isBackupAllowed: boolean, errorState: PlayerErrorType,
+  isLoading: boolean, retryNonce: number, setStreamOverride: React.Dispatch<React.SetStateAction<StreamOverride>>,
+) {
   useEffect(() => {
     if (!activeVideoId || errorState !== 'NONE' || !isLoading) return;
     const timer = setTimeout(() => {
-      if (backupVideoId && !hasSwitchedToBackup && backupVideoId !== activeVideoId && isBackupAllowed) {
-        setStreamOverride({
-          key: streamKey,
-          videoId: backupVideoId,
-          switched: true,
-          error: 'NONE',
-          loading: true,
-          retryNonce,
-        });
-      } else {
-        setStreamOverride({
-          key: streamKey,
-          videoId: activeVideoId,
-          switched: hasSwitchedToBackup,
-          error: 'TIMEOUT_ERROR',
-          loading: false,
-          retryNonce,
-        });
-      }
+      const canFallback = backupVideoId && !hasSwitchedToBackup && backupVideoId !== activeVideoId && isBackupAllowed;
+      setStreamOverride(canFallback
+        ? { key: streamKey, videoId: backupVideoId, switched: true, error: 'NONE', loading: true, retryNonce }
+        : { key: streamKey, videoId: activeVideoId, switched: hasSwitchedToBackup, error: 'TIMEOUT_ERROR', loading: false, retryNonce });
     }, 7000);
     return () => clearTimeout(timer);
-  }, [activeVideoId, errorState, isLoading, backupVideoId, hasSwitchedToBackup, isBackupAllowed, retryNonce, streamKey]);
+  }, [activeVideoId, errorState, isLoading, backupVideoId, hasSwitchedToBackup, isBackupAllowed, retryNonce, streamKey, setStreamOverride]);
 
-  // YouTube Iframe PostMessage Error and Ready Interceptor
   useEffect(() => {
     function handleMessage(e: MessageEvent) {
-      if (e.origin !== 'https://www.youtube.com' && e.origin !== 'https://www.youtube-nocookie.com') {
-        return;
-      }
+      if (e.origin !== 'https://www.youtube.com' && e.origin !== 'https://www.youtube-nocookie.com') return;
       try {
         const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
         if (data?.event === 'onReady' || data?.info === 1) {
           setStreamOverride((prev) => ({ ...(prev.key === streamKey ? prev : { key: streamKey }), key: streamKey, loading: false }));
         }
-        if (data?.event === 'onError' || data?.info === 101 || data?.info === 150 || data?.info === 100) {
-          const code = Number(data?.info);
-          if (code === 101 || code === 150 || code === 100) {
-            if (backupVideoId && !hasSwitchedToBackup && backupVideoId !== activeVideoId && isBackupAllowed) {
-              setStreamOverride({ key: streamKey, videoId: backupVideoId, switched: true, error: 'NONE', loading: true, retryNonce });
-            } else {
-              setStreamOverride({ key: streamKey, videoId: activeVideoId, switched: hasSwitchedToBackup, error: 'NOT_EMBEDDABLE', loading: false, retryNonce });
-            }
-          } else if (code === 2 || code === 5) {
-            setStreamOverride({ key: streamKey, videoId: activeVideoId, switched: hasSwitchedToBackup, error: 'USER_SIDE_ERROR', loading: false, retryNonce });
-          }
+        const code = Number(data?.info);
+        if (data?.event === 'onError' || code === 101 || code === 150 || code === 100) {
+          const canFallback = (code === 101 || code === 150 || code === 100) && backupVideoId && !hasSwitchedToBackup && backupVideoId !== activeVideoId && isBackupAllowed;
+          if (canFallback) setStreamOverride({ key: streamKey, videoId: backupVideoId, switched: true, error: 'NONE', loading: true, retryNonce });
+          else if (code === 101 || code === 150 || code === 100) setStreamOverride({ key: streamKey, videoId: activeVideoId, switched: hasSwitchedToBackup, error: 'NOT_EMBEDDABLE', loading: false, retryNonce });
+          else if (code === 2 || code === 5) setStreamOverride({ key: streamKey, videoId: activeVideoId, switched: hasSwitchedToBackup, error: 'USER_SIDE_ERROR', loading: false, retryNonce });
         }
-      } catch {
-        // Non-JSON postMessage ignored
-      }
+      } catch { /* ignore non-JSON postMessage */ }
     }
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [activeVideoId, backupVideoId, hasSwitchedToBackup, isBackupAllowed, retryNonce, streamKey]);
+  }, [activeVideoId, backupVideoId, hasSwitchedToBackup, isBackupAllowed, retryNonce, streamKey, setStreamOverride]);
+}
 
+export function useVideoPlayerSheetState(match: MatchRecord | null, isOpen: boolean, country: string | null) {
+  const [enrichedState, setEnrichedState] = useState<{ id: string; record: MatchRecord } | null>(null);
+  const [streamOverride, setStreamOverride] = useState<StreamOverride>({ key: '' });
+  const enrichedMatch = match && enrichedState?.id === String(match.id) ? enrichedState.record : match;
+  const primaryVideoId = match?.highlight_video_id || null;
+  const backupVideoId = match?.backup_highlight_video_id || null;
+  const isPrimaryAllowed = isRegionSupported(match?.youtube_region_info, country);
+  const isBackupAllowed = isRegionSupported(match?.backup_youtube_region_info, country);
+  const streamKey = `${match?.id ?? ''}:${country}:${primaryVideoId ?? ''}:${backupVideoId ?? ''}`;
+  const defaults = resolveDefaultStream(primaryVideoId, backupVideoId, isPrimaryAllowed, isBackupAllowed);
+  const active = streamOverride.key === streamKey ? streamOverride : null;
+  const activeVideoId = active?.videoId !== undefined ? active.videoId : defaults.videoId;
+  const hasSwitchedToBackup = active?.switched ?? defaults.switched;
+  const errorState = active?.error ?? defaults.error;
+  const isLoading = active?.loading ?? defaults.loading;
+  const retryNonce = active?.retryNonce ?? 0;
+  useMatchEnrichment(match, enrichedMatch, isOpen, setEnrichedState);
+  useStreamWatchdogAndMessages(streamKey, activeVideoId, backupVideoId, hasSwitchedToBackup, isBackupAllowed, errorState, isLoading, retryNonce, setStreamOverride);
   const handleRetry = useCallback(() => {
-    setStreamOverride({
-      key: streamKey,
-      videoId: activeVideoId,
-      switched: hasSwitchedToBackup,
-      error: 'NONE',
-      loading: true,
-      retryNonce: retryNonce + 1,
-    });
+    setStreamOverride({ key: streamKey, videoId: activeVideoId, switched: hasSwitchedToBackup, error: 'NONE', loading: true, retryNonce: retryNonce + 1 });
   }, [streamKey, activeVideoId, hasSwitchedToBackup, retryNonce]);
-
   const handleIframeLoad = useCallback(() => {
-    setTimeout(() => {
-      setStreamOverride((prev) => ({ ...(prev.key === streamKey ? prev : { key: streamKey }), key: streamKey, loading: false }));
-    }, 600);
+    setTimeout(() => setStreamOverride((prev) => ({ ...(prev.key === streamKey ? prev : { key: streamKey }), key: streamKey, loading: false })), 600);
   }, [streamKey]);
-
-  return {
-    enrichedMatch,
-    activeVideoId,
-    hasSwitchedToBackup,
-    errorState,
-    retryNonce,
-    isLoading,
-    handleRetry,
-    handleIframeLoad,
-  };
+  return { enrichedMatch, activeVideoId, hasSwitchedToBackup, errorState, retryNonce, isLoading, handleRetry, handleIframeLoad };
 }

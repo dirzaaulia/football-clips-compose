@@ -24,14 +24,7 @@ interface WebPitchHeatmapOverlayProps {
 }
 
 export default function WebPitchHeatmapOverlay({
-  plays,
-  heatmapPoints = [],
-  timelineMinute = 120,
-  heatmapTeam,
-  homeTeam,
-  awayTeam,
-  homeColor,
-  awayColor,
+  plays, heatmapPoints = [], timelineMinute = 120, heatmapTeam, homeTeam, awayTeam, homeColor, awayColor,
 }: WebPitchHeatmapOverlayProps) {
   const densityDots = useMemo(
     () => buildDensityDots(plays, heatmapPoints, timelineMinute, heatmapTeam, { home: homeTeam, away: awayTeam }),
@@ -41,35 +34,29 @@ export default function WebPitchHeatmapOverlay({
   const thirds = useMemo(() => summarizeThirds(densityDots, heatmapTeam), [densityDots, heatmapTeam]);
   const showHome = heatmapTeam === 'ALL' || heatmapTeam === 'HOME';
   const showAway = heatmapTeam === 'ALL' || heatmapTeam === 'AWAY';
-
   return (
     <g className="tactical-zones-overlay select-none">
-      <defs>
-        <radialGradient id="fcHeatGaussian">
-          <stop offset="0%" stopColor="#EF4444" stopOpacity="0.28" />
-          <stop offset="38%" stopColor="#F59E0B" stopOpacity="0.18" />
-          <stop offset="72%" stopColor="#10B981" stopOpacity="0.09" />
-          <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
-        </radialGradient>
-        <clipPath id="fcPitchBoundsClip">
-          <rect x="2" y="2" width="101" height="64" rx="2" />
-        </clipPath>
-      </defs>
+      <HeatmapDefs />
       <SmoothGaussianSplats dots={densityDots} />
-      {!thirds.empty && (
-        <ThirdsLabels
-          homeThird={thirds.homeThird}
-          middleThird={thirds.middleThird}
-          awayThird={thirds.awayThird}
-          isAway={heatmapTeam === 'AWAY'}
-        />
-      )}
+      {!thirds.empty && <ThirdsLabels homeThird={thirds.homeThird} middleThird={thirds.middleThird} awayThird={thirds.awayThird} isAway={heatmapTeam === 'AWAY'} />}
       {showHome && <Zone14Box x={70.0} color="#DFFF00" entries={zone14.homeEntries} shots={zone14.homeShots} />}
       {showAway && <Zone14Box x={18.5} color={awayColor} entries={zone14.awayEntries} shots={zone14.awayShots} />}
-      {!thirds.empty && (
-        <TiltBadge homeTilt={thirds.homeTilt} awayTilt={thirds.awayTilt} homeColor={homeColor} awayColor={awayColor} />
-      )}
+      {!thirds.empty && <TiltBadge homeTilt={thirds.homeTilt} awayTilt={thirds.awayTilt} homeColor={homeColor} awayColor={awayColor} />}
     </g>
+  );
+}
+
+function HeatmapDefs() {
+  return (
+    <defs>
+      <radialGradient id="fcHeatGaussian">
+        <stop offset="0%" stopColor="#EF4444" stopOpacity="0.28" />
+        <stop offset="38%" stopColor="#F59E0B" stopOpacity="0.18" />
+        <stop offset="72%" stopColor="#10B981" stopOpacity="0.09" />
+        <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
+      </radialGradient>
+      <clipPath id="fcPitchBoundsClip"><rect x="2" y="2" width="101" height="64" rx="2" /></clipPath>
+    </defs>
   );
 }
 

@@ -44,19 +44,13 @@ func runRecentDeadVideoHealer(ctx context.Context, d *cycleDeps) {
 	})
 }
 
-func runDeadVideoHealerRows(
-	ctx context.Context,
-	d *cycleDeps,
-	scope string,
-	load func(context.Context) ([]postgres.LinkedVideoRow, error),
-) {
+func runDeadVideoHealerRows(ctx context.Context, d *cycleDeps, scope string, load func(context.Context) ([]postgres.LinkedVideoRow, error)) {
 	apiKey := os.Getenv("YOUTUBE_API_KEY")
 	if apiKey == "" {
 		return
 	}
 	healCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
-
 	rows, err := load(healCtx)
 	if err != nil {
 		d.logger.Warn("[DEAD_VIDEO_HEALER_WARN]", slog.String("scope", scope), slog.String("err", err.Error()))
@@ -65,16 +59,12 @@ func runDeadVideoHealerRows(
 	if len(rows) == 0 {
 		return
 	}
-
 	allIDs := uniqueLinkedVideoIDs(rows)
 	units := (len(allIDs) + 49) / 50
-	if d.ytClient != nil {
-		if err := d.ytClient.ReserveQuota(units, false); err != nil {
-			d.logger.Info("[DEAD_VIDEO_HEALER_DEFERRED]", slog.String("scope", scope), slog.String("reason", "QUOTA_RESERVE"))
-			return
-		}
+	if d.ytClient != nil && d.ytClient.ReserveQuota(units, false) != nil {
+		d.logger.Info("[DEAD_VIDEO_HEALER_DEFERRED]", slog.String("scope", scope), slog.String("reason", "QUOTA_RESERVE"))
+		return
 	}
-
 	alive, err := fetchAliveVideoIDs(healCtx, apiKey, allIDs, d.ytClient)
 	if err != nil {
 		d.logger.Warn("[DEAD_VIDEO_HEALER_WARN]", slog.String("scope", scope), slog.String("err", err.Error()))
@@ -86,7 +76,6 @@ func runDeadVideoHealerRows(
 		sendRateLimitedAlert(healCtx, d, "healer_guard_"+scope, "Mass-wipe guard tripped", msg, true)
 		return
 	}
-
 	applyVideoStates(healCtx, d, rows, alive, slog.String("scope", scope), slog.Int("videos_checked", len(allIDs)), slog.Int("quota_units", units))
 }
 

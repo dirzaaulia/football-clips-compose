@@ -58,20 +58,14 @@ internal fun rememberPitchRadarDeckState(
     var heatmapSide by rememberSaveable(tactics?.matchId) { mutableStateOf("ALL") }
     var currentMinute by rememberSaveable(tactics?.matchId) { mutableStateOf(selectedMinuteOverride ?: maxMinute) }
     LaunchedEffect(selectedMinuteOverride, maxMinute) {
-        if (selectedMinuteOverride != null) {
-            currentMinute = selectedMinuteOverride.coerceIn(0, maxMinute)
-        } else if (currentMinute > maxMinute) {
-            currentMinute = maxMinute
-        }
+        currentMinute = selectedMinuteOverride?.coerceIn(0, maxMinute) ?: currentMinute.coerceAtMost(maxMinute)
     }
     var isPlaying by remember { mutableStateOf(false) }
     PitchReplayPlaybackEffect(isPlaying, currentMinute, maxMinute, { currentMinute = it; onMinuteChange?.invoke(it) }, { isPlaying = false })
     var selectedCategory by rememberSaveable(tactics?.matchId) { mutableStateOf("ALL") }
     var shotFilter by rememberSaveable(tactics?.matchId) { mutableStateOf("ALL") }
     val filteredPlays = remember(plays, selectedCategory, currentMinute) { filterPlaysByCategory(plays, selectedCategory, currentMinute) }
-    val filteredShots = remember(tactics?.shotMap, currentMinute, shotFilter) {
-        filterShotsByOutcome(tactics?.shotMap.orEmpty(), currentMinute, shotFilter)
-    }
+    val filteredShots = remember(tactics?.shotMap, currentMinute, shotFilter) { filterShotsByOutcome(tactics?.shotMap.orEmpty(), currentMinute, shotFilter) }
     val filteredHeatmap = remember(tactics?.heatmapPoints, currentMinute, heatmapSide) {
         tactics?.heatmapPoints.orEmpty().filter { it.minute <= currentMinute && (heatmapSide == "ALL" || it.side.equals(heatmapSide, true)) }
     }

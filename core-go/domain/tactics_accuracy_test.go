@@ -63,6 +63,9 @@ func TestPassNetworkIgnoresFoulsAndBuildsXGRace(t *testing.T) {
 		},
 	}
 	out := BuildMatchTactics(raw, time.Date(2026, 12, 28, 0, 0, 0, 0, time.UTC))
+	if !out.XGSummary.IsEstimated {
+		t.Fatalf("expected modeled spatial xG summary to have IsEstimated=true")
+	}
 	if len(out.XGRace) < 2 {
 		t.Fatalf("expected cumulative xG race points, got %d", len(out.XGRace))
 	}

@@ -60,47 +60,61 @@ func detectSuperSubs(subs []MatchSubEvent, goals []MatchFactEvent) []string {
 	return notes
 }
 
+type playerScoreEntry struct {
+	name  string
+	score int
+}
+
 func rankKeyPlayers(
 	goals []MatchFactEvent,
 	cards []MatchFactEvent,
 	superSubs []string,
 	commentary []string,
 ) []string {
-	type scoreEntry struct {
-		name  string
-		score int
-	}
-	scores := map[string]*scoreEntry{}
-	addScore := func(name string, pts int) {
+	_ = commentary
+	scores := map[string]*playerScoreEntry{}
+	addPlayerPoints(scores, goals, cards, superSubs)
+	return topScoredPlayerNames(scores, 5)
+}
+
+func addPlayerPoints(
+	scores map[string]*playerScoreEntry,
+	goals []MatchFactEvent,
+	cards []MatchFactEvent,
+	superSubs []string,
+) {
+	add := func(name string, pts int) {
 		clean := strings.TrimSpace(name)
 		if len(clean) < 3 || strings.EqualFold(clean, "Unknown Player") {
 			return
 		}
 		if scores[clean] == nil {
-			scores[clean] = &scoreEntry{name: clean}
+			scores[clean] = &playerScoreEntry{name: clean}
 		}
 		scores[clean].score += pts
 	}
 	for _, g := range goals {
 		if !strings.Contains(strings.ToLower(g.Detail), "own goal") {
-			addScore(g.Player, 4)
+			add(g.Player, 4)
 		}
 		if assist := extractAssistFromDetail(g.Detail); assist != "" {
-			addScore(assist, 2)
+			add(assist, 2)
 		}
 	}
 	for _, c := range cards {
 		if strings.Contains(strings.ToLower(c.Detail), "red") {
-			addScore(c.Player, 2)
+			add(c.Player, 2)
 		}
 	}
 	for _, ss := range superSubs {
 		if idx := strings.Index(ss, " came on at "); idx > 0 {
-			addScore(ss[:idx], 2)
+			add(ss[:idx], 2)
 		}
 	}
-	_ = commentary
-	list := make([]scoreEntry, 0, len(scores))
+}
+
+func topScoredPlayerNames(scores map[string]*playerScoreEntry, maxCount int) []string {
+	list := make([]playerScoreEntry, 0, len(scores))
 	for _, e := range scores {
 		list = append(list, *e)
 	}
@@ -110,7 +124,7 @@ func rankKeyPlayers(
 		}
 		return list[i].name < list[j].name
 	})
-	limit := min(5, len(list))
+	limit := min(maxCount, len(list))
 	out := make([]string, 0, limit)
 	for i := 0; i < limit; i++ {
 		out = append(out, list[i].name)

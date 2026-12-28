@@ -7,24 +7,31 @@ import type { MatchRecord } from '@/lib/database';
 import type { EspnH2HMatch, EspnLeaderEntry, EspnTeamFormMatch } from '@/lib/espn';
 import GlassLogoBadge from '@/components/common/GlassLogoBadge';
 
+function LeaderColumnCard({ title, crest, list, color }: { title: string; crest?: string | null; list: EspnLeaderEntry[]; color: string }) {
+  return (
+    <div className="bg-[#16181D] rounded-xl border border-white/10 p-4 space-y-2.5">
+      <div className="flex items-center gap-2 pb-2 border-b border-white/5">
+        <GlassLogoBadge src={crest} alt={title} size={24} />
+        <span className="font-tech text-xs sm:text-sm font-extrabold uppercase" style={{ color }}>{title}</span>
+      </div>
+      {list.slice(0, 3).map((ldr, idx) => (
+        <div key={idx} className="flex items-center justify-between py-1.5 border-b border-white/5 last:border-none font-tech text-xs sm:text-sm">
+          <div>
+            <span className="text-xs uppercase text-white/70 font-bold block">{ldr.displayName}</span>
+            <span className="font-extrabold text-white text-xs sm:text-sm">{ldr.playerName} {ldr.jersey ? `#${ldr.jersey}` : ''}</span>
+          </div>
+          <span className="px-2.5 py-1 rounded bg-[#0D0E11] border border-white/10 font-black" style={{ color }}>{ldr.displayValue}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function MatchLeadersSection({
-  homeName,
-  awayName,
-  homeCrest,
-  awayCrest,
-  homeColor = '#DFFF00',
-  awayColor = '#38BDF8',
-  homeLeaders,
-  awayLeaders,
+  homeName, awayName, homeCrest, awayCrest, homeColor = '#DFFF00', awayColor = '#38BDF8', homeLeaders, awayLeaders,
 }: {
-  homeName: string;
-  awayName: string;
-  homeCrest?: string | null;
-  awayCrest?: string | null;
-  homeColor?: string;
-  awayColor?: string;
-  homeLeaders: EspnLeaderEntry[];
-  awayLeaders: EspnLeaderEntry[];
+  homeName: string; awayName: string; homeCrest?: string | null; awayCrest?: string | null;
+  homeColor?: string; awayColor?: string; homeLeaders: EspnLeaderEntry[]; awayLeaders: EspnLeaderEntry[];
 }) {
   if (homeLeaders.length === 0 && awayLeaders.length === 0) return null;
   return (
@@ -37,28 +44,8 @@ export function MatchLeadersSection({
         <span className="text-xs font-tech text-white/70">Official Match Stats</span>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {[
-          { title: `${homeName} Leaders`, crest: homeCrest, list: homeLeaders, color: homeColor },
-          { title: `${awayName} Leaders`, crest: awayCrest, list: awayLeaders, color: awayColor },
-        ].map((col) => (
-          <div key={col.title} className="bg-[#16181D] rounded-xl border border-white/10 p-4 space-y-2.5">
-            <div className="flex items-center gap-2 pb-2 border-b border-white/5">
-              <GlassLogoBadge src={col.crest} alt={col.title} size={24} />
-              <span className="font-tech text-xs sm:text-sm font-extrabold uppercase" style={{ color: col.color }}>{col.title}</span>
-            </div>
-            {col.list.slice(0, 3).map((ldr, idx) => (
-              <div key={idx} className="flex items-center justify-between py-1.5 border-b border-white/5 last:border-none font-tech text-xs sm:text-sm">
-                <div>
-                  <span className="text-xs uppercase text-white/70 font-bold block">{ldr.displayName}</span>
-                  <span className="font-extrabold text-white text-xs sm:text-sm">
-                    {ldr.playerName} {ldr.jersey ? `#${ldr.jersey}` : ''}
-                  </span>
-                </div>
-                <span className="px-2.5 py-1 rounded bg-[#0D0E11] border border-white/10 font-black" style={{ color: col.color }}>{ldr.displayValue}</span>
-              </div>
-            ))}
-          </div>
-        ))}
+        <LeaderColumnCard title={`${homeName} Leaders`} crest={homeCrest} list={homeLeaders} color={homeColor} />
+        <LeaderColumnCard title={`${awayName} Leaders`} crest={awayCrest} list={awayLeaders} color={awayColor} />
       </div>
     </div>
   );

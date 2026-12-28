@@ -46,27 +46,33 @@ func repairAudit(ctx context.Context, d *cycleDeps, a domain.HighlightAudit, mat
 	return repaired
 }
 
+func repairJSONMissing(ctx context.Context, d *cycleDeps, matchID int64, videoID string, isPrimary bool, facts map[string]domain.VideoFact) error {
+	f, ok := facts[videoID]
+	if !ok {
+		return nil
+	}
+	role := "BACKUP"
+	if isPrimary {
+		role = "PRIMARY"
+	}
+	return d.repo.EnsureHighlightVideoEntry(ctx, matchID, domain.VideoMetadata{
+		VideoID: videoID, Title: f.Title, Channel: f.ChannelTitle, ChannelHandle: f.ChannelTitle,
+		Source: "AUDIT", Role: role,
+	})
+}
+
 func repairOne(ctx context.Context, d *cycleDeps, m domain.Match, v domain.Violation, facts map[string]domain.VideoFact) bool {
 	isPrimary := m.HighlightVideoID != nil && *m.HighlightVideoID == v.VideoID
 	isBackup := m.BackupHighlightVideoID != nil && *m.BackupHighlightVideoID == v.VideoID
 	var err error
 	switch v.Rule {
 	case domain.RuleJSONMissing:
-		if !isPrimary && !isBackup {
-			return false
+		if (!isPrimary && !isBackup) || facts[v.VideoID].Title == "" {
+			if _, ok := facts[v.VideoID]; !ok || (!isPrimary && !isBackup) {
+				return false
+			}
 		}
-		f, ok := facts[v.VideoID]
-		if !ok {
-			return false
-		}
-		role := "BACKUP"
-		if isPrimary {
-			role = "PRIMARY"
-		}
-		err = d.repo.EnsureHighlightVideoEntry(ctx, m.ID, domain.VideoMetadata{
-			VideoID: v.VideoID, Title: f.Title, Channel: f.ChannelTitle, ChannelHandle: f.ChannelTitle,
-			Source: "AUDIT", Role: role,
-		})
+		err = repairJSONMissing(ctx, d, m.ID, v.VideoID, isPrimary, facts)
 	case domain.RulePrimaryIsBackup:
 		err = d.repo.ClearDeadMatchVideos(ctx, m.ID, false, true)
 	case domain.RuleNeedsVerdict, domain.RuleNoEvidence:

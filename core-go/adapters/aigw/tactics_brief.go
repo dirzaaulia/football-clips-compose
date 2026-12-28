@@ -76,9 +76,9 @@ func buildGroundedTacticsPrompt(t domain.MatchTactics) string {
 		p := t.PlayerRatings[i]
 		topNames = append(topNames, fmt.Sprintf("%s (est. %.1f rating, %dG, %dA)", p.Name, p.Rating, p.Goals, p.Assists))
 	}
-	xgNote := "shot-geometry estimated xG"
-	if t.XGSummary.IsEstimated {
-		xgNote = "boxscore-estimated xG (no shot locations available — label clearly as estimated)"
+	xgNote := "boxscore-estimated xG (no shot locations available — label clearly as estimated)"
+	if t.DataTier == domain.Tier1Spatial {
+		xgNote = "shot-geometry estimated xG (modeled, not official tracking xG — label clearly as estimated)"
 	}
 	return fmt.Sprintf(
 		"Match: %s %d-%d %s (%s, tier=%s).\n"+

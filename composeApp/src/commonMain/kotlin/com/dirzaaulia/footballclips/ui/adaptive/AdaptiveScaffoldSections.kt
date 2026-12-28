@@ -166,6 +166,27 @@ private fun AdaptiveScaffoldMainPane(
 }
 
 @Composable
+private fun AdaptiveMyClubsSheetHost(
+    deps: AdaptiveScaffoldDeps,
+    visible: Boolean,
+    onDismiss: () -> Unit,
+) {
+    if (!visible) return
+    val favoriteClubs by deps.homeViewModel.favoriteClubs.collectAsStateWithLifecycle()
+    val supportedClubs by deps.homeViewModel.supportedClubs.collectAsStateWithLifecycle()
+    val competitions by deps.homeViewModel.competitions.collectAsStateWithLifecycle()
+    val isPremium by deps.homeViewModel.isPremium.collectAsStateWithLifecycle()
+    MyClubsBottomSheet(
+        selectedClubIds = favoriteClubs,
+        onToggleClub = { deps.homeViewModel.toggleFavoriteClub(it) },
+        onDismissRequest = onDismiss,
+        clubs = supportedClubs,
+        competitions = competitions,
+        isPremium = isPremium,
+    )
+}
+
+@Composable
 private fun BoxScope.AdaptiveScaffoldOverlays(
     deps: AdaptiveScaffoldDeps,
     showMyClubsSheet: Boolean,
@@ -175,44 +196,22 @@ private fun BoxScope.AdaptiveScaffoldOverlays(
     isLandscape: Boolean,
     bottomNavPadding: Dp,
 ) {
-    val favoriteClubs by deps.homeViewModel.favoriteClubs.collectAsStateWithLifecycle()
-    val supportedClubs by deps.homeViewModel.supportedClubs.collectAsStateWithLifecycle()
-    val isScoreMyClubsSheetVisible by deps.fixturesViewModel.showMyClubsSheet.collectAsStateWithLifecycle()
-    val competitions by deps.homeViewModel.competitions.collectAsStateWithLifecycle()
+    val isScoreMyClubsVisible by deps.fixturesViewModel.showMyClubsSheet.collectAsStateWithLifecycle()
     val isPremium by deps.homeViewModel.isPremium.collectAsStateWithLifecycle()
     val profile by deps.homeViewModel.currentUserProfile.collectAsStateWithLifecycle(initialValue = null)
     var showVideoPaywall by remember { mutableStateOf(false) }
-    if (showMyClubsSheet || isScoreMyClubsSheetVisible) {
-        MyClubsBottomSheet(
-            selectedClubIds = favoriteClubs,
-            onToggleClub = { deps.homeViewModel.toggleFavoriteClub(it) },
-            onDismissRequest = {
-                onDismissMyClubs()
-                deps.fixturesViewModel.setMyClubsSheetVisible(false)
-            },
-            clubs = supportedClubs,
-            competitions = competitions,
-            isPremium = isPremium,
-        )
+    AdaptiveMyClubsSheetHost(deps, showMyClubsSheet || isScoreMyClubsVisible) {
+        onDismissMyClubs()
+        deps.fixturesViewModel.setMyClubsSheetVisible(false)
     }
     OnboardingNotificationPrompt(visible = pendingNotificationPrompt, onDismiss = onDismissNotificationPrompt)
     AdaptiveVideoOverlay(
-        videoState = deps.videoState,
-        homeViewModel = deps.homeViewModel,
-        fixturesViewModel = deps.fixturesViewModel,
-        isLandscape = isLandscape,
-        bottomPadding = bottomNavPadding,
-        onUpgradeToPro = {
-            deps.homeViewModel.appAnalytics.trackPaywallView("pro_pitch_lab")
-            showVideoPaywall = true
-        },
-    )
+        deps.videoState, deps.homeViewModel, deps.fixturesViewModel, isLandscape, bottomNavPadding,
+    ) {
+        deps.homeViewModel.appAnalytics.trackPaywallView("pro_pitch_lab")
+        showVideoPaywall = true
+    }
     if (showVideoPaywall) {
-        AdaptivePaywallSheetHost(
-            homeViewModel = deps.homeViewModel,
-            isPremium = isPremium,
-            profile = profile,
-            onDismissPaywall = { showVideoPaywall = false },
-        )
+        AdaptivePaywallSheetHost(deps.homeViewModel, isPremium, profile) { showVideoPaywall = false }
     }
 }

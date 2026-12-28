@@ -43,25 +43,14 @@ func (uc *GenerateEditorialArticleUseCase) WithTacticsProvider(p ports.TacticsPr
 	return uc
 }
 
-// Execute checks cooldowns, finds an uncovered match with verified ESPN facts, validates, and publishes.
-func (uc *GenerateEditorialArticleUseCase) Execute(ctx context.Context, now time.Time) (bool, error) {
-	lastAt, err := uc.repo.LastGeneratedArticleTime(ctx)
-	if err != nil {
-		return false, fmt.Errorf("check editorial cooldown: %w", err)
-	}
-	if !lastAt.IsZero() && now.Sub(lastAt) < defaultEditorialCooldown {
-		return false, nil
-	}
-
-	target, facts, err := uc.pickGroundedCandidate(ctx, now)
-	if err != nil || target == nil {
-		return false, err
-	}
-
-	var article *domain.EditorialArticle
+func (uc *GenerateEditorialArticleUseCase) synthesizeValidArticle(
+	ctx context.Context,
+	target domain.Match,
+	facts domain.MatchFactSheet,
+) (*domain.EditorialArticle, error) {
 	var lastErr error
 	for attempt := 1; attempt <= maxSynthesisAttempts; attempt++ {
-		candidate, synErr := uc.synth.SynthesizeMatchReport(ctx, *target, facts)
+		candidate, synErr := uc.synth.SynthesizeMatchReport(ctx, target, facts)
 		if synErr != nil {
 			lastErr = fmt.Errorf("synthesize match report: %w", synErr)
 			continue
@@ -74,17 +63,31 @@ func (uc *GenerateEditorialArticleUseCase) Execute(ctx context.Context, now time
 			lastErr = fmt.Errorf("editorial fact check rejected article %q: %w", candidate.Slug, fErr)
 			continue
 		}
-		article = candidate
-		lastErr = nil
-		break
+		return candidate, nil
 	}
-	if lastErr != nil {
-		return false, lastErr
+	return nil, lastErr
+}
+
+// Execute checks cooldowns, finds an uncovered match with verified ESPN facts, validates, and publishes.
+func (uc *GenerateEditorialArticleUseCase) Execute(ctx context.Context, now time.Time) (bool, error) {
+	lastAt, err := uc.repo.LastGeneratedArticleTime(ctx)
+	if err != nil {
+		return false, fmt.Errorf("check editorial cooldown: %w", err)
+	}
+	if !lastAt.IsZero() && now.Sub(lastAt) < defaultEditorialCooldown {
+		return false, nil
+	}
+	target, facts, err := uc.pickGroundedCandidate(ctx, now)
+	if err != nil || target == nil {
+		return false, err
+	}
+	article, err := uc.synthesizeValidArticle(ctx, *target, facts)
+	if err != nil {
+		return false, err
 	}
 	if err := uc.repo.InsertEditorialArticle(ctx, *article); err != nil {
 		return false, fmt.Errorf("persist editorial article: %w", err)
 	}
-
 	uc.logger.Info("[EDITORIAL_PUBLISHED]",
 		slog.String("slug", article.Slug),
 		slog.Int("word_count", article.WordCount),

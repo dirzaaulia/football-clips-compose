@@ -16,6 +16,38 @@ import com.dirzaaulia.footballclips.util.resolveDistinctTeamColors
 import com.dirzaaulia.footballclips.util.toLegibleColor
 
 @Composable
+private fun VideoMetadataHeaderBlock(
+    item: HighlightUiItem,
+    meta: MetadataValues,
+    isGuarded: Boolean,
+    onRevealClick: () -> Unit,
+    onReportClick: (() -> Unit)?,
+) {
+    val match = (item as? HighlightUiItem.OracleMatch)?.match
+    val (hColor, aColor) = resolveDistinctTeamColors(
+        match?.homeColor?.toLegibleColor(Color(0xFF7098F8)),
+        match?.awayColor?.toLegibleColor(Color(0xFF4FC3F7)),
+    )
+    VideoMetadataHeader(meta.leagueName, meta.date, meta.title, item, onReportClick)
+    if (meta.scoreText != null && meta.homeCrest != null && meta.awayCrest != null) {
+        VideoMetadataTeamsRow(
+            homeName = match?.homeTeamName.orEmpty(),
+            homeCrest = meta.homeCrest,
+            homeScore = meta.homeScore,
+            awayName = match?.awayTeamName.orEmpty(),
+            awayCrest = meta.awayCrest,
+            awayScore = meta.awayScore,
+            homePenalties = match?.homePenalties,
+            awayPenalties = match?.awayPenalties,
+            homeColor = hColor,
+            awayColor = aColor,
+            isSpoilerFree = isGuarded,
+            onRevealClick = onRevealClick,
+        )
+    }
+}
+
+@Composable
 internal fun VideoMetadata(
     item: HighlightUiItem,
     isSpoilerFree: Boolean = false,
@@ -29,52 +61,13 @@ internal fun VideoMetadata(
 ) {
     val meta = remember(item) { resolveMetadata(item) } ?: return
     val isGuarded = isSpoilerFree && !isScoreRevealed
-    val match = (item as? HighlightUiItem.OracleMatch)?.match
-    val (hColor, aColor) = resolveDistinctTeamColors(
-        match?.homeColor?.toLegibleColor(Color(0xFF7098F8)),
-        match?.awayColor?.toLegibleColor(Color(0xFF4FC3F7)),
-    )
-
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        if (hasVideo) {
-            VideoMetadataHeader(
-                leagueName = meta.leagueName,
-                date = meta.date,
-                title = meta.title,
-                item = item,
-                onReportClick = onReportClick,
-            )
-            if (meta.scoreText != null && meta.homeCrest != null && meta.awayCrest != null) {
-                VideoMetadataTeamsRow(
-                    homeName = match?.homeTeamName.orEmpty(),
-                    homeCrest = meta.homeCrest,
-                    homeScore = meta.homeScore,
-                    awayName = match?.awayTeamName.orEmpty(),
-                    awayCrest = meta.awayCrest,
-                    awayScore = meta.awayScore,
-                    homePenalties = match?.homePenalties,
-                    awayPenalties = match?.awayPenalties,
-                    homeColor = hColor,
-                    awayColor = aColor,
-                    isSpoilerFree = isGuarded,
-                    onRevealClick = onRevealClick,
-                )
-            }
-        }
+        if (hasVideo) VideoMetadataHeaderBlock(item, meta, isGuarded, onRevealClick, onReportClick)
         if (!meta.recapAnalysis.isNullOrBlank() && !isGuarded) {
-            VideoMetadataAnalysis(
-                item = item,
-                recapAnalysis = meta.recapAnalysis,
-                isSpoilerFree = false,
-                onRevealClick = onRevealClick,
-            )
+            VideoMetadataAnalysis(item, meta.recapAnalysis, isSpoilerFree = false, onRevealClick = onRevealClick)
         }
         if (item is HighlightUiItem.OracleMatch && !(isGuarded && !hasVideo)) {
-            MatchTacticalBoxscore(
-                match = item.match,
-                isSpoilerFree = isGuarded,
-                onUpgradeToPro = onUpgradeToPro,
-            )
+            MatchTacticalBoxscore(match = item.match, isSpoilerFree = isGuarded, onUpgradeToPro = onUpgradeToPro)
         }
         VideoMetadataMerchandise(item = item, isMerchandiseEnabled = isMerchandiseEnabled)
     }

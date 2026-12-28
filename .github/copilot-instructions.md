@@ -94,6 +94,7 @@ Applies strictly to **`composeApp` / `androidApp` (Android Native)** and **`web`
 - **Historical Archive Immutability**:
   - Historical archive seasons (`season < 2026`) must remain immutable. Never run unconstrained delete/purge operations against archive records in PostgreSQL 16.
   - The database-level `protect_archive_matches` trigger silently rejects deletions on archive rows.
+  - **Archive Competition Parity**: Whenever a new supported competition is added to the active season, its historical archive season (`season < active_season`) MUST also be ingested (e.g. via `fc-ingest -highlights=false -comps <CODE>`) so supported competitions in archive stay in 100% parity with the active season.
 - **Secret Management**: Always use the `getSecret(key)` helper in `androidApp/build.gradle.kts` to fallback gracefully between `local.properties`, Gradle properties (`-PKEY=...`), and Environment Variables (`ENV['KEY']`).
 - **RevenueCat Billing**: Ensure `BuildConfig.REVENUECAT_API_KEY` is checked for `isNotBlank()` before invoking `Purchases.configure(...)` in `FootballClipsApplication.kt`.
 - **AdMob Next-Gen Native Ads**:

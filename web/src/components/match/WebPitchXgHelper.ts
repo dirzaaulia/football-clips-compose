@@ -57,31 +57,8 @@ export function calculateShotXgot(xg: number, goalPosY: number | null | undefine
   return xg;
 }
 
-export function computeAttackMomentum(plays: WebPitchPlay[], totalMinutes = 95): MomentumPoint[] {
-  const buckets: { home: number; away: number }[] = Array.from({ length: totalMinutes }, () => ({
-    home: 0,
-    away: 0,
-  }));
-
-  for (const p of plays) {
-    const minMatch = p.clock.match(/(\d+)/);
-    const m = minMatch ? Math.min(totalMinutes - 1, parseInt(minMatch[1], 10)) : 0;
-    const t = (p.type_text || p.type || '').toLowerCase();
-    if (t.includes('goal kick') || t.includes('goalkeeper')) continue;
-    if (p.side !== 'home' && p.side !== 'away') continue;
-    const isHome = p.side === 'home';
-
-    let weight = 0.6;
-    if (t.includes('goal') && !t.includes('kick')) weight = 5.0;
-    else if (t.includes('on target') || t.includes('saved')) weight = 3.0;
-    else if (t.includes('shot') || t.includes('attempt')) weight = 2.0;
-    else if (t.includes('corner')) weight = 1.5;
-
-    if (isHome) buckets[m].home += weight;
-    else buckets[m].away += weight;
-  }
-
-  return buckets.map((b, idx) => {
+function smoothMomentumBuckets(buckets: { home: number; away: number }[], totalMinutes: number): MomentumPoint[] {
+  return buckets.map((_, idx) => {
     let smoothHome = 0;
     let smoothAway = 0;
     let count = 0;
@@ -95,14 +72,31 @@ export function computeAttackMomentum(plays: WebPitchPlay[], totalMinutes = 95):
     }
     const h = smoothHome / (count || 1);
     const a = smoothAway / (count || 1);
-    const net = Math.max(-10, Math.min(10, Math.round((h - a) * 10) / 10));
     return {
       minute: idx,
-      netMomentum: net,
+      netMomentum: Math.max(-10, Math.min(10, Math.round((h - a) * 10) / 10)),
       homeValue: Math.round(h * 10) / 10,
       awayValue: Math.round(a * 10) / 10,
     };
   });
+}
+
+export function computeAttackMomentum(plays: WebPitchPlay[], totalMinutes = 95): MomentumPoint[] {
+  const buckets = Array.from({ length: totalMinutes }, () => ({ home: 0, away: 0 }));
+  for (const p of plays) {
+    const minMatch = p.clock.match(/(\d+)/);
+    const m = minMatch ? Math.min(totalMinutes - 1, parseInt(minMatch[1], 10)) : 0;
+    const t = (p.type_text || p.type || '').toLowerCase();
+    if (t.includes('goal kick') || t.includes('goalkeeper')) continue;
+    if (p.side !== 'home' && p.side !== 'away') continue;
+    const weight = t.includes('goal') && !t.includes('kick') ? 5.0
+      : (t.includes('on target') || t.includes('saved')) ? 3.0
+      : (t.includes('shot') || t.includes('attempt')) ? 2.0
+      : t.includes('corner') ? 1.5 : 0.6;
+    if (p.side === 'home') buckets[m].home += weight;
+    else buckets[m].away += weight;
+  }
+  return smoothMomentumBuckets(buckets, totalMinutes);
 }
 
 export function derivePassingNetworkEdges(

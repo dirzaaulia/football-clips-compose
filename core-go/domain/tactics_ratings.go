@@ -111,7 +111,7 @@ func applyPlayContributions(plays []RawPlayItem, ensure func(string, string) *Pl
 func BuildDeterministicBrief(t MatchTactics) AiTacticalBrief {
 	headline := fmt.Sprintf("%s %d-%d %s: Match Summary", t.HomeTeam.Name, t.HomeTeam.Score, t.AwayTeam.Score, t.AwayTeam.Name)
 	xgLabel := "Est. xG"
-	if !t.XGSummary.IsEstimated {
+	if t.DataTier == Tier1Spatial {
 		xgLabel = "Est. Shot xG"
 	}
 	points := []string{

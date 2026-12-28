@@ -45,9 +45,7 @@ internal fun MatchFanPollCard(
 ) {
     val repo = remember { GlobalContext.getOrNull()?.runCatching { get<MatchPollRepository>() }?.getOrNull() }
     val prefs = remember { GlobalContext.getOrNull()?.runCatching { get<PreferenceManager>() }?.getOrNull() }
-    val voterId by produceState(initialValue = "", matchId) {
-        value = runCatching { prefs?.getStableVoterHash().orEmpty() }.getOrDefault("")
-    }
+    val voterId by produceState(initialValue = "", matchId) { value = runCatching { prefs?.getStableVoterHash().orEmpty() }.getOrDefault("") }
     val loadedPoll by produceState(initialValue = MatchPollDto(matchId = matchId), matchId, voterId) {
         if (repo != null) value = repo.getMatchPoll(matchId = matchId, deviceId = voterId)
     }
@@ -59,7 +57,6 @@ internal fun MatchFanPollCard(
     val poll = overridePoll ?: loadedPoll
     val activeChoice = poll.userVote ?: votedChoice
     val activeMotm = poll.userMotmPlayerId ?: votedMotm
-
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = Color(0xFF121316),
@@ -77,20 +74,12 @@ internal fun MatchFanPollCard(
                 activeChoice = activeChoice,
                 onVote = { choice ->
                     if (activeChoice == null) {
-                        val prevPoll = overridePoll
-                        voteError = null
-                        votedChoice = choice
-                        overridePoll = applyOptimisticPollVote(poll, choice)
-                        scope.launch {
-                            val updated = repo?.voteMatchOutcome(matchId, choice, deviceId = voterId)
-                            if (updated != null) {
-                                overridePoll = updated
-                            } else {
-                                votedChoice = null
-                                overridePoll = prevPoll
-                                voteError = "Vote failed to save. Check your connection and retry."
-                            }
-                        }
+                        submitOutcomeVote(
+                            scope, repo, matchId, voterId, poll, choice, overridePoll,
+                            onStart = { next -> voteError = null; votedChoice = choice; overridePoll = next },
+                            onSuccess = { overridePoll = it },
+                            onError = { prev, msg -> votedChoice = null; overridePoll = prev; voteError = msg },
+                        )
                     }
                 },
             )
@@ -100,24 +89,54 @@ internal fun MatchFanPollCard(
                 activeMotm = activeMotm,
                 onVoteMotm = { pid, pname ->
                     if (activeMotm == null) {
-                        voteError = null
-                        votedMotm = pid
-                        scope.launch {
-                            val updated = repo?.voteMatchMotm(matchId, pid, pname, deviceId = voterId)
-                            if (updated != null) {
-                                overridePoll = updated
-                            } else {
-                                votedMotm = null
-                                voteError = "MOTM vote failed to save. Tap again to retry."
-                            }
-                        }
+                        submitMotmVote(
+                            scope, repo, matchId, voterId, pid, pname,
+                            onStart = { voteError = null; votedMotm = pid },
+                            onSuccess = { overridePoll = it },
+                            onError = { msg -> votedMotm = null; voteError = msg },
+                        )
                     }
                 },
             )
-            voteError?.let { msg ->
-                Text(text = msg, color = Color(0xFFFF2E4D), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-            }
+            voteError?.let { Text(text = it, color = Color(0xFFFF2E4D), fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
         }
+    }
+}
+
+private fun submitOutcomeVote(
+    scope: kotlinx.coroutines.CoroutineScope,
+    repo: MatchPollRepository?,
+    matchId: Long,
+    voterId: String,
+    poll: MatchPollDto,
+    choice: String,
+    prevPoll: MatchPollDto?,
+    onStart: (MatchPollDto) -> Unit,
+    onSuccess: (MatchPollDto) -> Unit,
+    onError: (MatchPollDto?, String) -> Unit,
+) {
+    onStart(applyOptimisticPollVote(poll, choice))
+    scope.launch {
+        val updated = repo?.voteMatchOutcome(matchId, choice, deviceId = voterId)
+        if (updated != null) onSuccess(updated) else onError(prevPoll, "Vote failed to save. Check your connection and retry.")
+    }
+}
+
+private fun submitMotmVote(
+    scope: kotlinx.coroutines.CoroutineScope,
+    repo: MatchPollRepository?,
+    matchId: Long,
+    voterId: String,
+    pid: String,
+    pname: String,
+    onStart: () -> Unit,
+    onSuccess: (MatchPollDto) -> Unit,
+    onError: (String) -> Unit,
+) {
+    onStart()
+    scope.launch {
+        val updated = repo?.voteMatchMotm(matchId, pid, pname, deviceId = voterId)
+        if (updated != null) onSuccess(updated) else onError("MOTM vote failed to save. Tap again to retry.")
     }
 }
 

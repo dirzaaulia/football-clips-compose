@@ -46,16 +46,15 @@ internal fun BoxScope.AdaptiveVideoOverlay(
     bottomPadding: Dp,
     onUpgradeToPro: () -> Unit = {},
 ) {
-    if (!videoState.showVideoPlayer || videoState.selectedItem == null) return
-
+    val selectedItem = videoState.selectedItem
+    if (!videoState.showVideoPlayer || selectedItem == null) return
     val isSpoilerFreeMode by fixturesViewModel.isSpoilerFreeMode.collectAsStateWithLifecycle()
     val isMerchandiseEnabled by homeViewModel.isMerchandiseEnabled.collectAsStateWithLifecycle()
-
-    if (videoState.isMinimized && videoState.selectedVideoHtml != null) {
-        val miniVideoId = extractVideoId(videoState.selectedVideoHtml!!)
-        if (miniVideoId != null) {
+    val html = videoState.selectedVideoHtml
+    if (videoState.isMinimized && html != null) {
+        extractVideoId(html)?.let { miniVideoId ->
             DraggableMiniPlayerOverlay(
-                item = videoState.selectedItem,
+                item = selectedItem,
                 videoId = miniVideoId,
                 isSpoilerFree = isSpoilerFreeMode,
                 isLandscape = isLandscape,
@@ -64,33 +63,53 @@ internal fun BoxScope.AdaptiveVideoOverlay(
                 onClose = { videoState.onDismiss(false) },
             )
         }
-    } else {
-        val selectedItem = videoState.selectedItem
-        val relatedHighlights by homeViewModel.relatedHighlights.collectAsStateWithLifecycle()
-        val relatedFixturesFinished by homeViewModel.relatedFixturesFinished.collectAsStateWithLifecycle()
-        val relatedFixturesUpcoming by homeViewModel.relatedFixturesUpcoming.collectAsStateWithLifecycle()
-        val relatedItems = remember(selectedItem) {
-            collectFallbackRelated(selectedItem, homeViewModel, fixturesViewModel)
-        }
-
-        VideoPlayerSheet(
-            item = selectedItem,
-            html = videoState.selectedVideoHtml,
-            relatedHighlights = relatedHighlights,
-            relatedFixturesFinished = relatedFixturesFinished,
-            relatedFixturesUpcoming = relatedFixturesUpcoming,
-            relatedItems = relatedItems,
-            isSpoilerFree = isSpoilerFreeMode,
-            isMerchandiseEnabled = isMerchandiseEnabled,
-            onItemClick = { item ->
-                homeViewModel.selectVideo(item)
-                videoState.onVideoClick(item) {}
-            },
-            onMinimize = { videoState.minimize() },
-            onUpgradeToPro = onUpgradeToPro,
-            onDismiss = { isExternal -> videoState.onDismiss(isExternal) },
-        )
+        return
     }
+    AdaptiveVideoSheetHost(
+        selectedItem = selectedItem,
+        videoState = videoState,
+        homeViewModel = homeViewModel,
+        fixturesViewModel = fixturesViewModel,
+        isSpoilerFreeMode = isSpoilerFreeMode,
+        isMerchandiseEnabled = isMerchandiseEnabled,
+        onUpgradeToPro = onUpgradeToPro,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AdaptiveVideoSheetHost(
+    selectedItem: HighlightUiItem,
+    videoState: MobileVideoPlayerState,
+    homeViewModel: HomeViewModel,
+    fixturesViewModel: FixturesViewModel,
+    isSpoilerFreeMode: Boolean,
+    isMerchandiseEnabled: Boolean,
+    onUpgradeToPro: () -> Unit,
+) {
+    val relatedHighlights by homeViewModel.relatedHighlights.collectAsStateWithLifecycle()
+    val relatedFixturesFinished by homeViewModel.relatedFixturesFinished.collectAsStateWithLifecycle()
+    val relatedFixturesUpcoming by homeViewModel.relatedFixturesUpcoming.collectAsStateWithLifecycle()
+    val relatedItems = remember(selectedItem) {
+        collectFallbackRelated(selectedItem, homeViewModel, fixturesViewModel)
+    }
+    VideoPlayerSheet(
+        item = selectedItem,
+        html = videoState.selectedVideoHtml,
+        relatedHighlights = relatedHighlights,
+        relatedFixturesFinished = relatedFixturesFinished,
+        relatedFixturesUpcoming = relatedFixturesUpcoming,
+        relatedItems = relatedItems,
+        isSpoilerFree = isSpoilerFreeMode,
+        isMerchandiseEnabled = isMerchandiseEnabled,
+        onItemClick = { item ->
+            homeViewModel.selectVideo(item)
+            videoState.onVideoClick(item) {}
+        },
+        onMinimize = { videoState.minimize() },
+        onUpgradeToPro = onUpgradeToPro,
+        onDismiss = { isExternal -> videoState.onDismiss(isExternal) },
+    )
 }
 
 @Composable

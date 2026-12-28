@@ -48,61 +48,50 @@ fun VideoPlayerSheet(
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
 ) {
     val videoId = html?.let { extractVideoId(it) }
-    val isBigScreen = LocalIsBigScreen.current
-    val shouldUseSideSheet = isBigScreen
-
-    if (shouldUseSideSheet) {
-        ModalSideSheet(
-            onDismissRequest = { onDismiss(false) },
-            sheetWidth = 580.dp,
-        ) {
-            VideoPlayerSheetContent(
-                videoId = videoId,
-                item = item,
-                relatedHighlights = relatedHighlights,
-                relatedFixturesFinished = relatedFixturesFinished,
-                relatedFixturesUpcoming = relatedFixturesUpcoming,
-                relatedItems = relatedItems,
-                isSpoilerFree = isSpoilerFree,
-                isMerchandiseEnabled = isMerchandiseEnabled,
-                onItemClick = onItemClick,
-                onMinimize = onMinimize,
-                onUpgradeToPro = onUpgradeToPro,
-                isSideSheet = true,
-                onDismiss = onDismiss,
-            )
-        }
+    val isSideSheet = LocalIsBigScreen.current
+    val content: @Composable () -> Unit = {
+        VideoPlayerSheetContent(
+            videoId, item, relatedHighlights, relatedFixturesFinished, relatedFixturesUpcoming,
+            relatedItems, isSpoilerFree, isMerchandiseEnabled, onItemClick, onMinimize, onUpgradeToPro, isSideSheet, onDismiss,
+        )
+    }
+    if (isSideSheet) {
+        ModalSideSheet(onDismissRequest = { onDismiss(false) }, sheetWidth = 580.dp) { content() }
     } else {
         Dialog(
             onDismissRequest = { onDismiss(false) },
-            properties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                dismissOnBackPress = true,
-                decorFitsSystemWindows = false,
-            ),
+            properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = true, decorFitsSystemWindows = false),
         ) {
-            Surface(
-                modifier = Modifier.fillMaxSize(),
-                color = MaterialTheme.colorScheme.background,
-            ) {
-                VideoPlayerSheetContent(
-                    videoId = videoId,
-                    item = item,
-                    relatedHighlights = relatedHighlights,
-                    relatedFixturesFinished = relatedFixturesFinished,
-                    relatedFixturesUpcoming = relatedFixturesUpcoming,
-                    relatedItems = relatedItems,
-                    isSpoilerFree = isSpoilerFree,
-                    isMerchandiseEnabled = isMerchandiseEnabled,
-                    onItemClick = onItemClick,
-                    onMinimize = onMinimize,
-                    onUpgradeToPro = onUpgradeToPro,
-                    isSideSheet = false,
-                    onDismiss = onDismiss,
-                )
+            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
+        }
+    }
+}
+
+@Composable
+private fun rememberMatchRefreshAction(
+    currentItem: HighlightUiItem?,
+    onUpdated: (HighlightUiItem) -> Unit,
+): Pair<Boolean, () -> Unit> {
+    val oracleVmRepository: OracleVmRepository = koinInject()
+    var isRefreshing by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
+    val refreshMatch: () -> Unit = {
+        val currentMatch = (currentItem as? HighlightUiItem.OracleMatch)?.match
+        if (currentMatch != null && !isRefreshing) {
+            coroutineScope.launch {
+                isRefreshing = true
+                when (val res = oracleVmRepository.getMatch(currentMatch.id)) {
+                    is NetworkResult.Success -> {
+                        val emblem = oracleVmRepository.getCompetitionEmblem(res.data.competitionId)
+                        onUpdated(HighlightUiItem.OracleMatch(match = res.data.toMatch(emblem)))
+                    }
+                    else -> {}
+                }
+                isRefreshing = false
             }
         }
     }
+    return isRefreshing to refreshMatch
 }
 
 @Composable
@@ -122,34 +111,12 @@ private fun VideoPlayerSheetContent(
     onDismiss: (Boolean) -> Unit,
 ) {
     val effectiveHighlights = if (relatedHighlights.isNotEmpty()) relatedHighlights else relatedItems
-    val oracleVmRepository: OracleVmRepository = koinInject()
     var currentItem by remember(item) { mutableStateOf(item) }
-    var isRefreshing by remember { mutableStateOf(false) }
-    val coroutineScope = rememberCoroutineScope()
-
-    val refreshMatch: () -> Unit = {
-        val currentMatch = (currentItem as? HighlightUiItem.OracleMatch)?.match
-        if (currentMatch != null && !isRefreshing) {
-            coroutineScope.launch {
-                isRefreshing = true
-                when (val res = oracleVmRepository.getMatch(currentMatch.id)) {
-                    is NetworkResult.Success -> {
-                        val emblem = oracleVmRepository.getCompetitionEmblem(res.data.competitionId)
-                        currentItem = HighlightUiItem.OracleMatch(match = res.data.toMatch(emblem))
-                    }
-                    else -> {}
-                }
-                isRefreshing = false
-            }
-        }
-    }
-
+    val (isRefreshing, refreshMatch) = rememberMatchRefreshAction(currentItem) { currentItem = it }
     val currentMatchObj = (currentItem as? HighlightUiItem.OracleMatch)?.match
     val isLive = currentMatchObj?.isLive == true
     LaunchedEffect(currentItem?.uniqueId, isLive) {
-        if (currentMatchObj != null && (currentMatchObj.formations == null || currentMatchObj.statistics == null)) {
-            refreshMatch()
-        }
+        if (currentMatchObj != null && (currentMatchObj.formations == null || currentMatchObj.statistics == null)) refreshMatch()
         if (isLive) {
             while (isActive) {
                 delay(20_000)
@@ -157,23 +124,8 @@ private fun VideoPlayerSheetContent(
             }
         }
     }
-
     VideoPlayerSheetScrollBody(
-        videoId = videoId,
-        currentItem = currentItem,
-        currentMatchObj = currentMatchObj,
-        effectiveHighlights = effectiveHighlights,
-        relatedFixturesFinished = relatedFixturesFinished,
-        relatedFixturesUpcoming = relatedFixturesUpcoming,
-        isSpoilerFree = isSpoilerFree,
-        isMerchandiseEnabled = isMerchandiseEnabled,
-        isLive = isLive,
-        isRefreshing = isRefreshing,
-        isSideSheet = isSideSheet,
-        onRefreshMatch = refreshMatch,
-        onItemClick = onItemClick,
-        onMinimize = onMinimize,
-        onUpgradeToPro = onUpgradeToPro,
-        onDismiss = onDismiss,
+        videoId, currentItem, currentMatchObj, effectiveHighlights, relatedFixturesFinished, relatedFixturesUpcoming,
+        isSpoilerFree, isMerchandiseEnabled, isLive, isRefreshing, isSideSheet, refreshMatch, onItemClick, onMinimize, onUpgradeToPro, onDismiss,
     )
 }

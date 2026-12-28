@@ -90,52 +90,52 @@ function StandingsSnapshotCard({
   );
 }
 
+function QuickExploreCard({
+  href, icon, label, title, description, cta, accentClass,
+}: {
+  href: string; icon: React.ReactNode; label: string; title: string;
+  description: string; cta: string; accentClass: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex-1 bg-[#121316] hover:bg-[#1A1C22] rounded-2xl border border-white/10 hover:border-[#DFFF00]/40 p-5 shadow-xl transition-all flex flex-col justify-between gap-3"
+    >
+      <div className="space-y-2">
+        <span className={`font-tech text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${accentClass}`}>
+          {icon}<span>{label}</span>
+        </span>
+        <h4 className="font-scoreboard text-xl text-white uppercase tracking-wider">{title}</h4>
+        <p className="text-xs text-white/65 leading-relaxed font-tech">{description}</p>
+      </div>
+      <span className={`font-tech text-xs font-bold inline-flex items-center gap-1 ${accentClass}`}>
+        <span>{cta}</span><ChevronRight className="w-3.5 h-3.5" />
+      </span>
+    </Link>
+  );
+}
+
 function QuickExploreSidebar() {
   return (
     <div className="lg:col-span-5 flex flex-col justify-between gap-4">
-      <Link
+      <QuickExploreCard
         href="/articles"
-        className="flex-1 bg-[#121316] hover:bg-[#1A1C22] rounded-2xl border border-white/10 hover:border-[#DFFF00]/40 p-5 shadow-xl transition-all flex flex-col justify-between gap-3"
-      >
-        <div className="space-y-2">
-          <span className="font-tech text-xs font-bold text-[#DFFF00] uppercase tracking-wider flex items-center gap-1.5">
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>Match Reports</span>
-          </span>
-          <h4 className="font-scoreboard text-xl text-white uppercase tracking-wider">
-            Straightforward Game Recaps
-          </h4>
-          <p className="text-xs text-white/65 leading-relaxed font-tech">
-            Plain-English recaps built from verified goals, cards, shots, and possession figures—written for everyday football fans.
-          </p>
-        </div>
-        <span className="font-tech text-xs font-bold text-[#DFFF00] inline-flex items-center gap-1">
-          <span>Browse Match Reports</span>
-          <ChevronRight className="w-3.5 h-3.5" />
-        </span>
-      </Link>
-
-      <Link
+        icon={<BookOpen className="w-3.5 h-3.5" />}
+        label="Match Reports"
+        title="Straightforward Game Recaps"
+        description="Plain-English recaps built from verified goals, cards, shots, and possession figures—written for everyday football fans."
+        cta="Browse Match Reports"
+        accentClass="text-[#DFFF00]"
+      />
+      <QuickExploreCard
         href="/fixtures"
-        className="flex-1 bg-[#121316] hover:bg-[#1A1C22] rounded-2xl border border-white/10 hover:border-[#DFFF00]/40 p-5 shadow-xl transition-all flex flex-col justify-between gap-3"
-      >
-        <div className="space-y-2">
-          <span className="font-tech text-xs font-bold text-[#38BDF8] uppercase tracking-wider flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5" />
-            <span>Fixtures &amp; Results</span>
-          </span>
-          <h4 className="font-scoreboard text-xl text-white uppercase tracking-wider">
-            Scores in Your Local Time
-          </h4>
-          <p className="text-xs text-white/65 leading-relaxed font-tech">
-            Check upcoming kickoffs, finished scores, and official club or league highlight links across major competitions.
-          </p>
-        </div>
-        <span className="font-tech text-xs font-bold text-[#38BDF8] inline-flex items-center gap-1">
-          <span>View Fixtures</span>
-          <ChevronRight className="w-3.5 h-3.5" />
-        </span>
-      </Link>
+        icon={<Calendar className="w-3.5 h-3.5" />}
+        label="Fixtures & Results"
+        title="Scores in Your Local Time"
+        description="Check upcoming kickoffs, finished scores, and official club or league highlight links across major competitions."
+        cta="View Fixtures"
+        accentClass="text-[#38BDF8]"
+      />
     </div>
   );
 }

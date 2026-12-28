@@ -75,12 +75,7 @@ private fun PitchRadarDeckColumn(
             state.shotFilter, state.onSelectShotFilter, state.passSide, state.onSelectPassSide, homeTeam, awayTeam,
         )
         if (state.availableModes.isNotEmpty()) {
-            PitchRadarDeckCanvasBlock(
-                state.filteredPlays, state.selectedPlay, hColor, aColor, state.onSelectPlay,
-                state.activeMode, tactics, state.filteredShots, state.filteredHeatmap,
-                state.passSide, state.selectedShot, state.onSelectShot,
-                state.selectedPassNode, state.onSelectPassNode, homeTeam, awayTeam, isProLabUnlocked, state.isPlaying,
-            )
+            PitchRadarDeckCanvasBlock(state, hColor, aColor, tactics, homeTeam, awayTeam, isProLabUnlocked)
             PitchModeLegendSection(
                 state.activeMode, state.filteredShots, state.selectedShot, state.onSelectShot,
                 state.heatmapSide, state.onSelectHeatmapSide, state.filteredHeatmap,
@@ -120,44 +115,33 @@ internal fun resolveAvailablePitchModes(
 
 @Composable
 private fun PitchRadarDeckCanvasBlock(
-    plays: List<PitchPlay>,
-    selectedPlay: PitchPlay?,
+    state: PitchRadarDeckState,
     hColor: Color,
     aColor: Color,
-    onSelectPlay: (PitchPlay) -> Unit,
-    activeMode: PitchViewMode,
     tactics: MatchTacticsDto?,
-    filteredShots: List<com.dirzaaulia.footballclips.data.model.remote.ShotEventDto>,
-    heatmapPoints: List<com.dirzaaulia.footballclips.data.model.remote.HeatmapPointDto>,
-    passSide: String,
-    selectedShot: com.dirzaaulia.footballclips.data.model.remote.ShotEventDto?,
-    onSelectShot: (com.dirzaaulia.footballclips.data.model.remote.ShotEventDto) -> Unit,
-    selectedPassNode: PassNodeDto?,
-    onSelectPassNode: (PassNodeDto) -> Unit,
     homeTeam: String,
     awayTeam: String,
     isProLabUnlocked: Boolean,
-    isPlaying: Boolean,
 ) {
     PitchCanvas(
-        plays = plays,
-        selectedPlay = selectedPlay,
+        plays = state.filteredPlays,
+        selectedPlay = state.selectedPlay,
         homeColor = hColor,
         awayColor = aColor,
-        onSelectPlay = onSelectPlay,
-        viewMode = activeMode,
+        onSelectPlay = state.onSelectPlay,
+        viewMode = state.activeMode,
         tactics = tactics,
-        tacticsShots = filteredShots,
-        heatmapPoints = heatmapPoints,
-        passNetworkSide = passSide,
-        selectedShot = selectedShot,
-        onSelectShot = onSelectShot,
-        selectedPassNode = selectedPassNode,
-        onSelectPassNode = onSelectPassNode,
+        tacticsShots = state.filteredShots,
+        heatmapPoints = state.filteredHeatmap,
+        passNetworkSide = state.passSide,
+        selectedShot = state.selectedShot,
+        onSelectShot = state.onSelectShot,
+        selectedPassNode = state.selectedPassNode,
+        onSelectPassNode = state.onSelectPassNode,
         homeTeamName = homeTeam,
         awayTeamName = awayTeam,
         isProLabUnlocked = isProLabUnlocked,
-        isPlaying = isPlaying,
+        isPlaying = state.isPlaying,
         modifier = Modifier.fillMaxWidth().aspectRatio(1.54f),
     )
 }

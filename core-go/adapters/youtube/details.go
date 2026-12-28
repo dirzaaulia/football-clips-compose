@@ -105,7 +105,7 @@ func dropUnhealthyChecked(candidates []domain.VideoCandidate, checked map[string
 	return out
 }
 
-func (c *Client) enrichBatch(ctx context.Context, batch []domain.VideoCandidate, checked map[string]bool) error {
+func collectUnenrichedIDs(batch []domain.VideoCandidate) ([]string, map[string]int) {
 	var ids []string
 	idMap := make(map[string]int, len(batch))
 	for i, cand := range batch {
@@ -114,13 +114,17 @@ func (c *Client) enrichBatch(ctx context.Context, batch []domain.VideoCandidate,
 			idMap[cand.VideoID] = i
 		}
 	}
+	return ids, idMap
+}
+
+func (c *Client) enrichBatch(ctx context.Context, batch []domain.VideoCandidate, checked map[string]bool) error {
+	ids, idMap := collectUnenrichedIDs(batch)
 	if len(ids) == 0 {
 		return nil
 	}
 	if err := c.ReserveQuota(1, true); err != nil {
 		return err
 	}
-
 	endpoint := fmt.Sprintf(
 		"https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,status,statistics&id=%s&key=%s",
 		url.QueryEscape(strings.Join(ids, ",")),
@@ -136,11 +140,9 @@ func (c *Client) enrichBatch(ctx context.Context, batch []domain.VideoCandidate,
 		return redactAPIKeyError("execute videos.list", err, c.apiKey)
 	}
 	defer func() { _ = resp.Body.Close() }()
-
 	if resp.StatusCode != http.StatusOK {
 		return c.classifyHTTPError(resp, "videos.list")
 	}
-
 	var payload youtubeVideosResponse
 	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
 		return fmt.Errorf("decode videos.list: %w", err)

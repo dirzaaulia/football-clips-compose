@@ -32,17 +32,10 @@ func Run(ctx context.Context, build BuildInfo, logger *slog.Logger) int {
 		return 1
 	}
 	defer repo.Close()
-
 	isShadow := os.Getenv("SHADOW_MODE") != "false"
-	logger.Info("[FC_DAEMON] Starting micro-daemon",
-		slog.Bool("shadow_mode", isShadow),
-		slog.String("version", build.Version),
-		slog.String("commit", build.Commit),
-	)
-
+	logger.Info("[FC_DAEMON] Starting micro-daemon", slog.Bool("shadow_mode", isShadow), slog.String("version", build.Version), slog.String("commit", build.Commit))
 	runCtx, cancelRun := context.WithCancel(ctx)
 	defer cancelRun()
-
 	var hlLock, hlDirty atomic.Bool
 	var wg sync.WaitGroup
 	deps, websubH, discordH := wireDependencies(runCtx, &wg, repo, isShadow, logger, &hlLock, &hlDirty)
@@ -50,15 +43,12 @@ func Run(ctx context.Context, build BuildInfo, logger *slog.Logger) int {
 	if discordH != nil {
 		defer discordH.Wait()
 	}
-
 	srv := startGatewayServer(runCtx, cancelRun, build.Version, isShadow, deps, websubH, discordH, logger)
 	stopNotify := startSystemdNotify(runCtx, logger)
 	defer stopNotify()
-
 	// Sync YouTube quota from Cloud Monitoring BEFORE launching background YouTube schedulers.
 	runSafe(logger, "boot_quota_sync", func() { runQuotaSync(runCtx, deps) })
 	startSchedulers(runCtx, &wg, deps, &hlLock, &hlDirty)
-
 	<-runCtx.Done()
 	logger.Info("[FC_DAEMON] Shutting down gracefully...")
 	shutCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -103,24 +93,16 @@ func wireDependencies(
 	hlLock, hlDirty *atomic.Bool,
 ) (*cycleDeps, *websub.Handler, *discord.InteractionsHandler) {
 	fcmClient, fcmData := initFCMClients(repo, logger)
-	espnClient := espn.NewClient()
-	rssClient := youtube.NewRSSClient()
+	espnClient, rssClient := espn.NewClient(), youtube.NewRSSClient()
 	ytClient := newYouTubeClient(ctx, wg, repo, rssClient, logger)
 	shortsProbe := youtube.NewShortsProbe()
-	aiClient := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))
-	tacticsAI := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))
-	editorialAI := aigw.NewClient(os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN"))
+	aiURL, aiToken := os.Getenv("AI_GATEWAY_URL"), os.Getenv("AI_GATEWAY_TOKEN")
+	aiClient, tacticsAI, editorialAI := aigw.NewClient(aiURL, aiToken), aigw.NewClient(aiURL, aiToken), aigw.NewClient(aiURL, aiToken)
 	purgeClient := edge.NewPurgeClient(os.Getenv("EDGE_PURGE_URL"))
 	discordClient := discord.NewClient(os.Getenv("DISCORD_BOT_TOKEN"), os.Getenv("DISCORD_CHANNEL_ID"))
-	websubRenewer := websub.NewRenewer(os.Getenv("WEBSUB_CALLBACK_URL"), os.Getenv("WEBSUB_HMAC_SECRET"))
-
 	deps := &cycleDeps{
-		repo:          repo,
-		ytClient:      ytClient,
-		shortsProbe:   shortsProbe,
-		purge:         purgeClient,
-		discord:       discordClient,
-		websubRenewer: websubRenewer,
+		repo: repo, ytClient: ytClient, shortsProbe: shortsProbe, purge: purgeClient, discord: discordClient,
+		websubRenewer: websub.NewRenewer(os.Getenv("WEBSUB_CALLBACK_URL"), os.Getenv("WEBSUB_HMAC_SECRET")),
 		syncUC:        usecases.NewSyncScoresUseCase(espnClient, repo, logger, isShadow).WithFCM(fcmClient),
 		hlUC:          usecases.NewFindHighlightUseCase(ytClient, aiClient, repo, logger, isShadow).WithFCM(fcmClient).WithEmbedProbe(shortsProbe).WithVerifier(NewVerifier(), repo),
 		standings:     usecases.NewSyncStandingsUseCase(espnClient, repo, logger),
@@ -128,12 +110,9 @@ func wireDependencies(
 		editorial:     usecases.NewGenerateEditorialArticleUseCase(repo, editorialAI, logger).WithTacticsProvider(espnClient),
 		tacticsUC:     usecases.NewGetMatchTacticsUseCase(repo, espnClient, tacticsAI, logger).WithVenueEnricher(wikidata.NewVenueClient()),
 		quotaUC:       newQuotaReconciler(ytClient, repo, logger),
-		fcmData:       fcmData, fcmClient: fcmClient,
-		logger: logger,
+		fcmData:       fcmData, fcmClient: fcmClient, logger: logger,
 	}
-
 	websubH := newWebSubHandler(ctx, deps, hlLock, hlDirty, isShadow)
-	discordH := discord.NewInteractionsHandler(os.Getenv("DISCORD_PUBLIC_KEY"), discordClient, repo, deps.hlUC, purgeClient, logger).
-		WithRootContext(ctx)
+	discordH := discord.NewInteractionsHandler(os.Getenv("DISCORD_PUBLIC_KEY"), discordClient, repo, deps.hlUC, purgeClient, logger).WithRootContext(ctx)
 	return deps, websubH, discordH
 }

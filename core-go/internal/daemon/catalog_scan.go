@@ -34,6 +34,17 @@ func runCatalogScan(ctx context.Context, d *cycleDeps) {
 		d.logger.Warn("[CATALOG_SCAN_WARN]", slog.String("err", err.Error()))
 		return
 	}
+	videos, skipped, failed := scanChannelsConcurrently(scanCtx, d, states, seasonStart)
+	d.logger.Info("[CATALOG_SCAN_OK]", slog.Int("channels", len(states)),
+		slog.Int64("videos", videos), slog.Int64("skipped", skipped), slog.Int64("failed", failed))
+}
+
+func scanChannelsConcurrently(
+	scanCtx context.Context,
+	d *cycleDeps,
+	states map[string]time.Time,
+	seasonStart time.Time,
+) (int64, int64, int64) {
 	var videos, failed, skipped atomic.Int64
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, catalogScanWorkers)
@@ -59,8 +70,7 @@ func runCatalogScan(ctx context.Context, d *cycleDeps) {
 		}()
 	}
 	wg.Wait()
-	d.logger.Info("[CATALOG_SCAN_OK]", slog.Int("channels", len(states)),
-		slog.Int64("videos", videos.Load()), slog.Int64("skipped", skipped.Load()), slog.Int64("failed", failed.Load()))
+	return videos.Load(), skipped.Load(), failed.Load()
 }
 
 func scanChannel(ctx context.Context, d *cycleDeps, channelID string, since time.Time) (int, error) {

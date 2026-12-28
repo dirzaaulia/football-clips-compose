@@ -111,20 +111,23 @@ private fun SpineCenterAxis(clockText: String, clubColor: Color, isLast: Boolean
     }
 }
 
-@Composable
-private fun SpineBroadcastCard(
-    event: MatchEvent,
-    clubColor: Color,
-    teamName: String,
-    isHome: Boolean,
-) {
+private data class SpineEventKind(val isGoal: Boolean, val isRed: Boolean, val isYellow: Boolean, val isSub: Boolean)
+
+private fun classifySpineEvent(event: MatchEvent): SpineEventKind {
     val evLabel = "${event.type.orEmpty()} ${event.typeText.orEmpty()}".lowercase()
     val isGoalKick = evLabel.contains("goal kick") || evLabel.contains("goalkeeper")
-    val isGoal = !isGoalKick && (event.scoringPlay || (evLabel.contains("goal") && !evLabel.contains("kick")))
     val isRed = evLabel.contains("red-card") || evLabel.contains("red card")
-    val isYellow = (evLabel.contains("yellow-card") || evLabel.contains("yellow card")) && !isRed
-    val isSub = evLabel.contains("sub")
+    return SpineEventKind(
+        isGoal = !isGoalKick && (event.scoringPlay || (evLabel.contains("goal") && !evLabel.contains("kick"))),
+        isRed = isRed,
+        isYellow = (evLabel.contains("yellow-card") || evLabel.contains("yellow card")) && !isRed,
+        isSub = evLabel.contains("sub"),
+    )
+}
 
+@Composable
+private fun SpineBroadcastCard(event: MatchEvent, clubColor: Color, teamName: String, isHome: Boolean) {
+    val kind = classifySpineEvent(event)
     Surface(
         shape = RoundedCornerShape(10.dp),
         color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f),
@@ -135,11 +138,8 @@ private fun SpineBroadcastCard(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalAlignment = if (isHome) Alignment.End else Alignment.Start,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                if (!isHome) TimelineEventGlyph(isGoal = isGoal, isRed = isRed, isYellow = isYellow, isSub = isSub, clubColor = clubColor)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (!isHome) TimelineEventGlyph(kind.isGoal, kind.isRed, kind.isYellow, kind.isSub, clubColor)
                 Text(
                     text = event.player.ifBlank { teamName },
                     style = MaterialTheme.typography.bodySmall,
@@ -148,9 +148,9 @@ private fun SpineBroadcastCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (isHome) TimelineEventGlyph(isGoal = isGoal, isRed = isRed, isYellow = isYellow, isSub = isSub, clubColor = clubColor)
+                if (isHome) TimelineEventGlyph(kind.isGoal, kind.isRed, kind.isYellow, kind.isSub, clubColor)
             }
-            TimelineEventSecondaryLine(isGoal = isGoal, isSub = isSub, assist = event.assist, clubColor = clubColor)
+            TimelineEventSecondaryLine(kind.isGoal, kind.isSub, event.assist, clubColor)
         }
     }
 }

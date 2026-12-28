@@ -36,13 +36,8 @@ export async function fetchMatchTactics(
   }
 }
 
-export function buildClientFallbackTactics(
-  match: MatchRecord,
-  summary?: EspnSummaryResult | null,
-): MatchTacticsResponse {
-  const events = summary?.events || match.events || [];
-  const stats = summary?.statistics || match.statistics;
-  const shotEvents: ShotEventDto[] = events
+function extractFallbackShotEvents(events: NonNullable<EspnSummaryResult['events']>, match: MatchRecord): ShotEventDto[] {
+  return events
     .filter((ev) => ev.x_coord != null && ev.y_coord != null && (ev.side === 'home' || ev.side === 'away'))
     .filter((ev) => {
       const t = (ev.type_text || ev.type || '').toLowerCase();
@@ -50,75 +45,31 @@ export function buildClientFallbackTactics(
       return ev.scoring_play || t.includes('shot') || t.includes('attempt') || (t.includes('goal') && !t.includes('kick'));
     })
     .map((ev) => mapFallbackShotEvent(ev, match));
+}
 
+export function buildClientFallbackTactics(match: MatchRecord, summary?: EspnSummaryResult | null): MatchTacticsResponse {
+  const stats = summary?.statistics || match.statistics;
+  const shotEvents = extractFallbackShotEvents(summary?.events || match.events || [], match);
   const hShots = Number(stats?.home?.totalShots || shotEvents.filter((s) => s.side === 'home').length || 0);
   const aShots = Number(stats?.away?.totalShots || shotEvents.filter((s) => s.side === 'away').length || 0);
   const hasStats = Boolean(stats?.home && Object.keys(stats.home).length >= 2);
-  const tier: TacticsDataTier =
-    shotEvents.length >= 3 ? 'TIER_1_SPATIAL' : hasStats ? 'TIER_2_BOXSCORE' : 'TIER_3_BASIC';
-
-  const homeLabel = match.home_team_name || match.home_team || 'Home';
-  const awayLabel = match.away_team_name || match.away_team || 'Away';
-
+  const tier: TacticsDataTier = shotEvents.length >= 3 ? 'TIER_1_SPATIAL' : hasStats ? 'TIER_2_BOXSCORE' : 'TIER_3_BASIC';
+  const emptySide = { available: false, total_passes_analyzed: 0, nodes: [], links: [] };
   return {
-    match_id: Number(match.id) || 0,
-    competition_code: match.competition_id || 'PL',
-    status: match.status,
-    data_tier: tier,
-    xg_model_version: 'client-fallback-v1',
-    home_team: {
-      id: `home_${match.id}`,
-      name: homeLabel,
-      color: match.home_color || '#DFFF00',
-      score: match.home_score ?? 0,
-    },
-    away_team: {
-      id: `away_${match.id}`,
-      name: awayLabel,
-      color: match.away_color || '#38BDF8',
-      score: match.away_score ?? 0,
-    },
-    xg_summary: {
-      home: 0,
-      away: 0,
-      home_shots: hShots,
-      away_shots: aShots,
-      is_estimated: true,
-    },
-    momentum_bins: [],
-    shot_map: shotEvents,
-    pass_network: {
-      home: { available: false, total_passes_analyzed: 0, nodes: [], links: [] },
-      away: { available: false, total_passes_analyzed: 0, nodes: [], links: [] },
-    },
-    zone_control: {
-      available: false,
-      zone14_home_pct: 50,
-      zone14_away_pct: 50,
-      field_tilt_home_pct: 50,
-      final_third_entries_home: 0,
-      final_third_entries_away: 0,
-      cells: [],
-    },
-    heatmap_points: shotEvents.map((s) => ({
-      x: s.x,
-      y: s.y,
-      side: s.side,
-      weight: s.is_goal ? 1 : 0.8,
-      minute: s.minute,
-    })),
-    team_stats: [],
-    player_ratings: [],
-    key_events: [],
+    match_id: Number(match.id) || 0, competition_code: match.competition_id || 'PL', status: match.status,
+    data_tier: tier, xg_model_version: 'client-fallback-v1',
+    home_team: { id: `home_${match.id}`, name: match.home_team_name || match.home_team || 'Home', color: match.home_color || '#DFFF00', score: match.home_score ?? 0 },
+    away_team: { id: `away_${match.id}`, name: match.away_team_name || match.away_team || 'Away', color: match.away_color || '#38BDF8', score: match.away_score ?? 0 },
+    xg_summary: { home: 0, away: 0, home_shots: hShots, away_shots: aShots, is_estimated: true },
+    momentum_bins: [], shot_map: shotEvents, pass_network: { home: emptySide, away: emptySide },
+    zone_control: { available: false, zone14_home_pct: 50, zone14_away_pct: 50, field_tilt_home_pct: 50, final_third_entries_home: 0, final_third_entries_away: 0, cells: [] },
+    heatmap_points: shotEvents.map((s) => ({ x: s.x, y: s.y, side: s.side, weight: s.is_goal ? 1 : 0.8, minute: s.minute })),
+    team_stats: [], player_ratings: [], key_events: [],
     ai_tactical_brief: {
       source: 'deterministic_grounded',
       headline: `${match.home_team_name} ${match.home_score ?? 0}-${match.away_score ?? 0} ${match.away_team_name}`,
-      summary:
-        tier === 'TIER_1_SPATIAL'
-          ? 'Built from available spatial match events.'
-          : 'Match statistics summary; pitch coordinates are unavailable for this competition.',
-      key_points: [],
-      generated_at: new Date().toISOString(),
+      summary: tier === 'TIER_1_SPATIAL' ? 'Built from available spatial match events.' : 'Match statistics summary; pitch coordinates are unavailable for this competition.',
+      key_points: [], generated_at: new Date().toISOString(),
     },
     generated_at: new Date().toISOString(),
   };

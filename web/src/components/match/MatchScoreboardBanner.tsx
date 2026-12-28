@@ -63,146 +63,86 @@ function groupGoalsByPlayer(events: MatchEvent[]): ScorerGroup[] {
 }
 
 export default function MatchScoreboardBanner({
-  match,
-  homeName,
-  awayName,
-  isSpoilerFree,
-  isScoreRevealed,
-  onRevealScore,
-  onHideScore,
+  match, homeName, awayName, isSpoilerFree, isScoreRevealed, onRevealScore, onHideScore,
 }: MatchScoreboardBannerProps) {
   const isFinished = match.status === 'FINISHED' || match.status === 'AWARDED';
   const isLive = ['IN_PLAY', 'PAUSED', 'LIVE'].includes(match.status);
   const isScheduled = ['TIMED', 'SCHEDULED'].includes(match.status);
   const isHidden = isSpoilerFree && !isScoreRevealed && (isFinished || isLive);
-
   const homeScoreVal = match.home_score ?? 0;
   const awayScoreVal = match.away_score ?? 0;
   const { homeColor, awayColor } = resolveDistinctTeamColors(match.home_color, match.away_color);
-
   const { homeScorers, awayScorers } = useMemo(() => {
     const allGoals = dedupeAndSortGoals((match.events || []).filter(isTrueGoalEvent));
-    const hRaw = homeScoreVal > 0 ? allGoals.filter((e) => e.side === 'home').slice(0, homeScoreVal) : [];
-    const aRaw = awayScoreVal > 0 ? allGoals.filter((e) => e.side === 'away').slice(0, awayScoreVal) : [];
     return {
-      homeScorers: groupGoalsByPlayer(hRaw),
-      awayScorers: groupGoalsByPlayer(aRaw),
+      homeScorers: groupGoalsByPlayer(homeScoreVal > 0 ? allGoals.filter((e) => e.side === 'home').slice(0, homeScoreVal) : []),
+      awayScorers: groupGoalsByPlayer(awayScoreVal > 0 ? allGoals.filter((e) => e.side === 'away').slice(0, awayScoreVal) : []),
     };
   }, [match.events, homeScoreVal, awayScoreVal]);
-
   const hasScorers = !isHidden && (homeScorers.length > 0 || awayScorers.length > 0);
-
   return (
     <div className="w-full bg-[#121316] border border-white/10 rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col gap-4 select-none relative overflow-hidden">
       <div className="absolute -top-12 -left-12 w-48 h-48 bg-[#DFFF00]/5 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Main Face-Off Scoreboard Grid (3-Column Symmetric Layout) */}
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-6">
-        {/* Home Team */}
-        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-          <GlassLogoBadge
-            src={match.home_team_crest}
-            alt={homeName}
-            size={52}
-            className="shrink-0"
-            imageClassName="object-contain p-1.5 drop-shadow-md"
-          />
-          <div className="flex flex-col min-w-0">
-            <span className="font-scoreboard text-lg sm:text-3xl text-white tracking-wide leading-none">
-              {homeName}
-            </span>
-            <div className="flex items-center gap-1.5 mt-1">
-              <span className="px-2 py-0.5 rounded bg-white/10 text-xs font-bold text-white/90 uppercase">
-                HOME
-              </span>
-              <span className="font-tech text-xs text-white/75 hidden sm:inline">
-                {match.stage || match.round_name || 'Matchday'}
-              </span>
-            </div>
-          </div>
-        </div>
+        <TeamBadgeBlock side="HOME" name={homeName} crest={match.home_team_crest} sub={match.stage || match.round_name || 'Matchday'} />
+        <ScoreCenterBlock match={match} homeScoreVal={homeScoreVal} awayScoreVal={awayScoreVal} isScheduled={isScheduled} isLive={isLive} isFinished={isFinished} isHidden={isHidden} onRevealScore={onRevealScore} onHideScore={onHideScore} />
+        <TeamBadgeBlock side="AWAY" name={awayName} crest={match.away_team_crest} sub={match.competition_name || 'Official Fixture'} />
+      </div>
+      {hasScorers && <GoalScorersStrip homeScorers={homeScorers} awayScorers={awayScorers} />}
+      {!isHidden && match.events && match.events.length > 0 && (
+        <MatchScrubberStrip events={match.events} homeName={homeName} awayName={awayName} homeColor={homeColor} awayColor={awayColor} />
+      )}
+    </div>
+  );
+}
 
-        {/* Score Centerpiece */}
-        <div className="flex flex-col items-center justify-center shrink-0 px-2">
-          {isScheduled && !isLive ? (
-            <span className="px-4 py-1.5 rounded-xl bg-[#1A1C22] border border-white/10 text-xs font-tech font-black text-white/60 tracking-widest">
-              VS
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={() => (isHidden ? onRevealScore() : onHideScore())}
-              className="flex flex-col items-center cursor-pointer group"
-              title={isHidden ? 'Click to reveal score' : 'Click to hide score'}
-            >
-              <div
-                className={`flex items-baseline justify-center gap-1.5 font-scoreboard text-4xl sm:text-6xl text-white tracking-tight transition-all ${
-                  isHidden ? 'blur-md opacity-40 group-hover:opacity-75' : ''
-                }`}
-              >
-                <span>{homeScoreVal}</span>
-                <span className="text-[#DFFF00] opacity-80 mx-0.5">:</span>
-                <span>{awayScoreVal}</span>
-              </div>
-              <div className="flex items-center gap-1.5 mt-1">
-                <span className="font-tech text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded bg-[#1A1C22] text-[#DFFF00] border border-white/10">
-                  {isLive
-                    ? `LIVE ${match.display_clock || ''}`
-                    : isFinished
-                      ? match.home_penalties != null && match.away_penalties != null
-                        ? `FT (PEN ${match.home_penalties}-${match.away_penalties})`
-                        : 'FULL TIME'
-                      : match.status.replace(/_/g, ' ')}
-                </span>
-                {isHidden ? (
-                  <Eye className="w-3.5 h-3.5 text-[#DFFF00]" />
-                ) : (
-                  <EyeOff className="w-3.5 h-3.5 text-white/60" />
-                )}
-              </div>
-            </button>
-          )}
-        </div>
-
-        {/* Away Team */}
-        <div className="flex items-center justify-end gap-3 sm:gap-4 min-w-0 text-right">
-          <div className="flex flex-col min-w-0 items-end">
-            <span className="font-scoreboard text-lg sm:text-3xl text-white tracking-wide leading-none">
-              {awayName}
-            </span>
-            <div className="flex items-center justify-end gap-1.5 mt-1">
-              <span className="font-tech text-xs text-white/75 hidden sm:inline">
-                {match.competition_name || 'Official Fixture'}
-              </span>
-              <span className="px-2 py-0.5 rounded bg-white/10 text-xs font-bold text-white/90 uppercase">
-                AWAY
-              </span>
-            </div>
-          </div>
-          <GlassLogoBadge
-            src={match.away_team_crest}
-            alt={awayName}
-            size={52}
-            className="shrink-0"
-            imageClassName="object-contain p-1.5 drop-shadow-md"
-          />
+function TeamBadgeBlock({ side, name, crest, sub }: { side: 'HOME' | 'AWAY'; name: string; crest?: string | null; sub: string }) {
+  const isAway = side === 'AWAY';
+  const badge = <GlassLogoBadge src={crest} alt={name} size={52} className="shrink-0" imageClassName="object-contain p-1.5 drop-shadow-md" />;
+  return (
+    <div className={`flex items-center gap-3 sm:gap-4 min-w-0 ${isAway ? 'justify-end text-right' : ''}`}>
+      {!isAway && badge}
+      <div className={`flex flex-col min-w-0 ${isAway ? 'items-end' : ''}`}>
+        <span className="font-scoreboard text-lg sm:text-3xl text-white tracking-wide leading-none">{name}</span>
+        <div className={`flex items-center gap-1.5 mt-1 ${isAway ? 'justify-end' : ''}`}>
+          {isAway && <span className="font-tech text-xs text-white/75 hidden sm:inline">{sub}</span>}
+          <span className="px-2 py-0.5 rounded bg-white/10 text-xs font-bold text-white/90 uppercase">{side}</span>
+          {!isAway && <span className="font-tech text-xs text-white/75 hidden sm:inline">{sub}</span>}
         </div>
       </div>
+      {isAway && badge}
+    </div>
+  );
+}
 
-      {hasScorers && (
-        <GoalScorersStrip homeScorers={homeScorers} awayScorers={awayScorers} />
-      )}
-
-      {/* Dual-Lane Key Moments Timeline Scrubber */}
-      {!isHidden && match.events && match.events.length > 0 && (
-        <MatchScrubberStrip
-          events={match.events}
-          homeName={homeName}
-          awayName={awayName}
-          homeColor={homeColor}
-          awayColor={awayColor}
-        />
-      )}
+function ScoreCenterBlock(p: {
+  match: MatchRecord; homeScoreVal: number; awayScoreVal: number;
+  isScheduled: boolean; isLive: boolean; isFinished: boolean; isHidden: boolean;
+  onRevealScore: () => void; onHideScore: () => void;
+}) {
+  if (p.isScheduled && !p.isLive) {
+    return (
+      <div className="flex flex-col items-center justify-center shrink-0 px-2">
+        <span className="px-4 py-1.5 rounded-xl bg-[#1A1C22] border border-white/10 text-xs font-tech font-black text-white/60 tracking-widest">VS</span>
+      </div>
+    );
+  }
+  const statusText = p.isLive
+    ? `LIVE ${p.match.display_clock || ''}`
+    : p.isFinished
+    ? p.match.home_penalties != null && p.match.away_penalties != null ? `FT (PEN ${p.match.home_penalties}-${p.match.away_penalties})` : 'FULL TIME'
+    : p.match.status.replace(/_/g, ' ');
+  return (
+    <div className="flex flex-col items-center justify-center shrink-0 px-2">
+      <button type="button" onClick={() => (p.isHidden ? p.onRevealScore() : p.onHideScore())} className="flex flex-col items-center cursor-pointer group" title={p.isHidden ? 'Click to reveal score' : 'Click to hide score'}>
+        <div className={`flex items-baseline justify-center gap-1.5 font-scoreboard text-4xl sm:text-6xl text-white tracking-tight transition-all ${p.isHidden ? 'blur-md opacity-40 group-hover:opacity-75' : ''}`}>
+          <span>{p.homeScoreVal}</span><span className="text-[#DFFF00] opacity-80 mx-0.5">:</span><span>{p.awayScoreVal}</span>
+        </div>
+        <div className="flex items-center gap-1.5 mt-1">
+          <span className="font-tech text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded bg-[#1A1C22] text-[#DFFF00] border border-white/10">{statusText}</span>
+          {p.isHidden ? <Eye className="w-3.5 h-3.5 text-[#DFFF00]" /> : <EyeOff className="w-3.5 h-3.5 text-white/60" />}
+        </div>
+      </button>
     </div>
   );
 }
