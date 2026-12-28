@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import ReactMarkdown from 'react-markdown';
 import { BarChart3, Users, Newspaper, Shield, Crosshair, Swords, EyeOff, ChevronDown } from 'lucide-react';
 import { MatchRecord } from '@/lib/database';
 import { EspnSummaryResult } from '@/lib/espn';
@@ -11,6 +10,7 @@ import MatchLineupsView from './MatchLineupsView';
 import MatchStatsView from './MatchStatsView';
 import MatchH2HAndLeadersView from './MatchH2HAndLeadersView';
 import WebPitchRadar, { WebPitchPlay } from './WebPitchRadar';
+import MatchReportMarkdown from './MatchReportMarkdown';
 import { derivePitchPlays } from './matchPlayHelper';
 
 interface MatchTacticalBoxscoreProps {
@@ -149,21 +149,34 @@ function BoxscoreStoryPanel({ headline, isHidden, onReveal, reportText, sourceLa
   headline?: string | null; isHidden: boolean; onReveal: () => void; reportText: string; sourceLabel: string | null;
 }) {
   return (
-    <div className="p-5 sm:p-7 space-y-4">
-      {headline && <h4 className="text-base sm:text-lg font-extrabold text-white font-scoreboard uppercase tracking-wide">{headline}</h4>}
+    <div className="p-5 sm:p-7 space-y-5 max-w-3xl">
+      {headline && (
+        <h4 className="border-l-2 border-[#DFFF00] pl-3.5 text-xl sm:text-2xl font-extrabold text-white font-scoreboard uppercase tracking-wide leading-snug">
+          {headline}
+        </h4>
+      )}
       {isHidden ? (
-        <div className="py-6 px-4 rounded-xl bg-[#0A0A0C] border border-white/10 text-center space-y-3 font-tech">
-          <div className="flex items-center justify-center gap-2 text-xs sm:text-sm text-white/60"><EyeOff className="w-4 h-4 text-[#DFFF00]" /><span>Report contains outcome, pivotal tactical shifts, and decisive goal moments.</span></div>
-          <button onClick={onReveal} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#DFFF00] hover:bg-[#cbe800] text-[#0A0A0C] text-xs font-tech font-black uppercase tracking-wider transition-all shadow-[0_0_15px_rgba(223,255,0,0.3)] cursor-pointer">
-            <span>Reveal Match Report</span><ChevronDown className="w-3.5 h-3.5" />
+        <div className="py-6 px-4 rounded-xl bg-[#0A0A0C] border border-white/10 text-center space-y-3 font-sans">
+          <div className="flex items-center justify-center gap-2 text-xs sm:text-sm text-white/70">
+            <EyeOff className="w-4 h-4 text-[#DFFF00]" />
+            <span>Report contains outcome, key moments, and decisive goals.</span>
+          </div>
+          <button
+            onClick={onReveal}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#DFFF00] hover:bg-[#cbe800] text-[#0A0A0C] text-xs font-tech font-black uppercase tracking-wider transition-all shadow-[0_0_15px_rgba(223,255,0,0.3)] cursor-pointer"
+          >
+            <span>Reveal Match Report</span>
+            <ChevronDown className="w-3.5 h-3.5" />
           </button>
         </div>
       ) : (
-        <div className="prose prose-invert prose-headings:text-white prose-headings:font-scoreboard prose-h3:text-sm prose-h3:uppercase prose-h3:tracking-wider prose-h3:mt-3 prose-h3:mb-1 prose-strong:text-[#DFFF00] prose-em:text-white/60 prose-li:text-white/80 max-w-none text-white/80 text-xs sm:text-sm leading-relaxed font-tech">
-          <ReactMarkdown>{reportText}</ReactMarkdown>
-        </div>
+        <MatchReportMarkdown content={reportText} />
       )}
-      {sourceLabel && <p className="text-xs text-slate-400 pt-2 border-t border-white/5 font-tech">{sourceLabel}</p>}
+      {sourceLabel && (
+        <p className="text-xs text-white/60 pt-3 border-t border-white/10 font-sans">
+          {sourceLabel}
+        </p>
+      )}
     </div>
   );
 }

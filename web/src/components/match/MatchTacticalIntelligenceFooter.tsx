@@ -185,18 +185,32 @@ function PerformerRow({ player, sideColor }: { player: PlayerRatingDto; sideColo
 }
 
 function TacticalBriefCard({ brief }: { brief: AiTacticalBriefDto }) {
+  const keyPoints = (brief.key_points || []).filter((p) => p.trim().length > 0);
+  const badgeLabel = brief.source === 'ai_tactical_brief' ? 'Match Analysis' : 'Match Summary';
   return (
-    <div className="rounded-xl bg-[#0D1017] border border-[#DFFF00]/20 p-3.5 space-y-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#DFFF00]">
+    <div className="rounded-2xl bg-[#0D1017] border border-white/10 border-l-2 border-l-[#DFFF00] p-4 sm:p-5 space-y-3.5">
+      <div className="space-y-1.5">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#DFFF00]/10 border border-[#DFFF00]/25 text-xs font-tech font-bold uppercase tracking-wider text-[#DFFF00]">
           <Sparkles className="w-3.5 h-3.5" />
+          {badgeLabel}
+        </span>
+        <h4 className="font-scoreboard text-xl sm:text-2xl tracking-wide text-white leading-snug">
           {brief.headline}
-        </span>
-        <span className="text-xs uppercase tracking-wider text-white/50">
-          {brief.source === 'ai_tactical_brief' ? 'Match Analysis' : 'Match Summary'}
-        </span>
+        </h4>
       </div>
-      <p className="text-xs text-white/75 leading-relaxed">{brief.summary}</p>
+      <p className="font-sans text-sm text-white/80 leading-relaxed max-w-3xl">
+        {brief.summary}
+      </p>
+      {keyPoints.length > 0 && (
+        <ul className="rounded-xl bg-[#141821] border border-white/5 p-3.5 space-y-2">
+          {keyPoints.map((point, idx) => (
+            <li key={idx} className="flex items-start gap-2.5 font-sans text-xs sm:text-sm text-white/85 leading-snug">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#DFFF00] shrink-0 mt-1.5" aria-hidden="true" />
+              <span>{point}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
