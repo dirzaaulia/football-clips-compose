@@ -31,3 +31,29 @@ func TestNamesMatch(t *testing.T) {
 		})
 	}
 }
+
+func TestCatalogCoversWorldwideIgnoresAmbiguousInterview(t *testing.T) {
+	hs, as := 1, 1
+	kickoff := time.Date(2026, 12, 27, 19, 0, 0, 0, time.UTC)
+	pub := kickoff.Add(2 * time.Hour)
+	match := domain.Match{
+		ID: 401878735, UTCDate: kickoff, HomeTeamName: "Crystal Palace", AwayTeamName: "Arsenal",
+		HomeScore: &hs, AwayScore: &as,
+	}
+	interview := domain.VideoCandidate{
+		VideoID: "76FuXPudE4Q", Title: "David Raya shares his frustrations after Arsenal's 1-1 draw at Crystal Palace",
+		ChannelHandle: "Sky Sports Premier League", Tier: 1, DurationSeconds: 134,
+		PublishedAt: &pub, WatchabilityPct: 100, DetailsEnriched: true,
+	}
+	if catalogCoversWorldwide(match, []domain.VideoCandidate{interview}) {
+		t.Fatal("unverified 100% WW interview in catalog must not suppress remote discovery")
+	}
+	realWW := domain.VideoCandidate{
+		VideoID: "wwhl1", Title: "Crystal Palace 1-1 Arsenal | Premier League Highlights",
+		ChannelHandle: "Premier League", Tier: 1, DurationSeconds: 186,
+		PublishedAt: &pub, WatchabilityPct: 100, DetailsEnriched: true,
+	}
+	if !catalogCoversWorldwide(match, []domain.VideoCandidate{realWW}) {
+		t.Fatal("explicit 100% WW highlight in catalog should satisfy worldwide target")
+	}
+}

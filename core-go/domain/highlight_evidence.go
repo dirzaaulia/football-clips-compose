@@ -33,10 +33,16 @@ var highlightKeywords = []string{
 }
 
 var (
-	titleScoreRE = regexp.MustCompile(`(?:^|[^\d])(\d{1,2})\s*[-:–]\s*(\d{1,2})(?:[^\d.]|$)`)
-	versusRE     = regexp.MustCompile(`(?i)\S\s+(?:vs\.?|v|x|-|–)\s+\S`)
-	roundupRE    = regexp.MustCompile(`(?i)(jornada|matchday|md ?\d|week ?\d|spieltag|journée|giornata|kolejka|hafta|pekan|round ?\d)`)
+	titleScoreRE          = regexp.MustCompile(`(?:^|[^\d])(\d{1,2})\s*[-:–]\s*(\d{1,2})(?:[^\d.]|$)`)
+	versusRE              = regexp.MustCompile(`(?i)\S\s+(?:vs\.?|v|x|-|–)\s+\S`)
+	roundupRE             = regexp.MustCompile(`(?i)(jornada|matchday|md ?\d|week ?\d|spieltag|journée|giornata|kolejka|hafta|pekan|round ?\d)`)
+	interviewOrReactionRE = regexp.MustCompile(`(?i)\b(interview|intervista|entrevista|dichiarazioni|press conference|presser|shares his|shares her|frustrations?|speaks after|reflects on|admits|explains why|reacts?|reaction|post[- ]match|quotes?|verdict|debate|podcast|watchalong|fan ?cam|pundits?)\b`)
 )
+
+// isInterviewOrReactionTitle flags headline phrasing typical of player/manager interviews or studio reactions.
+func isInterviewOrReactionTitle(title string) bool {
+	return interviewOrReactionRE.MatchString(title)
+}
 
 // HasHighlightKeyword reports whether the title contains a baseline highlight word.
 func HasHighlightKeyword(title string) bool {
@@ -108,7 +114,7 @@ func hasEvidence(m Match, v LinkedVideo) bool {
 	if v.HasKeyword || HasHighlightKeyword(v.Title) {
 		return true
 	}
-	if IsClubChannelFor(m, v.ChannelHandle) {
+	if isInterviewOrReactionTitle(v.Title) {
 		return false
 	}
 	home, away := TeamMatchesTitle(v.Title, m.HomeTeamName), TeamMatchesTitle(v.Title, m.AwayTeamName)

@@ -104,3 +104,31 @@ func TestLeagueVersusUploadCountsAsHighlight(t *testing.T) {
 		t.Error("key moments is the FA highlight label")
 	}
 }
+
+func TestInterviewWithScorelineIsNotHighlightEvidence(t *testing.T) {
+	m := Match{HomeTeamName: "Crystal Palace", AwayTeamName: "Arsenal", HomeScore: intPtr(1), AwayScore: intPtr(1)}
+	interview := LinkedVideo{
+		VideoID: "76FuXPudE4Q", DurationSeconds: 134, ChannelHandle: "Sky Sports Premier League",
+		Title: "David Raya shares his frustrations after Arsenal's 1-1 draw at Crystal Palace",
+	}
+	if hasEvidence(m, interview) {
+		t.Fatalf("interview title must not pass hasEvidence without a verdict")
+	}
+	if !hasRule(evidenceViolations(m, interview), RuleNoEvidence) {
+		t.Fatalf("expected RuleNoEvidence for unverified interview, got %v", evidenceViolations(m, interview))
+	}
+	highlight := LinkedVideo{
+		VideoID: "r7eOMURNVi4", DurationSeconds: 186, ChannelHandle: "Sky Sports Premier League",
+		Title: "Disasi header cancels out Havertz goal | Crystal Palace 1-1 Arsenal | Premier League Highlights",
+	}
+	if !hasEvidence(m, highlight) {
+		t.Fatalf("explicit highlight title must pass hasEvidence")
+	}
+	cleanScoreTitle := LinkedVideo{
+		VideoID: "clean1", DurationSeconds: 180, ChannelHandle: "Premier League",
+		Title: "Crystal Palace 1-1 Arsenal | Premier League",
+	}
+	if !hasEvidence(m, cleanScoreTitle) {
+		t.Fatalf("clean scoreline title without interview phrasing must still pass hasEvidence")
+	}
+}

@@ -62,7 +62,8 @@ func namesMatch(v domain.VideoCandidate, match domain.Match) bool {
 		(home && domain.TeamMatchesTitle(v.ChannelHandle, match.AwayTeamName))
 }
 
-// catalogSuffices reports whether cataloged videos already reach the worldwide target, so no remote search runs.
+// catalogSuffices reports whether already-proven cataloged videos reach the worldwide target, so no remote search runs.
+// Candidates that still need a Gemini verdict are excluded so an ambiguous upload never suppresses discovery.
 func (uc *FindHighlightUseCase) catalogSuffices(
 	ctx context.Context,
 	match domain.Match,
@@ -75,8 +76,18 @@ func (uc *FindHighlightUseCase) catalogSuffices(
 	if err != nil {
 		return false, err
 	}
-	pair, ok := domain.BestPair(EligibleCandidates(match, enriched, "PRIMARY"))
-	return ok && pair.CoveragePct >= 99.0, nil
+	return catalogCoversWorldwide(match, enriched), nil
+}
+
+func catalogCoversWorldwide(match domain.Match, enriched []domain.VideoCandidate) bool {
+	proven := make([]domain.VideoCandidate, 0, len(enriched))
+	for _, c := range enriched {
+		if !domain.NeedsVerdict(match, c) {
+			proven = append(proven, c)
+		}
+	}
+	pair, ok := domain.BestPair(EligibleCandidates(match, proven, "PRIMARY"))
+	return ok && pair.CoveragePct >= 99.0
 }
 
 // gatherCandidates reads the catalog first and only asks YouTube when it cannot reach the worldwide target.

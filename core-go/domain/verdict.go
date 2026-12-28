@@ -37,8 +37,8 @@ func goalTotal(m Match) int {
 	return *m.HomeScore + *m.AwayScore
 }
 
-// NeedsVerdict reports whether the deterministic rules cannot decide on a candidate: a club upload without a
-// highlight word, or a very short non-Short video. Only these are sent to a video-watching model.
+// NeedsVerdict reports whether the deterministic rules cannot decide on a candidate across any official channel
+// (club, league, or broadcaster): ambiguous titles without highlight evidence, or short non-Short videos.
 func NeedsVerdict(m Match, c VideoCandidate) bool {
 	if c.Verdict != "" || c.IsShort || c.DurationSeconds <= 0 {
 		return false
@@ -53,5 +53,5 @@ func NeedsVerdict(m Match, c VideoCandidate) bool {
 		VideoID: c.VideoID, Title: c.Title, DurationSeconds: c.DurationSeconds,
 		ChannelHandle: c.ChannelHandle, HasKeyword: c.HasKeyword,
 	}
-	return !hasEvidence(m, v) && IsClubChannelFor(m, c.ChannelHandle)
+	return !hasEvidence(m, v)
 }
