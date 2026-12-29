@@ -25,8 +25,9 @@ internal fun createHighlightAdView(ctx: Context, nativeView: NativeAdView, nativ
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT,
         )
-        setBackgroundColor(AndroidColor.parseColor("#111318"))
+        setBackgroundColor(AndroidColor.parseColor("#1B2029"))
     }
+    rootLayout.addView(createHighlightAdHeaderRow(ctx, nativeAd))
     val (mediaContainer, mediaView) = createHighlightMediaSection(ctx, nativeAd)
     rootLayout.addView(mediaContainer)
     rootLayout.addView(createHighlightFooterRow(ctx, nativeView, nativeAd))
@@ -34,12 +35,58 @@ internal fun createHighlightAdView(ctx: Context, nativeView: NativeAdView, nativ
     nativeView.registerNativeAd(nativeAd, mediaView)
 }
 
+private fun createHighlightAdHeaderRow(ctx: Context, nativeAd: NativeAd): LinearLayout {
+    val headerRow = LinearLayout(ctx).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setBackgroundColor(AndroidColor.parseColor("#232A36"))
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        )
+        // Reserve trailing space for the Google AdChoices overlay icon.
+        setPadding(12.dpToPx(ctx), 6.dpToPx(ctx), 36.dpToPx(ctx), 6.dpToPx(ctx))
+    }
+    headerRow.addView(createHighlightAdBadge(ctx))
+    val label = nativeAd.advertiser?.takeIf { it.isNotBlank() }?.let { "Advertisement · $it" } ?: "Advertisement"
+    headerRow.addView(
+        TextView(ctx).apply {
+            text = label
+            setTextColor(AndroidColor.parseColor("#CBD5E1"))
+            textSize = 11f
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        },
+    )
+    return headerRow
+}
+
+private fun createHighlightAdBadge(ctx: Context): TextView {
+    val badgeDrawable = GradientDrawable().apply {
+        setColor(AndroidColor.parseColor("#F59E0B"))
+        cornerRadius = 4.dpToPx(ctx).toFloat()
+    }
+    return TextView(ctx).apply {
+        text = "Ad"
+        setTextColor(AndroidColor.parseColor("#0B0C10"))
+        textSize = 12f
+        setTypeface(null, Typeface.BOLD)
+        background = badgeDrawable
+        setPadding(7.dpToPx(ctx), 1.dpToPx(ctx), 7.dpToPx(ctx), 1.dpToPx(ctx))
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { setMargins(0, 0, 8.dpToPx(ctx), 0) }
+    }
+}
+
 private fun createHighlightMediaSection(ctx: Context, nativeAd: NativeAd): Pair<FrameLayout, MediaView> {
     val mediaContainer = FrameLayout(ctx).apply {
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         minimumHeight = 120.dpToPx(ctx)
         minimumWidth = 120.dpToPx(ctx)
-        setBackgroundColor(AndroidColor.parseColor("#0B0C10"))
+        setBackgroundColor(AndroidColor.parseColor("#0F131A"))
     }
     val mediaView = MediaView(ctx).apply {
         layoutParams = FrameLayout.LayoutParams(
@@ -70,39 +117,18 @@ private fun createHighlightFooterRow(
         setPadding(12.dpToPx(ctx), 10.dpToPx(ctx), 12.dpToPx(ctx), 10.dpToPx(ctx))
     }
     val iconView = ImageView(ctx).apply {
-        layoutParams = LinearLayout.LayoutParams(28.dpToPx(ctx), 28.dpToPx(ctx)).apply {
+        layoutParams = LinearLayout.LayoutParams(32.dpToPx(ctx), 32.dpToPx(ctx)).apply {
             setMargins(0, 0, 10.dpToPx(ctx), 0)
         }
     }
     populateIcon(iconView, nativeAd)
     nativeView.iconView = iconView
     footerRow.addView(iconView)
-    footerRow.addView(createHighlightSponsoredBadge(ctx))
     footerRow.addView(createHighlightTextColumn(ctx, nativeView, nativeAd))
-    val ctaView = createHighlightCtaView(ctx, nativeAd.callToAction ?: "Open")
+    val ctaView = createHighlightCtaView(ctx, nativeAd.callToAction ?: "Learn more")
     nativeView.callToActionView = ctaView
     footerRow.addView(ctaView)
     return footerRow
-}
-
-private fun createHighlightSponsoredBadge(ctx: Context): TextView {
-    val badgeDrawable = GradientDrawable().apply {
-        setColor(AndroidColor.parseColor("#1C1E24"))
-        setStroke(1.dpToPx(ctx), AndroidColor.parseColor("#DFFF00"))
-        cornerRadius = 8.dpToPx(ctx).toFloat()
-    }
-    return TextView(ctx).apply {
-        text = "Sponsored"
-        setTextColor(AndroidColor.parseColor("#DFFF00"))
-        textSize = 11f
-        setTypeface(null, Typeface.BOLD)
-        background = badgeDrawable
-        setPadding(6.dpToPx(ctx), 2.dpToPx(ctx), 6.dpToPx(ctx), 2.dpToPx(ctx))
-        layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply { setMargins(0, 0, 8.dpToPx(ctx), 0) }
-    }
 }
 
 private fun createHighlightTextColumn(
@@ -121,7 +147,7 @@ private fun createHighlightTextColumn(
         setTextColor(AndroidColor.WHITE)
         textSize = 13f
         setTypeface(null, Typeface.BOLD)
-        maxLines = 1
+        maxLines = 2
         ellipsize = TextUtils.TruncateAt.END
     }
     textColumn.addView(headlineView)
@@ -130,7 +156,7 @@ private fun createHighlightTextColumn(
     if (!bodyText.isNullOrBlank()) {
         val bodyView = TextView(ctx).apply {
             text = bodyText
-            setTextColor(AndroidColor.parseColor("#94A3B8"))
+            setTextColor(AndroidColor.parseColor("#CBD5E1"))
             textSize = 11f
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -143,16 +169,16 @@ private fun createHighlightTextColumn(
 
 private fun createHighlightCtaView(ctx: Context, ctaText: String): TextView {
     val ctaBackground = GradientDrawable().apply {
-        setColor(AndroidColor.parseColor("#DFFF00"))
+        setColor(AndroidColor.parseColor("#2563EB"))
         cornerRadius = 10.dpToPx(ctx).toFloat()
     }
     return TextView(ctx).apply {
         text = ctaText
-        setTextColor(AndroidColor.parseColor("#0B0C10"))
-        textSize = 11f
+        setTextColor(AndroidColor.WHITE)
+        textSize = 12f
         setTypeface(null, Typeface.BOLD)
         background = ctaBackground
         gravity = Gravity.CENTER
-        setPadding(12.dpToPx(ctx), 6.dpToPx(ctx), 12.dpToPx(ctx), 6.dpToPx(ctx))
+        setPadding(12.dpToPx(ctx), 7.dpToPx(ctx), 12.dpToPx(ctx), 7.dpToPx(ctx))
     }
 }

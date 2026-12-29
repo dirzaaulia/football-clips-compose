@@ -105,7 +105,7 @@ private fun resolveAdHeight(style: NativeAdStyle, isLandscape: Boolean, maxHeigh
     NativeAdStyle.HERO_LANDSCAPE,
     -> if (isLandscape) 180.dp else 240.dp
     NativeAdStyle.MATCH -> if (isLandscape) 148.dp else 156.dp
-    NativeAdStyle.HIGHLIGHT -> if (isLandscape) 190.dp else 285.dp
+    NativeAdStyle.HIGHLIGHT -> if (isLandscape) 210.dp else 310.dp
     NativeAdStyle.STANDINGS -> if (isLandscape) 144.dp else 152.dp
     NativeAdStyle.SHORTS -> maxHeight
 }
@@ -120,6 +120,7 @@ private fun resolveAdShape(style: NativeAdStyle): Shape = when (style) {
 @Composable
 private fun resolveAdBorder(style: NativeAdStyle): BorderStroke? = when (style) {
     NativeAdStyle.MATCH -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+    NativeAdStyle.HIGHLIGHT -> BorderStroke(1.dp, Color(0xFF475569))
     NativeAdStyle.STANDINGS -> BorderStroke(1.dp, Color(0xFF334155).copy(alpha = 0.6f))
     NativeAdStyle.SHORTS -> null
     else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
